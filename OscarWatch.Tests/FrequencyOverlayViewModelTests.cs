@@ -849,6 +849,27 @@ public class FrequencyOverlayViewModelTests
     }
 
     [Fact]
+    public void Tx_fixed_radio_row_shows_rig_uplink_not_doppler_free_nominal()
+    {
+        var settings = new TestSettingsService();
+        var vm = new FrequencyOverlayViewModel(settings, CreateRs44Database(), LocalizationService.Instance);
+        vm.Update(Rs44TrackState());
+        vm.SetDopplerStrategy(DopplerStrategy.DownlinkOnly);
+
+        var nominalTx = DopplerFrequencyCalculator.Compute(
+            vm.SelectedMode!,
+            2.5,
+            vm.ReceiveOffsetKHz,
+            vm.TransmitOffsetKHz,
+            strategy: DopplerStrategy.DownlinkOnly).RadioTransmitKHz;
+        const long rigTxHz = 145_941_250;
+        vm.SyncRigRadioFrequencies(435_670_000, rigTxHz);
+
+        Assert.NotEqual(FrequencyDisplayFormat.FormatMHz(nominalTx), vm.RadioTransmitText);
+        Assert.Equal(FrequencyDisplayFormat.FormatMHz(rigTxHz / 1000.0), vm.RadioTransmitText);
+    }
+
+    [Fact]
     public void Radio_row_matches_rig_doppler_calculator_with_lead_and_passband()
     {
         var settings = new TestSettingsService();
