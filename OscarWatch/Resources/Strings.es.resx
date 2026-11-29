@@ -2713,11 +2713,14 @@ Duración: {4}</value>
   <data name="Freq.DopplerRx">
     <value>RX</value>
   </data>
+  <data name="Freq.DopplerFullToolTip">
+    <value>Corrige subida y bajada por Doppler. Las frecuencias en el satélite se mantienen.</value>
+  </data>
   <data name="Freq.DopplerTxFixedToolTip">
-    <value>TX fija — solo Doppler en bajada (SatPC32 TX-Fixed). La subida permanece en tu frecuencia de CQ.</value>
+    <value>TX fija: aparca la subida sin Doppler. La bajada sigue corrigiéndose. Útil si mantienes un CQ y sintonizas la recepción.</value>
   </data>
   <data name="Freq.DopplerRxFixedToolTip">
-    <value>RX fija — solo Doppler en bajada (SatPC32 RX-Fixed). La bajada permanece fija.</value>
+    <value>RX fija: aparca la bajada sin Doppler. La subida sigue corrigiéndose.</value>
   </data>
   <data name="Freq.Ctcss">
     <value>CTCSS</value>
@@ -2825,13 +2828,13 @@ Duración: {4}</value>
     <value>RX fija (solo Doppler en subida). {0}</value>
   </data>
   <data name="Freq.DopplerFullHint">
-    <value>Completo — subida y bajada siguen el Doppler.</value>
+    <value>Completo: subida y bajada siguen el Doppler.</value>
   </data>
   <data name="Freq.DopplerTxFixedHint">
-    <value>TX fija — la subida permanece fija; la bajada sigue el Doppler (CQ móvil).</value>
+    <value>TX fija: la subida permanece fija; la bajada sigue el Doppler.</value>
   </data>
   <data name="Freq.DopplerRxFixedHint">
-    <value>RX fija — la bajada permanece fija; la subida sigue el Doppler.</value>
+    <value>RX fija: la bajada permanece fija; la subida sigue el Doppler.</value>
   </data>
   <data name="Freq.OperatingCwSideband">
     <value>CW en subida; recepción en USB/LSB. Ctrl+W para alternar.</value>
@@ -3479,7 +3482,7 @@ Duración: {4}</value>
     <value>Umbral Doppler SSB/CW (Hz)</value>
   </data>
   <data name="Settings.Radio.DopplerSsbNote">
-    <value>Las frecuencias se envían a la radio solo cuando la deriva supera este intervalo (estilo SatPC32).</value>
+    <value>Las frecuencias se envían a la radio solo cuando la deriva supera este intervalo.</value>
   </data>
   <data name="Settings.Radio.DialSettle">
     <value>Reanudar CAT tras el dial (ms)</value>
@@ -4001,7 +4004,7 @@ Duración: {4}</value>
     <value>Satellite link</value>
   </data>
   <data name="Settings.SatelliteLink.Intro">
-    <value>Transmite nombre del satélite, frecuencias, modos y datos de seguimiento a aplicaciones de logging por WebSocket local (sucesor de SatPC32 DDE). Consulte la ayuda para la API.</value>
+    <value>Transmite nombre del satélite, frecuencias, modos y datos de seguimiento a aplicaciones de logging por WebSocket local. Consulte la ayuda para la API.</value>
   </data>
   <data name="Settings.SatelliteLink.Enable">
     <value>Habilitar servidor WebSocket de Satellite link</value>

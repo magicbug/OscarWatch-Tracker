@@ -2713,11 +2713,14 @@ LOS: {2}
   <data name="Freq.DopplerRx">
     <value>RX</value>
   </data>
+  <data name="Freq.DopplerFullToolTip">
+    <value>ชดเชยดอปเพลอร์ทั้งอัปลิงก์และดาวน์ลิงก์ ความถี่ที่ดาวเทียมคงที่</value>
+  </data>
   <data name="Freq.DopplerTxFixedToolTip">
-    <value>TX คงที่: ดอปเพลอร์ดาวน์ลิงก์เท่านั้น (SatPC32 TX-Fixed) อัปลิงก์อยู่ที่จุด CQ ของคุณ</value>
+    <value>TX คงที่: จอดอัปลิงก์โดยไม่ชดเชยดอปเพลอร์ ดาวน์ลิงก์ยังติดตามอยู่ เหมาะเมื่อค้างจุด CQ แล้วปรับรับ</value>
   </data>
   <data name="Freq.DopplerRxFixedToolTip">
-    <value>RX คงที่: ดอปเพลอร์อัปลิงก์เท่านั้น (SatPC32 RX-Fixed) ดาวน์ลิงก์อยู่กับที่</value>
+    <value>RX คงที่: จอดดาวน์ลิงก์โดยไม่ชดเชยดอปเพลอร์ อัปลิงก์ยังติดตามอยู่</value>
   </data>
   <data name="Freq.Ctcss">
     <value>CTCSS</value>
@@ -2828,7 +2831,7 @@ LOS: {2}
     <value>เต็ม: อัปลิงก์และดาวน์ลิงก์ติดตามดอปเพลอร์ทั้งคู่</value>
   </data>
   <data name="Freq.DopplerTxFixedHint">
-    <value>TX คงที่: อัปลิงก์อยู่กับที่; ดาวน์ลิงก์ติดตามดอปเพลอร์ (CQ ขณะโรว์)</value>
+    <value>TX คงที่: อัปลิงก์อยู่กับที่; ดาวน์ลิงก์ติดตามดอปเพลอร์</value>
   </data>
   <data name="Freq.DopplerRxFixedHint">
     <value>RX คงที่: ดาวน์ลิงก์อยู่กับที่; อัปลิงก์ติดตามดอปเพลอร์</value>
@@ -3479,7 +3482,7 @@ LOS: {2}
     <value>เกณฑ์ดอปเพลอร์ SSB/CW (Hz)</value>
   </data>
   <data name="Settings.Radio.DopplerSsbNote">
-    <value>ส่งความถี่ไปวิทยุเมื่อคลาดเกินช่วงนี้เท่านั้น (สไตล์ SatPC32)</value>
+    <value>ส่งความถี่ไปวิทยุเมื่อคลาดเกินช่วงนี้เท่านั้น</value>
   </data>
   <data name="Settings.Radio.DialSettle">
     <value>กลับใช้ CAT หลังหมุนลูกบิด (ms)</value>
@@ -4001,7 +4004,7 @@ LOS: {2}
     <value>ลิงก์ดาวเทียม</value>
   </data>
   <data name="Settings.SatelliteLink.Intro">
-    <value>กระจายชื่อดาวเทียมที่โฟกัส, ความถี่, โหมด และข้อมูลการติดตามไปยังแอปพลิเคชันล็อกผ่าน WebSocket ในเครื่อง (ตัวสืบทอดของ SatPC32 DDE) ดูวิธีใช้สำหรับ API</value>
+    <value>กระจายชื่อดาวเทียมที่โฟกัส, ความถี่, โหมด และข้อมูลการติดตามไปยังแอปพลิเคชันล็อกผ่าน WebSocket ในเครื่อง ดูวิธีใช้สำหรับ API</value>
   </data>
   <data name="Settings.SatelliteLink.Enable">
     <value>เปิดเซิร์ฟเวอร์ WebSocket ลิงก์ดาวเทียม</value>

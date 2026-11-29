@@ -2713,11 +2713,14 @@ LOS: {2}
   <data name="Freq.DopplerRx">
     <value>RX</value>
   </data>
+  <data name="Freq.DopplerFullToolTip">
+    <value>Корректировать аплинк и даунлинк по Доплеру. Частоты на спутнике остаются постоянными.</value>
+  </data>
   <data name="Freq.DopplerTxFixedToolTip">
-    <value>TX фиксирован: только Доплер даунлинка (SatPC32 TX-Fixed). Аплинк остаётся на вашей точке CQ.</value>
+    <value>TX фиксирован: зафиксировать аплинк без Доплера. Даунлинк продолжает следить. Удобно, когда держите точку CQ и настраиваете приём.</value>
   </data>
   <data name="Freq.DopplerRxFixedToolTip">
-    <value>RX фиксирован: только Доплер аплинка (SatPC32 RX-Fixed). Даунлинк стоит на месте.</value>
+    <value>RX фиксирован: зафиксировать даунлинк без Доплера. Аплинк продолжает следить.</value>
   </data>
   <data name="Freq.Ctcss">
     <value>CTCSS</value>
@@ -2828,7 +2831,7 @@ LOS: {2}
     <value>Полный: и аплинк, и даунлинк следят за Доплером.</value>
   </data>
   <data name="Freq.DopplerTxFixedHint">
-    <value>TX фиксирован: аплинк стоит, даунлинк следит за Доплером (выездной CQ).</value>
+    <value>TX фиксирован: аплинк стоит, даунлинк следит за Доплером.</value>
   </data>
   <data name="Freq.DopplerRxFixedHint">
     <value>RX фиксирован: даунлинк стоит, аплинк следит за Доплером.</value>
@@ -3479,7 +3482,7 @@ LOS: {2}
     <value>Порог Доплера SSB/CW (Гц)</value>
   </data>
   <data name="Settings.Radio.DopplerSsbNote">
-    <value>Частоты уходят на рацию, только когда уход превышает этот интервал (как в SatPC32).</value>
+    <value>Частоты уходят на рацию только когда уход превышает этот интервал.</value>
   </data>
   <data name="Settings.Radio.DialSettle">
     <value>Возобновить CAT после диска (мс)</value>
@@ -4001,7 +4004,7 @@ LOS: {2}
     <value>Спутниковый канал</value>
   </data>
   <data name="Settings.SatelliteLink.Intro">
-    <value>Транслирует имя спутника в фокусе, частоты, режимы и данные сопровождения лог-программам по локальному WebSocket (преемник DDE SatPC32). API см. в справке.</value>
+    <value>Транслирует имя спутника в фокусе, частоты, режимы и данные сопровождения лог-программам по локальному WebSocket. API см. в справке.</value>
   </data>
   <data name="Settings.SatelliteLink.Enable">
     <value>Включить WebSocket-сервер спутникового канала</value>

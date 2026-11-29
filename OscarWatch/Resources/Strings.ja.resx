@@ -1087,11 +1087,14 @@ LOS: {2} UTC
   <data name="Freq.DopplerRx">
     <value>RX</value>
   </data>
+  <data name="Freq.DopplerFullToolTip">
+    <value>アップリンクとダウンリンクの両方をドップラー補正します。衛星上の周波数は固定されます。</value>
+  </data>
   <data name="Freq.DopplerTxFixedToolTip">
-    <value>TX固定 — ダウンリンクのみドップラー補正（SatPC32 TX-Fixed）。アップリンクはCQ周波数のまま。</value>
+    <value>TX固定: アップリンクをドップラーなしで固定します。ダウンリンクは補正を続けます。CQ周波数を保ちながら受信を合わせるときに便利です。</value>
   </data>
   <data name="Freq.DopplerRxFixedToolTip">
-    <value>RX固定 — アップリンクのみドップラー補正（SatPC32 RX-Fixed）。ダウンリンクは固定。</value>
+    <value>RX固定: ダウンリンクをドップラーなしで固定します。アップリンクは補正を続けます。</value>
   </data>
   <data name="Freq.Ctcss">
     <value>CTCSS</value>
@@ -1199,13 +1202,13 @@ LOS: {2} UTC
     <value>RX固定（アップリンクのみドップラー）。{0}</value>
   </data>
   <data name="Freq.DopplerFullHint">
-    <value>フル — アップ/ダウンリンクともドップラー追従。</value>
+    <value>フル: アップ/ダウンリンクともドップラー追従。</value>
   </data>
   <data name="Freq.DopplerTxFixedHint">
-    <value>TX固定 — アップリンク固定、ダウンリンクがドップラー追従（ロービングCQ）。</value>
+    <value>TX固定: アップリンク固定、ダウンリンクがドップラー追従。</value>
   </data>
   <data name="Freq.DopplerRxFixedHint">
-    <value>RX固定 — ダウンリンク固定、アップリンクがドップラー追従。</value>
+    <value>RX固定: ダウンリンク固定、アップリンクがドップラー追従。</value>
   </data>
   <data name="Freq.OperatingCwSideband">
     <value>アップリンクCW、受信はUSB/LSBのまま。Ctrl+Wで切替。</value>
@@ -1931,7 +1934,7 @@ LOS: {2} UTC
     <value>ドップラーしきい値 SSB/CW (Hz)</value>
   </data>
   <data name="Settings.Radio.DopplerSsbNote">
-    <value>ドリフトがこの間隔を超えたときのみ無線機に周波数を送信（SatPC32方式）。</value>
+    <value>ドリフトがこの間隔を超えたときのみ無線機に周波数を送信します。</value>
   </data>
   <data name="Settings.Radio.DialSettle">
     <value>ダイヤル後にCAT再開（ms）</value>
@@ -2453,7 +2456,7 @@ LOS: {2} UTC
     <value>Satellite link</value>
   </data>
   <data name="Settings.SatelliteLink.Intro">
-    <value>衛星名、周波数、モード、追跡データをローカルWebSocketでロギングアプリへ配信します（SatPC32 DDEの後継）。APIはヘルプを参照してください。</value>
+    <value>衛星名、周波数、モード、追跡データをローカルWebSocketでロギングアプリへ配信します。APIはヘルプを参照してください。</value>
   </data>
   <data name="Settings.SatelliteLink.Enable">
     <value>Satellite link WebSocketサーバーを有効化</value>

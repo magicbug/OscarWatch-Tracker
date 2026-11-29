@@ -636,7 +636,7 @@
                       Classes="doppler-strategy-header"
                       Classes.operating-style-active="{Binding IsFullDopplerSelected}"
                       Content="{loc:Localize Key=Freq.DopplerFull}"
-                      ToolTip.Tip="{Binding DopplerStrategyHint}"
+                      ToolTip.Tip="{loc:Localize Key=Freq.DopplerFullToolTip}"
                       Command="{Binding SelectFullDopplerCommand}" />
               <Button Grid.Column="1"
                       Classes="doppler-strategy-header"

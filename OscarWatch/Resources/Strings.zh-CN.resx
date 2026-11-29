@@ -2713,11 +2713,14 @@
   <data name="Freq.DopplerRx">
     <value>RX</value>
   </data>
+  <data name="Freq.DopplerFullToolTip">
+    <value>对上行和下行都做多普勒校正。卫星上的频率保持不变。</value>
+  </data>
   <data name="Freq.DopplerTxFixedToolTip">
-    <value>TX 固定 - 仅下行多普勒 (SatPC32 TX-Fixed)。上行停留在您的 CQ 频点。</value>
+    <value>TX 固定：停住上行且不做多普勒校正，下行继续跟踪。适合守住 CQ 频点并调接收。</value>
   </data>
   <data name="Freq.DopplerRxFixedToolTip">
-    <value>RX 固定 - 仅上行多普勒 (SatPC32 RX-Fixed)。下行保持不变。</value>
+    <value>RX 固定：停住下行且不做多普勒校正，上行继续跟踪。</value>
   </data>
   <data name="Freq.Ctcss">
     <value>CTCSS</value>
@@ -2825,13 +2828,13 @@
     <value>RX 固定（仅上行多普勒）。{0}</value>
   </data>
   <data name="Freq.DopplerFullHint">
-    <value>全双工 — 上行链路和下行链路均跟踪多普勒。</value>
+    <value>全双工：上行和下行都跟踪多普勒。</value>
   </data>
   <data name="Freq.DopplerTxFixedHint">
-    <value>TX 固定 — 上行频率锁定；下行链路跟踪多普勒（漫游 CQ）。</value>
+    <value>TX 固定：上行锁定；下行跟踪多普勒。</value>
   </data>
   <data name="Freq.DopplerRxFixedHint">
-    <value>RX 固定 — 下行频率锁定：上行链路跟踪多普勒。</value>
+    <value>RX 固定：下行锁定；上行跟踪多普勒。</value>
   </data>
   <data name="Freq.OperatingCwSideband">
     <value>上行 CW：接收保持 USB/LSB。Ctrl+W 切换。</value>
@@ -3479,7 +3482,7 @@
     <value>多普勒阈值 SSB/CW (Hz)</value>
   </data>
   <data name="Settings.Radio.DopplerSsbNote">
-    <value>仅当频率漂移超过此阈值时，才会将频率发送到电台（SatPC32 风格）。</value>
+    <value>仅当频率漂移超过此间隔时，才会将频率发送到电台。</value>
   </data>
   <data name="Settings.Radio.DialSettle">
     <value>旋钮停止后恢复 CAT（毫秒）</value>
@@ -4001,7 +4004,7 @@
     <value>Satellite link</value>
   </data>
   <data name="Settings.SatelliteLink.Intro">
-    <value>通过本地 WebSocket 向日志应用广播卫星名称、频率、模式和跟踪数据（SatPC32 DDE 的继任）。API 请参阅帮助。</value>
+    <value>通过本地 WebSocket 向日志应用广播卫星名称、频率、模式和跟踪数据。API 请参阅帮助。</value>
   </data>
   <data name="Settings.SatelliteLink.Enable">
     <value>启用 Satellite link WebSocket 服务器</value>

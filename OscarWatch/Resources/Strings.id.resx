@@ -2713,11 +2713,14 @@ Lanjutkan?</value>
   <data name="Freq.DopplerRx">
     <value>RX</value>
   </data>
+  <data name="Freq.DopplerFullToolTip">
+    <value>Koreksi uplink dan downlink untuk Doppler. Frekuensi di satelit tetap.</value>
+  </data>
   <data name="Freq.DopplerTxFixedToolTip">
-    <value>TX tetap: hanya Doppler downlink (SatPC32 TX-Fixed). Uplink tetap di titik CQ Anda.</value>
+    <value>TX tetap: parkir uplink tanpa Doppler. Downlink tetap mengikuti. Berguna saat Anda menahan titik CQ dan menyetel penerima.</value>
   </data>
   <data name="Freq.DopplerRxFixedToolTip">
-    <value>RX tetap: hanya Doppler uplink (SatPC32 RX-Fixed). Downlink tetap di tempat.</value>
+    <value>RX tetap: parkir downlink tanpa Doppler. Uplink tetap mengikuti.</value>
   </data>
   <data name="Freq.Ctcss">
     <value>CTCSS</value>
@@ -2828,7 +2831,7 @@ Lanjutkan?</value>
     <value>Penuh: uplink dan downlink sama-sama mengikuti Doppler.</value>
   </data>
   <data name="Freq.DopplerTxFixedHint">
-    <value>TX tetap: uplink diam; downlink mengikuti Doppler (CQ rover).</value>
+    <value>TX tetap: uplink diam; downlink mengikuti Doppler.</value>
   </data>
   <data name="Freq.DopplerRxFixedHint">
     <value>RX tetap: downlink diam; uplink mengikuti Doppler.</value>
@@ -3479,7 +3482,7 @@ Lanjutkan?</value>
     <value>Ambang Doppler SSB/CW (Hz)</value>
   </data>
   <data name="Settings.Radio.DopplerSsbNote">
-    <value>Frekuensi dikirim ke radio hanya saat drift melebihi interval ini (gaya SatPC32).</value>
+    <value>Frekuensi dikirim ke radio hanya saat drift melebihi interval ini.</value>
   </data>
   <data name="Settings.Radio.DialSettle">
     <value>Lanjutkan CAT setelah dial (ms)</value>
@@ -4001,7 +4004,7 @@ Lanjutkan?</value>
     <value>Satellite Link</value>
   </data>
   <data name="Settings.SatelliteLink.Intro">
-    <value>Siarkan nama satelit terfokus, frekuensi, mode, dan data pelacakan ke aplikasi logging lewat WebSocket lokal (penerus SatPC32 DDE). Lihat bantuan untuk API.</value>
+    <value>Siarkan nama satelit terfokus, frekuensi, mode, dan data pelacakan ke aplikasi logging lewat WebSocket lokal. Lihat bantuan untuk API.</value>
   </data>
   <data name="Settings.SatelliteLink.Enable">
     <value>Aktifkan server WebSocket Satellite Link</value>

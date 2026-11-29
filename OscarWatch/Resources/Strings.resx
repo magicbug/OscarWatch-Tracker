@@ -2713,11 +2713,14 @@ Continue?</value>
   <data name="Freq.DopplerRx">
     <value>RX</value>
   </data>
+  <data name="Freq.DopplerFullToolTip">
+    <value>Correct uplink and downlink for Doppler. Frequencies at the satellite stay put.</value>
+  </data>
   <data name="Freq.DopplerTxFixedToolTip">
-    <value>TX fixed — downlink Doppler only (SatPC32 TX-Fixed). Uplink stays on your CQ spot.</value>
+    <value>TX fixed: park the uplink with no Doppler. Downlink keeps tracking. Useful when you hold a CQ spot and tune receive.</value>
   </data>
   <data name="Freq.DopplerRxFixedToolTip">
-    <value>RX fixed — uplink Doppler only (SatPC32 RX-Fixed). Downlink stays put.</value>
+    <value>RX fixed: park the downlink with no Doppler. Uplink keeps tracking.</value>
   </data>
   <data name="Freq.Ctcss">
     <value>CTCSS</value>
@@ -2825,13 +2828,13 @@ Continue?</value>
     <value>RX fixed (uplink Doppler only). {0}</value>
   </data>
   <data name="Freq.DopplerFullHint">
-    <value>Full — uplink and downlink both track Doppler.</value>
+    <value>Full: uplink and downlink both track Doppler.</value>
   </data>
   <data name="Freq.DopplerTxFixedHint">
-    <value>TX fixed — uplink stays put; downlink tracks Doppler (roving CQ).</value>
+    <value>TX fixed: uplink stays put; downlink tracks Doppler.</value>
   </data>
   <data name="Freq.DopplerRxFixedHint">
-    <value>RX fixed — downlink stays put; uplink tracks Doppler.</value>
+    <value>RX fixed: downlink stays put; uplink tracks Doppler.</value>
   </data>
   <data name="Freq.OperatingCwSideband">
     <value>CW on uplink; receive stays USB/LSB. Ctrl+W to toggle.</value>
@@ -3512,7 +3515,7 @@ Continue?</value>
     <value>Doppler threshold SSB/CW (Hz)</value>
   </data>
   <data name="Settings.Radio.DopplerSsbNote">
-    <value>Frequencies are sent to the radio only when drift exceeds this interval (SatPC32-style).</value>
+    <value>Frequencies are sent to the radio only when drift exceeds this interval.</value>
   </data>
   <data name="Settings.Radio.DialSettle">
     <value>Resume CAT after dial (ms)</value>
@@ -4034,7 +4037,7 @@ Continue?</value>
     <value>Satellite Link</value>
   </data>
   <data name="Settings.SatelliteLink.Intro">
-    <value>Broadcast focused satellite name, frequencies, modes, and tracking data to logging applications over a local WebSocket (successor to SatPC32 DDE). See help for the API.</value>
+    <value>Broadcast focused satellite name, frequencies, modes, and tracking data to logging applications over a local WebSocket. See help for the API.</value>
   </data>
   <data name="Settings.SatelliteLink.Enable">
     <value>Enable Satellite Link WebSocket server</value>

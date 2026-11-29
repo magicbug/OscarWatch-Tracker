@@ -2713,11 +2713,14 @@ Fortfahren?</value>
   <data name="Freq.DopplerRx">
     <value>RX</value>
   </data>
+  <data name="Freq.DopplerFullToolTip">
+    <value>Uplink und Downlink für Doppler korrigieren. Die Frequenzen am Satelliten bleiben stehen.</value>
+  </data>
   <data name="Freq.DopplerTxFixedToolTip">
-    <value>TX fest: nur Downlink-Doppler (SatPC32 TX-Fixed). Uplink bleibt auf Ihrem CQ-Punkt.</value>
+    <value>TX fest: Uplink ohne Doppler parken. Downlink folgt weiter. Nützlich, wenn Sie einen CQ-Punkt halten und den Empfang abstimmen.</value>
   </data>
   <data name="Freq.DopplerRxFixedToolTip">
-    <value>RX fest: nur Uplink-Doppler (SatPC32 RX-Fixed). Downlink bleibt stehen.</value>
+    <value>RX fest: Downlink ohne Doppler parken. Uplink folgt weiter.</value>
   </data>
   <data name="Freq.Ctcss">
     <value>CTCSS</value>
@@ -2828,7 +2831,7 @@ Fortfahren?</value>
     <value>Voll: Uplink und Downlink folgen beide dem Doppler.</value>
   </data>
   <data name="Freq.DopplerTxFixedHint">
-    <value>TX fest: Uplink bleibt stehen; Downlink folgt dem Doppler (CQ beim Roven).</value>
+    <value>TX fest: Uplink bleibt stehen; Downlink folgt dem Doppler.</value>
   </data>
   <data name="Freq.DopplerRxFixedHint">
     <value>RX fest: Downlink bleibt stehen; Uplink folgt dem Doppler.</value>
@@ -3479,7 +3482,7 @@ Fortfahren?</value>
     <value>Doppler-Schwellwert SSB/CW (Hz)</value>
   </data>
   <data name="Settings.Radio.DopplerSsbNote">
-    <value>Frequenzen werden nur an das Funkgerät gesendet, wenn die Abweichung dieses Intervall überschreitet (SatPC32-Stil).</value>
+    <value>Frequenzen werden nur an das Funkgerät gesendet, wenn die Abweichung dieses Intervall überschreitet.</value>
   </data>
   <data name="Settings.Radio.DialSettle">
     <value>CAT nach VFO-Drehung fortsetzen (ms)</value>
@@ -4001,7 +4004,7 @@ Fortfahren?</value>
     <value>Satellite Link</value>
   </data>
   <data name="Settings.SatelliteLink.Intro">
-    <value>Sendet Namen, Frequenzen, Modi und Nachführdaten des fokussierten Satelliten an Logging-Anwendungen über einen lokalen WebSocket (Nachfolger von SatPC32 DDE). Siehe Hilfe zur API.</value>
+    <value>Sendet Namen, Frequenzen, Modi und Nachführdaten des fokussierten Satelliten an Logging-Anwendungen über einen lokalen WebSocket. Siehe Hilfe zur API.</value>
   </data>
   <data name="Settings.SatelliteLink.Enable">
     <value>Satellite-Link-WebSocket-Server aktivieren</value>
