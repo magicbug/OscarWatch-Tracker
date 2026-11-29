@@ -341,6 +341,171 @@ public sealed class RigControllerDualRadioTests
     }
 
     /// <summary>
+    /// RX fixed parks the downlink on the undopplered frequency immediately, then keeps writing uplink
+    /// Doppler while leaving that parked downlink alone (SatPC32 uplink-only correction).
+    /// </summary>
+    [Fact]
+    public void Dual_linear_rx_fixed_parks_downlink_and_keeps_uplink_doppler()
+    {
+        var downRig = new RecordingRigDriver();
+        var upRig = new RecordingRigDriver();
+        var controller = new RigController(
+            endpointFactory: ep => ep.Port == "COM_DL" ? downRig : upRig);
+
+        var settings = new RigSettings
+        {
+            Enabled = true,
+            DualRadioEnabled = true,
+            DopplerThresholdLinearHz = 50,
+            InteractiveDialSettleMs = 200,
+            Downlink = new RigEndpointSettings { Type = RigType.YaesuFt817, Port = "COM_DL", CatDelayMs = 0 },
+            Uplink = new RigEndpointSettings { Type = RigType.YaesuFt818, Port = "COM_UL", CatDelayMs = 0 }
+        };
+
+        var mode = new SatelliteTransponderMode
+        {
+            DownlinkKHz = 145_960,
+            UplinkKHz = 435_250,
+            DownlinkMode = "USB",
+            UplinkMode = "LSB",
+            Doppler = "REV"
+        };
+
+        RigTrackingContext Build(double rangeRateKmPerSec, DopplerStrategy strategy, double receiveOffsetKHz = 0) =>
+            new()
+            {
+                TrackState = new SatelliteTrackState
+                {
+                    Name = "RS-44",
+                    NoradId = "44909",
+                    Subpoint = new GeoCoordinate(0, 0),
+                    LookAngles = new LookAngles(180, 30, 800, rangeRateKmPerSec)
+                },
+                Mode = mode,
+                Corrected = DopplerFrequencyCalculator.Compute(
+                    mode, rangeRateKmPerSec, receiveOffsetKHz, 0, 0, 0, strategy),
+                ReceiveOffsetKHz = receiveOffsetKHz,
+                DopplerStrategy = strategy
+            };
+
+        controller.Update(settings, Build(4.2, DopplerStrategy.Full));
+        Thread.Sleep(650);
+
+        var rxWhileFull = downRig.MainHz;
+        var expectedParkedRx = (long)Math.Round(mode.DownlinkKHz * 1000.0);
+        Assert.NotEqual(expectedParkedRx, rxWhileFull);
+
+        controller.PublishContext(settings, Build(4.2, DopplerStrategy.UplinkOnly), reinitializePass: false);
+        for (var i = 0; i < 4; i++)
+            controller.RunTrackingLoopOnce();
+
+        Assert.Equal(expectedParkedRx, downRig.MainHz);
+        var txAfterPark = upRig.MainHz;
+
+        controller.PublishContext(settings, Build(6.0, DopplerStrategy.UplinkOnly), reinitializePass: false);
+        for (var i = 0; i < 4; i++)
+            controller.RunTrackingLoopOnce();
+
+        Assert.Equal(expectedParkedRx, downRig.MainHz);
+        Assert.NotEqual(txAfterPark, upRig.MainHz);
+
+        controller.PublishContext(
+            settings,
+            Build(6.0, DopplerStrategy.UplinkOnly, receiveOffsetKHz: 2.0),
+            reinitializePass: false);
+        for (var i = 0; i < 4; i++)
+            controller.RunTrackingLoopOnce();
+
+        var expectedOffsetRx = (long)Math.Round((mode.DownlinkKHz + 2.0) * 1000.0);
+        Assert.Equal(expectedOffsetRx, downRig.MainHz);
+        var txAfterOffset = upRig.MainHz;
+
+        controller.PublishContext(
+            settings,
+            Build(7.5, DopplerStrategy.UplinkOnly, receiveOffsetKHz: 2.0),
+            reinitializePass: false);
+        for (var i = 0; i < 4; i++)
+            controller.RunTrackingLoopOnce();
+
+        Assert.Equal(expectedOffsetRx, downRig.MainHz);
+        Assert.NotEqual(txAfterOffset, upRig.MainHz);
+    }
+
+    /// <summary>
+    /// In RX fixed, a receive-dial QSY still moves the uplink (REV coupling) while Doppler keeps
+    /// correcting only the uplink, and the parked downlink holds after the retune.
+    /// </summary>
+    [Fact]
+    public void Dual_linear_rx_fixed_follows_rx_dial_without_walking_parked_downlink()
+    {
+        var downRig = new RecordingRigDriver();
+        var upRig = new RecordingRigDriver();
+        var controller = new RigController(
+            endpointFactory: ep => ep.Port == "COM_DL" ? downRig : upRig);
+
+        var settings = new RigSettings
+        {
+            Enabled = true,
+            DualRadioEnabled = true,
+            DopplerThresholdLinearHz = 50,
+            InteractiveDialSettleMs = 200,
+            Downlink = new RigEndpointSettings { Type = RigType.YaesuFt817, Port = "COM_DL", CatDelayMs = 0 },
+            Uplink = new RigEndpointSettings { Type = RigType.YaesuFt818, Port = "COM_UL", CatDelayMs = 0 }
+        };
+
+        var mode = new SatelliteTransponderMode
+        {
+            DownlinkKHz = 145_960,
+            UplinkKHz = 435_250,
+            DownlinkMode = "USB",
+            UplinkMode = "LSB",
+            Doppler = "REV"
+        };
+
+        RigTrackingContext Build(double rangeRateKmPerSec) => new()
+        {
+            TrackState = new SatelliteTrackState
+            {
+                Name = "RS-44",
+                NoradId = "44909",
+                Subpoint = new GeoCoordinate(0, 0),
+                LookAngles = new LookAngles(180, 30, 800, rangeRateKmPerSec)
+            },
+            Mode = mode,
+            Corrected = DopplerFrequencyCalculator.Compute(
+                mode, rangeRateKmPerSec, 0, 0, 0, 0, DopplerStrategy.UplinkOnly),
+            DopplerStrategy = DopplerStrategy.UplinkOnly
+        };
+
+        controller.Update(settings, Build(0));
+        Thread.Sleep(650);
+
+        var rxAfterInit = downRig.MainHz;
+        var txAfterInit = upRig.MainHz;
+
+        for (var i = 0; i < 3; i++)
+            controller.RunTrackingLoopOnce();
+        downRig.MainHz += 2_000;
+        for (var i = 0; i < 12; i++)
+            controller.RunTrackingLoopOnce();
+
+        var status = controller.GetStatus();
+        Assert.InRange(status.ManualReceiveAdjustKHz, 1.9, 2.1);
+        Assert.InRange(status.ManualTransmitAdjustKHz, -2.1, -1.9);
+        Assert.InRange(downRig.MainHz, rxAfterInit + 1_900, rxAfterInit + 2_100);
+        Assert.True(upRig.MainHz < txAfterInit, $"REV RX fixed expects TX to drop when RX rises: tx={upRig.MainHz} was {txAfterInit}");
+
+        var rxAfterTune = downRig.MainHz;
+        var txAfterTune = upRig.MainHz;
+        controller.PublishContext(settings, Build(4.2), reinitializePass: false);
+        for (var i = 0; i < 4; i++)
+            controller.RunTrackingLoopOnce();
+
+        Assert.Equal(rxAfterTune, downRig.MainHz);
+        Assert.NotEqual(txAfterTune, upRig.MainHz);
+    }
+
+    /// <summary>
     /// While the operator spins RX, dual mode still writes uplink Doppler. Those TX-only CAT writes must
     /// not refresh the RX dial settle window, or passband capture never runs and uplink stays untrimmed.
     /// </summary>

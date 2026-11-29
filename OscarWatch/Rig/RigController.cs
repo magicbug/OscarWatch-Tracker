@@ -1527,12 +1527,17 @@ public sealed class RigController : IRigController, IDisposable
         var txDelta = _isBeaconOnly ? 0 : Math.Abs(txHz - _lastRigTxHz);
         var correctRx = strategy != DopplerStrategy.UplinkOnly;
         var correctTx = !_isBeaconOnly && strategy != DopplerStrategy.DownlinkOnly;
-        var writeRx = correctRx && (forceApply || rxDelta > thresholdHz || thresholdHz == 0);
-        // Any change in the Doppler-free uplink is a retune. forceApply covers a sub-threshold nudge.
-        var txFixedWriteAboveHz = forceApply ? 0 : thresholdHz;
+        // Any change in a Doppler-free leg is a retune (offset, dial QSY, or snap onto the parked
+        // frequency when entering TX/RX fixed). forceApply covers a sub-threshold nudge.
+        var fixedLegWriteAboveHz = forceApply ? 0 : thresholdHz;
+        var writeRxFixedRetune = strategy == DopplerStrategy.UplinkOnly
+            && rxHz > 0
+            && rxDelta > fixedLegWriteAboveHz;
+        var writeRx = writeRxFixedRetune
+            || (correctRx && (forceApply || rxDelta > thresholdHz || thresholdHz == 0));
         var writeTxFixedRetune = strategy == DopplerStrategy.DownlinkOnly
             && txHz > 0
-            && txDelta > txFixedWriteAboveHz;
+            && txDelta > fixedLegWriteAboveHz;
         var writeTx = uplinkNeedsProgram
             || writeTxFixedRetune
             || (correctTx && (forceApply || txDelta > thresholdHz || thresholdHz == 0));
@@ -3027,8 +3032,8 @@ public sealed class RigController : IRigController, IDisposable
         {
             return strategy switch
             {
-                DopplerStrategy.UplinkOnly => txDelta > 0,
-                // TX fixed: txHz has no Doppler term, so a TX delta is a retune, not satellite motion.
+                // RX/TX fixed: the parked leg has no Doppler term, so a delta is a retune.
+                DopplerStrategy.UplinkOnly => txDelta > 0 || rxDelta > 0,
                 DopplerStrategy.DownlinkOnly => rxDelta > 0 || txDelta > 0,
                 _ => rxDelta > 0 || txDelta > 0
             };
@@ -3036,7 +3041,7 @@ public sealed class RigController : IRigController, IDisposable
 
         return strategy switch
         {
-            DopplerStrategy.UplinkOnly => txDelta > thresholdHz,
+            DopplerStrategy.UplinkOnly => txDelta > thresholdHz || rxDelta > thresholdHz,
             DopplerStrategy.DownlinkOnly => rxDelta > thresholdHz || txDelta > thresholdHz,
             _ => rxDelta > thresholdHz || txDelta > thresholdHz
         };
