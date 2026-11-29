@@ -6,6 +6,13 @@ public sealed class G3ruhScrambler
     private const uint Mask = 0x1FFFF;
     private uint _lfsr = Mask;
 
+    /// <summary>17-bit LFSR state before the next bit is processed.</summary>
+    public uint State
+    {
+        get => _lfsr;
+        set => _lfsr = value & Mask;
+    }
+
     public void Reset() => _lfsr = Mask;
 
     /// <summary>Descrambles one bit from the slicer. The LFSR shifts in the scrambled input bit.</summary>

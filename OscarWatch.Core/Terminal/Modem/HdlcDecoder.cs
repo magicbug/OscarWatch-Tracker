@@ -34,6 +34,9 @@ public sealed class HdlcDecoder
     /// </summary>
     public bool Dcd { get; private set; }
 
+    /// <summary>True after the most recent <see cref="PushBit(bool, float, out float[]?)"/> opened a new frame on a flag.</summary>
+    public bool OpenedFrame { get; private set; }
+
     /// <summary>
     /// Raw pre-NRZI demodulator samples for the last candidate emitted by <see cref="PushBit(bool, float, out float[]?)"/>,
     /// starting with the final symbol of the opening flag (needed to seed NRZI) through the last body symbol.
@@ -50,6 +53,7 @@ public sealed class HdlcDecoder
         _bitsSinceFlag = int.MaxValue / 2;
         _flagRun = 0;
         Dcd = false;
+        OpenedFrame = false;
     }
 
     public byte[]? PushBit(bool bit) => PushBit(bit, bit ? 1f : -1f, out _);
@@ -62,6 +66,7 @@ public sealed class HdlcDecoder
     public byte[]? PushBit(bool bit, float demod, out float[]? rawDemod)
     {
         rawDemod = null;
+        OpenedFrame = false;
         _pattern = (byte)((_pattern >> 1) | (bit ? 0x80 : 0));
         if (_pattern == HdlcEncoder.Flag)
             return OnFlag(demod, out rawDemod);
@@ -145,6 +150,7 @@ public sealed class HdlcDecoder
         _openingToneDemod = closingFlagDemod;
         _prevFlagDemod = closingFlagDemod;
         _ones = 0;
+        OpenedFrame = true;
         return frame;
     }
 

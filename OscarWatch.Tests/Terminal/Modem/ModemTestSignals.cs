@@ -199,6 +199,29 @@ internal static class ModemTestSignals
             samples[i] *= g;
     }
 
+    /// <summary>
+    /// Mild high-frequency tilt plus a one-sample group-delay bump: models a 9600 data port that is
+    /// not flat to 7 kHz. Used to exercise the decision-directed equaliser.
+    /// </summary>
+    public static void ApplyDataPortTilt(float[] samples, int sampleRate)
+    {
+        // First-order shelf: lift content above ~3 kHz by about 3 dB, then a short all-pass-ish delay mix.
+        var a = Math.Exp(-2 * Math.PI * 3000 / sampleRate);
+        var lp = 0.0;
+        var prev = 0f;
+        for (var i = 0; i < samples.Length; i++)
+        {
+            var x = samples[i];
+            lp = a * lp + (1 - a) * x;
+            var high = x - lp;
+            var tilted = (float)(lp + 1.4 * high);
+            samples[i] = 0.85f * tilted + 0.15f * prev;
+            prev = tilted;
+        }
+
+        Normalise(samples, 0.35);
+    }
+
     /// <summary>Adds a constant discriminator baseline (FM data-port DC) across the whole buffer.</summary>
     public static void AddDiscriminatorDcOffset(Span<float> samples, float offset)
     {
@@ -236,6 +259,22 @@ internal static class ModemTestSignals
         var delaySamples = G3ruhModulator.Modulate(delayOnly, sampleRate, 0.35).Length;
         var mid = start + delaySamples + (keyedSamples - delaySamples) / 2;
         AssertMidFramePlacement(start, start + keyedSamples, mid);
+        return mid;
+    }
+
+    /// <summary>
+    /// Sample index in the middle of TXDELAY preamble flags. A CAT step here lets the matched filter
+    /// settle before the AX.25 payload bits, which is the realistic hop-during-preamble case.
+    /// </summary>
+    public static int G3ruhMidPreambleSample(int sampleRate, int txDelayMs = 200, double silenceSeconds = 0.2)
+    {
+        var start = G3ruhPayloadStart(sampleRate, silenceSeconds);
+        var delayFlags = HdlcEncoder.FlagsFor(txDelayMs, HdlcEncoder.G3ruhBaud);
+        var delayOnly = HdlcEncoder.EncodeG3ruhBits([], delayFlags, 0);
+        var delaySamples = G3ruhModulator.Modulate(delayOnly, sampleRate, 0.35).Length;
+        // Three-quarters through the preamble: step detector is armed and edge EMA is trained.
+        var mid = start + (delaySamples * 3) / 4;
+        AssertMidFramePlacement(start, start + delaySamples, mid);
         return mid;
     }
 

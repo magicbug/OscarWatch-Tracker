@@ -4,7 +4,7 @@ namespace OscarWatch.Core.Terminal.Modem;
 
 /// <summary>
 /// Complete 9600 baud G3RUH receiver. Resamples to 48 kHz when needed, runs dual-polarity decoders,
-/// checks FCS, merges paths, and optionally repairs frames.
+/// checks FCS, merges paths, and optionally repairs frames from scrambled soft symbols.
 /// </summary>
 public sealed class G3ruhReceiver
 {
@@ -153,7 +153,7 @@ public sealed class G3ruhReceiver
 
     private void ResolveCluster(List<G3ruhCandidate> cluster, List<AfskDecodedFrame> output)
     {
-        var good = new List<(ulong Hash, byte[] Ax25, long Sample, List<int> Paths)>();
+        var good = new List<(ulong Hash, byte[] Ax25, long Sample, List<int> Paths, float MarginSum, int MarginCount)>();
         foreach (var c in cluster)
         {
             if (!Fcs16.Check(c.FrameWithFcs))
@@ -166,12 +166,15 @@ public sealed class G3ruhReceiver
             var existing = good.FindIndex(g => g.Hash == hash);
             if (existing >= 0)
             {
-                if (!good[existing].Paths.Contains(c.Path))
-                    good[existing].Paths.Add(c.Path);
+                var cur = good[existing];
+                if (!cur.Paths.Contains(c.Path))
+                    cur.Paths.Add(c.Path);
+                good[existing] = (cur.Hash, cur.Ax25, cur.Sample, cur.Paths,
+                    cur.MarginSum + c.MarginSum, cur.MarginCount + c.MarginCount);
             }
             else
             {
-                good.Add((hash, ax25.ToArray(), c.Sample, [c.Path]));
+                good.Add((hash, ax25.ToArray(), c.Sample, [c.Path], c.MarginSum, c.MarginCount));
             }
         }
 
@@ -185,8 +188,12 @@ public sealed class G3ruhReceiver
                 foreach (var p in g.Paths)
                     _pathCounts[p]++;
                 FrameCount++;
-                var quality = (int)Math.Round(100.0 * g.Paths.Count / _bank.PathCount);
-                output.Add(new AfskDecodedFrame(g.Ax25, g.Sample, _bank.PathName(g.Paths[0]), quality, Fixed: false));
+                output.Add(new AfskDecodedFrame(
+                    g.Ax25,
+                    g.Sample,
+                    _bank.PathName(g.Paths[0]),
+                    QualityFromMargin(g.MarginSum, g.MarginCount),
+                    Fixed: false));
             }
 
             return;
@@ -202,7 +209,14 @@ public sealed class G3ruhReceiver
                 break;
             if (!tried.Add(Hash(c.FrameWithFcs)))
                 continue;
-            if (FrameBitFixer.TryFix(c.FrameWithFcs, BitFix) is not { } repaired)
+
+            byte[]? repaired = null;
+            if (c.ScrambledSoft is { Length: > 0 })
+                repaired = FrameBitFixer.TryFixG3ruhScrambled(c.ScrambledSoft, c.ScramblerStateBeforeFirst, BitFix);
+            // Soft-first; byte flips remain as a fallback for a clean single-bit error with full amplitude.
+            repaired ??= FrameBitFixer.TryFix(c.FrameWithFcs, BitFix);
+
+            if (repaired is null)
                 continue;
 
             var hash = Hash(repaired);
@@ -212,9 +226,25 @@ public sealed class G3ruhReceiver
             _pathCounts[c.Path]++;
             FrameCount++;
             FixedCount++;
-            output.Add(new AfskDecodedFrame(repaired, c.Sample, _bank.PathName(c.Path) + " fixed", 0, Fixed: true));
+            output.Add(new AfskDecodedFrame(
+                repaired,
+                c.Sample,
+                _bank.PathName(c.Path) + " fixed",
+                0,
+                Fixed: true));
             return;
         }
+    }
+
+    /// <summary>
+    /// Map mean absolute sliced level (AGC targets ±1) to a 0–100 quality figure.
+    /// </summary>
+    internal static int QualityFromMargin(float marginSum, int marginCount)
+    {
+        if (marginCount <= 0)
+            return 0;
+        var mean = marginSum / marginCount;
+        return (int)Math.Clamp(Math.Round(100.0 * mean), 0, 100);
     }
 
     private bool IsRecent(ulong hash)

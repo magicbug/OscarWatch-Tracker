@@ -16,12 +16,12 @@ public sealed class G3ruhNoiseLadderTests
     public G3ruhNoiseLadderTests(ITestOutputHelper output) => _output = output;
 
     /// <summary>
-    /// Gates sit at the scores measured when written: the receiver needs about 22 dB Eb/N0, so only the
-    /// first few frames of the ladder decode. Raise them as the demodulator improves.
+    /// Gates sit a little under the scores measured when written (about 10 of 50 at 44.1 kHz and
+    /// 13 of 50 at 48 kHz with bit fix off). Raise them as the demodulator improves.
     /// </summary>
     [Theory]
-    [InlineData(44100, 3)]
-    [InlineData(48000, 5)]
+    [InlineData(44100, 8)]
+    [InlineData(48000, 10)]
     public void Decodes_the_gen_packets_9600_noise_ladder(int sampleRate, int gate)
     {
         var (audio, frames) = ModemTestSignals.G3ruhGenPacketsNoiseLadder(Count, sampleRate);

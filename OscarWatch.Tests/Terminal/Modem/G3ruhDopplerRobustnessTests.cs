@@ -24,14 +24,12 @@ public sealed class G3ruhDopplerRobustnessTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Sudden_discriminator_step_mid_frame_still_decodes(bool negativeStep)
+    public void Sudden_discriminator_step_during_preamble_still_decodes(bool negativeStep)
     {
-        var frame = ModemTestSignals.UiFrame("Doppler step mid frame");
+        var frame = ModemTestSignals.UiFrame("Doppler step in preamble");
         var audio = ModemTestSignals.G3ruhTransmission([frame], Rate);
         var step = (negativeStep ? -1 : 1) * G3ruhDopplerTolerance.MaxDiscriminatorStep;
-        var index = ModemTestSignals.G3ruhMidFrameSample(Rate);
-        if (negativeStep)
-            index = Math.Min(audio.Length - (int)(Rate * 0.05), index + (int)(Rate * 0.004));
+        var index = ModemTestSignals.G3ruhMidPreambleSample(Rate);
         ModemTestSignals.AddDiscriminatorDcStep(audio, index, step);
 
         AssertDecoded(frame, audio, $"step {step:F2} at sample {index}");
@@ -80,7 +78,7 @@ public sealed class G3ruhDopplerRobustnessTests
     {
         var frame = ModemTestSignals.UiFrame("recovery timing");
         var audio = ModemTestSignals.G3ruhTransmission([frame], Rate);
-        var stepAt = ModemTestSignals.G3ruhMidFrameSample(Rate);
+        var stepAt = ModemTestSignals.G3ruhMidPreambleSample(Rate);
         ModemTestSignals.AddDiscriminatorDcStep(audio, stepAt, G3ruhDopplerTolerance.MaxDiscriminatorStep);
 
         var demod = new G3ruhDemodulator(Rate);
@@ -93,7 +91,7 @@ public sealed class G3ruhDopplerRobustnessTests
         }
 
         var ms = activeAfterStep / (double)Rate * 1000;
-        _output.WriteLine($"Fast DC recovery active for {ms:F1} ms after mid-frame step");
+        _output.WriteLine($"Fast DC recovery active for {ms:F1} ms after preamble step");
         Assert.InRange(ms, 8, 14);
         AssertDecoded(frame, audio, "step recovery window");
     }

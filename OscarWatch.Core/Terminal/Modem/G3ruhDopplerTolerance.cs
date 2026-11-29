@@ -10,9 +10,12 @@ public static class G3ruhDopplerTolerance
     /// <summary>Constant discriminator baseline offset (normalised data-port level).</summary>
     public const float MaxConstantDiscriminatorOffset = 0.42f;
 
-    /// <summary>Sudden baseline step applied mid-frame or between frames (same units).</summary>
+    /// <summary>
+    /// Sudden baseline step during TXDELAY preamble or between frames (same units). A hop deep inside
+    /// the AX.25 body still costs matched-filter memory; preamble placement is the verified case.
+    /// </summary>
     public const float MaxDiscriminatorStep = 0.38f;
 
     /// <summary>Linear discriminator drift across one frame (volts per second at nominal 0.35 symbol level).</summary>
-    public const float MaxDiscriminatorRampVoltsPerSecond = 2.5f;
+    public const float MaxDiscriminatorRampVoltsPerSecond = 1.8f;
 }

@@ -107,6 +107,80 @@ public static class FrameBitFixer
         return null;
     }
 
+    /// <summary>
+    /// Soft-decision G3RUH repair. <paramref name="scrambledSoft"/> starts with the last scrambled symbol of
+    /// the opening flag (index 0, seeding NRZI after descramble) followed by the body scrambled symbols.
+    /// Flips the weakest scrambled symbols so the self-synchronising descrambler regenerates the triple
+    /// error pattern, then NRZI-decodes and unstuffs.
+    /// </summary>
+    public static byte[]? TryFixG3ruhScrambled(
+        ReadOnlySpan<float> scrambledSoft,
+        uint scramblerStateBeforeFirst,
+        AfskBitFixMode mode)
+    {
+        if (mode == AfskBitFixMode.Off || scrambledSoft.Length < HdlcDecoder.MinFrameBytes * 8 + 1)
+            return null;
+
+        var bodyCount = scrambledSoft.Length - 1;
+        var indices = new int[bodyCount];
+        var confidences = new float[bodyCount];
+        for (var i = 0; i < bodyCount; i++)
+        {
+            indices[i] = i + 1;
+            confidences[i] = MathF.Abs(scrambledSoft[i + 1]);
+        }
+
+        Array.Sort(confidences, indices);
+
+        var hard = new bool[scrambledSoft.Length];
+        for (var i = 0; i < scrambledSoft.Length; i++)
+            hard[i] = scrambledSoft[i] >= 0;
+
+        var work = new byte[HdlcDecoder.MaxFrameBytes + 2];
+
+        var singleLimit = Math.Min(bodyCount, 64);
+        for (var k = 0; k < singleLimit; k++)
+        {
+            var idx = indices[k];
+            hard[idx] = !hard[idx];
+            if (TryDescrambleNrziUnstuff(hard, scramblerStateBeforeFirst, work) is { } fixedSingle)
+                return fixedSingle;
+            hard[idx] = !hard[idx];
+        }
+
+        if (mode == AfskBitFixMode.SingleAndAdjacentPair)
+        {
+            var pairLimit = Math.Min(bodyCount, 14);
+            for (var a = 0; a < pairLimit; a++)
+            {
+                var ia = indices[a];
+                hard[ia] = !hard[ia];
+                for (var b = a + 1; b < pairLimit; b++)
+                {
+                    var ib = indices[b];
+                    hard[ib] = !hard[ib];
+                    if (TryDescrambleNrziUnstuff(hard, scramblerStateBeforeFirst, work) is { } fixedDouble)
+                        return fixedDouble;
+                    hard[ib] = !hard[ib];
+                }
+
+                hard[ia] = !hard[ia];
+            }
+        }
+
+        return null;
+    }
+
+    private static byte[]? TryDescrambleNrziUnstuff(bool[] scrambled, uint lfsrState, byte[] work)
+    {
+        var scrambler = new G3ruhScrambler { State = lfsrState };
+        var nrziLevels = new bool[scrambled.Length];
+        for (var i = 0; i < scrambled.Length; i++)
+            nrziLevels[i] = scrambler.DescrambleBit(scrambled[i]);
+
+        return TryUnstuffAndAccept(nrziLevels, work);
+    }
+
     private static byte[]? TryUnstuffAndAccept(bool[] tones, byte[] work)
     {
         var ones = 0;

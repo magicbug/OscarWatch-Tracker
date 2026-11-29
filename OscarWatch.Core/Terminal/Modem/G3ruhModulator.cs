@@ -5,7 +5,7 @@ public static class G3ruhModulator
 {
     public const int Baud = 9600;
     public const double Alpha = 0.5;
-    public const int SymbolSpan = 6;
+    public const int SymbolSpan = 8;
 
     public static float[] Modulate(IReadOnlyList<bool> scrambledBits, int sampleRate, double amplitude)
     {
@@ -18,6 +18,7 @@ public static class G3ruhModulator
         var samplesPerSymbol = sampleRate / (double)Baud;
         var filter = DesignRootRaisedCosineInternal(sampleRate);
         var half = filter.Length / 2;
+        var scale = (float)(amplitude / EstimateAlternatingPeak(filter, samplesPerSymbol, half));
         var symbolCount = scrambledBits.Count;
         var total = (int)Math.Ceiling((symbolCount - 1) * samplesPerSymbol + half * 2);
         var output = new float[total];
@@ -25,13 +26,7 @@ public static class G3ruhModulator
         for (var s = 0; s < symbolCount; s++)
         {
             var level = scrambledBits[s] ? 1.0 : -1.0;
-            var centre = (int)Math.Round(s * samplesPerSymbol) + half;
-            for (var t = 0; t < filter.Length; t++)
-            {
-                var index = centre - half + t;
-                if (index >= 0 && index < total)
-                    output[index] += (float)(level * amplitude * filter[t]);
-            }
+            AddSymbol(output, filter, half, samplesPerSymbol, s, level, scale);
         }
 
         ApplyRamp(output, sampleRate);
@@ -48,6 +43,52 @@ public static class G3ruhModulator
         return Modulate(bits, sampleRate, amplitude);
     }
 
+    /// <summary>
+    /// Peak absolute sample of a long alternating ±1 sequence shaped with <paramref name="filter"/>.
+    /// Used so TX level is the peak deviation, not the sum-normalised centre tap.
+    /// </summary>
+    internal static float EstimateAlternatingPeak(float[] filter, double samplesPerSymbol, int half)
+    {
+        const int symbols = 64;
+        var length = (int)Math.Ceiling((symbols - 1) * samplesPerSymbol + half * 2);
+        var buf = new float[length];
+        for (var s = 0; s < symbols; s++)
+            AddSymbol(buf, filter, half, samplesPerSymbol, s, (s & 1) == 0 ? 1.0 : -1.0, scale: 1f);
+
+        var peak = 0f;
+        foreach (var v in buf)
+        {
+            var a = Math.Abs(v);
+            if (a > peak)
+                peak = a;
+        }
+
+        return Math.Max(peak, 1e-6f);
+    }
+
+    internal static void AddSymbol(
+        IList<float> buffer,
+        float[] filter,
+        int half,
+        double samplesPerSymbol,
+        int symbolIndex,
+        double level,
+        float scale)
+    {
+        var centre = symbolIndex * samplesPerSymbol + half;
+        var centreFloor = (int)Math.Floor(centre);
+        var frac = centre - centreFloor;
+        for (var t = 0; t < filter.Length; t++)
+        {
+            var index = centreFloor - half + t;
+            var contrib = (float)(level * filter[t] * scale);
+            if (index >= 0 && index < buffer.Count)
+                buffer[index] += contrib * (float)(1.0 - frac);
+            if (index + 1 >= 0 && index + 1 < buffer.Count)
+                buffer[index + 1] += contrib * (float)frac;
+        }
+    }
+
     private static void ApplyRamp(float[] output, int sampleRate)
     {
         var ramp = Math.Min(output.Length / 2, (int)(sampleRate * AfskModulator.RampMs / 1000));
@@ -61,20 +102,25 @@ public static class G3ruhModulator
         }
     }
 
-    internal static float[] DesignRootRaisedCosineInternal(int sampleRate)
-    {
-        var alpha = Alpha;
-        var symbolSpan = SymbolSpan;
-        return DesignRootRaisedCosine(sampleRate, alpha, symbolSpan);
-    }
+    internal static float[] DesignRootRaisedCosineInternal(int sampleRate) =>
+        DesignRootRaisedCosine(sampleRate, Alpha, SymbolSpan, energyNormalise: false);
 
-    private static float[] DesignRootRaisedCosine(int sampleRate, double alpha, int symbolSpan)
+    /// <summary>
+    /// Root-raised-cosine taps. Transmit uses sum normalisation (unity DC gain). Receive matched
+    /// filters use energy normalisation (unit noise gain).
+    /// </summary>
+    internal static float[] DesignRootRaisedCosine(
+        int sampleRate,
+        double alpha,
+        int symbolSpan,
+        bool energyNormalise)
     {
         var samplesPerSymbol = sampleRate / (double)Baud;
         var length = (int)Math.Ceiling(symbolSpan * samplesPerSymbol) | 1;
         var half = length / 2;
         var taps = new float[length];
         var sum = 0.0;
+        var energy = 0.0;
         for (var n = -half; n <= half; n++)
         {
             var t = n / samplesPerSymbol;
@@ -84,9 +130,9 @@ public static class G3ruhModulator
             else if (Math.Abs(Math.Abs(4 * alpha * t) - 1.0) < 1e-9)
             {
                 var a = alpha;
-                value = a / Math.Sqrt(2) *
-                        ((1 + 2 / Math.PI) * Math.Sin(Math.PI / (4 * a)))
-                        + ((1 - 2 / Math.PI) * Math.Cos(Math.PI / (4 * a)));
+                value = (a / Math.Sqrt(2)) *
+                        ((1 + 2 / Math.PI) * Math.Sin(Math.PI / (4 * a))
+                         + (1 - 2 / Math.PI) * Math.Cos(Math.PI / (4 * a)));
             }
             else
             {
@@ -97,11 +143,22 @@ public static class G3ruhModulator
 
             taps[n + half] = (float)value;
             sum += value;
+            energy += value * value;
         }
 
-        var norm = (float)sum;
-        for (var i = 0; i < taps.Length; i++)
-            taps[i] /= norm;
+        if (energyNormalise)
+        {
+            var norm = (float)Math.Sqrt(Math.Max(energy, 1e-18));
+            for (var i = 0; i < taps.Length; i++)
+                taps[i] /= norm;
+        }
+        else
+        {
+            var norm = (float)sum;
+            for (var i = 0; i < taps.Length; i++)
+                taps[i] /= norm;
+        }
+
         return taps;
     }
 }

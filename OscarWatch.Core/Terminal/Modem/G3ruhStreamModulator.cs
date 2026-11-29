@@ -4,7 +4,7 @@ namespace OscarWatch.Core.Terminal.Modem;
 public sealed class G3ruhStreamModulator
 {
     private readonly double _samplesPerSymbol;
-    private readonly double _amplitude;
+    private readonly float _scale;
     private readonly float[] _filter;
     private readonly int _filterHalf;
     private readonly int _rampSamples;
@@ -19,10 +19,11 @@ public sealed class G3ruhStreamModulator
         if (sampleRate < 38400)
             throw new ArgumentOutOfRangeException(nameof(sampleRate));
         _samplesPerSymbol = sampleRate / (double)G3ruhModulator.Baud;
-        _amplitude = Math.Clamp(amplitude, 0, 1);
         _filter = G3ruhModulator.DesignRootRaisedCosineInternal(sampleRate);
         _filterHalf = _filter.Length / 2;
         _rampSamples = (int)(sampleRate * AfskModulator.RampMs / 1000);
+        _scale = (float)(Math.Clamp(amplitude, 0, 1)
+                         / G3ruhModulator.EstimateAlternatingPeak(_filter, _samplesPerSymbol, _filterHalf));
     }
 
     public float[] Append(IReadOnlyList<bool> scrambledBits)
@@ -43,7 +44,8 @@ public sealed class G3ruhStreamModulator
     {
         var endSymbol = _symbols.Count;
         var globalEnd = (int)Math.Ceiling((endSymbol - 1) * _samplesPerSymbol + _filterHalf * 2);
-        var emitEnd = finish ? globalEnd : Math.Max((int)_emitSample, globalEnd - _filter.Length);
+        // Hold back two filter lengths so later symbols can still contribute their fractional tails.
+        var emitEnd = finish ? globalEnd : Math.Max((int)_emitSample, globalEnd - 2 * _filter.Length);
         var start = (int)_emitSample;
         var length = Math.Max(0, emitEnd - start);
         if (length == 0)
@@ -53,7 +55,11 @@ public sealed class G3ruhStreamModulator
             _buffer.Add(0);
 
         for (var s = _symbolsRendered; s < endSymbol; s++)
-            AddSymbol(s);
+        {
+            var level = _symbols[s] ? 1.0 : -1.0;
+            G3ruhModulator.AddSymbol(_buffer, _filter, _filterHalf, _samplesPerSymbol, s, level, _scale);
+        }
+
         _symbolsRendered = endSymbol;
 
         if (!_rampInApplied && start == 0)
@@ -77,17 +83,5 @@ public sealed class G3ruhStreamModulator
 
         _emitSample = emitEnd;
         return output;
-    }
-
-    private void AddSymbol(int s)
-    {
-        var level = _symbols[s] ? 1.0 : -1.0;
-        var centre = (int)Math.Round(s * _samplesPerSymbol) + _filterHalf;
-        for (var t = 0; t < _filter.Length; t++)
-        {
-            var index = centre - _filterHalf + t;
-            if (index >= 0 && index < _buffer.Count)
-                _buffer[index] += (float)(level * _amplitude * _filter[t]);
-        }
     }
 }
