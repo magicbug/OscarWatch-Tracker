@@ -62,7 +62,7 @@ public sealed class SettingsServiceTests
     }
 
     [Fact]
-    public void Load_persists_ground_station_callsign_via_saved_stations()
+    public async Task Load_persists_ground_station_callsign_via_saved_stations()
     {
         var path = Path.Combine(Path.GetTempPath(), $"oscarwatch-callsign-{Guid.NewGuid():N}.json");
         try
@@ -74,7 +74,7 @@ public sealed class SettingsServiceTests
                 StationProfile.FromGroundStation(service.Current.GroundStation, "home1")
             ];
             service.Current.ActiveStationId = "home1";
-            service.SaveAsync().GetAwaiter().GetResult();
+            await service.SaveAsync();
 
             var reloaded = new SettingsService(path);
             reloaded.Load();

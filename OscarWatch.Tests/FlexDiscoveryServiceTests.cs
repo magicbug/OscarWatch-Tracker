@@ -100,7 +100,7 @@ public class FlexDiscoveryServiceTests
     }
 
     [Fact]
-    public void Concurrent_reads_never_see_stale_cache_after_write()
+    public async Task Concurrent_reads_never_see_stale_cache_after_write()
     {
         // Verifies the fix for the invalidation race: a reader that rebuilds the cache
         // under _gate cannot keep a stale snapshot after a writer invalidates under the
@@ -150,7 +150,7 @@ public class FlexDiscoveryServiceTests
             }
         });
 
-        Task.WaitAll(writer, reader);
+        await Task.WhenAll(writer, reader);
         Assert.Equal(0, errors);
     }
 }

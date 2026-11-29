@@ -121,7 +121,7 @@ public sealed class EarthViewStringsTests
 
     [Theory]
     [MemberData(nameof(AllLocales))]
-    public void Every_key_exists_and_takes_the_arguments_the_builder_passes(string file, string culture)
+    public void Every_key_exists_and_takes_the_arguments_the_builder_passes(string file, string _)
     {
         var entries = Load(file);
 
@@ -137,7 +137,7 @@ public sealed class EarthViewStringsTests
 
     [Theory]
     [MemberData(nameof(AllLocales))]
-    public void Other_languages_do_not_just_repeat_the_english_text(string file, string culture)
+    public void Other_languages_do_not_just_repeat_the_english_text(string file, string _)
     {
         if (file == "Strings.resx")
             return;

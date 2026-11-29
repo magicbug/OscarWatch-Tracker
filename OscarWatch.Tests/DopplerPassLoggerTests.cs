@@ -380,18 +380,18 @@ public class DopplerPassLoggerTests
     }
 
     [Fact]
-    public void CsvBufferOptimization_ConcurrentFormatEntry_DoesNotInterfere()
+    public async Task CsvBufferOptimization_ConcurrentFormatEntry_DoesNotInterfere()
     {
         // Test that the lock-protected StringBuilder buffer handles concurrent CSV formatting
         // This verifies thread safety during high-frequency logging operations
         const int EntryCount = 100;
         var tasks = new Task<string>[EntryCount];
-        
+
         // Create many concurrent formatting tasks with different data
         for (var i = 0; i < EntryCount; i++)
         {
             var entryIndex = i;
-            tasks[i] = Task.Run(() => 
+            tasks[i] = Task.Run(() =>
             {
                 var entry = new DopplerPassLogEntry(
                     Utc: new DateTime(2026, 1, 1, 0, entryIndex / 60, entryIndex % 60, DateTimeKind.Utc),
@@ -436,25 +436,24 @@ public class DopplerPassLoggerTests
                     CatPaused: entryIndex % 7 == 0,
                     SkipReason: null,
                     Notes: $"concurrent_test_{entryIndex}");
-                
+
                 return DopplerPassLogger.FormatEntry(entry);
             });
         }
-        
-        // Wait for all tasks to complete
-        Task.WaitAll(tasks);
-        
+
+        var results = await Task.WhenAll(tasks);
+
         // Verify all CSV lines were formatted correctly with no interference
         for (var i = 0; i < EntryCount; i++)
         {
-            var result = tasks[i].Result;
-            
+            var result = results[i];
+
             // Check that each result contains the expected unique data for that entry
             Assert.Contains($"test_{i}", result);
             Assert.Contains($"SAT_{i}", result);
             Assert.Contains((10000 + i).ToString(), result);
             Assert.Contains($"concurrent_test_{i}", result);
-            
+
             // Verify structure is intact
             var fieldCount = CountCsvFields(result);
             Assert.Equal(42, fieldCount);

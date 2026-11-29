@@ -38,7 +38,7 @@ public class ScheduledPassReminderCollectionOptimizationTests
 
         var result = ScheduledPassReminder.Toggle(scheduled, "07530", TestTime.AddHours(1));
 
-        Assert.Equal(1, result.Count);
+        Assert.Single(result);
         Assert.Equal("25544", result[0].NoradId);
     }
 

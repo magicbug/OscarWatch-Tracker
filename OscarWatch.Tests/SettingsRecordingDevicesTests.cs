@@ -191,7 +191,12 @@ public sealed class SettingsRecordingDevicesTests
 
     private sealed class StubCloudlogRadioSyncService : ICloudlogRadioSyncService
     {
-        public event Action? StateChanged;
+        public event Action? StateChanged
+        {
+            add { }
+            remove { }
+        }
+
         public string? LastError => null;
         public DateTimeOffset? LastSuccessUtc => null;
         public void Publish(CloudlogSettings settings, CloudlogRadioUpdate? update) { }
@@ -285,7 +290,12 @@ public sealed class SettingsRecordingDevicesTests
 
     private sealed class StubSatelliteLinkBroadcastService : ISatelliteLinkBroadcastService
     {
-        public event Action? StateChanged;
+        public event Action? StateChanged
+        {
+            add { }
+            remove { }
+        }
+
         public bool IsListening => false;
         public int ClientCount => 0;
         public string? LastError => null;

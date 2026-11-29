@@ -747,7 +747,7 @@ public class RigControllerFlexTests
     }
 
     [Fact]
-    public void DisconnectAndWait_aborts_in_flight_flex_pass_init()
+    public async Task DisconnectAndWait_aborts_in_flight_flex_pass_init()
     {
         using var stub = new FlexSmartSdrStubServer(
             initialSliceCount: 1,
@@ -797,13 +797,13 @@ public class RigControllerFlexTests
         });
 
         Assert.True(publishStarted.Wait(TimeSpan.FromSeconds(2)));
-        Thread.Sleep(50);
+        await Task.Delay(50);
 
         var sw = System.Diagnostics.Stopwatch.StartNew();
         harness.Controller.DisconnectAndWait();
         sw.Stop();
 
-        publishTask.Wait(TimeSpan.FromSeconds(5));
+        await Task.WhenAny(publishTask, Task.Delay(TimeSpan.FromSeconds(5)));
         Assert.True(sw.Elapsed < TimeSpan.FromSeconds(10));
         Assert.False(harness.Driver?.IsConnected ?? true);
     }
