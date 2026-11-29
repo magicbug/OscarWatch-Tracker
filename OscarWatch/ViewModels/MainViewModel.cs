@@ -978,6 +978,7 @@ public partial class MainViewModel : ViewModelBase
     {
         var rigStatus = _rig.GetStatus();
         SyncOverlayPassbandFromRig();
+        Frequencies.SyncRigRadioFrequencies(rigStatus.LastReceiveHz, rigStatus.LastTransmitHz);
         UpdateRigDisplay(rigStatus);
         PushCloudlogRadio(focused);
         PushSatelliteLink(focused);

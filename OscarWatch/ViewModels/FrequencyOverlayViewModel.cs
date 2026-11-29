@@ -44,6 +44,8 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
     private DateTime _displayUtc = DateTime.UtcNow;
     private double _rigPassbandDownlinkAdjustKHz;
     private double _rigPassbandUplinkAdjustKHz;
+    private long? _rigLastReceiveHz;
+    private long? _rigLastTransmitHz;
     private bool _passbandSyncSuspended;
     private bool _dopplerLeadActiveLatched;
 
@@ -1069,6 +1071,17 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         UpdateOffsetAppliedHint();
     }
 
+    /// <summary>Radio dial frequencies for one-leg Doppler display (frozen legs show the rig, not Sat nominal).</summary>
+    public void SyncRigRadioFrequencies(long? lastReceiveHz, long? lastTransmitHz)
+    {
+        if (_rigLastReceiveHz == lastReceiveHz && _rigLastTransmitHz == lastTransmitHz)
+            return;
+
+        _rigLastReceiveHz = lastReceiveHz;
+        _rigLastTransmitHz = lastTransmitHz;
+        RefreshFrequencyDisplay();
+    }
+
     /// <summary>Main-dial passband trim from rig while tracking (updates downlink/uplink nominals).</summary>
     public void SyncRigPassbandAdjustments(double downlinkAdjustKHz, double uplinkAdjustKHz)
     {
@@ -1092,15 +1105,26 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
     private void ApplyCorrectedDisplay(CorrectedFrequencies snapshotCorrected, CorrectedFrequencies radioCorrected)
     {
         IsBeaconOnly = SelectedMode?.IsBeaconOnly == true;
-        RadioTransmitText = IsBeaconOnly ? "—" : FrequencyDisplayFormat.FormatMHz(radioCorrected.RadioTransmitKHz);
-        RadioReceiveText = FrequencyDisplayFormat.FormatMHz(radioCorrected.RadioReceiveKHz);
-        RadioReceiveKHz = radioCorrected.RadioReceiveKHz;
+        var radioTxKhz = radioCorrected.RadioTransmitKHz;
+        var radioRxKhz = radioCorrected.RadioReceiveKHz;
+        if (DopplerStrategy == DopplerStrategy.DownlinkOnly && _rigLastTransmitHz is > 0)
+            radioTxKhz = _rigLastTransmitHz.Value / 1000.0;
+        if (DopplerStrategy == DopplerStrategy.UplinkOnly && _rigLastReceiveHz is > 0)
+            radioRxKhz = _rigLastReceiveHz.Value / 1000.0;
+        RadioTransmitText = IsBeaconOnly ? "—" : FrequencyDisplayFormat.FormatMHz(radioTxKhz);
+        RadioReceiveText = FrequencyDisplayFormat.FormatMHz(radioRxKhz);
+        RadioReceiveKHz = radioRxKhz;
         DownlinkDopplerKHz = snapshotCorrected.DopplerShiftKHz;
         SatelliteTransmitText = IsBeaconOnly ? "—" : FrequencyDisplayFormat.FormatMHz(snapshotCorrected.SatelliteTransmitKHz);
         SatelliteReceiveText = FrequencyDisplayFormat.FormatMHz(snapshotCorrected.SatelliteReceiveKHz);
         DopplerShiftText = FrequencyDisplayFormat.FormatDopplerKHz(snapshotCorrected.DopplerShiftKHz);
         UpdatePassbandDisplay(snapshotCorrected);
-        UpdateCollapsedSummaryText(radioCorrected);
+        var panelRadio = radioCorrected with
+        {
+            RadioTransmitKHz = radioTxKhz,
+            RadioReceiveKHz = radioRxKhz
+        };
+        UpdateCollapsedSummaryText(panelRadio);
     }
 
     private void UpdatePassbandDisplay(CorrectedFrequencies snapshotCorrected)

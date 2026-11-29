@@ -114,6 +114,11 @@ public sealed class RigController : IRigController, IDisposable
     private double _lastContextRxOffsetKHz;
     private double _lastContextTxOffsetKHz;
     private DopplerStrategy _lastContextDopplerStrategy = DopplerStrategy.Full;
+    /// <summary>
+    /// True after offset, passband trim, or dial retune changes the Doppler-free leg frequency;
+    /// suppresses one-leg mode from treating the disabled Doppler term as a CAT retune.
+    /// </summary>
+    private bool _oneLegOperatorChangePending;
     private bool _forceFrequencyApply;
     private bool _blockKnobCapture;
     /// <summary>
@@ -747,7 +752,7 @@ public sealed class RigController : IRigController, IDisposable
 
         // Non-null look angles guaranteed by TryResolveTrackingContext.
         var resolved = context!;
-        SyncDisplayFrequencies(ComputeDoppler(resolved));
+        SyncDisplayFrequencies(ComputeDoppler(resolved), resolved.DopplerStrategy);
 
         _isBeaconOnly = resolved.Mode.IsBeaconOnly;
 
@@ -1267,6 +1272,7 @@ public sealed class RigController : IRigController, IDisposable
         {
             _passbandDownlinkAdjustKHz = 0;
             _passbandUplinkAdjustKHz = 0;
+            _oneLegOperatorChangePending = true;
             _forceFrequencyApply = true;
             return;
         }
@@ -1302,6 +1308,7 @@ public sealed class RigController : IRigController, IDisposable
 
         _passbandDownlinkAdjustKHz = newDown;
         _passbandUplinkAdjustKHz = newUp;
+        _oneLegOperatorChangePending = true;
         if (KnobTuneCapturePolicy.UsesImmediateStatusCapture(_cachedSettings.Type))
         {
             Log.Information(
@@ -1497,22 +1504,22 @@ public sealed class RigController : IRigController, IDisposable
     private bool WriteDopplerFrequencies(RigSettings settings, RigTrackingContext context, bool holdDownlinkCatWrites = false)
     {
         var corrected = ComputeDoppler(context);
-
-        SyncDisplayFrequencies(corrected);
-
-        var rxHz = ToHz(corrected.RadioReceiveKHz);
-        var txHz = ToHz(corrected.RadioTransmitKHz);
+        var targetRxHz = ToHz(corrected.RadioReceiveKHz);
+        var targetTxHz = ToHz(corrected.RadioTransmitKHz);
 
         var forceApply = _forceFrequencyApply;
         _forceFrequencyApply = false;
-        var thresholdHz = ResolveWriteThresholdHz(settings, context);
         var strategy = context.DopplerStrategy;
+        var (rxHz, txHz) = ResolveOneLegWriteFrequencies(strategy, targetRxHz, targetTxHz, forceApply);
+        SyncDisplayFrequencies(corrected, strategy);
+
+        var thresholdHz = ResolveWriteThresholdHz(settings, context);
         var catPaused = _cachedCatPausedOverride ?? settings.CatUpdatesPaused;
         // TX fixed omits uplink Doppler from the computed frequency, so satellite motion does not
         // move it. Dial trim, an offset, or switching into TX fixed does change it, and that new
         // frequency still has to reach the radio. A first uplink write that never landed is retried.
-        var uplinkNeedsProgram = !_isBeaconOnly && txHz > 0 && _lastRigTxHz <= 0;
-        if (!forceApply && !uplinkNeedsProgram && !ShouldWrite(thresholdHz, rxHz, txHz, strategy))
+        var uplinkNeedsProgram = !_isBeaconOnly && targetTxHz > 0 && _lastRigTxHz <= 0;
+        if (!forceApply && !uplinkNeedsProgram && !ShouldWrite(thresholdHz, rxHz, txHz, targetRxHz, targetTxHz, strategy))
             return false;
 
         // Kenwood FA/FB reject storms: honour failure backoff even when offset/force ignores loop settle.
@@ -1525,14 +1532,22 @@ public sealed class RigController : IRigController, IDisposable
 
         var rxDelta = Math.Abs(rxHz - _lastRigRxHz);
         var txDelta = _isBeaconOnly ? 0 : Math.Abs(txHz - _lastRigTxHz);
+        var targetRxDelta = Math.Abs(targetRxHz - _lastRigRxHz);
+        var targetTxDelta = _isBeaconOnly ? 0 : Math.Abs(targetTxHz - _lastRigTxHz);
         var correctRx = strategy != DopplerStrategy.UplinkOnly;
         var correctTx = !_isBeaconOnly && strategy != DopplerStrategy.DownlinkOnly;
-        var writeRx = correctRx && (forceApply || rxDelta > thresholdHz || thresholdHz == 0);
-        // Any change in the Doppler-free uplink is a retune. forceApply covers a sub-threshold nudge.
-        var txFixedWriteAboveHz = forceApply ? 0 : thresholdHz;
+        // Any operator change in the Doppler-free leg is a retune. forceApply covers a sub-threshold nudge.
+        var oneLegRetuneAboveHz = forceApply ? 0 : thresholdHz;
         var writeTxFixedRetune = strategy == DopplerStrategy.DownlinkOnly
-            && txHz > 0
-            && txDelta > txFixedWriteAboveHz;
+            && targetTxHz > 0
+            && (forceApply || _oneLegOperatorChangePending)
+            && targetTxDelta > oneLegRetuneAboveHz;
+        var writeRxFixedRetune = strategy == DopplerStrategy.UplinkOnly
+            && targetRxHz > 0
+            && (forceApply || _oneLegOperatorChangePending)
+            && targetRxDelta > oneLegRetuneAboveHz;
+        var writeRx = writeRxFixedRetune
+            || (correctRx && (forceApply || rxDelta > thresholdHz || thresholdHz == 0));
         var writeTx = uplinkNeedsProgram
             || writeTxFixedRetune
             || (correctTx && (forceApply || txDelta > thresholdHz || thresholdHz == 0));
@@ -1570,27 +1585,30 @@ public sealed class RigController : IRigController, IDisposable
         if (TryConsumeUrgentRigAction(duringDoppler: true))
             return false;
 
+        var catRxHz = writeRxFixedRetune ? targetRxHz : rxHz;
+        var catTxHz = writeTxFixedRetune ? targetTxHz : txHz;
+
         var wroteRx = false;
         var wroteTx = false;
         if (settings.Type == RigType.KenwoodTs2000 && _useMainSub && _driver is KenwoodTs2000Driver kenwoodDoppler
             && kenwoodDoppler.UsesFaFbSatelliteTracking && (writeRx || writeTx))
         {
             var ok = _isBeaconOnly
-                ? kenwoodDoppler.ApplySatelliteBeaconDopplerStep(rxHz)
-                : kenwoodDoppler.ApplySatelliteDopplerStep(rxHz, txHz);
+                ? kenwoodDoppler.ApplySatelliteBeaconDopplerStep(catRxHz)
+                : kenwoodDoppler.ApplySatelliteDopplerStep(catRxHz, catTxHz);
 
             if (ok)
             {
                 NoteKenwoodFrequencyWriteSuccess();
                 if (writeRx)
                 {
-                    _lastRigRxHz = rxHz;
+                    _lastRigRxHz = catRxHz;
                     wroteRx = true;
                 }
 
                 if (writeTx)
                 {
-                    _lastRigTxHz = txHz;
+                    _lastRigTxHz = catTxHz;
                     wroteTx = true;
                 }
             }
@@ -1605,12 +1623,12 @@ public sealed class RigController : IRigController, IDisposable
         else
         {
             if (writeRx)
-                wroteRx = WriteRx(settings, rxHz);
+                wroteRx = WriteRx(settings, catRxHz);
             if (TryConsumeUrgentRigAction(duringDoppler: true))
                 writeTx = false;
             if (writeTx)
             {
-                wroteTx = WriteTx(settings, txHz);
+                wroteTx = WriteTx(settings, catTxHz);
                 if (_interactive && wroteTx)
                     RestoreOperatorVfo();
             }
@@ -1628,6 +1646,8 @@ public sealed class RigController : IRigController, IDisposable
             if (wroteRx || !settings.DualRadioEnabled)
                 MarkProgrammaticFrequencySettle();
             FinishOffsetKnobCaptureBlock();
+            if (writeTxFixedRetune && wroteTx || writeRxFixedRetune && wroteRx)
+                _oneLegOperatorChangePending = false;
         }
 
         if ((writeRx && !wroteRx) || (writeTx && !wroteTx))
@@ -2986,6 +3006,7 @@ public sealed class RigController : IRigController, IDisposable
             $"rx={_lastContextRxOffsetKHz:0.000}->{context.ReceiveOffsetKHz:0.000};tx={_lastContextTxOffsetKHz:0.000}->{context.TransmitOffsetKHz:0.000}";
         _lastContextRxOffsetKHz = context.ReceiveOffsetKHz;
         _lastContextTxOffsetKHz = context.TransmitOffsetKHz;
+        _oneLegOperatorChangePending = true;
         _forceFrequencyApply = true;
         _blockKnobCapture = true;
         ClearDialHistory();
@@ -3006,7 +3027,7 @@ public sealed class RigController : IRigController, IDisposable
             return;
 
         _lastContextDopplerStrategy = context.DopplerStrategy;
-        _forceFrequencyApply = true;
+        _oneLegOperatorChangePending = false;
         MarkProgrammaticFrequencySettle();
     }
 
@@ -3019,25 +3040,36 @@ public sealed class RigController : IRigController, IDisposable
             ClearDialHistory();
     }
 
-    private bool ShouldWrite(int thresholdHz, long rxHz, long txHz, DopplerStrategy strategy)
+    private bool ShouldWrite(
+        int thresholdHz,
+        long motionRxHz,
+        long motionTxHz,
+        long targetRxHz,
+        long targetTxHz,
+        DopplerStrategy strategy)
     {
-        var rxDelta = Math.Abs(rxHz - _lastRigRxHz);
-        var txDelta = Math.Abs(txHz - _lastRigTxHz);
+        var rxDelta = Math.Abs(motionRxHz - _lastRigRxHz);
+        var txDelta = Math.Abs(motionTxHz - _lastRigTxHz);
+        var targetRxDelta = Math.Abs(targetRxHz - _lastRigRxHz);
+        var targetTxDelta = Math.Abs(targetTxHz - _lastRigTxHz);
         if (thresholdHz == 0)
         {
             return strategy switch
             {
-                DopplerStrategy.UplinkOnly => txDelta > 0,
-                // TX fixed: txHz has no Doppler term, so a TX delta is a retune, not satellite motion.
-                DopplerStrategy.DownlinkOnly => rxDelta > 0 || txDelta > 0,
+                DopplerStrategy.UplinkOnly => txDelta > 0
+                    || (_oneLegOperatorChangePending && targetRxDelta > 0),
+                DopplerStrategy.DownlinkOnly => rxDelta > 0
+                    || (_oneLegOperatorChangePending && targetTxDelta > 0),
                 _ => rxDelta > 0 || txDelta > 0
             };
         }
 
         return strategy switch
         {
-            DopplerStrategy.UplinkOnly => txDelta > thresholdHz,
-            DopplerStrategy.DownlinkOnly => rxDelta > thresholdHz || txDelta > thresholdHz,
+            DopplerStrategy.UplinkOnly => txDelta > thresholdHz
+                || (_oneLegOperatorChangePending && targetRxDelta > thresholdHz),
+            DopplerStrategy.DownlinkOnly => rxDelta > thresholdHz
+                || (_oneLegOperatorChangePending && targetTxDelta > thresholdHz),
             _ => rxDelta > thresholdHz || txDelta > thresholdHz
         };
     }
@@ -3162,10 +3194,33 @@ public sealed class RigController : IRigController, IDisposable
 
     private static bool NearlyEqual(double a, double b) => Math.Abs(a - b) < 0.0001;
 
-    private void SyncDisplayFrequencies(CorrectedFrequencies corrected)
+    private void SyncDisplayFrequencies(CorrectedFrequencies corrected, DopplerStrategy strategy)
     {
-        _displayRxHz = ToHz(corrected.RadioReceiveKHz);
-        _displayTxHz = ToHz(corrected.RadioTransmitKHz);
+        var rxKhz = corrected.RadioReceiveKHz;
+        var txKhz = corrected.RadioTransmitKHz;
+        if (strategy == DopplerStrategy.UplinkOnly && _lastRigRxHz > 0)
+            rxKhz = _lastRigRxHz / 1000.0;
+        if (strategy == DopplerStrategy.DownlinkOnly && !_isBeaconOnly && _lastRigTxHz > 0)
+            txKhz = _lastRigTxHz / 1000.0;
+        _displayRxHz = ToHz(rxKhz);
+        _displayTxHz = ToHz(txKhz);
+    }
+
+    private (long RxHz, long TxHz) ResolveOneLegWriteFrequencies(
+        DopplerStrategy strategy,
+        long targetRxHz,
+        long targetTxHz,
+        bool operatorChange)
+    {
+        if (!operatorChange)
+        {
+            if (strategy == DopplerStrategy.DownlinkOnly && _lastRigTxHz > 0)
+                targetTxHz = _lastRigTxHz;
+            if (strategy == DopplerStrategy.UplinkOnly && _lastRigRxHz > 0)
+                targetRxHz = _lastRigRxHz;
+        }
+
+        return (targetRxHz, targetTxHz);
     }
 
     private CorrectedFrequencies ComputeDoppler(RigTrackingContext context)
@@ -3275,10 +3330,19 @@ public sealed class RigController : IRigController, IDisposable
         _lastDopplerLogUtc = utc;
         var effectiveThreshold = ResolveWriteThresholdHz(settings, context);
         var corrected = ComputeDoppler(context);
+        var targetRx = ToHz(corrected.RadioReceiveKHz);
+        var targetTx = ToHz(corrected.RadioTransmitKHz);
+        var (motionRx, motionTx) = ResolveOneLegWriteFrequencies(
+            context.DopplerStrategy,
+            targetRx,
+            targetTx,
+            operatorChange: false);
         var belowThreshold = !ShouldWrite(
             effectiveThreshold,
-            ToHz(corrected.RadioReceiveKHz),
-            ToHz(corrected.RadioTransmitKHz),
+            motionRx,
+            motionTx,
+            targetRx,
+            targetTx,
             context.DopplerStrategy);
         LogDopplerEvent(
             settings,
