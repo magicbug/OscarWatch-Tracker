@@ -156,6 +156,21 @@ public sealed class TrackingOrchestrator
                     continue;
                 }
 
+                // A propagator that returns a non-finite subpoint (instead of throwing) must not
+                // be published. One such state blanks the whole map.
+                if (!geometry.Subpoint.HasFinitePosition)
+                {
+                    if (_loggedStateSkips.Add(sat.NoradId))
+                    {
+                        _diagnostics.SatelliteStateSkipped(
+                            sat.NoradId,
+                            utc,
+                            new InvalidOperationException("Satellite position is not finite."));
+                    }
+
+                    continue;
+                }
+
                 if (geometry.LookAngles is null && geometry.LookAnglesError is { } lookEx
                     && _loggedLookAngleSkips.Add(sat.NoradId))
                 {

@@ -60,8 +60,7 @@ public sealed class PublicOrbitToolsPropagator : IOrbitPropagator
         lock (_gate)
         {
             var orbit = GetOrbitUnlocked(noradId);
-            SatellitePositionEciCount++;
-            return OrbitToolsMapping.ToGeoCoordinate(orbit.PositionEci(utc));
+            return OrbitToolsMapping.ToGeoCoordinate(PropagateUnlocked(orbit, utc));
         }
     }
 
@@ -70,8 +69,7 @@ public sealed class PublicOrbitToolsPropagator : IOrbitPropagator
         lock (_gate)
         {
             var orbit = GetOrbitUnlocked(noradId);
-            SatellitePositionEciCount++;
-            return OrbitToolsMapping.ToEciPosition(orbit.PositionEci(utc));
+            return OrbitToolsMapping.ToEciPosition(PropagateUnlocked(orbit, utc));
         }
     }
 
@@ -81,8 +79,7 @@ public sealed class PublicOrbitToolsPropagator : IOrbitPropagator
         {
             var orbit = GetOrbitUnlocked(noradId);
             var groundSite = GetOrCreateSiteUnlocked(site);
-            SatellitePositionEciCount++;
-            var satEci = orbit.PositionEci(utc);
+            var satEci = PropagateUnlocked(orbit, utc);
             var topo = groundSite.GetLookAngle(satEci);
             var rangeRate = ComputeRangeRateKmPerSec(groundSite, satEci, utc);
             return OrbitToolsMapping.ToLookAngles(topo, rangeRate);
@@ -100,8 +97,7 @@ public sealed class PublicOrbitToolsPropagator : IOrbitPropagator
         {
             var orbit = GetOrbitUnlocked(noradId);
             // One SGP4 evaluation shared by look angles, subpoint, and ECI.
-            SatellitePositionEciCount++;
-            var satEci = orbit.PositionEci(utc);
+            var satEci = PropagateUnlocked(orbit, utc);
             var subpoint = OrbitToolsMapping.ToGeoCoordinate(satEci);
             var eci = OrbitToolsMapping.ToEciPosition(satEci);
 
@@ -157,6 +153,26 @@ public sealed class PublicOrbitToolsPropagator : IOrbitPropagator
         {
             return 0;
         }
+    }
+
+    /// <summary>
+    /// One SGP4 evaluation. A decayed element set sometimes comes back as a non-finite
+    /// position instead of <see cref="Zeptomoby.OrbitTools.DecayException"/>. Callers already
+    /// skip that exception, so a non-finite position is reported the same way.
+    /// </summary>
+    private Zeptomoby.OrbitTools.EciTime PropagateUnlocked(Zeptomoby.OrbitTools.Orbit orbit, DateTime utc)
+    {
+        SatellitePositionEciCount++;
+        var eci = orbit.PositionEci(utc);
+        var geo = OrbitToolsMapping.ToGeoCoordinate(eci);
+        if (!geo.HasFinitePosition
+            || !double.IsFinite(geo.AltitudeKm)
+            || !double.IsFinite(eci.Position.X)
+            || !double.IsFinite(eci.Position.Y)
+            || !double.IsFinite(eci.Position.Z))
+            throw new Zeptomoby.OrbitTools.DecayException();
+
+        return eci;
     }
 
     private Zeptomoby.OrbitTools.Orbit GetOrbitUnlocked(string noradId)

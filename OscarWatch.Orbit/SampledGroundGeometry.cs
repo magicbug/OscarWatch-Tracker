@@ -51,7 +51,8 @@ public sealed class SampledGroundGeometry : IGroundGeometry
                 var point = usePropagator
                     ? _propagator.GetSubpoint(satellite.NoradId, t)
                     : OrbitToolsMapping.ToGeoCoordinate(orbit!.PositionEci(t));
-                rawPoints.Add(point);
+                // A non-finite position is a failed sample, same as an exception.
+                rawPoints.Add(point.HasFinitePosition ? point : null);
             }
             catch
             {
@@ -130,6 +131,9 @@ public sealed class SampledGroundGeometry : IGroundGeometry
         {
             return [];
         }
+
+        if (!subpoint.HasFinitePosition)
+            return [];
 
         var altKm = TleAltitude.ResolveAltitudeKm(subpoint.AltitudeKm, satellite);
         var radiusDeg = FootprintGeometry.HorizonRadiusDeg(altKm, minimumElevationDeg);

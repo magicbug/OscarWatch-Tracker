@@ -74,7 +74,8 @@ public static class PassPolarPlotBuilder
         var samples = new List<(DateTime, double, double, bool)>();
         for (var t = startUtc; t <= endUtc; t += SampleStep)
         {
-            var geometry = propagator.GetLiveGeometry(satellite.NoradId, site, t, includeRangeRate: false);
+            if (!TrySample(satellite, propagator, site, t, out var geometry))
+                continue;
             if (geometry.LookAngles is not { } look)
                 continue;
             if (HorizonMaskPolarGeometry.IsObstructed(
@@ -88,7 +89,9 @@ public static class PassPolarPlotBuilder
 
         if (samples.Count == 0 || samples[^1].Item1 < endUtc)
         {
-            var geometry = propagator.GetLiveGeometry(satellite.NoradId, site, endUtc, includeRangeRate: false);
+            if (!TrySample(satellite, propagator, site, endUtc, out var geometry))
+                return samples;
+
             if (geometry.LookAngles is { } look
                 && !HorizonMaskPolarGeometry.IsObstructed(
                     site.HorizonMask, look.AzimuthDeg, look.ElevationDeg, minimumElevationDeg))
@@ -151,13 +154,41 @@ public static class PassPolarPlotBuilder
         if (useFullPass)
             return (pass.AosAzimuthDeg, pass.LosAzimuthDeg, pass.MaxElevationDeg);
 
-        var aos = propagator.GetLookAngles(satellite.NoradId, site, plotStart);
-        var los = propagator.GetLookAngles(satellite.NoradId, site, plotEnd);
-        var maxEl = samples.Count > 0
-            ? samples.Max(s => s.ElevationDeg)
-            : 0.0;
+        try
+        {
+            var aos = propagator.GetLookAngles(satellite.NoradId, site, plotStart);
+            var los = propagator.GetLookAngles(satellite.NoradId, site, plotEnd);
+            var maxEl = samples.Count > 0
+                ? samples.Max(s => s.ElevationDeg)
+                : 0.0;
 
-        return (aos.AzimuthDeg, los.AzimuthDeg, maxEl);
+            return (aos.AzimuthDeg, los.AzimuthDeg, maxEl);
+        }
+        catch (Exception)
+        {
+            var maxEl = samples.Count > 0 ? samples.Max(s => s.ElevationDeg) : pass.MaxElevationDeg;
+            return (pass.AosAzimuthDeg, pass.LosAzimuthDeg, maxEl);
+        }
+    }
+
+    private static bool TrySample(
+        SatelliteCatalogEntry satellite,
+        IOrbitPropagator propagator,
+        GroundStation site,
+        DateTime utc,
+        out LiveSatelliteGeometry geometry)
+    {
+        try
+        {
+            geometry = propagator.GetLiveGeometry(satellite.NoradId, site, utc, includeRangeRate: false);
+            return true;
+        }
+        catch (Exception)
+        {
+            // A decayed element set must not fail the whole plot.
+            geometry = default;
+            return false;
+        }
     }
 
     private static PassPolarPlotMarker? TryMarkerAt(
@@ -168,7 +199,16 @@ public static class PassPolarPlotBuilder
         PassPolarPlotMarkerKind kind,
         double minimumElevationDeg)
     {
-        var look = propagator.GetLookAngles(satellite.NoradId, site, utc);
+        LookAngles look;
+        try
+        {
+            look = propagator.GetLookAngles(satellite.NoradId, site, utc);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+
         if (HorizonMaskPolarGeometry.IsObstructed(
                 site.HorizonMask, look.AzimuthDeg, look.ElevationDeg, minimumElevationDeg))
             return null;

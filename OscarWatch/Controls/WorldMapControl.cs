@@ -906,69 +906,79 @@ public class WorldMapControl : ThemeAwareControl
             if (!TrackingPlotAccessibility.IsPlotSatelliteVisible(SoloFocusedSatellite, FocusedNoradId, state.NoradId))
                 continue;
 
-            var color = PlotColors.ForIndex(state.PaletteIndex);
-            var isFocused = state.NoradId == FocusedNoradId;
+            if (!state.Subpoint.HasFinitePosition)
+                continue;
 
-            if (isFocused)
+            try
             {
-                DrawCachedGroundTrack(
-                    context,
-                    state.NoradId,
-                    state.GroundTrack,
-                    w,
-                    h,
-                    centreLon,
-                    palette.MapGroundTrackStroke,
-                    2,
-                    palette.MapGroundTrackOutline);
-            }
+                var color = PlotColors.ForIndex(state.PaletteIndex);
+                var isFocused = state.NoradId == FocusedNoradId;
 
-            var (sx, sy) = EquirectangularProjection.GeoToPixel(
-                state.Subpoint.LatitudeDeg, state.Subpoint.LongitudeDeg, w, h, centreLon);
-
-            if (state.Footprint.Count >= 3)
-            {
-                var fill = Color.FromArgb(72, color.R, color.G, color.B);
-                var stroke = Color.FromArgb(200, color.R, color.G, color.B);
-                DrawFootprint(
-                    context,
-                    state.NoradId,
-                    state.Footprint,
-                    state.Subpoint,
-                    state.FootprintRadiusDeg,
-                    w,
-                    h,
-                    centreLon,
-                    fill,
-                    stroke,
-                    2);
-
-                var heading = MotionArrowHeadingDeg(state);
-                if (heading is { } headingDeg)
+                if (isFocused)
                 {
-                    foreach (var xOffset in GetSubpointWrapOffsets(sx, w))
+                    DrawCachedGroundTrack(
+                        context,
+                        state.NoradId,
+                        state.GroundTrack,
+                        w,
+                        h,
+                        centreLon,
+                        palette.MapGroundTrackStroke,
+                        2,
+                        palette.MapGroundTrackOutline);
+                }
+
+                var (sx, sy) = EquirectangularProjection.GeoToPixel(
+                    state.Subpoint.LatitudeDeg, state.Subpoint.LongitudeDeg, w, h, centreLon);
+
+                if (state.Footprint.Count >= 3)
+                {
+                    var fill = Color.FromArgb(72, color.R, color.G, color.B);
+                    var stroke = Color.FromArgb(200, color.R, color.G, color.B);
+                    DrawFootprint(
+                        context,
+                        state.NoradId,
+                        state.Footprint,
+                        state.Subpoint,
+                        state.FootprintRadiusDeg,
+                        w,
+                        h,
+                        centreLon,
+                        fill,
+                        stroke,
+                        2);
+
+                    var heading = MotionArrowHeadingDeg(state);
+                    if (heading is { } headingDeg)
                     {
-                        PlotMarkerDrawing.DrawFootprintMotionArrow(
-                            context,
-                            state.Subpoint,
-                            headingDeg,
-                            state.FootprintRadiusDeg,
-                            sx + xOffset,
-                            sy,
-                            w,
-                            h,
-                            centreLon,
-                            color,
-                            isFocused,
-                            _renderCache);
+                        foreach (var xOffset in GetSubpointWrapOffsets(sx, w))
+                        {
+                            PlotMarkerDrawing.DrawFootprintMotionArrow(
+                                context,
+                                state.Subpoint,
+                                headingDeg,
+                                state.FootprintRadiusDeg,
+                                sx + xOffset,
+                                sy,
+                                w,
+                                h,
+                                centreLon,
+                                color,
+                                isFocused,
+                                _renderCache);
+                        }
                     }
                 }
-            }
 
-            foreach (var xOffset in GetSubpointWrapOffsets(sx, w))
+                foreach (var xOffset in GetSubpointWrapOffsets(sx, w))
+                {
+                    PlotMarkerDrawing.DrawSatelliteMarker(
+                        context, sx + xOffset, sy, color, isFocused, _renderCache);
+                }
+            }
+            catch (Exception)
             {
-                PlotMarkerDrawing.DrawSatelliteMarker(
-                    context, sx + xOffset, sy, color, isFocused, _renderCache);
+                // One unusable satellite must not discard the map frame.
             }
         }
 
@@ -984,21 +994,31 @@ public class WorldMapControl : ThemeAwareControl
                 continue;
 
             var state = states[i];
-            var isFocused = string.Equals(state.NoradId, FocusedNoradId, StringComparison.Ordinal);
-            var (sx, sy) = EquirectangularProjection.GeoToPixel(
-                state.Subpoint.LatitudeDeg, state.Subpoint.LongitudeDeg, w, h, centreLon);
-            var labelBelow = IsNorthboundHeadingDeg(MotionArrowHeadingDeg(state));
+            if (!state.Subpoint.HasFinitePosition)
+                continue;
 
-            foreach (var xOffset in GetSubpointWrapOffsets(sx, w))
+            try
             {
-                DrawSatelliteLabel(
-                    context,
-                    state.Name,
-                    sx + xOffset,
-                    sy,
-                    palette,
-                    isFocused ? 12 : 11,
-                    labelBelow);
+                var isFocused = string.Equals(state.NoradId, FocusedNoradId, StringComparison.Ordinal);
+                var (sx, sy) = EquirectangularProjection.GeoToPixel(
+                    state.Subpoint.LatitudeDeg, state.Subpoint.LongitudeDeg, w, h, centreLon);
+                var labelBelow = IsNorthboundHeadingDeg(MotionArrowHeadingDeg(state));
+
+                foreach (var xOffset in GetSubpointWrapOffsets(sx, w))
+                {
+                    DrawSatelliteLabel(
+                        context,
+                        state.Name,
+                        sx + xOffset,
+                        sy,
+                        palette,
+                        isFocused ? 12 : 11,
+                        labelBelow);
+                }
+            }
+            catch (Exception)
+            {
+                // One unusable satellite must not discard the map frame.
             }
         }
 
@@ -1419,7 +1439,7 @@ public class WorldMapControl : ThemeAwareControl
         Color strokeColor,
         double strokeWidth)
     {
-        if (footprint.Count < 3)
+        if (footprint.Count < 3 || !subpoint.HasFinitePosition)
             return;
 
         if (w <= 0 || h <= 0)
@@ -1452,7 +1472,7 @@ public class WorldMapControl : ThemeAwareControl
         // Cache miss: compute pixels and build geometry
         var pixels = FootprintGeometry.ProjectRingToMap(
             subpoint, footprint, radiusDeg, w, h, centerLongitudeDeg);
-        if (pixels.Count < 3)
+        if (pixels.Count < 3 || !AllFinite(pixels))
             return;
 
         var newEntry = new FootprintGeometryEntry
@@ -1473,6 +1493,17 @@ public class WorldMapControl : ThemeAwareControl
         }
 
         _footprintGeometryCache[noradId] = newEntry;
+    }
+
+    private static bool AllFinite(IReadOnlyList<(double X, double Y)> pixels)
+    {
+        for (var i = 0; i < pixels.Count; i++)
+        {
+            if (!double.IsFinite(pixels[i].X) || !double.IsFinite(pixels[i].Y))
+                return false;
+        }
+
+        return true;
     }
 
     private static StreamGeometry BuildFootprintGeometry(
@@ -1756,6 +1787,10 @@ public class WorldMapControl : ThemeAwareControl
             {
                 var p0 = chain[i];
                 var p1 = chain[i + 1];
+                if (!double.IsFinite(p0.X) || !double.IsFinite(p0.Y)
+                    || !double.IsFinite(p1.X) || !double.IsFinite(p1.Y))
+                    continue;
+
                 context.DrawLine(
                     pen,
                     new Point(p0.X + xOffset, p0.Y),
@@ -1818,6 +1853,10 @@ public class WorldMapControl : ThemeAwareControl
                     var x1 = p1.X + xOffset;
                     if ((x0 < -WrapEdgeMarginPx && x1 < -WrapEdgeMarginPx) ||
                         (x0 > w + WrapEdgeMarginPx && x1 > w + WrapEdgeMarginPx))
+                        continue;
+
+                    if (!double.IsFinite(x0) || !double.IsFinite(p0.Y)
+                        || !double.IsFinite(x1) || !double.IsFinite(p1.Y))
                         continue;
 
                     var start = new Point(x0, p0.Y);
