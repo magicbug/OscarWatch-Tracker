@@ -236,6 +236,39 @@ GPS: {2}</value>
   <data name="Result.EchoNoneSaved">
     <value>Tidak ada kalibrasi gema FT4 untuk dihapus.</value>
   </data>
+  <data name="Label.SelectedSatellites">
+    <value>Satelit terpilih</value>
+  </data>
+  <data name="Satellites.None">
+    <value>Tidak ada yang terpilih</value>
+  </data>
+  <data name="Satellites.Defaults">
+    <value>Tidak tercantum, jadi OscarWatch memakai ISS, SO-50, dan AO-91</value>
+  </data>
+  <data name="Satellites.Count">
+    <value>{0} terpilih</value>
+  </data>
+  <data name="Section.Satellites">
+    <value>Satelit terpilih</value>
+  </data>
+  <data name="Satellites.Hint">
+    <value>Mengosongkan daftar satelit yang diaktifkan agar peta mulai tanpa pilihan. Pengaturan stasiun, radio, dan rotator dibiarkan apa adanya. Berguna bila satu satelit merusak peta.</value>
+  </data>
+  <data name="Action.ClearSelectedSatellites">
+    <value>Hapus satelit terpilih</value>
+  </data>
+  <data name="Confirm.ClearSelectedSatellites">
+    <value>Hapus semua {0} satelit terpilih? Peta tidak akan mengaktifkan satelit sampai Anda menyalakannya lagi di OscarWatch. Pengaturan stasiun, radio, dan rotator tetap seperti semula.</value>
+  </data>
+  <data name="Confirm.ClearDefaultSatellites">
+    <value>Tidak ada daftar satelit yang tersimpan, jadi OscarWatch akan mengaktifkan ISS, SO-50, dan AO-91. Simpan daftar kosong agar tidak ada yang terpilih?</value>
+  </data>
+  <data name="Result.SatellitesCleared">
+    <value>Satelit terpilih dihapus. OscarWatch akan mulai tanpa satelit yang diaktifkan.</value>
+  </data>
+  <data name="Result.SatellitesNone">
+    <value>Tidak ada satelit terpilih untuk dihapus.</value>
+  </data>
   <data name="Save.Title">
     <value>Simpan berkas diagnostik</value>
   </data>

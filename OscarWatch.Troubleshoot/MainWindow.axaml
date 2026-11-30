@@ -36,7 +36,7 @@
                     <TextBlock Classes="section" Text="{t:Tr Section.Status}" VerticalAlignment="Center" />
                   </DockPanel>
 
-                  <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                  <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                     <TextBlock Classes="label" Grid.Row="0" Text="{t:Tr Label.Process}" />
                     <SelectableTextBlock Classes="value" Grid.Row="0" Grid.Column="1" Text="{Binding ProcessText}" />
 
@@ -69,6 +69,9 @@
 
                     <TextBlock Classes="label" Grid.Row="10" Text="{t:Tr Label.EchoCalibrations}" />
                     <SelectableTextBlock Classes="value" Grid.Row="10" Grid.Column="1" Text="{Binding EchoCalibrationsText}" />
+
+                    <TextBlock Classes="label" Grid.Row="11" Text="{t:Tr Label.SelectedSatellites}" />
+                    <SelectableTextBlock Classes="value" Grid.Row="11" Grid.Column="1" Text="{Binding SelectedSatellitesText}" />
                   </Grid>
                 </StackPanel>
 
@@ -129,6 +132,14 @@
                   <TextBlock Classes="hint" Text="{t:Tr Echo.Hint}" />
                   <WrapPanel ItemSpacing="8" LineSpacing="8">
                     <Button Content="{t:Tr Action.ClearEchoCalibrations}" Command="{Binding ClearEchoCalibrationsCommand}" />
+                  </WrapPanel>
+                </StackPanel>
+
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="section" Text="{t:Tr Section.Satellites}" />
+                  <TextBlock Classes="hint" Text="{t:Tr Satellites.Hint}" />
+                  <WrapPanel ItemSpacing="8" LineSpacing="8">
+                    <Button Content="{t:Tr Action.ClearSelectedSatellites}" Command="{Binding ClearSelectedSatellitesCommand}" />
                   </WrapPanel>
                 </StackPanel>
 

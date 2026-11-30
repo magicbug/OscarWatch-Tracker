@@ -49,7 +49,9 @@ internal sealed record SettingsSnapshot(
     DeviceState Gps,
     int EchoCalibrationCount = 0,
     Gs232Target? Gs232 = null,
-    IReadOnlyList<SerialPortUse>? SerialPorts = null)
+    IReadOnlyList<SerialPortUse>? SerialPorts = null,
+    int EnabledSatelliteCount = 0,
+    bool SelectedSatellitesUseDefaults = false)
 {
     public IReadOnlyList<SerialPortUse> SerialPortUses => SerialPorts ?? [];
 }
@@ -76,6 +78,14 @@ internal enum ClearEchoCalibrationsResult
 {
     Cleared,
     NoneSaved,
+    Missing,
+    Unreadable
+}
+
+internal enum ClearSelectedSatellitesResult
+{
+    Cleared,
+    NoneSelected,
     Missing,
     Unreadable
 }
@@ -130,6 +140,7 @@ internal static class SettingsFile
         if (!TryLoad(path, out var root, out var error))
             return new SettingsSnapshot(SettingsFileState.Unreadable, written, error, UnknownDevice, UnknownDevice, UnknownDevice);
 
+        var selected = ReadSelectedSatellites(root);
         return new SettingsSnapshot(
             SettingsFileState.Readable,
             written,
@@ -139,7 +150,9 @@ internal static class SettingsFile
             ReadGps(GetChild(root, "gps") as JsonObject),
             EchoCalibrations(root)?.Count ?? 0,
             ReadGs232(GetChild(root, "rotator") as JsonObject),
-            ReadSerialPorts(root));
+            ReadSerialPorts(root),
+            selected.Count,
+            selected.UseDefaults);
     }
 
     /// <summary>
@@ -216,6 +229,44 @@ internal static class SettingsFile
         BackUp(path);
         WriteAtomic(path, root.ToJsonString(WriteOptions));
         return ClearEchoCalibrationsResult.Cleared;
+    }
+
+    /// <summary>
+    /// Empties the enabled satellite names and catalogue ids.
+    /// Missing lists are written as empty arrays, because an absent list makes OscarWatch enable ISS, SO-50 and AO-91.
+    /// Frequency choices and every other setting are left as they are.
+    /// </summary>
+    public static ClearSelectedSatellitesResult ClearSelectedSatellites(string path)
+    {
+        if (!File.Exists(path))
+            return ClearSelectedSatellitesResult.Missing;
+
+        if (!TryLoad(path, out var root, out _))
+            return ClearSelectedSatellitesResult.Unreadable;
+
+        var selected = ReadSelectedSatellites(root);
+        if (!selected.UseDefaults && selected.Count == 0)
+            return ClearSelectedSatellitesResult.NoneSelected;
+
+        root["enabledSatelliteNames"] = new JsonArray();
+        root["enabledSatelliteNoradIds"] = new JsonArray();
+        BackUp(path);
+        WriteAtomic(path, root.ToJsonString(WriteOptions));
+        return ClearSelectedSatellitesResult.Cleared;
+    }
+
+    private readonly record struct SelectedSatellites(int Count, bool UseDefaults);
+
+    /// <summary>
+    /// Names and ids are matched independently, so the count is the longer list.
+    /// Defaults apply only when the name list is absent and no catalogue id is saved.
+    /// </summary>
+    private static SelectedSatellites ReadSelectedSatellites(JsonObject root)
+    {
+        var names = GetChild(root, "enabledSatelliteNames") as JsonArray;
+        var ids = GetChild(root, "enabledSatelliteNoradIds") as JsonArray;
+        var count = Math.Max(names?.Count ?? 0, ids?.Count ?? 0);
+        return new SelectedSatellites(count, names is null && count == 0);
     }
 
     private static JsonObject? EchoCalibrations(JsonObject root) =>

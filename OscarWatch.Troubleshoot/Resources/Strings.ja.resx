@@ -236,6 +236,39 @@ GPS: {2}</value>
   <data name="Result.EchoNoneSaved">
     <value>消去する FT4 エコー校正はありません。</value>
   </data>
+  <data name="Label.SelectedSatellites">
+    <value>選択中の衛星</value>
+  </data>
+  <data name="Satellites.None">
+    <value>未選択</value>
+  </data>
+  <data name="Satellites.Defaults">
+    <value>一覧がないため、OscarWatch は ISS、SO-50、AO-91 を使います</value>
+  </data>
+  <data name="Satellites.Count">
+    <value>{0} 機を選択中</value>
+  </data>
+  <data name="Section.Satellites">
+    <value>選択中の衛星</value>
+  </data>
+  <data name="Satellites.Hint">
+    <value>有効な衛星の一覧を空にして、地図が何も選択していない状態で始まるようにします。局、無線機、ローテーターの設定はそのままです。衛星が 1 つ地図を壊しているときに便利です。</value>
+  </data>
+  <data name="Action.ClearSelectedSatellites">
+    <value>選択中の衛星を解除</value>
+  </data>
+  <data name="Confirm.ClearSelectedSatellites">
+    <value>選択中の衛星 {0} 機をすべて解除しますか？OscarWatch で再び有効にするまで、地図には衛星がありません。局、無線機、ローテーターの設定はそのままです。</value>
+  </data>
+  <data name="Confirm.ClearDefaultSatellites">
+    <value>衛星の一覧が保存されていないため、OscarWatch は ISS、SO-50、AO-91 を有効にします。何も選択されないよう、空の一覧を保存しますか？</value>
+  </data>
+  <data name="Result.SatellitesCleared">
+    <value>選択中の衛星を解除しました。OscarWatch は衛星なしで起動します。</value>
+  </data>
+  <data name="Result.SatellitesNone">
+    <value>解除する選択中の衛星はありません。</value>
+  </data>
   <data name="Save.Title">
     <value>診断ファイルを保存</value>
   </data>

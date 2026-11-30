@@ -236,6 +236,39 @@ GPS: {2}</value>
   <data name="Result.EchoNoneSaved">
     <value>ไม่มีการปรับเทียบเอคโค่ FT4 ให้ล้าง</value>
   </data>
+  <data name="Label.SelectedSatellites">
+    <value>ดาวเทียมที่เลือก</value>
+  </data>
+  <data name="Satellites.None">
+    <value>ไม่ได้เลือก</value>
+  </data>
+  <data name="Satellites.Defaults">
+    <value>ไม่มีรายการ จึงใช้ ISS, SO-50 และ AO-91</value>
+  </data>
+  <data name="Satellites.Count">
+    <value>เลือกไว้ {0} ดวง</value>
+  </data>
+  <data name="Section.Satellites">
+    <value>ดาวเทียมที่เลือก</value>
+  </data>
+  <data name="Satellites.Hint">
+    <value>ล้างรายการดาวเทียมที่เปิดใช้งาน เพื่อให้แผนที่เริ่มโดยไม่ได้เลือกดาวเทียม การตั้งค่าสถานี วิทยุ และโรเตเตอร์ยังคงเดิม มีประโยชน์เมื่อดาวเทียมดวงหนึ่งทำให้แผนที่เสีย</value>
+  </data>
+  <data name="Action.ClearSelectedSatellites">
+    <value>ล้างดาวเทียมที่เลือก</value>
+  </data>
+  <data name="Confirm.ClearSelectedSatellites">
+    <value>ล้างดาวเทียมที่เลือกทั้ง {0} ดวงหรือไม่ แผนที่จะไม่มีดาวเทียมที่เปิดใช้งานจนกว่าคุณจะเปิดอีกครั้งใน OscarWatch การตั้งค่าสถานี วิทยุ และโรเตเตอร์ยังคงเดิม</value>
+  </data>
+  <data name="Confirm.ClearDefaultSatellites">
+    <value>ไม่มีรายการดาวเทียมที่บันทึกไว้ ดังนั้น OscarWatch จะเปิดใช้ ISS, SO-50 และ AO-91 บันทึกรายการว่างเพื่อไม่ให้มีดาวเทียมที่เลือกหรือไม่</value>
+  </data>
+  <data name="Result.SatellitesCleared">
+    <value>ล้างดาวเทียมที่เลือกแล้ว OscarWatch จะเริ่มโดยไม่มีดาวเทียมที่เปิดใช้งาน</value>
+  </data>
+  <data name="Result.SatellitesNone">
+    <value>ไม่มีดาวเทียมที่เลือกให้ล้าง</value>
+  </data>
   <data name="Save.Title">
     <value>บันทึกไฟล์วินิจฉัย</value>
   </data>

@@ -236,6 +236,39 @@ GPS：{2}</value>
   <data name="Result.EchoNoneSaved">
     <value>没有可清除的 FT4 回波校准。</value>
   </data>
+  <data name="Label.SelectedSatellites">
+    <value>已选卫星</value>
+  </data>
+  <data name="Satellites.None">
+    <value>未选择</value>
+  </data>
+  <data name="Satellites.Defaults">
+    <value>未列出，因此 OscarWatch 使用 ISS、SO-50 和 AO-91</value>
+  </data>
+  <data name="Satellites.Count">
+    <value>已选 {0} 颗</value>
+  </data>
+  <data name="Section.Satellites">
+    <value>已选卫星</value>
+  </data>
+  <data name="Satellites.Hint">
+    <value>清空已启用的卫星列表，使地图在未选择任何卫星时启动。电台、无线电和转台设置保持不变。当某颗卫星导致地图异常时很有用。</value>
+  </data>
+  <data name="Action.ClearSelectedSatellites">
+    <value>清除已选卫星</value>
+  </data>
+  <data name="Confirm.ClearSelectedSatellites">
+    <value>清除全部 {0} 颗已选卫星？在 OscarWatch 中重新启用之前，地图上将没有启用的卫星。电台、无线电和转台设置保持不变。</value>
+  </data>
+  <data name="Confirm.ClearDefaultSatellites">
+    <value>未保存卫星列表，因此 OscarWatch 会启用 ISS、SO-50 和 AO-91。保存空列表，使没有卫星被选中？</value>
+  </data>
+  <data name="Result.SatellitesCleared">
+    <value>已清除所选卫星。OscarWatch 启动时将不启用任何卫星。</value>
+  </data>
+  <data name="Result.SatellitesNone">
+    <value>没有可清除的已选卫星。</value>
+  </data>
   <data name="Save.Title">
     <value>保存诊断文件</value>
   </data>

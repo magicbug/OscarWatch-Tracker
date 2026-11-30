@@ -145,6 +145,102 @@ public sealed class TroubleshootSettingsFileTests : IDisposable
     }
 
     [Fact]
+    public async Task ClearSelectedSatellites_empties_both_lists_and_tracker_keeps_everything_else()
+    {
+        var tracker = new SettingsService(SettingsPath);
+        tracker.Load();
+        tracker.Current.GroundStation.Callsign = "MM9SQL";
+        tracker.Current.Rig.Enabled = true;
+        tracker.Current.EnabledSatelliteNames = ["ISS", "ArcticSat-1"];
+        tracker.Current.EnabledSatelliteNoradIds = ["25544", "61762"];
+        await tracker.SaveAsync();
+
+        var before = SettingsFile.Read(SettingsPath);
+        Assert.Equal(2, before.EnabledSatelliteCount);
+        Assert.False(before.SelectedSatellitesUseDefaults);
+        Assert.Equal(ClearSelectedSatellitesResult.Cleared, SettingsFile.ClearSelectedSatellites(SettingsPath));
+
+        var reloaded = new SettingsService(SettingsPath);
+        reloaded.Load();
+        Assert.Null(reloaded.LoadError);
+        Assert.Empty(reloaded.Current.EnabledSatelliteNames);
+        Assert.Empty(reloaded.Current.EnabledSatelliteNoradIds);
+        Assert.Equal("MM9SQL", reloaded.Current.GroundStation.Callsign);
+        Assert.True(reloaded.Current.Rig.Enabled);
+
+        var after = SettingsFile.Read(SettingsPath);
+        Assert.Equal(0, after.EnabledSatelliteCount);
+        Assert.False(after.SelectedSatellitesUseDefaults);
+        Assert.Equal(ClearSelectedSatellitesResult.NoneSelected, SettingsFile.ClearSelectedSatellites(SettingsPath));
+    }
+
+    [Fact]
+    public void ClearSelectedSatellites_keeps_properties_the_model_does_not_know()
+    {
+        File.WriteAllText(SettingsPath, """
+            {
+              "enabledSatelliteNames": ["ISS"],
+              "enabledSatelliteNoradIds": ["25544", "61762"],
+              "frequencySelections": { "61762": { "futureChoice": true } },
+              "futureSection": { "a": [1, 2] }
+            }
+            """);
+
+        Assert.Equal(2, SettingsFile.Read(SettingsPath).EnabledSatelliteCount);
+        Assert.Equal(ClearSelectedSatellitesResult.Cleared, SettingsFile.ClearSelectedSatellites(SettingsPath));
+
+        var root = JsonNode.Parse(File.ReadAllText(SettingsPath))!;
+        Assert.Empty(root["enabledSatelliteNames"]!.AsArray());
+        Assert.Empty(root["enabledSatelliteNoradIds"]!.AsArray());
+        Assert.True(root["frequencySelections"]!["61762"]!["futureChoice"]!.GetValue<bool>());
+        Assert.Equal(2, root["futureSection"]!["a"]!.AsArray().Count);
+        Assert.Single(Directory.GetFiles(_dir, "settings.json.bak-*"));
+    }
+
+    [Fact]
+    public void ClearSelectedSatellites_reports_none_and_leaves_empty_lists_untouched()
+    {
+        const string json = """{ "enabledSatelliteNames": [], "enabledSatelliteNoradIds": [], "rig": { "enabled": true } }""";
+        File.WriteAllText(SettingsPath, json);
+
+        Assert.Equal(ClearSelectedSatellitesResult.NoneSelected, SettingsFile.ClearSelectedSatellites(SettingsPath));
+        Assert.Equal(json, File.ReadAllText(SettingsPath));
+        Assert.Empty(Directory.GetFiles(_dir, "settings.json.bak-*"));
+    }
+
+    [Fact]
+    public async Task ClearSelectedSatellites_writes_empty_lists_when_missing_so_defaults_do_not_return()
+    {
+        File.WriteAllText(SettingsPath, """{ "groundStation": { "callsign": "MM9SQL" }, "rig": { "enabled": true } }""");
+
+        var before = new SettingsService(SettingsPath);
+        before.Load();
+        Assert.Equal(["ISS", "SO-50", "AO-91"], before.Current.EnabledSatelliteNames);
+        Assert.True(SettingsFile.Read(SettingsPath).SelectedSatellitesUseDefaults);
+
+        Assert.Equal(ClearSelectedSatellitesResult.Cleared, SettingsFile.ClearSelectedSatellites(SettingsPath));
+
+        var after = new SettingsService(SettingsPath);
+        after.Load();
+        Assert.Null(after.LoadError);
+        Assert.Empty(after.Current.EnabledSatelliteNames);
+        Assert.Empty(after.Current.EnabledSatelliteNoradIds);
+        Assert.Equal("MM9SQL", after.Current.GroundStation.Callsign);
+        Assert.True(after.Current.Rig.Enabled);
+    }
+
+    [Fact]
+    public void ClearSelectedSatellites_does_not_rewrite_unreadable_settings()
+    {
+        const string broken = """{ "enabledSatelliteNames": ["ISS"], """;
+        File.WriteAllText(SettingsPath, broken);
+
+        Assert.Equal(ClearSelectedSatellitesResult.Unreadable, SettingsFile.ClearSelectedSatellites(SettingsPath));
+        Assert.Equal(broken, File.ReadAllText(SettingsPath));
+        Assert.Equal(ClearSelectedSatellitesResult.Missing, SettingsFile.ClearSelectedSatellites(Path.Combine(_dir, "none.json")));
+    }
+
+    [Fact]
     public void ClearEchoCalibrations_does_not_rewrite_unreadable_settings()
     {
         const string broken = """{ "ft4": { "uplinkCalibrationKHzBySatellite": { "RS-44": 0.1 }, """;

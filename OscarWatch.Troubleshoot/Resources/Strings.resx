@@ -236,6 +236,39 @@ GPS: {2}</value>
   <data name="Result.EchoNoneSaved">
     <value>There are no FT4 echo calibrations to clear.</value>
   </data>
+  <data name="Label.SelectedSatellites">
+    <value>Selected satellites</value>
+  </data>
+  <data name="Satellites.None">
+    <value>None selected</value>
+  </data>
+  <data name="Satellites.Defaults">
+    <value>Not listed, so OscarWatch uses ISS, SO-50 and AO-91</value>
+  </data>
+  <data name="Satellites.Count">
+    <value>{0} selected</value>
+  </data>
+  <data name="Section.Satellites">
+    <value>Selected satellites</value>
+  </data>
+  <data name="Satellites.Hint">
+    <value>Clears the enabled satellite list so the map starts with nothing selected. Station, radio and rotator settings are left as they are. Useful when one satellite is breaking the map.</value>
+  </data>
+  <data name="Action.ClearSelectedSatellites">
+    <value>Clear selected satellites</value>
+  </data>
+  <data name="Confirm.ClearSelectedSatellites">
+    <value>Clear all {0} selected satellites? The map will have none enabled until you turn satellites on again in OscarWatch. Station, radio and rotator settings stay as they are.</value>
+  </data>
+  <data name="Confirm.ClearDefaultSatellites">
+    <value>No satellite list is saved, so OscarWatch would enable ISS, SO-50 and AO-91. Save an empty list so none are selected?</value>
+  </data>
+  <data name="Result.SatellitesCleared">
+    <value>Selected satellites cleared. OscarWatch will start with none enabled.</value>
+  </data>
+  <data name="Result.SatellitesNone">
+    <value>There are no selected satellites to clear.</value>
+  </data>
   <data name="Save.Title">
     <value>Save diagnostics file</value>
   </data>

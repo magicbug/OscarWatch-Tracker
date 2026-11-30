@@ -236,6 +236,39 @@ GPS: {2}</value>
   <data name="Result.EchoNoneSaved">
     <value>Нет калибровок эха FT4 для сброса.</value>
   </data>
+  <data name="Label.SelectedSatellites">
+    <value>Выбранные спутники</value>
+  </data>
+  <data name="Satellites.None">
+    <value>Ничего не выбрано</value>
+  </data>
+  <data name="Satellites.Defaults">
+    <value>Список не сохранён, поэтому OscarWatch использует ISS, SO-50 и AO-91</value>
+  </data>
+  <data name="Satellites.Count">
+    <value>Выбрано: {0}</value>
+  </data>
+  <data name="Section.Satellites">
+    <value>Выбранные спутники</value>
+  </data>
+  <data name="Satellites.Hint">
+    <value>Очищает список включённых спутников, чтобы карта открывалась без выбора. Настройки станции, трансивера и поворотного устройства не меняются. Полезно, когда один спутник ломает карту.</value>
+  </data>
+  <data name="Action.ClearSelectedSatellites">
+    <value>Снять выбранные спутники</value>
+  </data>
+  <data name="Confirm.ClearSelectedSatellites">
+    <value>Снять все {0} выбранных спутников? На карте не останется включённых, пока вы снова не включите их в OscarWatch. Настройки станции, трансивера и поворотного устройства сохранятся.</value>
+  </data>
+  <data name="Confirm.ClearDefaultSatellites">
+    <value>Список спутников не сохранён, поэтому OscarWatch включил бы ISS, SO-50 и AO-91. Сохранить пустой список, чтобы ни один не был выбран?</value>
+  </data>
+  <data name="Result.SatellitesCleared">
+    <value>Выбранные спутники сняты. OscarWatch запустится без включённых спутников.</value>
+  </data>
+  <data name="Result.SatellitesNone">
+    <value>Нет выбранных спутников, которые можно снять.</value>
+  </data>
   <data name="Save.Title">
     <value>Сохранить файл диагностики</value>
   </data>

@@ -37,6 +37,7 @@ internal sealed partial class MainViewModel(ITroubleshootHost host) : Observable
     [ObservableProperty] private string _rotatorText = "";
     [ObservableProperty] private string _gpsText = "";
     [ObservableProperty] private string _echoCalibrationsText = "";
+    [ObservableProperty] private string _selectedSatellitesText = "";
     [ObservableProperty] private string _recentErrorsText = "";
     [ObservableProperty] private string _findingsText = "";
     [ObservableProperty] private string _resultText = "";
@@ -328,6 +329,50 @@ internal sealed partial class MainViewModel(ITroubleshootHost host) : Observable
     }
 
     [RelayCommand]
+    private async Task ClearSelectedSatellitesAsync()
+    {
+        Refresh();
+        switch (_settings.State)
+        {
+            case SettingsFileState.Missing:
+                ResultText = Tr.Get("Result.SettingsMissing");
+                return;
+            case SettingsFileState.Unreadable:
+                ResultText = Tr.Get("Result.SettingsUnreadable");
+                return;
+        }
+
+        if (!_settings.SelectedSatellitesUseDefaults && _settings.EnabledSatelliteCount == 0)
+        {
+            ResultText = Tr.Get("Result.SatellitesNone");
+            return;
+        }
+
+        var message = _settings.SelectedSatellitesUseDefaults
+            ? Tr.Get("Confirm.ClearDefaultSatellites")
+            : Tr.Format("Confirm.ClearSelectedSatellites", _settings.EnabledSatelliteCount);
+        if (!await host.ConfirmAsync(message) || !await EnsureTrackerClosedAsync())
+            return;
+
+        try
+        {
+            ResultText = SettingsFile.ClearSelectedSatellites(TroubleshootPaths.SettingsPath) switch
+            {
+                ClearSelectedSatellitesResult.Cleared => Tr.Get("Result.SatellitesCleared"),
+                ClearSelectedSatellitesResult.NoneSelected => Tr.Get("Result.SatellitesNone"),
+                ClearSelectedSatellitesResult.Missing => Tr.Get("Result.SettingsMissing"),
+                _ => Tr.Get("Result.SettingsUnreadable")
+            };
+        }
+        catch (Exception ex)
+        {
+            ResultText = Tr.Format("Result.Failed", ex.Message);
+        }
+
+        Refresh();
+    }
+
+    [RelayCommand]
     private async Task PutSettingsAsideAsync()
     {
         var folderName = "settings-aside-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
@@ -469,6 +514,13 @@ internal sealed partial class MainViewModel(ITroubleshootHost host) : Observable
             : _settings.EchoCalibrationCount == 0
                 ? Tr.Get("Echo.None")
                 : Tr.Format("Echo.Count", _settings.EchoCalibrationCount);
+        SelectedSatellitesText = _settings.State != SettingsFileState.Readable
+            ? Tr.Get("Device.Unknown")
+            : _settings.SelectedSatellitesUseDefaults
+                ? Tr.Get("Satellites.Defaults")
+                : _settings.EnabledSatelliteCount == 0
+                    ? Tr.Get("Satellites.None")
+                    : Tr.Format("Satellites.Count", _settings.EnabledSatelliteCount);
         Gs232.Update(_settings);
     }
 

@@ -236,6 +236,39 @@ GPS: {2}</value>
   <data name="Result.EchoNoneSaved">
     <value>Non ci sono calibrazioni dell'eco FT4 da azzerare.</value>
   </data>
+  <data name="Label.SelectedSatellites">
+    <value>Satelliti selezionati</value>
+  </data>
+  <data name="Satellites.None">
+    <value>Nessuno selezionato</value>
+  </data>
+  <data name="Satellites.Defaults">
+    <value>Non elencati, quindi OscarWatch usa ISS, SO-50 e AO-91</value>
+  </data>
+  <data name="Satellites.Count">
+    <value>{0} selezionati</value>
+  </data>
+  <data name="Section.Satellites">
+    <value>Satelliti selezionati</value>
+  </data>
+  <data name="Satellites.Hint">
+    <value>Svuota l'elenco dei satelliti attivati così la mappa parte senza selezione. Le impostazioni di stazione, radio e rotore restano com'erano. Utile quando un satellite rompe la mappa.</value>
+  </data>
+  <data name="Action.ClearSelectedSatellites">
+    <value>Rimuovi i satelliti selezionati</value>
+  </data>
+  <data name="Confirm.ClearSelectedSatellites">
+    <value>Rimuovere tutti i {0} satelliti selezionati? La mappa non ne avrà nessuno attivato finché non li riaccendi in OscarWatch. Le impostazioni di stazione, radio e rotore restano com'erano.</value>
+  </data>
+  <data name="Confirm.ClearDefaultSatellites">
+    <value>Non è salvato alcun elenco di satelliti, quindi OscarWatch attiverebbe ISS, SO-50 e AO-91. Salvare un elenco vuoto così non ce n'è nessuno selezionato?</value>
+  </data>
+  <data name="Result.SatellitesCleared">
+    <value>Satelliti selezionati rimossi. OscarWatch partirà senza satelliti attivati.</value>
+  </data>
+  <data name="Result.SatellitesNone">
+    <value>Non ci sono satelliti selezionati da rimuovere.</value>
+  </data>
   <data name="Save.Title">
     <value>Salva file di diagnostica</value>
   </data>
