@@ -6064,6 +6064,9 @@ LOS: {2} UTC
   <data name="Terminal.Profile.Modem">
     <value>モデム: {0}</value>
   </data>
+  <data name="Terminal.Profile.ModemDelay">
+    <value>モデム: {0}、TX遅延 {1} ms</value>
+  </data>
   <data name="Terminal.Status.Ready">
     <value>準備完了。F1 で CQ を送信します。</value>
   </data>
@@ -6188,7 +6191,7 @@ LOS: {2} UTC
     <value>空欄にすると地上局のコールサインを使用します。衛星運用では通常 SSID 0 を使います。</value>
   </data>
   <data name="Terminal.Settings.Profiles.Help">
-    <value>ターミナルは選択中の衛星からメッセージ形式とデジピーターパスを決めます。既定値を変更するにはここに衛星を追加します。モデムは内蔵なら 1200 AFSK か 9600 G3RUH、UZ7HO など外部モデムなら BPSK と GMSK から選びます。</value>
+    <value>ターミナルは選択中の衛星からメッセージ形式とデジピーターパスを決めます。既定値を変更するにはここに衛星を追加します。モデムは内蔵なら 1200 AFSK か 9600 G3RUH、UZ7HO など外部モデムなら BPSK と GMSK から選びます。TX遅延（ms）はその衛星のモデムTX遅延より長い、または短いキャリアにします。空欄のときはモデムの値を使います。ISSは空欄でも 400 ms です。復号する前に長めのキャリアが必要なためです。</value>
   </data>
   <data name="Terminal.Settings.Profiles.BuiltIn">
     <value>組み込みの既定値</value>
@@ -6210,6 +6213,9 @@ LOS: {2} UTC
   </data>
   <data name="Terminal.Settings.Profiles.Path">
     <value>パス</value>
+  </data>
+  <data name="Terminal.Settings.Profiles.TxDelay">
+    <value>TX遅延 (ms)</value>
   </data>
   <data name="Terminal.Settings.Profiles.UhmName">
     <value>UHM 名</value>

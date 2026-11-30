@@ -6064,6 +6064,9 @@ Mais recente: {1} ({2})</value>
   <data name="Terminal.Profile.Modem">
     <value>Modem: {0}</value>
   </data>
+  <data name="Terminal.Profile.ModemDelay">
+    <value>Modem: {0}, atraso de TX {1} ms</value>
+  </data>
   <data name="Terminal.Status.Ready">
     <value>Pronto. Pressione F1 para chamar CQ.</value>
   </data>
@@ -6188,7 +6191,7 @@ Mais recente: {1} ({2})</value>
     <value>Deixe o indicativo vazio para usar o da sua estação terrena. A maioria dos operadores de satélite usa SSID 0.</value>
   </data>
   <data name="Terminal.Settings.Profiles.Help">
-    <value>O Terminal escolhe o formato da mensagem e o caminho do digipeater pelo satélite selecionado. Adicione um satélite aqui para alterar os padrões. A lista de modem é 1200 AFSK ou 9600 G3RUH para o modem integrado, ou BPSK e GMSK quando você usa o UZ7HO ou outro modem externo.</value>
+    <value>O Terminal escolhe o formato da mensagem e o caminho do digipeater pelo satélite selecionado. Adicione um satélite aqui para alterar os padrões. A lista de modem é 1200 AFSK ou 9600 G3RUH para o modem integrado, ou BPSK e GMSK quando você usa o UZ7HO ou outro modem externo. O atraso de TX (ms) substitui o atraso de TX do modem para esse satélite. Deixe em branco para manter o valor do modem. A ISS usa 400 ms quando a caixa está vazia, porque o rádio dela precisa de uma portadora mais longa antes de decodificar.</value>
   </data>
   <data name="Terminal.Settings.Profiles.BuiltIn">
     <value>Padrões integrados</value>
@@ -6210,6 +6213,9 @@ Mais recente: {1} ({2})</value>
   </data>
   <data name="Terminal.Settings.Profiles.Path">
     <value>Caminho</value>
+  </data>
+  <data name="Terminal.Settings.Profiles.TxDelay">
+    <value>Atraso de TX (ms)</value>
   </data>
   <data name="Terminal.Settings.Profiles.UhmName">
     <value>Nome UHM</value>

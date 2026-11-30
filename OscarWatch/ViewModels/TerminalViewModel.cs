@@ -513,6 +513,7 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
                 Path = profile.Path,
                 UhmName = profile.UhmName,
                 ModemHint = profile.ModemHint,
+                TxDelayMs = profile.TxDelayMs,
             };
             overrides.Add(entry);
         }
@@ -819,7 +820,9 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
             : _l.Get("Terminal.Format.Plain");
         var pathText = string.IsNullOrWhiteSpace(profile.Path) ? _l.Get("Terminal.Path.None") : profile.Path;
         ProfileText = _l.Get("Terminal.Profile.Summary", formatText, pathText);
-        ModemHintText = _l.Get("Terminal.Profile.Modem", profile.ModemHint);
+        ModemHintText = profile.TxDelayMs is int delay
+            ? _l.Get("Terminal.Profile.ModemDelay", profile.ModemHint, delay)
+            : _l.Get("Terminal.Profile.Modem", profile.ModemHint);
         IsAprsFormat = profile.Format == TerminalMessageFormat.Aprs;
     }
 

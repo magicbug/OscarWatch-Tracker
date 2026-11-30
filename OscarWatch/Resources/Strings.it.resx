@@ -6064,6 +6064,9 @@ Ultima versione: {1} ({2})</value>
   <data name="Terminal.Profile.Modem">
     <value>Modem: {0}</value>
   </data>
+  <data name="Terminal.Profile.ModemDelay">
+    <value>Modem: {0}, ritardo TX {1} ms</value>
+  </data>
   <data name="Terminal.Status.Ready">
     <value>Pronto. Premi F1 per chiamare CQ.</value>
   </data>
@@ -6188,7 +6191,7 @@ Ultima versione: {1} ({2})</value>
     <value>Lasciare vuoto il nominativo per utilizzare quello della propria stazione terrestre. La maggior parte degli operatori satellitari usa SSID 0.</value>
   </data>
   <data name="Terminal.Settings.Profiles.Help">
-    <value>Terminale sceglie il formato dei messaggi e il percorso del digipeater in base al satellite selezionato. Aggiungere qui un satellite per sovrascrivere le impostazioni predefinite.</value>
+    <value>Terminale sceglie il formato dei messaggi e il percorso del digipeater in base al satellite selezionato. Aggiungere qui un satellite per sovrascrivere le impostazioni predefinite. Il ritardo TX (ms) sostituisce quello del modem per quel satellite. Lasciare vuoto per usare il valore del modem. La ISS usa 400 ms se la casella è vuota, perché la sua radio ha bisogno di una portante più lunga prima di decodificare.</value>
   </data>
   <data name="Terminal.Settings.Profiles.BuiltIn">
     <value>Impostazioni predefinite integrate</value>
@@ -6210,6 +6213,9 @@ Ultima versione: {1} ({2})</value>
   </data>
   <data name="Terminal.Settings.Profiles.Path">
     <value>Percorso</value>
+  </data>
+  <data name="Terminal.Settings.Profiles.TxDelay">
+    <value>Ritardo TX (ms)</value>
   </data>
   <data name="Terminal.Settings.Profiles.UhmName">
     <value>Nome UHM</value>

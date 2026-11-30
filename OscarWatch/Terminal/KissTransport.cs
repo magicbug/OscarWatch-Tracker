@@ -34,7 +34,7 @@ public sealed class KissTransport : ITerminalModemTransport
     private static readonly ILogger Log = Serilog.Log.ForContext<KissTransport>();
 
     private readonly Func<CancellationToken, Task<IKissLink>> _open;
-    private readonly KissParameters _parameters;
+    private KissParameters _parameters;
     private readonly string _endpoint;
     private readonly string _description;
     private readonly SemaphoreSlim _writeLock = new(1, 1);
@@ -169,6 +169,21 @@ public sealed class KissTransport : ITerminalModemTransport
 
     public Task<IReadOnlyList<TerminalRadioPort>> GetRadioPortsAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<TerminalRadioPort>>([]);
+
+    /// <summary>Stores the preamble used the next time the TNC is given its parameters.</summary>
+    public void UseTxDelay(int txDelayMs) =>
+        _parameters = _parameters with { TxDelayMs = Math.Clamp(txDelayMs, 0, TerminalSettings.MaxModemTimingMs) };
+
+    /// <summary>Updates the preamble and, when already connected, sends TXDELAY to the TNC.</summary>
+    public async Task PushTxDelayAsync(int txDelayMs, CancellationToken cancellationToken)
+    {
+        UseTxDelay(txDelayMs);
+        if (State != TerminalTransportState.Connected)
+            return;
+        await WriteAsync(
+            KissCodec.EncodeTiming(_parameters.Port, KissCommand.TxDelay, _parameters.TxDelayMs),
+            cancellationToken).ConfigureAwait(false);
+    }
 
     public async ValueTask DisposeAsync()
     {

@@ -485,6 +485,7 @@
                 </DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>
               <DataGridTextColumn Header="{loc:Localize Key=Terminal.Settings.Profiles.Path}" Binding="{Binding Path}" Width="100" />
+              <DataGridTextColumn Header="{loc:Localize Key=Terminal.Settings.Profiles.TxDelay}" Binding="{Binding TxDelayText}" Width="110" />
               <DataGridTextColumn Header="{loc:Localize Key=Terminal.Settings.Profiles.UhmName}" Binding="{Binding UhmName}" Width="100" />
               <DataGridTemplateColumn Header="{loc:Localize Key=Terminal.Settings.Profiles.ModemHint}" Width="240">
                 <DataGridTemplateColumn.CellTemplate>

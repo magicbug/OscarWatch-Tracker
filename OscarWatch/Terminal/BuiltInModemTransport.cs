@@ -127,6 +127,25 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
     /// <summary>Profile modem hint for Automatic 1200 vs 9600 selection.</summary>
     public string? ModemHint { get; set; }
 
+    /// <summary>Satellite preamble. Null uses the modem TX delay from settings.</summary>
+    public int? TxDelayOverrideMs
+    {
+        get
+        {
+            var value = Volatile.Read(ref _txDelayOverrideMs);
+            return value < 0 ? null : value;
+        }
+        set => Volatile.Write(ref _txDelayOverrideMs, value is int ms
+            ? Math.Clamp(ms, 0, TerminalSettings.MaxModemTimingMs)
+            : NoTxDelayOverride);
+    }
+
+    private const int NoTxDelayOverride = -1;
+    private int _txDelayOverrideMs = NoTxDelayOverride;
+
+    private int EffectiveTxDelayMs(TerminalSettings settings) =>
+        Math.Clamp(TxDelayOverrideMs ?? settings.ModemTxDelayMs, 0, TerminalSettings.MaxModemTimingMs);
+
     private BuiltInModemDataRate DataRate =>
         BuiltInModemKind.ResolveDataRate(_settings().BuiltIn, ModemHint);
 
@@ -446,11 +465,12 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
                     $"9600 baud G3RUH needs playback at least {G3ruhDemodulator.MinSampleRate} Hz.");
             }
 
+            var txDelayMs = EffectiveTxDelayMs(settings);
             if (DataRate == BuiltInModemDataRate.G3ruh9600)
             {
                 var g3 = new G3ruhStreamModulator(_audio.PlaybackSampleRate, modem.TxLevel9600);
                 var g3Encode = new G3ruhStreamEncoder();
-                var delayFlags = HdlcEncoder.FlagsFor(settings.ModemTxDelayMs, baud);
+                var delayFlags = HdlcEncoder.FlagsFor(txDelayMs, baud);
                 _audio.Enqueue(g3.Append(g3Encode.AppendFrames(batch.Select(b => b.Frame), delayFlags, 0)));
                 await EnqueueChainedAsync(g3, g3Encode, batch, settings, watchdogAt, modem, ct, g3ruh: true)
                     .ConfigureAwait(false);
@@ -461,7 +481,7 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
             {
                 var modulator = new AfskStreamModulator(_audio.PlaybackSampleRate, modem.TxLevel);
                 _audio.Enqueue(modulator.Append(HdlcEncoder.EncodeBits(
-                    batch.Select(b => b.Frame), HdlcEncoder.FlagsFor(settings.ModemTxDelayMs), 0)));
+                    batch.Select(b => b.Frame), HdlcEncoder.FlagsFor(txDelayMs), 0)));
                 await EnqueueChainedAsync(modulator, null, batch, settings, watchdogAt, modem, ct, g3ruh: false)
                     .ConfigureAwait(false);
                 var tailFlags = Math.Max(1, HdlcEncoder.FlagsFor(settings.ModemTxTailMs) - 1);
@@ -584,7 +604,7 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
         foreach (var item in items)
             total += TerminalTransmitWindow.FrameAirtime(item.Frame.Length, baud);
         if (withDelay)
-            total += TimeSpan.FromMilliseconds(settings.ModemTxDelayMs + settings.ModemTxTailMs + settings.BuiltIn.PttLeadMs);
+            total += TimeSpan.FromMilliseconds(EffectiveTxDelayMs(settings) + settings.ModemTxTailMs + settings.BuiltIn.PttLeadMs);
         return total;
     }
 

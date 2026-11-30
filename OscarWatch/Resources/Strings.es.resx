@@ -6064,6 +6064,9 @@ Está utilizando la versión {0}.
   <data name="Terminal.Profile.Modem">
     <value>Módem: {0}</value>
   </data>
+  <data name="Terminal.Profile.ModemDelay">
+    <value>Módem: {0}, retardo TX {1} ms</value>
+  </data>
   <data name="Terminal.Status.Ready">
     <value>Listo. Pulsa F1 para llamar CQ.</value>
   </data>
@@ -6188,7 +6191,7 @@ Está utilizando la versión {0}.
     <value>Deja el indicativo vacío para usar el de tu estación terrena. La mayoría de operadores de satélite usan SSID 0.</value>
   </data>
   <data name="Terminal.Settings.Profiles.Help">
-    <value>Terminal elige el formato de mensaje y la ruta del digipeater según el satélite enfocado. Añade aquí un satélite para cambiar los valores por defecto. La lista de módem es 1200 AFSK o 9600 G3RUH para el módem integrado, o BPSK y GMSK si usas UZ7HO u otro módem externo.</value>
+    <value>Terminal elige el formato de mensaje y la ruta del digipeater según el satélite enfocado. Añade aquí un satélite para cambiar los valores por defecto. La lista de módem es 1200 AFSK o 9600 G3RUH para el módem integrado, o BPSK y GMSK si usas UZ7HO u otro módem externo. El retardo de TX (ms) da a ese satélite una portadora más larga o más corta que el retardo de TX del módem. Déjalo vacío para usar el valor del módem. La ISS usa 400 ms si la casilla está vacía, porque su radio necesita una portadora más larga antes de decodificar.</value>
   </data>
   <data name="Terminal.Settings.Profiles.BuiltIn">
     <value>Valores integrados</value>
@@ -6210,6 +6213,9 @@ Está utilizando la versión {0}.
   </data>
   <data name="Terminal.Settings.Profiles.Path">
     <value>Ruta</value>
+  </data>
+  <data name="Terminal.Settings.Profiles.TxDelay">
+    <value>Retardo TX (ms)</value>
   </data>
   <data name="Terminal.Settings.Profiles.UhmName">
     <value>Nombre UHM</value>

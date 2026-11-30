@@ -219,6 +219,7 @@ public sealed class TerminalService : IAsyncDisposable
         {
             LinkType = Profile?.LinkType ?? TerminalLinkType.Unknown,
             ModemHint = Profile?.ModemHint,
+            TxDelayOverrideMs = Profile?.TxDelayMs,
             BeforeKey = HoldUplinkAtKeyAsync
         };
         return modem;
@@ -304,9 +305,26 @@ public sealed class TerminalService : IAsyncDisposable
         {
             modem.LinkType = profile?.LinkType ?? TerminalLinkType.Unknown;
             modem.ModemHint = profile?.ModemHint;
+            modem.TxDelayOverrideMs = profile?.TxDelayMs;
         }
 
+        if (_transport is KissTransport kiss)
+            _ = PushKissTxDelayAsync(kiss, profile);
+
         Changed?.Invoke();
+    }
+
+    private async Task PushKissTxDelayAsync(KissTransport kiss, TerminalSatelliteProfile? profile)
+    {
+        try
+        {
+            await kiss.PushTxDelayAsync(Settings.TxDelayMsFor(profile), CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or ObjectDisposedException
+                                       or UnauthorizedAccessException)
+        {
+            Log.Debug(ex, "KISS TX delay update failed");
+        }
     }
 
     public void Start()
@@ -777,6 +795,8 @@ public sealed class TerminalService : IAsyncDisposable
             transport.FrameReceived += OnFrameReceived;
             transport.StateChanged += OnTransportStateChanged;
             _transport = transport;
+            if (transport is KissTransport kiss)
+                kiss.UseTxDelay(Settings.TxDelayMsFor(Profile));
             try
             {
                 await transport.ConnectAsync(ct).ConfigureAwait(false);
@@ -929,7 +949,7 @@ public sealed class TerminalService : IAsyncDisposable
         var hold = _transmitWindow.Add(
             frameBytes,
             TerminalTransmitWindow.BaudForModemHint(Profile?.ModemHint),
-            settings.ModemTxDelayMs,
+            settings.TxDelayMsFor(Profile),
             settings.ModemTxTailMs,
             DateTime.UtcNow);
         try

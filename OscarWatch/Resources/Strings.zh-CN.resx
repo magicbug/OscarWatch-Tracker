@@ -6064,6 +6064,9 @@
   <data name="Terminal.Profile.Modem">
     <value>调制解调器:{0}</value>
   </data>
+  <data name="Terminal.Profile.ModemDelay">
+    <value>调制解调器:{0}，TX 延迟 {1} 毫秒</value>
+  </data>
   <data name="Terminal.Status.Ready">
     <value>就绪。按 F1 呼叫 CQ。</value>
   </data>
@@ -6188,7 +6191,7 @@
     <value>呼号留空则使用地面站呼号。大多数卫星操作员使用 SSID 0。</value>
   </data>
   <data name="Terminal.Settings.Profiles.Help">
-    <value>终端根据所选卫星确定消息格式和转发路径。在此添加卫星可覆盖默认值。调制解调器可选内置的 1200 AFSK 或 9600 G3RUH，使用 UZ7HO 或其他外部调制解调器时选 BPSK 或 GMSK。</value>
+    <value>终端根据所选卫星确定消息格式和转发路径。在此添加卫星可覆盖默认值。调制解调器可选内置的 1200 AFSK 或 9600 G3RUH，使用 UZ7HO 或其他外部调制解调器时选 BPSK 或 GMSK。TX 延迟（毫秒）为该卫星设置比调制解调器 TX 延迟更长或更短的载波。留空则使用调制解调器的值。ISS 在留空时使用 400 毫秒，因为其电台需要更长的载波才会解码。</value>
   </data>
   <data name="Terminal.Settings.Profiles.BuiltIn">
     <value>内置默认值</value>
@@ -6210,6 +6213,9 @@
   </data>
   <data name="Terminal.Settings.Profiles.Path">
     <value>路径</value>
+  </data>
+  <data name="Terminal.Settings.Profiles.TxDelay">
+    <value>TX 延迟 (ms)</value>
   </data>
   <data name="Terminal.Settings.Profiles.UhmName">
     <value>UHM 名称</value>

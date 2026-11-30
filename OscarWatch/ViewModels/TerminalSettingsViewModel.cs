@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -72,6 +73,7 @@ public sealed partial class TerminalProfileEditViewModel : ObservableObject
         _name = p.Name;
         _path = p.Path;
         _uhmName = p.UhmName;
+        _txDelayText = FormatTxDelay(p.TxDelayMs ?? TerminalSatelliteProfiles.FindBuiltIn(p.NoradId)?.TxDelayMs);
         _selectedFormat = formats.FirstOrDefault(f => f.Value == p.Format) ?? formats[0];
         _selectedLinkType = linkTypes.FirstOrDefault(l => l.Value == p.LinkType) ?? linkTypes[0];
 
@@ -98,6 +100,7 @@ public sealed partial class TerminalProfileEditViewModel : ObservableObject
     [ObservableProperty] private string _noradId;
     [ObservableProperty] private string _name;
     [ObservableProperty] private string _path;
+    [ObservableProperty] private string _txDelayText;
     [ObservableProperty] private string _uhmName;
     [ObservableProperty] private TerminalFormatOption _selectedFormat;
 
@@ -110,7 +113,23 @@ public sealed partial class TerminalProfileEditViewModel : ObservableObject
         UhmName = UhmName.Trim(),
         ModemHint = SelectedModemHint.Value,
         LinkType = SelectedLinkType.Value,
+        TxDelayMs = ParseTxDelay(TxDelayText),
     };
+
+    private static string FormatTxDelay(int? milliseconds) =>
+        milliseconds?.ToString(CultureInfo.InvariantCulture) ?? "";
+
+    /// <summary>Empty means the modem TX delay, or the built-in value for a satellite that has one.</summary>
+    private static int? ParseTxDelay(string? text)
+    {
+        var trimmed = (text ?? "").Trim();
+        if (trimmed.Length == 0)
+            return null;
+        if (!int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out var ms)
+            && !int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.CurrentCulture, out ms))
+            return null;
+        return Math.Clamp(ms, 0, TerminalSettings.MaxModemTimingMs);
+    }
 }
 
 /// <summary>OscarWatch Terminal settings dialogue. Edits a working copy; <see cref="Save"/> writes it back.</summary>
@@ -552,6 +571,7 @@ public sealed partial class TerminalSettingsViewModel : ViewModelBase
                 Path = current.Path,
                 UhmName = current.UhmName,
                 ModemHint = current.ModemHint,
+                TxDelayMs = current.TxDelayMs,
             };
         var existing = Profiles.FirstOrDefault(p => source.NoradId.Length > 0
                                                     && string.Equals(p.NoradId.Trim(), source.NoradId, StringComparison.Ordinal));

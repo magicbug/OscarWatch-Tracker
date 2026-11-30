@@ -64,11 +64,13 @@ public sealed class TerminalTextAndProfileTests
         Assert.Equal(TerminalMessageFormat.Aprs, iss!.Format);
         Assert.Equal("ARISS", iss.Path);
         Assert.Equal("ISS", iss.UhmName);
+        Assert.Equal(TerminalSatelliteProfiles.IssTxDelayMs, iss.TxDelayMs);
 
         var gc = TerminalSatelliteProfiles.Resolve("53106", "GREENCUBE", ["Digipeater"], null);
         Assert.Equal(TerminalMessageFormat.PlainText, gc!.Format);
         Assert.Equal("IO-117", gc.UhmName);
         Assert.Equal(TerminalSatelliteProfiles.ModemHintBpsk1200, gc.ModemHint);
+        Assert.Null(gc.TxDelayMs);
     }
 
     [Fact]
@@ -99,6 +101,36 @@ public sealed class TerminalTextAndProfileTests
         Assert.Equal("RS0ISS", p.Path);
         Assert.Equal("ISS", p.UhmName);
         Assert.False(p.IsBuiltIn);
+        Assert.Equal(TerminalSatelliteProfiles.IssTxDelayMs, p.TxDelayMs);
+    }
+
+    [Fact]
+    public void Tx_delay_is_per_satellite_and_falls_back_to_the_modem_value()
+    {
+        var blankIss = new List<TerminalSatelliteProfileSettings>
+        {
+            new() { NoradId = "25544", Path = "ARISS" }
+        };
+        var iss = TerminalSatelliteProfiles.Resolve("25544", "ISS", ["Packet"], blankIss);
+        Assert.Equal(400, iss!.TxDelayMs);
+
+        var shortIss = new List<TerminalSatelliteProfileSettings>
+        {
+            new() { NoradId = "25544", TxDelayMs = 50 }
+        };
+        Assert.Equal(50, TerminalSatelliteProfiles.Resolve("25544", "ISS", ["Packet"], shortIss)!.TxDelayMs);
+
+        var sonate = new List<TerminalSatelliteProfileSettings>
+        {
+            new() { NoradId = "59112", Path = "DP0SNX" }
+        };
+        var other = TerminalSatelliteProfiles.Resolve("59112", "SONATE-2", ["APRS"], sonate);
+        Assert.Null(other!.TxDelayMs);
+
+        var settings = new TerminalSettings { ModemTxDelayMs = 50 };
+        Assert.Equal(400, settings.TxDelayMsFor(iss));
+        Assert.Equal(50, settings.TxDelayMsFor(other));
+        Assert.Equal(50, settings.TxDelayMsFor(null));
     }
 
     [Theory]
@@ -180,13 +212,20 @@ public sealed class TerminalTextAndProfileTests
     [Fact]
     public void Settings_normalise_pads_macros_and_clamps()
     {
-        var s = new TerminalSettings { Macros = [new TerminalMacro { Label = "CQ" }], Ssid = 40, FontSize = 2 };
+        var s = new TerminalSettings
+        {
+            Macros = [new TerminalMacro { Label = "CQ" }],
+            Ssid = 40,
+            FontSize = 2,
+            SatelliteProfiles = [new TerminalSatelliteProfileSettings { NoradId = "59112", TxDelayMs = 9000 }]
+        };
         s.Agwpe.Port = 0;
         s.Normalise();
         Assert.Equal(TerminalSettings.MacroCount, s.Macros.Count);
         Assert.Equal(15, s.Ssid);
         Assert.Equal(10, s.FontSize);
         Assert.Equal(8000, s.Agwpe.Port);
+        Assert.Equal(TerminalSettings.MaxModemTimingMs, s.SatelliteProfiles[0].TxDelayMs);
     }
 
     [Fact]

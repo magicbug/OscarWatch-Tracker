@@ -6064,6 +6064,9 @@ LOS: {2}
   <data name="Terminal.Profile.Modem">
     <value>โมเด็ม: {0}</value>
   </data>
+  <data name="Terminal.Profile.ModemDelay">
+    <value>โมเด็ม: {0}, หน่วง TX {1} ms</value>
+  </data>
   <data name="Terminal.Status.Ready">
     <value>พร้อม กด F1 เพื่อเรียก CQ</value>
   </data>
@@ -6188,7 +6191,7 @@ LOS: {2}
     <value>เว้นว่างไว้เพื่อใช้สัญญาณเรียกขานของสถานีภาคพื้น ผู้ใช้ดาวเทียมส่วนใหญ่ใช้ SSID 0</value>
   </data>
   <data name="Terminal.Settings.Profiles.Help">
-    <value>Terminal เลือกรูปแบบข้อความและเส้นทางดิจิพีทเตอร์ตามดาวเทียมที่เลือก เพิ่มดาวเทียมที่นี่เพื่อเปลี่ยนค่าเริ่มต้น รายการโมเด็มคือ 1200 AFSK หรือ 9600 G3RUH สำหรับโมเด็มในตัว หรือ BPSK และ GMSK เมื่อใช้ UZ7HO หรือโมเด็มภายนอกอื่น</value>
+    <value>Terminal เลือกรูปแบบข้อความและเส้นทางดิจิพีทเตอร์ตามดาวเทียมที่เลือก เพิ่มดาวเทียมที่นี่เพื่อเปลี่ยนค่าเริ่มต้น รายการโมเด็มคือ 1200 AFSK หรือ 9600 G3RUH สำหรับโมเด็มในตัว หรือ BPSK และ GMSK เมื่อใช้ UZ7HO หรือโมเด็มภายนอกอื่น ค่าหน่วง TX (ms) ใช้แทนค่าหน่วง TX ของโมเด็มสำหรับดาวเทียมนั้น เว้นว่างเพื่อใช้ค่าของโมเด็ม ISS ใช้ 400 ms เมื่อช่องว่าง เพราะวิทยุของสถานีต้องมีสัญญาณพาหะนานกว่านั้นก่อนจะถอดรหัสได้</value>
   </data>
   <data name="Terminal.Settings.Profiles.BuiltIn">
     <value>ค่าเริ่มต้นในตัว</value>
@@ -6210,6 +6213,9 @@ LOS: {2}
   </data>
   <data name="Terminal.Settings.Profiles.Path">
     <value>เส้นทาง</value>
+  </data>
+  <data name="Terminal.Settings.Profiles.TxDelay">
+    <value>หน่วง TX (ms)</value>
   </data>
   <data name="Terminal.Settings.Profiles.UhmName">
     <value>ชื่อ UHM</value>

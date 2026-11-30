@@ -28,13 +28,19 @@ public sealed record TerminalSatelliteProfile(
     string UhmName,
     string ModemHint,
     bool IsBuiltIn,
-    TerminalLinkType LinkType = TerminalLinkType.Unknown);
+    TerminalLinkType LinkType = TerminalLinkType.Unknown,
+    int? TxDelayMs = null);
 
 /// <summary>Built-in per-satellite defaults plus detection of packet digipeater modes in the satellite database.</summary>
 public static class TerminalSatelliteProfiles
 {
     public const string IssNoradId = "25544";
     public const string GreenCubeNoradId = "53106";
+
+    /// <summary>
+    /// Preamble the ISS packet radio needs before it will decode. Shorter cubesat digipeaters keep the modem TX delay.
+    /// </summary>
+    public const int IssTxDelayMs = 400;
 
     public const string ModemHintAfsk1200 = "1200 AFSK";
     public const string ModemHintBpsk1200 = "BPSK 1200 (UZ7HO only)";
@@ -43,7 +49,7 @@ public static class TerminalSatelliteProfiles
 
     public static IReadOnlyList<TerminalSatelliteProfile> BuiltIn { get; } =
     [
-        new(IssNoradId, "ISS", TerminalMessageFormat.Aprs, "ARISS", "ISS", ModemHintAfsk1200, true, TerminalLinkType.Simplex),
+        new(IssNoradId, "ISS", TerminalMessageFormat.Aprs, "ARISS", "ISS", ModemHintAfsk1200, true, TerminalLinkType.Simplex, IssTxDelayMs),
         new(GreenCubeNoradId, "IO-117", TerminalMessageFormat.PlainText, "", "IO-117", ModemHintBpsk1200, true, TerminalLinkType.Simplex),
     ];
 
@@ -187,7 +193,8 @@ public static class TerminalSatelliteProfiles
                 FirstNonEmpty(custom.UhmName, builtIn?.UhmName, name),
                 FirstNonEmpty(custom.ModemHint, builtIn?.ModemHint, ModemHintAfsk1200),
                 false,
-                custom.LinkType ?? Known(linkType, builtIn));
+                custom.LinkType ?? Known(linkType, builtIn),
+                custom.TxDelayMs ?? builtIn?.TxDelayMs);
         }
 
         var known = FindBuiltIn(norad);

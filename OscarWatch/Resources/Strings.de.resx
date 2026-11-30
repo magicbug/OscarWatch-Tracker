@@ -6064,6 +6064,9 @@ Aktuell: {1} ({2})</value>
   <data name="Terminal.Profile.Modem">
     <value>Modem: {0}</value>
   </data>
+  <data name="Terminal.Profile.ModemDelay">
+    <value>Modem: {0}, TX-Delay {1} ms</value>
+  </data>
   <data name="Terminal.Status.Ready">
     <value>Bereit. F1 ruft CQ.</value>
   </data>
@@ -6188,7 +6191,7 @@ Aktuell: {1} ({2})</value>
     <value>Leer lassen, um das Rufzeichen der Bodenstation zu verwenden. Die meisten Satellitenfunker nutzen SSID 0.</value>
   </data>
   <data name="Terminal.Settings.Profiles.Help">
-    <value>Terminal wählt Nachrichtenformat und Digipeater-Pfad anhand des gewählten Satelliten. Fügen Sie hier einen Satelliten hinzu, um die Vorgaben zu ändern. Die Modemliste ist 1200 AFSK oder 9600 G3RUH für das eingebaute Modem, oder BPSK und GMSK bei UZ7HO oder einem anderen externen Modem.</value>
+    <value>Terminal wählt Nachrichtenformat und Digipeater-Pfad anhand des gewählten Satelliten. Fügen Sie hier einen Satelliten hinzu, um die Vorgaben zu ändern. Die Modemliste ist 1200 AFSK oder 9600 G3RUH für das eingebaute Modem, oder BPSK und GMSK bei UZ7HO oder einem anderen externen Modem. TX-Delay (ms) setzt für diesen Satelliten eine längere oder kürzere Trägerzeit als der Modem-TX-Delay. Leer lassen, um den Modemwert zu behalten. Die ISS nutzt 400 ms, wenn das Feld leer ist, weil ihr Funkgerät einen längeren Träger braucht, bevor es dekodiert.</value>
   </data>
   <data name="Terminal.Settings.Profiles.BuiltIn">
     <value>Eingebaute Vorgaben</value>
@@ -6210,6 +6213,9 @@ Aktuell: {1} ({2})</value>
   </data>
   <data name="Terminal.Settings.Profiles.Path">
     <value>Pfad</value>
+  </data>
+  <data name="Terminal.Settings.Profiles.TxDelay">
+    <value>TX-Delay (ms)</value>
   </data>
   <data name="Terminal.Settings.Profiles.UhmName">
     <value>UHM-Name</value>

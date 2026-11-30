@@ -197,6 +197,12 @@ public sealed class TerminalSatelliteProfileSettings
 
     /// <summary>Forces the link type; null works it out from the satellite's frequencies.</summary>
     public TerminalLinkType? LinkType { get; set; }
+
+    /// <summary>
+    /// Preamble for this satellite, in milliseconds. Null uses the modem TX delay, or the built-in
+    /// value when the satellite has one (the ISS uses 400 ms).
+    /// </summary>
+    public int? TxDelayMs { get; set; }
 }
 
 public sealed class TerminalMacro
@@ -300,6 +306,12 @@ public sealed class TerminalSettings
     public int ModemTxDelayMs { get; set; } = DefaultModemTxDelayMs;
     public int ModemTxTailMs { get; set; } = DefaultModemTxTailMs;
 
+    /// <summary>
+    /// Preamble for <paramref name="profile"/>. A satellite value wins. Otherwise the modem TX delay.
+    /// </summary>
+    public int TxDelayMsFor(TerminalSatelliteProfile? profile) =>
+        Math.Clamp(profile?.TxDelayMs ?? ModemTxDelayMs, 0, MaxModemTimingMs);
+
     public const int MinFontSize = 10;
     public const int MaxFontSize = 28;
     public const int DefaultLogFontSize = 13;
@@ -385,6 +397,11 @@ public sealed class TerminalSettings
         Ssid = Math.Clamp(Ssid, 0, 15);
         SatelliteProfiles ??= [];
         SatelliteProfiles.RemoveAll(p => p is null || string.IsNullOrWhiteSpace(p.NoradId));
+        foreach (var profile in SatelliteProfiles)
+        {
+            if (profile.TxDelayMs is int delay)
+                profile.TxDelayMs = Math.Clamp(delay, 0, MaxModemTimingMs);
+        }
         Macros ??= [];
         Macros.RemoveAll(m => m is null);
         while (Macros.Count < MacroCount)

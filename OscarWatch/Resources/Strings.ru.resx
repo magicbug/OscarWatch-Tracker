@@ -6064,6 +6064,9 @@ LOS: {2}
   <data name="Terminal.Profile.Modem">
     <value>Модем: {0}</value>
   </data>
+  <data name="Terminal.Profile.ModemDelay">
+    <value>Модем: {0}, задержка TX {1} мс</value>
+  </data>
   <data name="Terminal.Status.Ready">
     <value>Готово. Нажмите F1 для вызова CQ.</value>
   </data>
@@ -6188,7 +6191,7 @@ LOS: {2}
     <value>Оставьте пустым, чтобы использовать позывной наземной станции. Большинство операторов спутников используют SSID 0.</value>
   </data>
   <data name="Terminal.Settings.Profiles.Help">
-    <value>Терминал выбирает формат сообщений и путь дигипитера по выбранному спутнику. Добавьте спутник сюда, чтобы изменить значения по умолчанию. В списке модема: 1200 AFSK или 9600 G3RUH для встроенного модема, либо BPSK и GMSK для UZ7HO или другого внешнего модема.</value>
+    <value>Терминал выбирает формат сообщений и путь дигипитера по выбранному спутнику. Добавьте спутник сюда, чтобы изменить значения по умолчанию. В списке модема: 1200 AFSK или 9600 G3RUH для встроенного модема, либо BPSK и GMSK для UZ7HO или другого внешнего модема. Задержка TX (мс) задаёт для этого спутника более длинную или короткую несущую, чем задержка TX модема. Оставьте поле пустым, чтобы сохранить значение модема. МКС использует 400 мс, если поле пустое: её радиостанции нужна более длинная несущая, прежде чем она декодирует пакет.</value>
   </data>
   <data name="Terminal.Settings.Profiles.BuiltIn">
     <value>Встроенные значения</value>
@@ -6210,6 +6213,9 @@ LOS: {2}
   </data>
   <data name="Terminal.Settings.Profiles.Path">
     <value>Путь</value>
+  </data>
+  <data name="Terminal.Settings.Profiles.TxDelay">
+    <value>Задержка TX (мс)</value>
   </data>
   <data name="Terminal.Settings.Profiles.UhmName">
     <value>Имя в UHM</value>
