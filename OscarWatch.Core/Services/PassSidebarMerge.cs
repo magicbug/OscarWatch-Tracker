@@ -43,6 +43,7 @@ public static class PassSidebarMerge
 
         var now = PassUtc.Normalize(utcNow);
         var merged = predicted.ToList();
+        var changed = false;
         foreach (var pass in inProgressToRetain)
         {
             var aos = PassUtc.Normalize(pass.AosUtc);
@@ -50,13 +51,23 @@ public static class PassSidebarMerge
             if (aos > now || los <= now)
                 continue;
 
-            if (merged.Any(p => PassesOverlap(p, pass)))
+            var overlapIndex = merged.FindIndex(p => PassesOverlap(p, pass));
+            if (overlapIndex >= 0)
+            {
+                if (aos < PassUtc.Normalize(merged[overlapIndex].AosUtc))
+                {
+                    merged[overlapIndex] = PreferEarlierAos(merged[overlapIndex], pass);
+                    changed = true;
+                }
+
                 continue;
+            }
 
             merged.Add(pass);
+            changed = true;
         }
 
-        return merged.Count == predicted.Count
+        return !changed
             ? predicted
             : merged.OrderBy(p => p.AosUtc).ToList();
     }
@@ -149,4 +160,25 @@ public static class PassSidebarMerge
         string.Equals(a.NoradId, b.NoradId, StringComparison.Ordinal)
         && a.AosUtc <= b.LosUtc
         && b.AosUtc <= a.LosUtc;
+
+    private static PassInfo PreferEarlierAos(PassInfo current, PassInfo earlier)
+    {
+        var maxEl = Math.Max(current.MaxElevationDeg, earlier.MaxElevationDeg);
+        var maxElUtc = earlier.MaxElevationDeg >= current.MaxElevationDeg
+            ? earlier.MaxElevationUtc
+            : current.MaxElevationUtc;
+
+        return new PassInfo
+        {
+            SatelliteName = current.SatelliteName,
+            NoradId = current.NoradId,
+            PaletteIndex = current.PaletteIndex,
+            AosUtc = earlier.AosUtc,
+            LosUtc = current.LosUtc,
+            MaxElevationDeg = maxEl,
+            MaxElevationUtc = maxElUtc,
+            AosAzimuthDeg = earlier.AosAzimuthDeg,
+            LosAzimuthDeg = current.LosAzimuthDeg
+        };
+    }
 }

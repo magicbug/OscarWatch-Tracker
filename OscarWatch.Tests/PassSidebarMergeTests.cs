@@ -8,6 +8,33 @@ public sealed class PassSidebarMergeTests
     private static readonly DateTime Base = new(2026, 6, 15, 15, 0, 0, DateTimeKind.Utc);
 
     [Fact]
+    public void MergeInProgressPasses_prefers_earlier_aos_when_overlap_is_truncated()
+    {
+        var retained = Pass("RS-44", "999", Base.AddMinutes(-12), Base.AddMinutes(8));
+        var truncated = Pass("RS-44", "999", Base.AddSeconds(-20), Base.AddMinutes(8));
+        truncated = new PassInfo
+        {
+            SatelliteName = truncated.SatelliteName,
+            NoradId = truncated.NoradId,
+            AosUtc = truncated.AosUtc,
+            LosUtc = truncated.LosUtc,
+            MaxElevationUtc = truncated.MaxElevationUtc,
+            MaxElevationDeg = 40,
+            AosAzimuthDeg = 10,
+            LosAzimuthDeg = 20
+        };
+
+        var merged = PassSidebarMerge.MergeInProgressPasses(
+            [truncated],
+            [retained],
+            Base);
+
+        Assert.Single(merged);
+        Assert.Equal(retained.AosUtc, merged[0].AosUtc);
+        Assert.Equal(truncated.LosUtc, merged[0].LosUtc);
+    }
+
+    [Fact]
     public void MergeInProgressPasses_retains_row_missing_from_new_prediction()
     {
         var current = Pass("RS-44", "999", Base.AddMinutes(-5), Base.AddMinutes(15));

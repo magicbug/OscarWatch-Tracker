@@ -10,6 +10,7 @@ public sealed class BruteForcePassPredictor : IPassPredictor
 {
     private static readonly TimeSpan CoarseStep = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan RefineTolerance = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan InProgressLookback = TimeSpan.FromHours(3);
 
     public Task<IReadOnlyList<PassInfo>> GetPassesAsync(
         SatelliteCatalogEntry satellite,
@@ -43,10 +44,31 @@ public sealed class BruteForcePassPredictor : IPassPredictor
                 if (!inPass && visible)
                 {
                     inPass = true;
-                    aos = RefineBoundary(orbit, groundSite, mask, minimumElevationDeg, t - CoarseStep, t, rising: true);
+                    var riseBefore = t - CoarseStep;
+                    var riseAfter = t;
+                    if (t == utcStart)
+                        (riseBefore, riseAfter) = FindRiseWindowBefore(
+                            orbit, groundSite, mask, minimumElevationDeg, utcStart);
+
+                    aos = RefineBoundary(orbit, groundSite, mask, minimumElevationDeg, riseBefore, riseAfter, rising: true);
                     aosAz = AzAt(orbit, groundSite, aos.Value);
-                    maxEl = el;
+                    maxEl = double.MinValue;
                     maxElTime = aos.Value;
+                    for (var scan = aos.Value; scan <= t; scan += CoarseStep)
+                    {
+                        var (_, scanEl) = EvaluateCoarseSample(orbit, groundSite, mask, minimumElevationDeg, scan);
+                        if (scanEl > maxEl)
+                        {
+                            maxEl = scanEl;
+                            maxElTime = scan;
+                        }
+                    }
+
+                    if (maxEl == double.MinValue)
+                    {
+                        maxEl = el;
+                        maxElTime = t;
+                    }
                 }
                 else if (inPass)
                 {
@@ -84,6 +106,26 @@ public sealed class BruteForcePassPredictor : IPassPredictor
 
             return (IReadOnlyList<PassInfo>)passes;
         }, cancellationToken);
+    }
+
+    private static (DateTime Before, DateTime After) FindRiseWindowBefore(
+        SatelliteOrbit orbit,
+        Site groundSite,
+        HorizonMask mask,
+        double minimumElevationDeg,
+        DateTime utcStart)
+    {
+        var limit = utcStart - InProgressLookback;
+        var after = utcStart;
+        for (var probe = utcStart - CoarseStep; probe >= limit; probe -= CoarseStep)
+        {
+            var (visible, _) = EvaluateCoarseSample(orbit, groundSite, mask, minimumElevationDeg, probe);
+            if (!visible)
+                return (probe, after);
+            after = probe;
+        }
+
+        return (limit, limit + CoarseStep);
     }
 
     /// <summary>
