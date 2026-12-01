@@ -203,6 +203,46 @@ internal static class PlotMarkerDrawing
             new Rect(x - radius, y - radius, radius * 2, radius * 2));
     }
 
+    /// <summary>
+    /// Open chevron pointing along <paramref name="dx"/>/<paramref name="dy"/> (unit vector) for pass travel direction.
+    /// </summary>
+    public static void DrawPathChevron(
+        DrawingContext context,
+        double x,
+        double y,
+        double dx,
+        double dy,
+        Color color,
+        RenderResourceCache cache)
+    {
+        const double size = 8;
+        var len = Math.Sqrt(dx * dx + dy * dy);
+        if (len < 1e-6)
+            return;
+
+        dx /= len;
+        dy /= len;
+
+        // Wing tips sit behind the tip along the path direction.
+        var tipX = x + dx * size * 0.35;
+        var tipY = y + dy * size * 0.35;
+        var leftX = tipX - dx * size + dy * size * 0.65;
+        var leftY = tipY - dy * size - dx * size * 0.65;
+        var rightX = tipX - dx * size - dy * size * 0.65;
+        var rightY = tipY - dy * size + dx * size * 0.65;
+
+        var left = new Point(leftX, leftY);
+        var tip = new Point(tipX, tipY);
+        var right = new Point(rightX, rightY);
+
+        context.DrawLine(cache.GetPen(OutlineDark, 3.2), left, tip);
+        context.DrawLine(cache.GetPen(OutlineDark, 3.2), tip, right);
+        context.DrawLine(cache.GetPen(Colors.White, 2.2), left, tip);
+        context.DrawLine(cache.GetPen(Colors.White, 2.2), tip, right);
+        context.DrawLine(cache.GetPen(color, 1.6), left, tip);
+        context.DrawLine(cache.GetPen(color, 1.6), tip, right);
+    }
+
     public static void DrawMutualWindowEndMarker(DrawingContext context, double x, double y, RenderResourceCache cache)
     {
         const double radius = 7;

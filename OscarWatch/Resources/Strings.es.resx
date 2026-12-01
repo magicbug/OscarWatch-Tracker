@@ -465,7 +465,7 @@ Duración: {4}</value>
     <value>Gráfico del cielo</value>
   </data>
   <data name="Main.SkyPlot.Hint">
-    <value>Haz clic en un satélite para seleccionarlo, o usa las flechas cuando esté enfocado. La línea muestra su trayectoria de paso; la cruz marca la orientación del rotador cuando está conectado.</value>
+    <value>Haz clic en un satélite para seleccionarlo, o usa las flechas cuando esté enfocado. La línea muestra su trayectoria de paso con flechas de AOS hacia LOS; la cruz marca la orientación del rotador cuando está conectado.</value>
   </data>
   <data name="Main.Standby.Hint">
     <value>El modo en espera está activo. El rotor está estacionado y el CAT está en pausa hasta que reanudes el seguimiento.</value>

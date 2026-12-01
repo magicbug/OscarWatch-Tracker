@@ -465,7 +465,7 @@ Durasi: {4}</value>
     <value>Plot langit</value>
   </data>
   <data name="Main.SkyPlot.Hint">
-    <value>Klik satelit untuk memilihnya, atau gunakan tombol panah saat terfokus. Garis menunjukkan jalur lintasannya; crosshair menandai arah rotator saat terhubung.</value>
+    <value>Klik satelit untuk memilihnya, atau gunakan tombol panah saat terfokus. Garis menunjukkan jalur lintasannya dengan panah dari AOS ke LOS; crosshair menandai arah rotator saat terhubung.</value>
   </data>
   <data name="Main.Standby.Hint">
     <value>Mode siaga aktif. Rotator diparkir dan CAT dijeda sampai Anda melanjutkan pelacakan.</value>

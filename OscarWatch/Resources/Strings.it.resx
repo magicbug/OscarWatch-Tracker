@@ -465,7 +465,7 @@ Durata: {4}</value>
     <value>Grafico del cielo</value>
   </data>
   <data name="Main.SkyPlot.Hint">
-    <value>Fai clic su un satellite per selezionarlo, oppure usa i tasti freccia quando il grafico è attivo. La linea mostra il percorso del passaggio; il mirino indica il puntamento del rotore quando è connesso.</value>
+    <value>Fai clic su un satellite per selezionarlo, oppure usa i tasti freccia quando il grafico è attivo. La linea mostra il percorso del passaggio con frecce da AOS verso LOS; il mirino indica il puntamento del rotore quando è connesso.</value>
   </data>
   <data name="Main.Standby.Hint">
     <value>La modalità standby è attiva. Il rotore è in posizione di riposo e il CAT è sospeso finché non riprendi il tracciamento.</value>

@@ -465,7 +465,7 @@ Duration: {4}</value>
     <value>Sky plot</value>
   </data>
   <data name="Main.SkyPlot.Hint">
-    <value>Click a satellite to select it, or use arrow keys when focused. The line shows its pass path; the crosshair marks rotator aim when connected.</value>
+    <value>Click a satellite to select it, or use arrow keys when focused. The line shows its pass path with arrows from AOS toward LOS; the crosshair marks rotator aim when connected.</value>
   </data>
   <data name="Main.Standby.Hint">
     <value>Standby is on. The rotator is parked and CAT is paused until you resume tracking.</value>

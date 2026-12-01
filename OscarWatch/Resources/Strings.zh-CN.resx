@@ -465,7 +465,7 @@
     <value>天空图</value>
   </data>
   <data name="Main.SkyPlot.Hint">
-    <value>单击卫星进行选择，或在聚焦时使用方向键。线条显示其过境路径；连接时十字标记表示旋翼器指向。</value>
+    <value>单击卫星进行选择，或在聚焦时使用方向键。线条显示其过境路径，箭头从 AOS 指向 LOS；连接时十字标记表示旋翼器指向。</value>
   </data>
   <data name="Main.Standby.Hint">
     <value>待机已开启。在恢复跟踪之前，旋转器已停靠，CAT 已暂停。</value>

@@ -540,11 +540,13 @@ public class SkyPlotControl : ThemeAwareControl
             return;
 
         Color? pathColor = null;
+        SatelliteTrackState? focusedState = null;
         for (var i = 0; i < states.Count; i++)
         {
             if (states[i].NoradId != FocusedNoradId)
                 continue;
 
+            focusedState = states[i];
             pathColor = PlotColors.ForIndex(states[i].PaletteIndex);
             break;
         }
@@ -552,19 +554,56 @@ public class SkyPlotControl : ThemeAwareControl
         if (pathColor is null)
             return;
 
+        var projected = new (double X, double Y)?[path.Count];
+        for (var i = 0; i < path.Count; i++)
+        {
+            if (TryAzElToPoint(cx, cy, plotRadius, path[i].AzimuthDeg, path[i].ElevationDeg, out var pt))
+                projected[i] = pt;
+        }
+
         var color = Color.FromArgb(170, pathColor.Value.R, pathColor.Value.G, pathColor.Value.B);
         var pen = _renderCache.GetPen(color, 2.5);
-        if (!TryAzElToPoint(cx, cy, plotRadius, path[0].AzimuthDeg, path[0].ElevationDeg, out var prev))
-            return;
 
-        for (var i = 1; i < path.Count; i++)
+        (double X, double Y)? prev = null;
+        for (var i = 0; i < projected.Length; i++)
         {
-            var point = path[i];
-            if (!TryAzElToPoint(cx, cy, plotRadius, point.AzimuthDeg, point.ElevationDeg, out var next))
+            if (projected[i] is not { } next)
+            {
+                // Keep bridging gaps in the stroke (existing behaviour); arrows treat null as a break.
                 continue;
+            }
 
-            context.DrawLine(pen, new Point(prev.X, prev.Y), new Point(next.X, next.Y));
+            if (prev is { } p)
+                context.DrawLine(pen, new Point(p.X, p.Y), new Point(next.X, next.Y));
+
             prev = next;
+        }
+
+        var avoid = new List<(double X, double Y)>(2);
+        if (focusedState is { LookAngles: { } la }
+            && TryAzElToPoint(cx, cy, plotRadius, la.AzimuthDeg, la.ElevationDeg, out var satPt))
+        {
+            avoid.Add(satPt);
+        }
+
+        if (RotatorAzimuthDeg is { } rotAz
+            && RotatorElevationDeg is { } rotEl
+            && TryAzElToPoint(cx, cy, plotRadius, rotAz, rotEl, out var rotPt))
+        {
+            avoid.Add(rotPt);
+        }
+
+        var chevronColor = Color.FromArgb(210, pathColor.Value.R, pathColor.Value.G, pathColor.Value.B);
+        foreach (var pose in SkyPlotPathArrows.Place(projected, avoid))
+        {
+            PlotMarkerDrawing.DrawPathChevron(
+                context,
+                pose.X,
+                pose.Y,
+                pose.Dx,
+                pose.Dy,
+                chevronColor,
+                _renderCache);
         }
     }
 

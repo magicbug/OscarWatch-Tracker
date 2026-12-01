@@ -465,7 +465,7 @@ Duração: {4}</value>
     <value>Rosa dos ventos</value>
   </data>
   <data name="Main.SkyPlot.Hint">
-    <value>Clique em um satélite para selecioná-lo, ou use as teclas seta quando focado. A linha mostra a trajetória da passagem; a cruz marca a orientação do rotador quando conectado.</value>
+    <value>Clique em um satélite para selecioná-lo, ou use as teclas seta quando focado. A linha mostra a trajetória da passagem com setas de AOS para LOS; a cruz marca a orientação do rotador quando conectado.</value>
   </data>
   <data name="Main.Standby.Hint">
     <value>O modo em espera está ativo. O rotor está estacionado e o CAT está pausado até você retomar o rastreamento.</value>

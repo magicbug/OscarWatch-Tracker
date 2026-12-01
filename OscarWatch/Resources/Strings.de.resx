@@ -465,7 +465,7 @@ Dauer: {4}</value>
     <value>Polarplot</value>
   </data>
   <data name="Main.SkyPlot.Hint">
-    <value>Klicken Sie auf einen Satelliten, um ihn auszuwählen, oder nutzen Sie die Pfeiltasten bei Fokus. Die Linie zeigt den Überflugpfad; das Fadenkreuz markiert die Rotorzielrichtung, wenn verbunden.</value>
+    <value>Klicken Sie auf einen Satelliten, um ihn auszuwählen, oder nutzen Sie die Pfeiltasten bei Fokus. Die Linie zeigt den Überflugpfad mit Pfeilen von AOS nach LOS; das Fadenkreuz markiert die Rotorzielrichtung, wenn verbunden.</value>
   </data>
   <data name="Main.Standby.Hint">
     <value>Bereitschaft ist aktiv. Der Rotor ist geparkt und CAT ist pausiert, bis Sie das Tracking fortsetzen.</value>
