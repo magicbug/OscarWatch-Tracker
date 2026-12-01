@@ -74,54 +74,53 @@ jobs:
 
       - run: dotnet test OscarWatch.Tests/OscarWatch.Tests.csproj -c Release --filter "FullyQualifiedName~Wa8lmfBenchmarkTests" --logger "console;verbosity=detailed"
 
+  # A job condition cannot read the matrix, so the package list is chosen here.
+  # Linux stays on Ubuntu 24.04. ubuntu-latest moved to 26.04 and linked
+  # oscarwatch_ft8 against glibc 2.43 (log10f), which Linux Mint and Raspberry Pi OS cannot load.
+  targets:
+    name: Choose packages
+    runs-on: ubuntu-latest
+    outputs:
+      include: ${{ steps.set.outputs.include }}
+    steps:
+      - id: set
+        shell: bash
+        run: |
+          set -euo pipefail
+          full='[
+            {"rid":"win-x64","os":"windows-latest","display_name":"Windows x64","archive_ext":"zip","publish_single_file":true},
+            {"rid":"win-arm64","os":"windows-latest","display_name":"Windows ARM64","archive_ext":"zip","publish_single_file":true},
+            {"rid":"osx-arm64","os":"macos-latest","display_name":"macOS Apple Silicon","archive_ext":"zip","publish_single_file":false},
+            {"rid":"osx-x64","os":"macos-latest","display_name":"macOS Intel","archive_ext":"zip","publish_single_file":false},
+            {"rid":"linux-x64","os":"ubuntu-24.04","display_name":"Linux x64","archive_ext":"tar.gz","publish_single_file":false},
+            {"rid":"linux-arm64","os":"ubuntu-24.04","display_name":"Linux ARM64 (Raspberry Pi 64-bit)","archive_ext":"tar.gz","publish_single_file":false}
+          ]'
+          if [ "${{ inputs.macos_only }}" = "true" ]; then
+            chosen=$(printf '%s' "$full" | jq -c '[.[] | select(.rid | startswith("osx-"))]')
+          else
+            chosen=$(printf '%s' "$full" | jq -c .)
+          fi
+          {
+            echo "include<<EOF"
+            printf '%s\n' "$chosen"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
   publish:
     name: ${{ matrix.display_name }}
-    needs: [validate, modem-benchmark]
+    needs: [validate, modem-benchmark, targets]
     if: >-
       always() &&
       (
         needs.validate.result == 'success' ||
         (inputs.macos_only == true && needs.validate.result == 'skipped')
       ) &&
-      (needs.modem-benchmark.result == 'success' || needs.modem-benchmark.result == 'skipped') &&
-      (inputs.macos_only != true || startsWith(matrix.rid, 'osx-'))
+      (needs.modem-benchmark.result == 'success' || needs.modem-benchmark.result == 'skipped')
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - rid: win-x64
-            os: windows-latest
-            display_name: Windows x64
-            archive_ext: zip
-            publish_single_file: true
-          - rid: win-arm64
-            os: windows-latest
-            display_name: Windows ARM64
-            archive_ext: zip
-            publish_single_file: true
-          - rid: osx-arm64
-            os: macos-latest
-            display_name: macOS Apple Silicon
-            archive_ext: zip
-            publish_single_file: false
-          - rid: osx-x64
-            os: macos-latest
-            display_name: macOS Intel
-            archive_ext: zip
-            publish_single_file: false
-          # Pinned to Ubuntu 24.04. ubuntu-latest moved to 26.04 and linked this
-          # library against glibc 2.43 (log10f), which Linux Mint and Raspberry Pi OS cannot load.
-          - rid: linux-x64
-            os: ubuntu-24.04
-            display_name: Linux x64
-            archive_ext: tar.gz
-            publish_single_file: false
-          - rid: linux-arm64
-            os: ubuntu-24.04
-            display_name: Linux ARM64 (Raspberry Pi 64-bit)
-            archive_ext: tar.gz
-            publish_single_file: false
+        include: ${{ fromJson(needs.targets.outputs.include) }}
 
     steps:
       - uses: actions/checkout@v4
