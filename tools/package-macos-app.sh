@@ -1,0 +1,278 @@
+#!/usr/bin/env bash
+# Turn a self-contained macOS publish folder into a signed, notarised OscarWatch.app
+# and a zip that contains only that app.
+#
+# GitHub Actions secrets (repository → Settings → Secrets and variables → Actions):
+#   APPLE_CERTIFICATE_P12_BASE64   Developer ID Application .p12, base64
+#   APPLE_CERTIFICATE_PASSWORD     password for that .p12
+#   APPLE_ID                       Apple ID used with notarytool
+#   APPLE_APP_SPECIFIC_PASSWORD    app-specific password from appleid.apple.com
+# Optional:
+#   APPLE_TEAM_ID                  10-character team id (taken from the certificate when omitted)
+#   APPLE_SIGNING_IDENTITY         defaults to the Developer ID Application identity
+#
+# On this Mac the Developer ID certificate can already be in the login keychain, and
+# notarisation can use the keychain profile from `notarytool store-credentials`:
+#   APPLE_NOTARY_KEYCHAIN_PROFILE=oscarwatch-notary
+#
+# OSCARWATCH_SKIP_NOTARIZE=1 signs the app and skips upload to Apple. Release builds
+# on GitHub must not set that.
+
+set -euo pipefail
+
+publish=""
+version=""
+bundle_version=""
+output_zip=""
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --publish-dir) publish="$2"; shift 2 ;;
+    --version) version="$2"; shift 2 ;;
+    --bundle-version) bundle_version="$2"; shift 2 ;;
+    --output-zip) output_zip="$2"; shift 2 ;;
+    *)
+      echo "Unknown argument: $1" >&2
+      exit 1
+      ;;
+  esac
+done
+
+if [[ -z "$publish" || -z "$version" || -z "$bundle_version" || -z "$output_zip" ]]; then
+  echo "Usage: package-macos-app.sh --publish-dir DIR --version VER --bundle-version NUM --output-zip FILE.zip" >&2
+  exit 1
+fi
+
+if [[ ! -d "$publish" ]]; then
+  echo "Publish directory not found: $publish" >&2
+  exit 1
+fi
+if [[ ! -f "$publish/OscarWatch" ]]; then
+  echo "Publish directory has no OscarWatch executable: $publish" >&2
+  exit 1
+fi
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+plist_template="$root/OscarWatch/Platform/macOS/Info.plist"
+entitlements="$root/OscarWatch/Platform/macOS/OscarWatch.entitlements"
+icon_png="$root/OscarWatch/icons/OscarWatch-Icon.png"
+
+for required in "$plist_template" "$entitlements" "$icon_png"; do
+  if [[ ! -f "$required" ]]; then
+    echo "Missing $required" >&2
+    exit 1
+  fi
+done
+
+numeric_version() {
+  local value="$1"
+  if [[ "$value" =~ ^[0-9]+(\.[0-9]+){1,3}$ ]]; then
+    printf '%s\n' "$value"
+  else
+    printf '%s\n' "0.0.0"
+  fi
+}
+
+short_version="$(numeric_version "$version")"
+bundle_version="$(numeric_version "$bundle_version")"
+
+if [[ -n "${CI:-}" ]]; then
+  missing=0
+  for name in APPLE_CERTIFICATE_P12_BASE64 APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD; do
+    if [[ -z "${!name:-}" ]]; then
+      echo "Missing GitHub Actions secret: $name" >&2
+      missing=1
+    fi
+  done
+  if [[ "$missing" -ne 0 ]]; then
+    echo "Add the Developer ID certificate and the notarytool Apple ID to the repository secrets." >&2
+    echo "APPLE_TEAM_ID and APPLE_SIGNING_IDENTITY are optional." >&2
+    exit 1
+  fi
+fi
+
+WORK_DIR=""
+KEYCHAIN_PATH=""
+ORIGINAL_KEYCHAINS=()
+
+# security list-keychains prints indented quoted paths. Strip both before storing them.
+save_keychain_list() {
+  ORIGINAL_KEYCHAINS=()
+  local line
+  while IFS= read -r line; do
+    line="$(printf '%s' "$line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"//' -e 's/"$//')"
+    if [[ -n "$line" ]]; then
+      ORIGINAL_KEYCHAINS+=("$line")
+    fi
+  done < <(security list-keychains -d user)
+}
+
+cleanup() {
+  if [[ -n "$KEYCHAIN_PATH" ]]; then
+    security delete-keychain "$KEYCHAIN_PATH" >/dev/null 2>&1 || true
+    if [[ ${#ORIGINAL_KEYCHAINS[@]} -gt 0 ]]; then
+      security list-keychains -d user -s "${ORIGINAL_KEYCHAINS[@]}" >/dev/null 2>&1 || true
+    fi
+  fi
+  if [[ -n "$WORK_DIR" && -d "$WORK_DIR" ]]; then
+    rm -rf "$WORK_DIR"
+  fi
+}
+trap cleanup EXIT
+
+import_certificate() {
+  local cert_path keychain_password
+  cert_path="$(mktemp)"
+  KEYCHAIN_PATH="${TMPDIR:-/tmp}/oscarwatch-signing.keychain-db"
+  keychain_password="$(openssl rand -base64 24)"
+  security delete-keychain "$KEYCHAIN_PATH" >/dev/null 2>&1 || true
+  printf '%s' "$APPLE_CERTIFICATE_P12_BASE64" | tr -d '\n\r ' | base64 -D > "$cert_path"
+  security create-keychain -p "$keychain_password" "$KEYCHAIN_PATH"
+  security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+  security unlock-keychain -p "$keychain_password" "$KEYCHAIN_PATH"
+  security import "$cert_path" -P "$APPLE_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+  security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$KEYCHAIN_PATH" >/dev/null
+  rm -f "$cert_path"
+  save_keychain_list
+  security list-keychains -d user -s "$KEYCHAIN_PATH" "${ORIGINAL_KEYCHAINS[@]}"
+}
+
+if [[ -n "${APPLE_CERTIFICATE_P12_BASE64:-}" ]]; then
+  import_certificate
+fi
+
+keychain_args=()
+identity_search=()
+if [[ -n "$KEYCHAIN_PATH" ]]; then
+  keychain_args=(--keychain "$KEYCHAIN_PATH")
+  identity_search=("$KEYCHAIN_PATH")
+fi
+
+identity="${APPLE_SIGNING_IDENTITY:-}"
+if [[ -z "$identity" ]]; then
+  if [[ ${#identity_search[@]} -gt 0 ]]; then
+    identity="$(security find-identity -v -p codesigning "${identity_search[@]}" \
+      | sed -n 's/.*"\(Developer ID Application:.*\)"/\1/p' \
+      | head -n 1)"
+  else
+    identity="$(security find-identity -v -p codesigning \
+      | sed -n 's/.*"\(Developer ID Application:.*\)"/\1/p' \
+      | head -n 1)"
+  fi
+fi
+if [[ -z "$identity" ]]; then
+  echo "No Developer ID Application certificate found." >&2
+  echo "Export it from Keychain Access as a .p12 and set APPLE_CERTIFICATE_P12_BASE64." >&2
+  exit 1
+fi
+echo "Signing identity: $identity"
+
+if [[ -z "${APPLE_TEAM_ID:-}" ]]; then
+  APPLE_TEAM_ID="$(printf '%s' "$identity" | sed -n 's/.*(\([A-Z0-9]\{10\}\))$/\1/p')"
+fi
+
+WORK_DIR="$(mktemp -d)"
+app="$WORK_DIR/OscarWatch.app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+
+# --norsrc drops Finder metadata that makes codesign reject the bundle as detritus.
+ditto --norsrc "$publish" "$app/Contents/MacOS"
+chmod +x "$app/Contents/MacOS/OscarWatch"
+
+sed \
+  -e "s/__SHORT_VERSION__/${short_version}/g" \
+  -e "s/__BUNDLE_VERSION__/${bundle_version}/g" \
+  "$plist_template" > "$app/Contents/Info.plist"
+printf 'APPL????' > "$app/Contents/PkgInfo"
+
+iconset="$(mktemp -d)/OscarWatch.iconset"
+mkdir -p "$iconset"
+make_icon() {
+  local size="$1"
+  local name="$2"
+  sips -z "$size" "$size" "$icon_png" --out "$iconset/$name" >/dev/null
+}
+make_icon 16 icon_16x16.png
+make_icon 32 icon_16x16@2x.png
+make_icon 32 icon_32x32.png
+make_icon 64 icon_32x32@2x.png
+make_icon 128 icon_128x128.png
+make_icon 256 icon_128x128@2x.png
+make_icon 256 icon_256x256.png
+make_icon 512 icon_256x256@2x.png
+make_icon 512 icon_512x512.png
+make_icon 1024 icon_512x512@2x.png
+iconutil -c icns "$iconset" -o "$app/Contents/Resources/OscarWatch.icns"
+rm -rf "$(dirname "$iconset")"
+
+xattr -cr "$app" 2>/dev/null || true
+
+sign_file() {
+  local file="$1"
+  local kind
+  kind="$(file -b "$file")"
+  echo "Signing ${file#"$app"/}"
+  local cmd=(codesign --force --options runtime --timestamp)
+  if [[ ${#keychain_args[@]} -gt 0 ]]; then
+    cmd+=("${keychain_args[@]}")
+  fi
+  if [[ "$kind" == *"executable"* ]]; then
+    cmd+=(--entitlements "$entitlements")
+  fi
+  cmd+=(--sign "$identity" "$file")
+  "${cmd[@]}"
+}
+
+sign_list="$(mktemp)"
+while IFS= read -r -d '' file; do
+  if file -b "$file" | grep -q "Mach-O"; then
+    depth="$(awk -F/ '{print NF}' <<< "$file")"
+    printf '%s\t%s\n' "$depth" "$file" >> "$sign_list"
+  fi
+done < <(find "$app/Contents" -type f -print0)
+
+while IFS=$'\t' read -r _depth file; do
+  sign_file "$file"
+done < <(sort -nr "$sign_list")
+rm -f "$sign_list"
+
+echo "Signing OscarWatch.app"
+bundle_cmd=(codesign --force --options runtime --timestamp)
+if [[ ${#keychain_args[@]} -gt 0 ]]; then
+  bundle_cmd+=("${keychain_args[@]}")
+fi
+bundle_cmd+=(--entitlements "$entitlements" --sign "$identity" "$app")
+"${bundle_cmd[@]}"
+
+codesign --verify --deep --strict --verbose=2 "$app"
+
+if [[ "${OSCARWATCH_SKIP_NOTARIZE:-}" == "1" ]]; then
+  echo "OSCARWATCH_SKIP_NOTARIZE=1, so the app is signed and not notarised."
+else
+  if [[ -n "${APPLE_NOTARY_KEYCHAIN_PROFILE:-}" ]]; then
+    notary_args=(--keychain-profile "$APPLE_NOTARY_KEYCHAIN_PROFILE")
+  else
+    if [[ -z "${APPLE_ID:-}" || -z "${APPLE_APP_SPECIFIC_PASSWORD:-}" || -z "${APPLE_TEAM_ID:-}" ]]; then
+      echo "Notarisation needs APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, and APPLE_TEAM_ID." >&2
+      echo "On this Mac you can set APPLE_NOTARY_KEYCHAIN_PROFILE instead." >&2
+      exit 1
+    fi
+    notary_args=(
+      --apple-id "$APPLE_ID"
+      --password "$APPLE_APP_SPECIFIC_PASSWORD"
+      --team-id "$APPLE_TEAM_ID"
+    )
+  fi
+
+  notary_zip="$(mktemp -d)/OscarWatch-notary.zip"
+  ditto -c -k --keepParent "$app" "$notary_zip"
+  xcrun notarytool submit "$notary_zip" "${notary_args[@]}" --wait --timeout 30m
+  rm -f "$notary_zip"
+  xcrun stapler staple "$app"
+  spctl --assess --type execute --verbose=4 "$app"
+fi
+
+mkdir -p "$(dirname "$output_zip")"
+rm -f "$output_zip"
+ditto -c -k --keepParent "$app" "$output_zip"
+echo "Wrote $output_zip"

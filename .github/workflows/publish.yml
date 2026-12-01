@@ -91,12 +91,12 @@ jobs:
           - rid: osx-arm64
             os: macos-latest
             display_name: macOS Apple Silicon
-            archive_ext: tar.gz
+            archive_ext: zip
             publish_single_file: false
           - rid: osx-x64
             os: macos-latest
             display_name: macOS Intel
-            archive_ext: tar.gz
+            archive_ext: zip
             publish_single_file: false
           # Pinned to Ubuntu 24.04. ubuntu-latest moved to 26.04 and linked this
           # library against glibc 2.43 (log10f), which Linux Mint and Raspberry Pi OS cannot load.
@@ -328,6 +328,26 @@ jobs:
           Write-Host $deps
           if ($deps -match '(?i)vcruntime|msvcp|api-ms-win-crt') { throw "oscarwatch_ft8.dll still depends on the Visual C++ runtime" }
 
+      # The zip holds OscarWatch.app only. GitHub release assets and Apple notarytool
+      # both need a single file, and a .app is a folder.
+      - name: Sign and notarize macOS app
+        if: runner.os == 'macOS'
+        env:
+          APPLE_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          chmod +x tools/package-macos-app.sh
+          tools/package-macos-app.sh \
+            --publish-dir "${{ runner.temp }}/publish-${{ matrix.rid }}" \
+            --version "${{ steps.version.outputs.version }}" \
+            --bundle-version "${{ steps.version.outputs.assembly_version }}" \
+            --output-zip "${{ runner.temp }}/OscarWatch-${{ steps.version.outputs.version }}-${{ matrix.rid }}.zip"
+
       - name: Archive
         id: archive
         shell: pwsh
@@ -335,6 +355,12 @@ jobs:
           $src = "${{ runner.temp }}/publish-${{ matrix.rid }}"
           $version = "${{ steps.version.outputs.version }}"
           $rid = "${{ matrix.rid }}"
+          if ($IsMacOS) {
+            $dest = "${{ runner.temp }}/OscarWatch-${version}-${rid}.zip"
+            if (-not (Test-Path $dest)) { throw "Signed OscarWatch.app zip was not created at $dest" }
+            echo "path=$dest" >> $env:GITHUB_OUTPUT
+            return
+          }
           if ("${{ matrix.archive_ext }}" -eq "zip") {
             $dest = "${{ runner.temp }}/OscarWatch-${version}-${rid}.zip"
             Compress-Archive -Path "$src/*" -DestinationPath $dest -Force

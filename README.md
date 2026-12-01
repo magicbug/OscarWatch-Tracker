@@ -26,22 +26,11 @@ OscarWatch does **not** decode telemetry; it is a pass-tracking and station-assi
 
 ### Download
 
-Pre-built packages for Windows, macOS, and Linux are on the **[Releases](https://github.com/magicbug/OscarWatch-Tracker/releases)** page (see [Cross-platform publish](#cross-platform-publish) for platform names). Extract the archive for your OS and run `OscarWatch`.
+Pre-built packages for Windows, macOS, and Linux are on the **[Releases](https://github.com/magicbug/OscarWatch-Tracker/releases)** page (see [Cross-platform publish](#cross-platform-publish) for platform names). On Windows and Linux, extract the archive and run `OscarWatch`.
 
-**macOS (first install):** release builds are not code-signed or notarised. Expect a few one-time security prompts — full step-by-step help is in [oscarwatch.org/docs/macos-install](https://oscarwatch.org/docs/macos-install) (thanks to Tim GW4VXE for the operator walkthrough).
+**macOS:** download **`OscarWatch-<version>-osx-arm64.zip`** (Apple Silicon) or **`OscarWatch-<version>-osx-x64.zip`** (Intel). Double-click the zip. The only thing inside is **OscarWatch.app**. Drag that into the Applications folder and open it. The app is signed with a Developer ID and notarised, so Gatekeeper does not ask you to approve libraries one by one. The first time you record a pass, or open CW, FT4, or SSTV, macOS asks for microphone access.
 
-1. Download **`OscarWatch-osx-arm64`** (Apple Silicon) or **`OscarWatch-osx-x64`** (Intel) from Releases.
-2. In Finder, right-click the archive → **Open With → Archive Utility**. Rename the extracted folder to `OscarWatch` if you like.
-3. In Terminal, clear quarantine (replace `xxxx` with your user name and adjust the path if needed):
-
-   ```bash
-   xattr -d com.apple.quarantine /Users/xxxx/Downloads/OscarWatch/OscarWatch
-   ```
-
-4. Double-click the `OscarWatch` executable inside that folder (or right-click → **Open** once if Finder blocks it).
-5. If macOS complains about a `.dylib` file, open **System Settings → Privacy & Security**, scroll to **Security**, click **Allow Anyway** for each blocked library (often about three), enter your password when asked, and relaunch. Approve **microphone** access too if you use pass recording (`libportaudio.dylib` lives under `runtimes/osx-*/native/`).
-
-Tracking, passes, and radio/rotator control work without pass recording if you skip the PortAudio approval step.
+Releases from before code signing were an unsigned folder of files. Those still follow [oscarwatch.org/docs/macos-install](https://oscarwatch.org/docs/macos-install) (thanks to Tim GW4VXE for the operator walkthrough).
 
 To build from source instead, see [Build and run](#build-and-run) below.
 
@@ -220,7 +209,7 @@ Audio capture uses [PortAudio](https://www.portaudio.com/) (via PortAudioSharp2)
 | Platform    | Notes                                                                                                                                    |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | **Windows** | Select your radio interface or sound card input in Settings → Recording                                                                  |
-| **macOS**   | Core Audio devices; see [macOS install](https://oscarwatch.org/docs/macos-install) if `libportaudio.dylib` is blocked; grant microphone permission when prompted |
+| **macOS**   | Core Audio devices. Grant microphone permission when macOS asks. Unsigned builds from before code signing may still block `libportaudio.dylib`: see [macOS install](https://oscarwatch.org/docs/macos-install) |
 | **Linux**   | Requires PulseAudio or ALSA; install `libasound2` / PulseAudio as needed for your distro; install **ffmpeg** on PATH for MP3 output ([help](https://oscarwatch.org/docs/settings#ffmpeg)) |
 
 
@@ -365,8 +354,8 @@ dotnet run -c Release --project OscarWatch/OscarWatch.csproj
 | ------------------------ | ------------------------------------ |
 | `OscarWatch-win-x64`     | Windows x64                          |
 | `OscarWatch-win-arm64`   | Windows ARM64 (Snapdragon / ARM PCs)   |
-| `OscarWatch-osx-arm64`   | macOS Apple Silicon                  |
-| `OscarWatch-osx-x64`     | macOS Intel                          |
+| `OscarWatch-osx-arm64`   | macOS Apple Silicon. Zip containing `OscarWatch.app` only |
+| `OscarWatch-osx-x64`     | macOS Intel. Zip containing `OscarWatch.app` only |
 | `OscarWatch-linux-x64`   | Linux x64                            |
 | `OscarWatch-linux-arm64` | Linux ARM64 (Raspberry Pi 64-bit OS) |
 
@@ -388,6 +377,15 @@ dotnet publish OscarWatch/OscarWatch.csproj -c Release -r osx-arm64 --self-conta
 
 # macOS (Intel)
 dotnet publish OscarWatch/OscarWatch.csproj -c Release -r osx-x64 --self-contained
+
+# Signed OscarWatch.app (macOS). The zip contains the app only.
+# On GitHub this uses the Apple secrets. On a Mac that already has the Developer ID
+# certificate, APPLE_NOTARY_KEYCHAIN_PROFILE=oscarwatch-notary selects the notarytool login.
+./tools/package-macos-app.sh \
+  --publish-dir OscarWatch/bin/Release/net10.0/osx-arm64/publish \
+  --version 1.1.9 \
+  --bundle-version 1.1.9 \
+  --output-zip OscarWatch-osx-arm64.zip
 
 # Linux x64
 dotnet publish OscarWatch/OscarWatch.csproj -c Release -r linux-x64 --self-contained

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key>
+  <string>en-GB</string>
+  <key>CFBundleDisplayName</key>
+  <string>OscarWatch</string>
+  <key>CFBundleExecutable</key>
+  <string>OscarWatch</string>
+  <key>CFBundleIconFile</key>
+  <string>OscarWatch</string>
+  <key>CFBundleIdentifier</key>
+  <string>org.oscarwatch.tracker</string>
+  <key>CFBundleInfoDictionaryVersion</key>
+  <string>6.0</string>
+  <key>CFBundleName</key>
+  <string>OscarWatch</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleShortVersionString</key>
+  <string>__SHORT_VERSION__</string>
+  <key>CFBundleVersion</key>
+  <string>__BUNDLE_VERSION__</string>
+  <key>LSApplicationCategoryType</key>
+  <string>public.app-category.utilities</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>14.0</string>
+  <key>NSHighResolutionCapable</key>
+  <true/>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>OscarWatch uses the microphone to record satellite passes and to decode CW, FT4, and SSTV.</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>OscarWatch uses the local network to find radios and to reach services on your station LAN.</string>
+</dict>
+</plist>
