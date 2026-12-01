@@ -4,11 +4,18 @@
 # attach them. That job then deletes the copies. A manual run keeps them for one
 # day, which is the shortest retention upload-artifact allows.
 # Manual run: Actions → Publish → Run workflow (skips the TNC benchmark).
+# Tick "macOS only" to build the Apple Silicon and Intel packages and skip
+# the test job and the Windows and Linux packages.
 
 name: Publish
 
 on:
   workflow_dispatch:
+    inputs:
+      macos_only:
+        description: macOS only
+        type: boolean
+        default: false
   push:
     tags:
       - "v*"
@@ -24,6 +31,7 @@ env:
 jobs:
   validate:
     name: Build and test
+    if: inputs.macos_only != true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -71,8 +79,12 @@ jobs:
     needs: [validate, modem-benchmark]
     if: >-
       always() &&
-      needs.validate.result == 'success' &&
-      (needs.modem-benchmark.result == 'success' || needs.modem-benchmark.result == 'skipped')
+      (
+        needs.validate.result == 'success' ||
+        (inputs.macos_only == true && needs.validate.result == 'skipped')
+      ) &&
+      (needs.modem-benchmark.result == 'success' || needs.modem-benchmark.result == 'skipped') &&
+      (inputs.macos_only != true || startsWith(matrix.rid, 'osx-'))
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
