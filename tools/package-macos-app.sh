@@ -175,8 +175,19 @@ WORK_DIR="$(mktemp -d)"
 app="$WORK_DIR/OscarWatch.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 
-# --norsrc drops Finder metadata that makes codesign reject the bundle as detritus.
-ditto --norsrc "$publish" "$app/Contents/MacOS"
+# The published files must not sit in Contents/MacOS. codesign treats every
+# library beside the bundle executable as nested code and rejects the managed dlls.
+payload="$app/Contents/Resources/publish"
+mkdir -p "$payload"
+ditto --norsrc "$publish" "$payload"
+chmod +x "$payload/OscarWatch"
+if [[ ! -x "$payload/OscarWatch" ]]; then
+  echo "Published OscarWatch executable is missing." >&2
+  exit 1
+fi
+
+launcher_src="$root/OscarWatch/Platform/macOS/launcher.c"
+clang -O2 -o "$app/Contents/MacOS/OscarWatch" "$launcher_src"
 chmod +x "$app/Contents/MacOS/OscarWatch"
 
 sed \
