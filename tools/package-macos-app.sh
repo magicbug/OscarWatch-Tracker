@@ -275,11 +275,47 @@ bundle_cmd+=(--entitlements "$entitlements" --sign "$identity" "$app")
 
 codesign --verify --deep --strict --verbose=2 "$app"
 
+# Operators run this when OscarWatch itself will not open. It stays beside
+# OscarWatch.app and starts the troubleshooter that already lives in that app.
+if [[ ! -x "$payload/OscarWatch.Troubleshoot" ]]; then
+  echo "Publish directory has no OscarWatch.Troubleshoot executable." >&2
+  exit 1
+fi
+trouble_plist="$root/OscarWatch/Platform/macOS/Troubleshoot-Info.plist"
+if [[ ! -f "$trouble_plist" ]]; then
+  echo "Missing $trouble_plist" >&2
+  exit 1
+fi
+trouble="$WORK_DIR/OscarWatch Troubleshooter.app"
+mkdir -p "$trouble/Contents/MacOS" "$trouble/Contents/Resources"
+clang -O2 \
+  -DOSCARWATCH_PAYLOAD='"../../../OscarWatch.app/Contents/Resources/publish/OscarWatch.Troubleshoot"' \
+  -DOSCARWATCH_MISSING='"Keep OscarWatch Troubleshooter in the same folder as OscarWatch.\n"' \
+  -o "$trouble/Contents/MacOS/Troubleshoot" "$launcher_src"
+chmod +x "$trouble/Contents/MacOS/Troubleshoot"
+sed \
+  -e "s/__SHORT_VERSION__/${short_version}/g" \
+  -e "s/__BUNDLE_VERSION__/${bundle_version}/g" \
+  "$trouble_plist" > "$trouble/Contents/Info.plist"
+printf 'APPL????' > "$trouble/Contents/PkgInfo"
+cp "$app/Contents/Resources/OscarWatch.icns" "$trouble/Contents/Resources/OscarWatch.icns"
+xattr -cr "$trouble" 2>/dev/null || true
+
+echo "Signing OscarWatch Troubleshooter.app"
+trouble_cmd=(codesign --force --options runtime --timestamp)
+if [[ ${#keychain_args[@]} -gt 0 ]]; then
+  trouble_cmd+=("${keychain_args[@]}")
+fi
+trouble_cmd+=(--entitlements "$entitlements" --sign "$identity" "$trouble")
+"${trouble_cmd[@]}"
+codesign --verify --deep --strict --verbose=2 "$trouble"
+
 # One file to send. The alias is the drag target operators expect.
 # The volume icon is stored inside the image, so the .dmg keeps the logo after download.
 stage="$WORK_DIR/dmg-root"
 mkdir -p "$stage"
 ditto "$app" "$stage/OscarWatch.app"
+ditto "$trouble" "$stage/OscarWatch Troubleshooter.app"
 ln -s /Applications "$stage/Applications"
 cp "$app/Contents/Resources/OscarWatch.icns" "$stage/.VolumeIcon.icns"
 

@@ -8,7 +8,16 @@
 
 /* Contents/MacOS must contain only this stub. Managed libraries live beside
    the real host under Contents/Resources/publish. codesign rejects an app
-   whose main executable sits next to those libraries. */
+   whose main executable sits next to those libraries.
+   OSCARWATCH_PAYLOAD is relative to the stub's folder. */
+
+#ifndef OSCARWATCH_PAYLOAD
+#define OSCARWATCH_PAYLOAD "../Resources/publish/OscarWatch"
+#endif
+
+#ifndef OSCARWATCH_MISSING
+#define OSCARWATCH_MISSING "OscarWatch was unable to find its program files.\n"
+#endif
 
 int main(int argc, char **argv) {
     char exe[PATH_MAX];
@@ -24,14 +33,14 @@ int main(int argc, char **argv) {
 
     char *dir = dirname(resolved);
     char target[PATH_MAX];
-    int written = snprintf(target, sizeof(target), "%s/../Resources/publish/OscarWatch", dir);
+    int written = snprintf(target, sizeof(target), "%s/" OSCARWATCH_PAYLOAD, dir);
     if (written < 0 || (size_t)written >= sizeof(target)) {
         return 127;
     }
 
     char resolved_target[PATH_MAX];
     if (realpath(target, resolved_target) == NULL) {
-        fprintf(stderr, "OscarWatch was unable to find its program files.\n");
+        fprintf(stderr, OSCARWATCH_MISSING);
         return 127;
     }
 
