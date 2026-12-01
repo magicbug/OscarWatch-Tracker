@@ -95,6 +95,7 @@ fi
 WORK_DIR=""
 KEYCHAIN_PATH=""
 ORIGINAL_KEYCHAINS=()
+MOUNTPOINT=""
 
 # security list-keychains prints indented quoted paths. Strip both before storing them.
 save_keychain_list() {
@@ -109,6 +110,9 @@ save_keychain_list() {
 }
 
 cleanup() {
+  if [[ -n "$MOUNTPOINT" ]]; then
+    hdiutil detach "$MOUNTPOINT" -quiet >/dev/null 2>&1 || true
+  fi
   if [[ -n "$KEYCHAIN_PATH" ]]; then
     security delete-keychain "$KEYCHAIN_PATH" >/dev/null 2>&1 || true
     if [[ ${#ORIGINAL_KEYCHAINS[@]} -gt 0 ]]; then
@@ -272,14 +276,36 @@ bundle_cmd+=(--entitlements "$entitlements" --sign "$identity" "$app")
 codesign --verify --deep --strict --verbose=2 "$app"
 
 # One file to send. The alias is the drag target operators expect.
+# The volume icon is stored inside the image, so the .dmg keeps the logo after download.
 stage="$WORK_DIR/dmg-root"
 mkdir -p "$stage"
 ditto "$app" "$stage/OscarWatch.app"
 ln -s /Applications "$stage/Applications"
+cp "$app/Contents/Resources/OscarWatch.icns" "$stage/.VolumeIcon.icns"
+
+rw_dmg="$WORK_DIR/OscarWatch-rw.dmg"
+hdiutil create -volname "OscarWatch" -srcfolder "$stage" -ov -format UDRW "$rw_dmg"
+MOUNTPOINT="$WORK_DIR/dmg-mount"
+mkdir -p "$MOUNTPOINT"
+hdiutil attach "$rw_dmg" -mountpoint "$MOUNTPOINT" -nobrowse -noverify -noautoopen
+if command -v SetFile >/dev/null 2>&1; then
+  SetFile -a C "$MOUNTPOINT"
+  SetFile -a V "$MOUNTPOINT/.VolumeIcon.icns"
+else
+  xattr -wx com.apple.FinderInfo \
+    "0000000000000000040000000000000000000000000000000000000000000000" \
+    "$MOUNTPOINT"
+  xattr -wx com.apple.FinderInfo \
+    "0000000000000000400000000000000000000000000000000000000000000000" \
+    "$MOUNTPOINT/.VolumeIcon.icns"
+  chflags hidden "$MOUNTPOINT/.VolumeIcon.icns" || true
+fi
+hdiutil detach "$MOUNTPOINT" -quiet
+MOUNTPOINT=""
 
 mkdir -p "$(dirname "$output_dmg")"
 rm -f "$output_dmg"
-hdiutil create -volname "OscarWatch" -srcfolder "$stage" -ov -format ULFO "$output_dmg"
+hdiutil convert "$rw_dmg" -format ULFO -ov -o "$output_dmg"
 
 echo "Signing $(basename "$output_dmg")"
 dmg_cmd=(codesign --force --timestamp)
