@@ -90,8 +90,8 @@ jobs:
           full='[
             {"rid":"win-x64","os":"windows-latest","display_name":"Windows x64","archive_ext":"zip","publish_single_file":true},
             {"rid":"win-arm64","os":"windows-latest","display_name":"Windows ARM64","archive_ext":"zip","publish_single_file":true},
-            {"rid":"osx-arm64","os":"macos-latest","display_name":"macOS Apple Silicon","archive_ext":"zip","publish_single_file":false},
-            {"rid":"osx-x64","os":"macos-latest","display_name":"macOS Intel","archive_ext":"zip","publish_single_file":false},
+            {"rid":"osx-arm64","os":"macos-latest","display_name":"macOS Apple Silicon","archive_ext":"dmg","publish_single_file":false},
+            {"rid":"osx-x64","os":"macos-latest","display_name":"macOS Intel","archive_ext":"dmg","publish_single_file":false},
             {"rid":"linux-x64","os":"ubuntu-24.04","display_name":"Linux x64","archive_ext":"tar.gz","publish_single_file":false},
             {"rid":"linux-arm64","os":"ubuntu-24.04","display_name":"Linux ARM64 (Raspberry Pi 64-bit)","archive_ext":"tar.gz","publish_single_file":false}
           ]'
@@ -339,8 +339,7 @@ jobs:
           Write-Host $deps
           if ($deps -match '(?i)vcruntime|msvcp|api-ms-win-crt') { throw "oscarwatch_ft8.dll still depends on the Visual C++ runtime" }
 
-      # The zip holds OscarWatch.app only. GitHub release assets and Apple notarytool
-      # both need a single file, and a .app is a folder.
+      # A disk image is one file, so it can be sent without breaking the signed app inside.
       - name: Sign and notarize macOS app
         if: runner.os == 'macOS'
         env:
@@ -357,7 +356,7 @@ jobs:
             --publish-dir "${{ runner.temp }}/publish-${{ matrix.rid }}" \
             --version "${{ steps.version.outputs.version }}" \
             --bundle-version "${{ steps.version.outputs.assembly_version }}" \
-            --output-zip "${{ runner.temp }}/OscarWatch-${{ steps.version.outputs.version }}-${{ matrix.rid }}.zip"
+            --output-dmg "${{ runner.temp }}/OscarWatch-${{ steps.version.outputs.version }}-${{ matrix.rid }}.dmg"
 
       - name: Archive
         id: archive
@@ -367,8 +366,8 @@ jobs:
           $version = "${{ steps.version.outputs.version }}"
           $rid = "${{ matrix.rid }}"
           if ($IsMacOS) {
-            $dest = "${{ runner.temp }}/OscarWatch-${version}-${rid}.zip"
-            if (-not (Test-Path $dest)) { throw "Signed OscarWatch.app zip was not created at $dest" }
+            $dest = "${{ runner.temp }}/OscarWatch-${version}-${rid}.dmg"
+            if (-not (Test-Path $dest)) { throw "Signed OscarWatch disk image was not created at $dest" }
             echo "path=$dest" >> $env:GITHUB_OUTPUT
             return
           }

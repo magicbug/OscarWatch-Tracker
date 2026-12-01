@@ -28,7 +28,7 @@ OscarWatch does **not** decode telemetry; it is a pass-tracking and station-assi
 
 Pre-built packages for Windows, macOS, and Linux are on the **[Releases](https://github.com/magicbug/OscarWatch-Tracker/releases)** page (see [Cross-platform publish](#cross-platform-publish) for platform names). On Windows and Linux, extract the archive and run `OscarWatch`.
 
-**macOS:** download **`OscarWatch-<version>-osx-arm64.zip`** (Apple Silicon) or **`OscarWatch-<version>-osx-x64.zip`** (Intel). Double-click the zip. The only thing inside is **OscarWatch.app**. Drag that into the Applications folder and open it. The app is signed with a Developer ID and notarised, so Gatekeeper does not ask you to approve libraries one by one. The first time you record a pass, or open CW, FT4, or SSTV, macOS asks for microphone access.
+**macOS:** download **`OscarWatch-<version>-osx-arm64.dmg`** (Apple Silicon) or **`OscarWatch-<version>-osx-x64.dmg`** (Intel). Double-click the disk image. Drag **OscarWatch** onto the Applications folder, then open it from Applications. The disk image is signed with a Developer ID and notarised. Send people that file, not an `OscarWatch.app` you have already opened: the app is a folder, and passing the folder on breaks the signature. The first time you record a pass, or open CW, FT4, or SSTV, macOS asks for microphone access.
 
 Releases from before code signing were an unsigned folder of files. Those still follow [oscarwatch.org/docs/macos-install](https://oscarwatch.org/docs/macos-install) (thanks to Tim GW4VXE for the operator walkthrough).
 
@@ -354,8 +354,8 @@ dotnet run -c Release --project OscarWatch/OscarWatch.csproj
 | ------------------------ | ------------------------------------ |
 | `OscarWatch-win-x64`     | Windows x64                          |
 | `OscarWatch-win-arm64`   | Windows ARM64 (Snapdragon / ARM PCs)   |
-| `OscarWatch-osx-arm64`   | macOS Apple Silicon. Zip containing `OscarWatch.app` only |
-| `OscarWatch-osx-x64`     | macOS Intel. Zip containing `OscarWatch.app` only |
+| `OscarWatch-osx-arm64`   | macOS Apple Silicon. Disk image containing `OscarWatch.app` |
+| `OscarWatch-osx-x64`     | macOS Intel. Disk image containing `OscarWatch.app` |
 | `OscarWatch-linux-x64`   | Linux x64                            |
 | `OscarWatch-linux-arm64` | Linux ARM64 (Raspberry Pi 64-bit OS) |
 
@@ -378,14 +378,14 @@ dotnet publish OscarWatch/OscarWatch.csproj -c Release -r osx-arm64 --self-conta
 # macOS (Intel)
 dotnet publish OscarWatch/OscarWatch.csproj -c Release -r osx-x64 --self-contained
 
-# Signed OscarWatch.app (macOS). The zip contains the app only.
+# Signed OscarWatch disk image (macOS). Drag the app onto Applications.
 # On GitHub this uses the Apple secrets. On a Mac that already has the Developer ID
 # certificate, APPLE_NOTARY_KEYCHAIN_PROFILE=oscarwatch-notary selects the notarytool login.
 ./tools/package-macos-app.sh \
   --publish-dir OscarWatch/bin/Release/net10.0/osx-arm64/publish \
   --version 1.1.9 \
   --bundle-version 1.1.9 \
-  --output-zip OscarWatch-osx-arm64.zip
+  --output-dmg OscarWatch-osx-arm64.dmg
 
 # Linux x64
 dotnet publish OscarWatch/OscarWatch.csproj -c Release -r linux-x64 --self-contained

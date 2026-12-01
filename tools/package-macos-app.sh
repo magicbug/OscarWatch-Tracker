@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Turn a self-contained macOS publish folder into a signed, notarised OscarWatch.app
-# and a zip that contains only that app.
+# Turn a self-contained macOS publish folder into a signed OscarWatch.app inside a
+# disk image. The disk image is what gets notarised, stapled, and handed out.
+# Sending the .app folder itself breaks the signature.
 #
 # GitHub Actions secrets (repository → Settings → Secrets and variables → Actions):
 #   APPLE_CERTIFICATE_P12_BASE64   Developer ID Application .p12, base64
@@ -23,14 +24,14 @@ set -euo pipefail
 publish=""
 version=""
 bundle_version=""
-output_zip=""
+output_dmg=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --publish-dir) publish="$2"; shift 2 ;;
     --version) version="$2"; shift 2 ;;
     --bundle-version) bundle_version="$2"; shift 2 ;;
-    --output-zip) output_zip="$2"; shift 2 ;;
+    --output-dmg) output_dmg="$2"; shift 2 ;;
     *)
       echo "Unknown argument: $1" >&2
       exit 1
@@ -38,8 +39,8 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if [[ -z "$publish" || -z "$version" || -z "$bundle_version" || -z "$output_zip" ]]; then
-  echo "Usage: package-macos-app.sh --publish-dir DIR --version VER --bundle-version NUM --output-zip FILE.zip" >&2
+if [[ -z "$publish" || -z "$version" || -z "$bundle_version" || -z "$output_dmg" ]]; then
+  echo "Usage: package-macos-app.sh --publish-dir DIR --version VER --bundle-version NUM --output-dmg FILE.dmg" >&2
   exit 1
 fi
 
@@ -270,8 +271,27 @@ bundle_cmd+=(--entitlements "$entitlements" --sign "$identity" "$app")
 
 codesign --verify --deep --strict --verbose=2 "$app"
 
+# One file to send. The alias is the drag target operators expect.
+stage="$WORK_DIR/dmg-root"
+mkdir -p "$stage"
+ditto "$app" "$stage/OscarWatch.app"
+ln -s /Applications "$stage/Applications"
+
+mkdir -p "$(dirname "$output_dmg")"
+rm -f "$output_dmg"
+hdiutil create -volname "OscarWatch" -srcfolder "$stage" -ov -format ULFO "$output_dmg"
+
+echo "Signing $(basename "$output_dmg")"
+dmg_cmd=(codesign --force --timestamp)
+if [[ ${#keychain_args[@]} -gt 0 ]]; then
+  dmg_cmd+=("${keychain_args[@]}")
+fi
+dmg_cmd+=(--sign "$identity" "$output_dmg")
+"${dmg_cmd[@]}"
+codesign --verify --verbose=2 "$output_dmg"
+
 if [[ "${OSCARWATCH_SKIP_NOTARIZE:-}" == "1" ]]; then
-  echo "OSCARWATCH_SKIP_NOTARIZE=1, so the app is signed and not notarised."
+  echo "OSCARWATCH_SKIP_NOTARIZE=1, so the disk image is signed and not notarised."
 else
   if [[ -n "${APPLE_NOTARY_KEYCHAIN_PROFILE:-}" ]]; then
     notary_args=(--keychain-profile "$APPLE_NOTARY_KEYCHAIN_PROFILE")
@@ -288,16 +308,10 @@ else
     )
   fi
 
-  notary_zip="$(mktemp -d)/OscarWatch-notary.zip"
-  ditto -c -k --keepParent "$app" "$notary_zip"
   # Apple's first scan of this app sat In Progress for more than 30 minutes.
-  xcrun notarytool submit "$notary_zip" "${notary_args[@]}" --wait --timeout 2h
-  rm -f "$notary_zip"
-  xcrun stapler staple "$app"
-  spctl --assess --type execute --verbose=4 "$app"
+  xcrun notarytool submit "$output_dmg" "${notary_args[@]}" --wait --timeout 2h
+  xcrun stapler staple "$output_dmg"
+  spctl --assess --type open --context context:primary-signature --verbose=4 "$output_dmg"
 fi
 
-mkdir -p "$(dirname "$output_zip")"
-rm -f "$output_zip"
-ditto -c -k --keepParent "$app" "$output_zip"
-echo "Wrote $output_zip"
+echo "Wrote $output_dmg"
