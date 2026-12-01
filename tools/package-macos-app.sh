@@ -207,6 +207,14 @@ rm -rf "$(dirname "$iconset")"
 
 xattr -cr "$app" 2>/dev/null || true
 
+# dotnet publish marks every file executable. codesign then treats those
+# managed libraries as nested code when it signs the app executable.
+while IFS= read -r -d '' file; do
+  if ! file -b "$file" | grep -q "Mach-O"; then
+    chmod a-x "$file"
+  fi
+done < <(find "$app" -type f -print0)
+
 sign_file() {
   local file="$1"
   local kind
@@ -232,6 +240,11 @@ while IFS= read -r -d '' file; do
 done < <(find "$app/Contents" -type f -print0)
 
 while IFS=$'\t' read -r _depth file; do
+  # The bundle signature below signs the main executable. Signing it here
+  # makes codesign walk every file beside it and reject the managed libraries.
+  if [[ "$file" == "$app/Contents/MacOS/OscarWatch" ]]; then
+    continue
+  fi
   sign_file "$file"
 done < <(sort -nr "$sign_list")
 rm -f "$sign_list"
