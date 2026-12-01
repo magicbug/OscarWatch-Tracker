@@ -430,4 +430,79 @@ public sealed class IcomCivDriverTests
         driver.SelectVfo(RigVfo.Main);
         Assert.Contains("07d0", transport.SentCommandBodies);
     }
+
+    [Fact]
+    public void TrySetClock_9700_reads_offset_then_writes_local_date_and_time()
+    {
+        var transport = new RecordingIcomCivTransport();
+        using var driver = new IcomIc9700Driver(transport);
+        driver.Open();
+        transport.SentCommandBodies.Clear();
+
+        // UTC+1:00 already in the radio.
+        transport.CommandResponses.Enqueue(
+        [
+            0xFE, 0xFE, 0xE0, 0xA2,
+            0x1A, 0x05, 0x01, 0x84,
+            0x01, 0x00, 0x00,
+            0xFD
+        ]);
+
+        var utc = new DateTime(2026, 12, 1, 13, 30, 0, DateTimeKind.Utc);
+        Assert.True(driver.TrySetClock(utc));
+
+        Assert.Equal(
+            ["1a050184", "1a05017920261201", "1a0501801430"],
+            transport.SentCommandBodies);
+    }
+
+    [Fact]
+    public void TrySetClock_assumes_utc_when_offset_reply_is_missing()
+    {
+        var transport = new RecordingIcomCivTransport();
+        using var driver = new IcomIc705Driver(transport);
+        driver.Open();
+        transport.SentCommandBodies.Clear();
+
+        var utc = new DateTime(2026, 6, 15, 9, 5, 0, DateTimeKind.Utc);
+        Assert.True(driver.TrySetClock(utc));
+
+        Assert.Equal("1a050170", transport.SentCommandBodies[0]);
+        Assert.Equal("1a05016520260615", transport.SentCommandBodies[1]);
+        Assert.Equal("1a0501660905", transport.SentCommandBodies[2]);
+    }
+
+    [Fact]
+    public void TrySetClock_910_is_noop()
+    {
+        var transport = new RecordingIcomCivTransport();
+        using var driver = new IcomIc910Driver(transport);
+        driver.Open();
+        transport.SentCommandBodies.Clear();
+
+        Assert.False(driver.TrySetClock(DateTime.UtcNow));
+        Assert.Empty(transport.SentCommandBodies);
+    }
+
+    [Fact]
+    public void TrySetClock_returns_false_on_date_nak()
+    {
+        var transport = new RecordingIcomCivTransport();
+        using var driver = new IcomIc7300Driver(transport);
+        driver.Open();
+        transport.SentCommandBodies.Clear();
+
+        transport.CommandResponses.Enqueue(
+        [
+            0xFE, 0xFE, 0xE0, 0x94,
+            0x1A, 0x05, 0x00, 0x96,
+            0x00, 0x00, 0x00,
+            0xFD
+        ]);
+        transport.CommandResponses.Enqueue(CivNak);
+        transport.CommandResponses.Enqueue(CivNak);
+
+        Assert.False(driver.TrySetClock(DateTime.UtcNow));
+        Assert.DoesNotContain(transport.SentCommandBodies, b => b.StartsWith("1a050095", StringComparison.Ordinal));
+    }
 }

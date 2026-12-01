@@ -71,6 +71,10 @@ public sealed class RigController : IRigController, IDisposable
     private string? _connectedKey;
     private string? _downlinkConnectedKey;
     private string? _uplinkConnectedKey;
+    /// <summary>
+    /// Connection keys for which a once-per-session Icom clock set has already been attempted.
+    /// </summary>
+    private readonly HashSet<string> _clockSetAttemptedKeys = new(StringComparer.Ordinal);
     private string? _passKey;
     private long _lastRigRxHz;
     private long _lastRigTxHz;
@@ -1712,6 +1716,7 @@ public sealed class RigController : IRigController, IDisposable
             if (ConfirmDriver(_driver, FormatSingleEndpoint(settings), endpointLabel: null, settings.Type))
             {
                 Log.Information("Rig connected: type={RigType}, endpoint={Endpoint}", settings.Type, FormatSingleEndpoint(settings));
+                TrySetIcomClockOnce(_driver, key);
                 _connectFailureLog.Reset();
                 _lastConnectError = null;
                 _lastConnectErrorKind = SerialPortConnectErrorKind.None;
@@ -1857,6 +1862,9 @@ public sealed class RigController : IRigController, IDisposable
             EnsureSatelliteModeOffForDualLeg(_downlinkDriver);
             EnsureSatelliteModeOffForDualLeg(_uplinkDriver);
 
+            TrySetIcomClockOnce(_downlinkDriver, downKey);
+            TrySetIcomClockOnce(_uplinkDriver, upKey);
+
             _connectFailureLog.Reset();
             _lastConnectError = null;
             _lastConnectErrorKind = SerialPortConnectErrorKind.None;
@@ -1911,6 +1919,28 @@ public sealed class RigController : IRigController, IDisposable
             $"Opened {port} but it did not answer as {name}.");
         _identityMismatchDevice = name;
         return false;
+    }
+
+    /// <summary>
+    /// Once per OscarWatch session per connection key, push the PC's UTC time onto Icom radios
+    /// that expose a clock command. Keeps the radio's existing UTC offset. Failures are ignored.
+    /// </summary>
+    private void TrySetIcomClockOnce(IRigDriver? driver, string connectionKey)
+    {
+        if (driver is not IcomCivDriverBase icom)
+            return;
+
+        if (!_clockSetAttemptedKeys.Add(connectionKey))
+            return;
+
+        try
+        {
+            icom.TrySetClock(DateTime.UtcNow);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Icom clock set skipped after connect for {Key}", connectionKey);
+        }
     }
 
     private void RecordConnectFailure(

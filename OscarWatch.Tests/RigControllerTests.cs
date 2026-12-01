@@ -35,6 +35,59 @@ public class RigControllerTests
     }
 
     [Fact]
+    public void Icom_clock_is_set_once_per_session_on_first_successful_connect()
+    {
+        var transport = new RecordingIcomCivTransport();
+        using var controller = new RigController(_ => new IcomIc9700Driver(transport));
+        var settings = new RigSettings
+        {
+            Enabled = true,
+            Type = RigType.IcomIc9700,
+            Port = "COM1",
+            CivAddress = "A2",
+            CatDelayMs = 0
+        };
+
+        controller.Update(settings, null);
+        controller.DrainCommandQueueForTests();
+
+        // Offset read fails to decode from a plain ACK, so the driver assumes UTC (offset 0).
+        Assert.Contains("1a050184", transport.SentCommandBodies);
+        Assert.Contains(transport.SentCommandBodies, b => b.StartsWith("1a050179", StringComparison.Ordinal));
+        Assert.Contains(transport.SentCommandBodies, b => b.StartsWith("1a050180", StringComparison.Ordinal));
+
+        transport.SentCommandBodies.Clear();
+        controller.DisconnectAndWait();
+
+        controller.Update(settings, null);
+        controller.DrainCommandQueueForTests();
+
+        Assert.DoesNotContain("1a050184", transport.SentCommandBodies);
+        Assert.DoesNotContain(transport.SentCommandBodies, b => b.StartsWith("1a050179", StringComparison.Ordinal));
+        Assert.DoesNotContain(transport.SentCommandBodies, b => b.StartsWith("1a050180", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Icom910_does_not_set_clock_on_connect()
+    {
+        var transport = new RecordingIcomCivTransport();
+        using var controller = new RigController(_ => new IcomIc910Driver(transport));
+        var settings = new RigSettings
+        {
+            Enabled = true,
+            Type = RigType.IcomIc910,
+            Port = "COM1",
+            CivAddress = "7C",
+            CatDelayMs = 0
+        };
+
+        controller.Update(settings, null);
+        controller.DrainCommandQueueForTests();
+
+        Assert.DoesNotContain(transport.SentCommandBodies, b => b.StartsWith("1a05", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Icom9700_uses_same_tracking_path_as_ic910()
     {
         var rig = new RecordingRigDriver();

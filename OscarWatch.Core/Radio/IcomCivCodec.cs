@@ -1,4 +1,18 @@
+using OscarWatch.Core.Models;
+
 namespace OscarWatch.Core.Radio;
+
+/// <summary>
+/// Per-model <c>1A 05</c> menu ids for date, time, and UTC offset.
+/// Each pair is the two data bytes after <c>1A 05</c>.
+/// </summary>
+public readonly record struct IcomCivClockCommands(
+    byte DateHigh,
+    byte DateLow,
+    byte TimeHigh,
+    byte TimeLow,
+    byte OffsetHigh,
+    byte OffsetLow);
 
 /// <summary>CI-V frame encoding/decoding (ICOM CAT).</summary>
 public static class IcomCivCodec
@@ -255,5 +269,111 @@ public static class IcomCivCodec
                 Convert.ToByte("1" + hertz[1], 16), Convert.ToByte(hertz[2..4], 16)];
         return [(byte)(squelchTone ? 0x1B : 0x1B), (byte)(squelchTone ? 0x01 : 0x00),
             Convert.ToByte("0" + hertz[0], 16), Convert.ToByte(hertz[1..3], 16)];
+    }
+
+    /// <summary>
+    /// CI-V clock menu ids for models that expose date, time, and UTC offset under <c>1A 05</c>.
+    /// IC-910, IC-9100, IC-821H, and the IC-706 series have no clock command.
+    /// </summary>
+    public static bool TryGetClockCommands(RigType type, out IcomCivClockCommands commands)
+    {
+        commands = type switch
+        {
+            RigType.IcomIc7300 => new(0x00, 0x94, 0x00, 0x95, 0x00, 0x96),
+            RigType.IcomIc705 => new(0x01, 0x65, 0x01, 0x66, 0x01, 0x70),
+            RigType.IcomIc9700 => new(0x01, 0x79, 0x01, 0x80, 0x01, 0x84),
+            RigType.IcomIc905 => new(0x01, 0x76, 0x01, 0x77, 0x01, 0x81),
+            RigType.IcomIc7100 => new(0x01, 0x20, 0x01, 0x21, 0x01, 0x23),
+            _ => default
+        };
+        return type is RigType.IcomIc7300 or RigType.IcomIc705 or RigType.IcomIc9700
+            or RigType.IcomIc905 or RigType.IcomIc7100;
+    }
+
+    /// <summary>CI-V body to read a <c>1A 05</c> clock field (date, time, or UTC offset).</summary>
+    public static byte[] EncodeReadClockFieldCommand(byte fieldHigh, byte fieldLow) =>
+        [0x1A, 0x05, fieldHigh, fieldLow];
+
+    /// <summary>
+    /// CI-V body to set the radio date (<c>1A 05</c> + four packed-BCD bytes:
+    /// century, year-in-century, month, day).
+    /// </summary>
+    public static byte[] EncodeSetDateCommand(byte fieldHigh, byte fieldLow, DateTime local)
+    {
+        var year = Math.Clamp(local.Year, 2000, 2099);
+        return
+        [
+            0x1A, 0x05, fieldHigh, fieldLow,
+            EncodeBcdByte(year / 100),
+            EncodeBcdByte(year % 100),
+            EncodeBcdByte(local.Month),
+            EncodeBcdByte(local.Day)
+        ];
+    }
+
+    /// <summary>
+    /// CI-V body to set the radio time (<c>1A 05</c> + hour and minute packed-BCD).
+    /// There is no seconds field.
+    /// </summary>
+    public static byte[] EncodeSetTimeCommand(byte fieldHigh, byte fieldLow, DateTime local) =>
+    [
+        0x1A, 0x05, fieldHigh, fieldLow,
+        EncodeBcdByte(local.Hour),
+        EncodeBcdByte(local.Minute)
+    ];
+
+    /// <summary>
+    /// Decodes a UTC-offset reply for <c>1A 05</c>. Data is HH (BCD), MM (BCD),
+    /// then shift direction (<c>00</c> = plus, <c>01</c> = minus). Returns null when the frame
+    /// does not contain a usable offset.
+    /// </summary>
+    public static TimeSpan? DecodeUtcOffsetFromResponse(
+        ReadOnlySpan<byte> response,
+        byte fieldHigh,
+        byte fieldLow)
+    {
+        for (var i = 0; i <= response.Length - 7; i++)
+        {
+            if (response[i] != 0x1A || response[i + 1] != 0x05)
+                continue;
+            if (response[i + 2] != fieldHigh || response[i + 3] != fieldLow)
+                continue;
+            if (i + 6 >= response.Length)
+                break;
+
+            if (!TryDecodeBcdByte(response[i + 4], out var hours)
+                || !TryDecodeBcdByte(response[i + 5], out var minutes))
+                return null;
+
+            if (hours > 14 || minutes > 59)
+                return null;
+
+            var negative = response[i + 6] == 0x01;
+            var offset = new TimeSpan(hours, minutes, 0);
+            return negative ? -offset : offset;
+        }
+
+        return null;
+    }
+
+    /// <summary>Encode 0–99 as one packed-BCD byte.</summary>
+    public static byte EncodeBcdByte(int value)
+    {
+        var clamped = Math.Clamp(value, 0, 99);
+        return (byte)(((clamped / 10) << 4) | (clamped % 10));
+    }
+
+    private static bool TryDecodeBcdByte(byte packed, out int value)
+    {
+        var high = (packed >> 4) & 0xF;
+        var low = packed & 0xF;
+        if (high > 9 || low > 9)
+        {
+            value = 0;
+            return false;
+        }
+
+        value = high * 10 + low;
+        return true;
     }
 }

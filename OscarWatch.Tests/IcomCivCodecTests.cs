@@ -1,3 +1,4 @@
+using OscarWatch.Core.Models;
 using OscarWatch.Core.Radio;
 
 namespace OscarWatch.Tests;
@@ -188,6 +189,95 @@ public class IcomCivCodecTests
         var (high, low) = IcomCivCodec.EncodeLevel255(level);
         var response = new byte[] { 0xFE, 0xFE, 0xE0, 0xA2, 0x14, 0x0A, high, low, 0xFD };
         Assert.Equal(level, IcomCivCodec.DecodeLevel255FromResponse(response));
+    }
+
+    [Theory]
+    [InlineData(RigType.IcomIc7300, 0x00, 0x94, 0x00, 0x95, 0x00, 0x96)]
+    [InlineData(RigType.IcomIc705, 0x01, 0x65, 0x01, 0x66, 0x01, 0x70)]
+    [InlineData(RigType.IcomIc9700, 0x01, 0x79, 0x01, 0x80, 0x01, 0x84)]
+    [InlineData(RigType.IcomIc905, 0x01, 0x76, 0x01, 0x77, 0x01, 0x81)]
+    [InlineData(RigType.IcomIc7100, 0x01, 0x20, 0x01, 0x21, 0x01, 0x23)]
+    public void TryGetClockCommands_returns_menu_ids_for_supported_models(
+        RigType type,
+        byte dateHigh,
+        byte dateLow,
+        byte timeHigh,
+        byte timeLow,
+        byte offsetHigh,
+        byte offsetLow)
+    {
+        Assert.True(IcomCivCodec.TryGetClockCommands(type, out var commands));
+        Assert.Equal(dateHigh, commands.DateHigh);
+        Assert.Equal(dateLow, commands.DateLow);
+        Assert.Equal(timeHigh, commands.TimeHigh);
+        Assert.Equal(timeLow, commands.TimeLow);
+        Assert.Equal(offsetHigh, commands.OffsetHigh);
+        Assert.Equal(offsetLow, commands.OffsetLow);
+    }
+
+    [Theory]
+    [InlineData(RigType.IcomIc910)]
+    [InlineData(RigType.IcomIc9100)]
+    [InlineData(RigType.IcomIc821h)]
+    [InlineData(RigType.IcomIc706)]
+    [InlineData(RigType.IcomIc706Mkii)]
+    [InlineData(RigType.IcomIc706MkiiG)]
+    [InlineData(RigType.YaesuFt847)]
+    [InlineData(RigType.None)]
+    public void TryGetClockCommands_returns_false_for_unsupported_models(RigType type) =>
+        Assert.False(IcomCivCodec.TryGetClockCommands(type, out _));
+
+    [Fact]
+    public void EncodeSetDateCommand_uses_packed_bcd_for_local_civil_date()
+    {
+        var body = IcomCivCodec.EncodeSetDateCommand(
+            0x01, 0x79, new DateTime(2026, 12, 1, 14, 30, 0, DateTimeKind.Unspecified));
+        Assert.Equal("1a05017920261201", Convert.ToHexString(body).ToLowerInvariant());
+    }
+
+    [Fact]
+    public void EncodeSetTimeCommand_uses_packed_bcd_hours_and_minutes()
+    {
+        var body = IcomCivCodec.EncodeSetTimeCommand(
+            0x01, 0x80, new DateTime(2026, 12, 1, 14, 30, 45, DateTimeKind.Unspecified));
+        Assert.Equal("1a0501801430", Convert.ToHexString(body).ToLowerInvariant());
+    }
+
+    [Fact]
+    public void EncodeReadClockFieldCommand_is_1a05_plus_field_id()
+    {
+        var body = IcomCivCodec.EncodeReadClockFieldCommand(0x01, 0x84);
+        Assert.Equal("1a050184", Convert.ToHexString(body).ToLowerInvariant());
+    }
+
+    [Theory]
+    [InlineData(0x00, 0x02, 0x30, 2, 30)]
+    [InlineData(0x01, 0x05, 0x00, -5, 0)]
+    [InlineData(0x00, 0x00, 0x00, 0, 0)]
+    public void DecodeUtcOffsetFromResponse_parses_hh_mm_and_sign(
+        byte sign,
+        byte hoursBcd,
+        byte minutesBcd,
+        int expectedHours,
+        int expectedMinutes)
+    {
+        var response = new byte[]
+        {
+            0xFE, 0xFE, 0xE0, 0xA2,
+            0x1A, 0x05, 0x01, 0x84,
+            hoursBcd, minutesBcd, sign,
+            0xFD
+        };
+        var offset = IcomCivCodec.DecodeUtcOffsetFromResponse(response, 0x01, 0x84);
+        Assert.NotNull(offset);
+        Assert.Equal(new TimeSpan(expectedHours, expectedMinutes, 0), offset);
+    }
+
+    [Fact]
+    public void DecodeUtcOffsetFromResponse_returns_null_when_field_missing()
+    {
+        var response = new byte[] { 0xFE, 0xFE, 0x60, 0x00, 0xFB, 0xFD };
+        Assert.Null(IcomCivCodec.DecodeUtcOffsetFromResponse(response, 0x01, 0x84));
     }
 
     private static byte[] BuildReadResponseFromHz(long hz)

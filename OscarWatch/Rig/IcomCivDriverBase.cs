@@ -98,6 +98,57 @@ public abstract class IcomCivDriverBase : IRigDriver
         return false;
     }
 
+    /// <summary>
+    /// Reads the radio's UTC offset, then writes date and time so the clock face matches
+    /// civil time for that offset. Leaves the offset unchanged. No-ops when the model has
+    /// no clock CI-V commands. Failures are logged; the caller should ignore them.
+    /// </summary>
+    internal bool TrySetClock(DateTime utcNow)
+    {
+        if (_transport is null || !IsConnected)
+            return false;
+
+        if (!IcomCivCodec.TryGetClockCommands(RigType, out var commands))
+            return false;
+
+        try
+        {
+            var offsetResponse = _transport.WriteCommand(
+                IcomCivCodec.EncodeReadClockFieldCommand(commands.OffsetHigh, commands.OffsetLow),
+                _catDelayMs);
+            var offset = IcomCivCodec.DecodeUtcOffsetFromResponse(
+                offsetResponse,
+                commands.OffsetHigh,
+                commands.OffsetLow) ?? TimeSpan.Zero;
+
+            var local = utcNow.Kind == DateTimeKind.Utc
+                ? utcNow + offset
+                : DateTime.SpecifyKind(utcNow, DateTimeKind.Utc) + offset;
+
+            if (!SendWithAckRetry(
+                    IcomCivCodec.EncodeSetDateCommand(commands.DateHigh, commands.DateLow, local),
+                    "set clock date"))
+                return false;
+
+            if (!SendWithAckRetry(
+                    IcomCivCodec.EncodeSetTimeCommand(commands.TimeHigh, commands.TimeLow, local),
+                    "set clock time"))
+                return false;
+
+            Log.Information(
+                "CI-V clock set on {Port} to {Local:yyyy-MM-dd HH:mm} (UTC offset {Offset})",
+                Port,
+                local,
+                offset);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "CI-V clock set failed on {Port}", Port);
+            return false;
+        }
+    }
+
     public void Open()
     {
         if (_injectedTransport is not null)
