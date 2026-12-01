@@ -290,7 +290,8 @@ else
 
   notary_zip="$(mktemp -d)/OscarWatch-notary.zip"
   ditto -c -k --keepParent "$app" "$notary_zip"
-  xcrun notarytool submit "$notary_zip" "${notary_args[@]}" --wait --timeout 30m
+  # Apple's first scan of this app sat In Progress for more than 30 minutes.
+  xcrun notarytool submit "$notary_zip" "${notary_args[@]}" --wait --timeout 2h
   rm -f "$notary_zip"
   xcrun stapler staple "$app"
   spctl --assess --type execute --verbose=4 "$app"
