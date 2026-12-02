@@ -98,7 +98,7 @@ public sealed class TerminalUhmHorizonTests : IDisposable
         var (service, _) = CreateService(-5, out handler);
         service.SetSatelliteContext(IssProfile());
 
-        await InvokePostUhmHeardAsync(service).ConfigureAwait(true);
+        await InvokePostUhmHeardAsync(service, handler, waitForRequest: false).ConfigureAwait(true);
 
         Assert.Equal(0, handler.RequestCount);
     }
@@ -110,7 +110,7 @@ public sealed class TerminalUhmHorizonTests : IDisposable
         var (service, _) = CreateService(10, out handler);
         service.SetSatelliteContext(IssProfile());
 
-        await InvokePostUhmHeardAsync(service).ConfigureAwait(true);
+        await InvokePostUhmHeardAsync(service, handler, waitForRequest: true).ConfigureAwait(true);
 
         Assert.Equal(1, handler.RequestCount);
         Assert.Equal(HttpMethod.Post, handler.LastMethod);
@@ -205,7 +205,10 @@ public sealed class TerminalUhmHorizonTests : IDisposable
         await task.ConfigureAwait(true);
     }
 
-    private static async Task InvokePostUhmHeardAsync(TerminalService service)
+    private static async Task InvokePostUhmHeardAsync(
+        TerminalService service,
+        CountingHandler handler,
+        bool waitForRequest)
     {
         var frame = Ax25Frame.CreateUi(Ax25Address.Parse(Me), Ax25Address.Parse("G0ABC"), [], "JO45");
         var message = TerminalMessageCodec.Decode(frame, TerminalMessageFormat.PlainText, T0);
@@ -214,7 +217,15 @@ public sealed class TerminalUhmHorizonTests : IDisposable
             "PostUhmHeard",
             BindingFlags.Instance | BindingFlags.NonPublic)!;
         method.Invoke(service, [message, Me, profile]);
-        await Task.Delay(200).ConfigureAwait(true);
+
+        // The heard report is posted on a thread-pool task. A fixed 200 ms wait
+        // expired before that task ran on a busy Windows runner.
+        if (!waitForRequest)
+            return;
+
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
+        while (handler.RequestCount < 1 && DateTime.UtcNow < deadline)
+            await Task.Delay(15).ConfigureAwait(true);
     }
 
     private sealed class TestSettingsService : ISettingsService
@@ -334,15 +345,16 @@ public sealed class TerminalUhmHorizonTests : IDisposable
 
     private sealed class CountingHandler : HttpMessageHandler
     {
-        public int RequestCount { get; private set; }
+        private int _requestCount;
+        public int RequestCount => Volatile.Read(ref _requestCount);
         public HttpMethod? LastMethod { get; private set; }
         public Uri? LastUri { get; private set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            RequestCount++;
             LastMethod = request.Method;
             LastUri = request.RequestUri;
+            Interlocked.Increment(ref _requestCount);
 
             var path = request.RequestUri!.AbsolutePath;
             var body = path.Contains("/heard", StringComparison.Ordinal)
