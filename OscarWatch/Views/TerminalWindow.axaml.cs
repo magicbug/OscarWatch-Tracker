@@ -98,6 +98,16 @@ public partial class TerminalWindow : Window
         ApplyQsoShare();
         vm.OnWindowOpened();
         MessageBox.Focus();
+        // The first pass can measure this row before the card has its real width.
+        // A resize corrects it. Run that same pass once the window is up.
+        Dispatcher.UIThread.Post(RelayoutShortcutHeader, DispatcherPriority.Loaded);
+        Dispatcher.UIThread.Post(RelayoutShortcutHeader, DispatcherPriority.Render);
+    }
+
+    private void RelayoutShortcutHeader()
+    {
+        ShortcutHeaderGrid.InvalidateMeasure();
+        ShortcutHeaderGrid.InvalidateArrange();
     }
 
     private void OnClosed(object? sender, EventArgs e)
@@ -116,6 +126,8 @@ public partial class TerminalWindow : Window
     {
         if (e.PropertyName == nameof(TerminalViewModel.ShowCallers))
             ApplyCallersColumn();
+        else if (e.PropertyName == nameof(TerminalViewModel.IsRunning))
+            Dispatcher.UIThread.Post(RelayoutShortcutHeader, DispatcherPriority.Render);
     }
 
     private void ApplyCallersColumn()

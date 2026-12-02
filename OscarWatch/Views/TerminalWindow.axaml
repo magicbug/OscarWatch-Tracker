@@ -212,30 +212,43 @@
     <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,8">
       <Border Grid.Column="0" Classes="term-panel">
         <StackPanel Spacing="6">
-          <DockPanel>
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-              <Button Content="{loc:Localize Key=Terminal.Connect}"
-                      Command="{Binding ConnectCommand}"
-                      IsVisible="{Binding !IsRunning}"
-                      Classes="accent" />
-              <Button Content="{loc:Localize Key=Terminal.Disconnect}"
-                      Command="{Binding DisconnectCommand}"
-                      IsVisible="{Binding IsRunning}" />
-              <Button Click="OnMapClick"
-                      Padding="6,4"
-                      VerticalAlignment="Stretch"
-                      ToolTip.Tip="{loc:Localize Key=Terminal.OpenMap}"
-                      AutomationProperties.Name="{loc:Localize Key=Terminal.OpenMap}"
-                      AutomationProperties.HelpText="{loc:Localize Key=Terminal.OpenMap.Tip}">
-                <Path Width="16" Height="16" Stretch="None"
+          <Grid x:Name="ShortcutHeaderGrid" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
+            <TextBlock Grid.Column="0"
+                       Text="{loc:Localize Key=Terminal.Shortcuts}"
+                       Classes="term-heading"
+                       VerticalAlignment="Center"
+                       Margin="0"
+                       TextTrimming="CharacterEllipsis" />
+            <Button Grid.Column="1"
+                    Content="{loc:Localize Key=Terminal.Connect}"
+                    Command="{Binding ConnectCommand}"
+                    IsVisible="{Binding !IsRunning}"
+                    Classes="accent"
+                    VerticalAlignment="Center" />
+            <Button Grid.Column="1"
+                    Content="{loc:Localize Key=Terminal.Disconnect}"
+                    Command="{Binding DisconnectCommand}"
+                    IsVisible="{Binding IsRunning}"
+                    VerticalAlignment="Center" />
+            <Button Grid.Column="2"
+                    Click="OnMapClick"
+                    Padding="6,4"
+                    MinWidth="32"
+                    VerticalAlignment="Stretch"
+                    ToolTip.Tip="{loc:Localize Key=Terminal.OpenMap}"
+                    AutomationProperties.Name="{loc:Localize Key=Terminal.OpenMap}"
+                    AutomationProperties.HelpText="{loc:Localize Key=Terminal.OpenMap.Tip}">
+              <Viewbox Width="16" Height="16">
+                <Path Stretch="Uniform"
                       Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.2"
                       Data="M8,1 A7,7 0 1 1 7.99,1 Z M8,1 A3.2,7 0 1 1 7.99,1 Z M1,8 H15 M2.2,4.5 H13.8 M2.2,11.5 H13.8 M8,1 V15" />
-              </Button>
-              <Button Content="{loc:Localize Key=Terminal.OpenSettings}"
-                      Click="OnSettingsClick" />
-            </StackPanel>
-            <TextBlock Text="{loc:Localize Key=Terminal.Shortcuts}" Classes="term-heading" VerticalAlignment="Center" Margin="0" />
-          </DockPanel>
+              </Viewbox>
+            </Button>
+            <Button Grid.Column="3"
+                    Content="{loc:Localize Key=Terminal.OpenSettings}"
+                    Click="OnSettingsClick"
+                    VerticalAlignment="Center" />
+          </Grid>
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
             <ItemsControl Grid.Column="0" ItemsSource="{Binding Macros}" IsEnabled="{Binding !HasModemBanner}">
               <ItemsControl.ItemsPanel>
