@@ -1,52 +1,61 @@
-# OscarWatch Tracker v1.1.9 Release Notes
+# OscarWatch Tracker v1.1.10 Release Notes
 
-A big thank you to our newest supporters, **Timothy WT8D**, **Mike DL6UMR**, **Claes SM6LRW**, and **Joseph KF7UAN**. Your support keeps OscarWatch moving, and thank you as well to everyone who has already donated.
+A big thank you to our newest supporters, **Nick M1DDD**, **Dave G0OFC**, **Craig EI3FW**, **Dario IW0DYI**, and **Andreas DL1CMM**. Your support keeps OscarWatch moving, and thank you as well to everyone who has already donated.
 
-Welcome to version 1.1.9. This release brings FT8 on QO-100, a big step forward for the CW desk with automatic uplink alignment and a live keyboard, POTA/SOTA/WWFF support and ADIF import in the logbook, detachable Passes and Roves windows, and Kenwood TS-790 support.
+Welcome to version 1.1.10. The Mac build is now a signed file. Download the disk image, open it, and drag OscarWatch into Applications: Apple has checked the signature, so a normal double-click is enough. This release also adds D-STAR on supported Icom radios, FT4 on SO-131, a 9k6 packet digipeater on Marina, a passband indicator in the frequency panel, and stronger 1200 and 9600 baud modems.
 
-## FT8 and FT4
+## Signed Mac builds
 
-* **FT8 mode for QO-100.** Selecting the QO-100 FT8 transponder switches the shared FT4 / FT8 window to FT8, updating the slot timing, early decode, waterfall slot lines, logbook mode, and OscarWatch.org and PSK Reporter spots. The **Tools** menu now has separate **OscarWatch FT4** and **OscarWatch FT8** entries that select the matching transponder before opening the window. Both FT8 and FT4 entries have been added to the shipped QO-100 database. (#221)
-* **Configurable CQ word.** Send a short directed word between CQ and your callsign: POTA, SOTA, DX, TEST, or a custom word of 1 to 4 letters or 3 digits. The decoder and spot reporters now recognise directed CQs (such as `CQ POTA W1AW FN20`) so incoming stations are decoded and spotted cleanly. Compound callsigns without room for the extra word send a plain CQ and show a note in the window. (#260)
-* **Newest decodes at the bottom.** A new option under **FT4 Settings → Appearance** (off by default) appends new lines at the bottom of Band activity and Calling me and follows them, in the style of WSJT-X, unless you have scrolled up to read earlier lines. (#257)
-* **Slot dividers in the decode lists.** A thin horizontal rule separates each decode cycle in Band activity and Calling me (on by default under **Appearance**). (#258)
-* **Saved uplink trim on the status strip.** Any active echo calibration stays visible as a signed hertz value on the frequency row for the satellite and transponder in use, so a leftover trim does not stay applied unnoticed. (#259)
-* **Smoother auto-sequencing.** Calling a station that replies with their call and grid now moves straight to a signal report instead of repeating your grid. Contacts also complete after `RRR` once you send `73` or `RR73`, without waiting for a final courtesy `73`, and clicking an `RR73` decode sends `73`.
+If the shack laptop is a Mac, this is the release to install. OscarWatch is signed with an Apple Developer ID and notarised by Apple, and the download is a disk image. macOS can check that file itself. You no longer have to right-click, choose Open, or clear a quarantine flag to get past Gatekeeper.
 
-## CW
+* **Pick the disk image for your Mac.** Apple Silicon: `OscarWatch-1.1.10-osx-arm64.dmg`. Intel: `OscarWatch-1.1.10-osx-x64.dmg`. Both are signed and notarised.
+* **Install from the image.** Double-click it. Drag **OscarWatch** and **OscarWatch Troubleshooter** onto the Applications folder, then open OscarWatch from Applications. Keep the two apps in the same folder. The troubleshooter is there for when OscarWatch will not start, and the OscarWatch logo is on the disk image so you can see you have the right file.
+* **Share the disk image.** The app is a folder. Sending someone an OscarWatch.app you have already opened breaks the signature. Send the `.dmg`.
+* **Menus in the menu bar.** The tracker and the logbook now use the macOS menu bar, under the OscarWatch name.
+* **Microphone.** The first time you record a pass, or open CW, FT4, or SSTV, macOS asks for microphone access. Allow it if you want those features.
 
-* **Automatic uplink alignment on linear transponders.** Click **Align** to send bounded callsign probes, measure your own echo on the downlink, and apply and save the TX offset automatically. Includes safety checks, undo, and a configurable maximum TX offset change cap in settings. The **Align** button stays in step between the CW decoder and the logbook. (#271)
-* **Shared keyer strip in the decoder window.** Send your F1 to F12 macros right beside the live copy during a short pass without switching back to the logbook. Right-click any macro button to jump straight to keyer settings. The decoder window and keyer strip layout (including the WPM speed box) have also been tidied up. (#269)
-* **N1MM-style live CW keyboard.** Press **Ctrl+K** (or click **Keyboard**) to open a type-ahead CW keyboard window alongside your macros.
-* **`{SAVEQSO}` macro token.** Put `{SAVEQSO}` anywhere in a CW macro (for example after `TU 73`) to log the current entry once the message finishes sending. Stopping early with Escape or another key does not log it.
-* **Adjustable noise filter.** Choose **Off**, **Normal**, or **Strict** in CW Settings to control how aggressively uncertain short noise bursts are filtered out.
-* **Windows DeepCW startup fix.** Windows builds now ship `msvcp140.dll` and `msvcp140_1.dll` beside `onnxruntime.dll` so DeepCW starts on machines without the Visual C++ Redistributable installed.
+Earlier releases were an unsigned folder of files. If you are staying on one of those, the install notes at https://oscarwatch.org/docs/macos-install still apply. Thank you to Tim GW4VXE for that walkthrough.
+
+## Satellites, passes, and the map
+
+* **D-STAR digital voice.** Supported Icom radios can run DV, with the same tuning approach as FM, plus ADIF and Cloudlog mappings. SO-131 now includes a D-STAR transponder on 145.925 MHz up and 436.888 MHz down.
+* **FT4 on SO-131.** That same pair is in the database as FT4, DATA-USB both ways. FT4 stays available when the transponder is on the satellite, even if another mode is selected.
+* **Marina 9k6 packet digipeater.** Packet (9k6) is on 145.925 MHz uplink and 436.680 MHz downlink. The existing SSDV receive-only mode is unchanged. (#288)
+* **Direction chevrons on the sky plot.** The sidebar sky plot shows which way the pass runs from AOS to LOS. (#265)
+* **Passes already in progress.** Open OscarWatch after AOS and the pass keeps its real acquisition time. The clock starts from the satellite, not from the moment prediction began. (#290)
+* **Passband indicator.** The frequency overlay shows where you are in the satellite passband, the edges, and digital and beacon spots.
+* **Transponder database check.** Saved passband edges are kept, so an update no longer flags a conflict when the published mode already matches.
+* **Old element sets.** A decayed satellite that can no longer be placed is left off the map, and the Earth view keeps drawing the rest. If a TLE download times out, OscarWatch uses the catalogue already saved on disk, so startup still has satellites and Select Satellites stays open.
+* **Clear selected satellites.** The troubleshooter can empty the enabled-satellite lists, after a backup, so a test start has nothing selected. A missing list is written too, otherwise OscarWatch would turn ISS, SO-50, and AO-91 back on.
+
+## FT4
+
+* **Sound when called.** An optional alert plays three short notes when a station calls you to start a contact. It is a different sound from a pass alert. Later messages in that contact stay quiet, and the same station does not play it again for a minute if you do not answer. There is a test button. The sound comes from the computer speakers, not the FT4 transmit output.
+* **Signal reports kept when you log.** Clicking the same station's 73 keeps the reports you exchanged. If you log by hand and a report is missing, OscarWatch can recover it from the transmission in progress or from recent activity, and it stops at a new CQ so an earlier contact is not reused.
+* **Earlier RS-44 copies.** The satellite DT window now accepts early RS-44 decodes down to a WSJT-X display DT of −0.9 s. The known false decode near R+35 is still rejected. (#275)
+* **Watchdog.** Time spent listening is no longer counted. A PTT key that fails no longer blocks later slots until you open the FT4 window again.
+* **Call alerts in a busy slot.** The call alert still fires when another decode appears earlier in the same slot.
+
+## Radios, Doppler, and rotators
+
+* **Icom clock.** The first CI-V connection in a session sets the date and time on the IC-705, IC-7100, IC-7300, IC-905, and IC-9700. The radio's UTC offset is read and left alone. (#285)
+* **Doppler pauses for CW text.** Frequency writes wait while CI-V or Kenwood CW text is sending. A rig command that times out is dropped, so a late reply is not cut short when sending stops. (#280)
+* **RX fixed parks the downlink.** Choosing RX Doppler puts the undopplered downlink on the radio straight away, in the same way as TX fixed, and that leg is not walked with range rate.
+* **Doppler tooltips.** Full Doppler has its own tooltip, and the fixed-mode descriptions have been rewritten. Old SatPC32 wording has come out of the related settings text.
+* **GS-232 command gap.** Some basic GS-232 interfaces ignore a move sent in the same instant as a position reply. **Command gap (ms)** waits a quiet time before each write. Try 200 to 300 if the rotator moves once and then stops. The troubleshooter can check the timing.
+
+## Terminal and packet
+
+* **TX delay per satellite.** In the Terminal satellite profiles, TX delay (ms) can give one satellite a longer or shorter carrier than the modem TX delay. Leave it empty to keep the modem value. ISS uses 400 ms when the box is empty, because the station radio needs a longer carrier before it will decode. The delay applies to the built-in modem and to KISS.
+* **1200 baud decode.** The AFSK modem copes better with weak, clipped, and off-frequency signals, including open-squelch hiss into a full-quieting burst.
+* **9600 baud G3RUH.** Matched filtering, equalisation, and soft-decision frame repair make the 9k6 modem more robust, and transmit levels are steadier.
+* **Test PTT.** Terminal Settings can key the radio for two seconds with the PTT settings on screen, before you send a packet. (#273)
 
 ## Logbook
 
-* **POTA, SOTA, and WWFF references.** Logbooks and QSOs can record a POTA park, SOTA summit, and WWFF reference, with searchable suggestions from the official directories cached locally for offline use. New QSOs copy their logbook's references, and ADIF export writes `MY_POTA_REF`, `MY_SOTA_REF`, and `MY_WWFF_REF` (plus `MY_SIG` and `MY_SIG_INFO` for WWFF), while LoTW export omits them. The award fields stay hidden in the QSO form until you switch them on in Logbook Settings. (#250)
-* **ADIF import.** Use **File → Import ADIF** to import standard `.adi` files (such as WSJT-X `wsjtx_log.adi`) into the current logbook, with a preview of new, duplicate, and unreadable records, an optional satellite-only filter, and duplicate conflict handling. Imported QSOs are not re-queued for Cloudlog, Satellite Link, or WSJT-X UDP. (#270)
-* **Selected-QSO export and smarter date defaults.** Highlight multiple rows in the logbook to export only those QSOs to ADIF. When opening the Export ADIF dialogue, the date range now defaults to the UTC day of your latest QSO instead of spanning the entire logbook. (#247)
-* **WSJT-X UDP log broadcast.** An off-by-default option on the **WSJT-X** tab of Logbook Settings broadcasts newly logged QSOs (manual, FT4/FT8, and Terminal) as WSJT-X schema 3 UDP datagrams (`QSO Logged` and `Logged ADIF`) with heartbeats for external loggers. (#248)
-* **Send all QSOs to Cloudlog.** A new button on the **Cloudlog** tab of Logbook Settings uploads every QSO not yet in Cloudlog, oldest first, with progress reporting and duplicate protection.
-* **Cleaner logbook menus.** Actions are now grouped under **File**, **Logbook** (with the active logbook name, New, Edit, Delete, and Switch logbook), and **Edit**, and the active logbook name appears in brackets in the window title.
+* **Satellite mode in exports.** ADIF export, WSJT-X UDP, and Cloudlog uploads now include SAT_MODE, worked out from the uplink and downlink frequencies.
+* **WSJT-X QSO Logged.** The logged-QSO message now carries the satellite name, sat mode, and receive frequency, so loggers such as MacLoggerDX can read them. (#248)
+* **ADIF export on macOS.** Saving a log on a Mac no longer adds a second `.adi` on the end of the file name.
+* **AntRunner.** An error reply from the rotator no longer starts a second line in the log.
 
-## Radios, rotators, and APRS
-
-* **Kenwood TS-790 cross-band CAT.** Added full-duplex Doppler control for the Kenwood TS-790.
-* **First-pass satellite band setup on IC-9700, IC-9100, and IC-910.** Waits for satellite mode to settle and confirms via CI-V readback so the first **Resume CAT** on UHF-downlink passes such as RS-44 does not invert the Main and Sub bands. (#228)
-* **IC-821H dual-radio band swaps.** Swaps Main and Sub cleanly when the IC-821H is paired as a dual-radio leg, without sending the unsupported `1A 07` satellite-mode command. (#245)
-* **TX fixed receive retuning.** Tuning the receive dial in TX fixed mode now updates the uplink frequency instead of leaving the radio on the first programmed frequency, while still keeping Doppler off the uplink.
-* **Shared separate COM ports.** FT4/FT8, Terminal PTT, and the logbook CW keyer can now share one separate COM port in-process (for example RTS for PTT and DTR for CW on a radio's second USB port).
-* **SPID parking below the horizon.** SPID rotators can now park down to −10° elevation, with controller-specific limits and guidance in Settings. (#254)
-* **APRS-IS gateway reconnect fix.** Stops reconnect loops by gating packets only after the server verifies the passcode, sending a 20-second idle keepalive, and backing off cleanly on dropped connections.
-
-## Layout and transponder database
-
-* **Detachable Upcoming Passes and Roves windows.** Pop either sidebar list out into its own window for a second monitor. Window size, position, and detached state are remembered, and the floating window stays open even when the sidebar section is collapsed. (#266, #267)
-* **Toggle the DX Station Monitor panel.** Click the DX station map button again to hide the panel without clearing your entered grid. (#262)
-* **Satellite operating notices.** Satellites can carry scheduled notices in the transponder database (such as the SO-131 Wednesday UTC FSK digital-modes schedule), synced on update and shown as an amber banner in the frequency panel, the Live sidebar, and matching upcoming passes.
-* **Microwave frequencies in the transponder editor.** Raised the frequency cap from 1.3 GHz to 300 GHz so QO-100 and other microwave transponder rows can be entered directly.
-* **Transponder database updates.** Remote database updates now point to `oscarwatch.org`, and the bundled database updates ISS UHF Packet to 437.825 MHz alongside the new QO-100 FT8/FT4 entries and SO-131 notice.
-
-**Full Changelog**: https://github.com/magicbug/OscarWatch-Tracker/compare/v1.1.8...v1.1.9
+**Full Changelog**: https://github.com/magicbug/OscarWatch-Tracker/compare/v1.1.9...v1.1.10
