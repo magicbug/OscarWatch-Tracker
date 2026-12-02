@@ -213,23 +213,7 @@
       <Border Grid.Column="0" Classes="term-panel">
         <StackPanel Spacing="6">
           <DockPanel>
-            <Button DockPanel.Dock="Right"
-                    Content="{loc:Localize Key=Terminal.OpenSettings}"
-                    Click="OnSettingsClick"
-                    Margin="6,0,0,0" />
-            <Button DockPanel.Dock="Right"
-                    Click="OnMapClick"
-                    Padding="6,4"
-                    VerticalAlignment="Stretch"
-                    ToolTip.Tip="{loc:Localize Key=Terminal.OpenMap}"
-                    AutomationProperties.Name="{loc:Localize Key=Terminal.OpenMap}"
-                    AutomationProperties.HelpText="{loc:Localize Key=Terminal.OpenMap.Tip}"
-                    Margin="6,0,0,0">
-              <Path Width="16" Height="16" Stretch="None"
-                    Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.2"
-                    Data="M8,1 A7,7 0 1 1 7.99,1 Z M8,1 A3.2,7 0 1 1 7.99,1 Z M1,8 H15 M2.2,4.5 H13.8 M2.2,11.5 H13.8 M8,1 V15" />
-            </Button>
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
               <Button Content="{loc:Localize Key=Terminal.Connect}"
                       Command="{Binding ConnectCommand}"
                       IsVisible="{Binding !IsRunning}"
@@ -237,6 +221,18 @@
               <Button Content="{loc:Localize Key=Terminal.Disconnect}"
                       Command="{Binding DisconnectCommand}"
                       IsVisible="{Binding IsRunning}" />
+              <Button Click="OnMapClick"
+                      Padding="6,4"
+                      VerticalAlignment="Stretch"
+                      ToolTip.Tip="{loc:Localize Key=Terminal.OpenMap}"
+                      AutomationProperties.Name="{loc:Localize Key=Terminal.OpenMap}"
+                      AutomationProperties.HelpText="{loc:Localize Key=Terminal.OpenMap.Tip}">
+                <Path Width="16" Height="16" Stretch="None"
+                      Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.2"
+                      Data="M8,1 A7,7 0 1 1 7.99,1 Z M8,1 A3.2,7 0 1 1 7.99,1 Z M1,8 H15 M2.2,4.5 H13.8 M2.2,11.5 H13.8 M8,1 V15" />
+              </Button>
+              <Button Content="{loc:Localize Key=Terminal.OpenSettings}"
+                      Click="OnSettingsClick" />
             </StackPanel>
             <TextBlock Text="{loc:Localize Key=Terminal.Shortcuts}" Classes="term-heading" VerticalAlignment="Center" Margin="0" />
           </DockPanel>
