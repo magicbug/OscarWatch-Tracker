@@ -56,6 +56,12 @@ public sealed class CwKeyerService : IDisposable
     /// <summary>How long a CAT text piece may wait behind a Doppler write.</summary>
     private static readonly TimeSpan TextCommandTimeout = TimeSpan.FromSeconds(3);
 
+    /// <summary>
+    /// After a keyboard text piece, keep Doppler held this long while the queue is empty so a
+    /// frequency write cannot start between two letters the operator types quickly.
+    /// </summary>
+    private static readonly TimeSpan KeyboardDopplerIdleTail = TimeSpan.FromSeconds(1);
+
     private readonly IRigController _rig;
     private readonly ISettingsService _settings;
     private readonly HandshakePortPool _portPool;
@@ -281,31 +287,44 @@ public sealed class CwKeyerService : IDisposable
 
     /// <summary>
     /// Queue every symbol in <paramref name="message"/>, then an optional <c>{SAVEQSO}</c> marker.
+    /// Symbols are added under one lock so a text radio can batch them into a single command.
     /// </summary>
     public bool Enqueue(CwMessage message, bool saveQso = false)
     {
         if (!IsKeyboardSession)
             return false;
 
-        var added = false;
-        foreach (var symbol in message.Symbols)
+        lock (_keyboardGate)
         {
-            if (Enqueue(symbol))
-                added = true;
-        }
-
-        if (saveQso)
-        {
-            lock (_keyboardGate)
+            var added = false;
+            foreach (var symbol in message.Symbols)
             {
-                _keyboardQueue.Enqueue(KeyboardItem.SaveQso);
-                _keyboardPulse.Set();
+                if (symbol.IsWordGap)
+                {
+                    if (_keyboardLastIsGap)
+                        continue;
+                    _keyboardLastIsGap = true;
+                }
+                else
+                {
+                    _keyboardLastIsGap = false;
+                }
+
+                _keyboardQueue.Enqueue(KeyboardItem.ForSymbol(symbol));
+                added = true;
             }
 
-            added = true;
-        }
+            if (saveQso)
+            {
+                _keyboardQueue.Enqueue(KeyboardItem.SaveQso);
+                added = true;
+            }
 
-        return added;
+            if (added)
+                _keyboardPulse.Set();
+
+            return added;
+        }
     }
 
     /// <summary>Remove the last symbol the worker has not started. Returns false when the queue is empty.</summary>
@@ -560,72 +579,171 @@ public sealed class CwKeyerService : IDisposable
         // Idle until the first keystroke so Doppler can keep up while the operator thinks.
         _rig.SetCwTextDopplerHold(false);
 
-        var clock = Stopwatch.StartNew();
-        var readyAtMs = 0.0;
-        var sentAny = false;
+        var dopplerHeld = false;
 
         while (!token.IsCancellationRequested)
         {
-            if (!TryTakeKeyboardItem(out var item, token))
-                break;
+            // While holding after a piece, wait briefly for more keys before releasing Doppler.
+            var emptyWait = dopplerHeld ? KeyboardDopplerIdleTail : (TimeSpan?)null;
+            if (!TryTakeKeyboardTextChunk(method, out var piece, out var saveQso, token, emptyWait))
+            {
+                if (token.IsCancellationRequested)
+                    break;
 
-            if (item.IsSaveQso)
+                if (dopplerHeld)
+                {
+                    _rig.SetCwTextDopplerHold(false);
+                    dopplerHeld = false;
+                    continue;
+                }
+
+                break;
+            }
+
+            if (saveQso && piece.IsEmpty)
             {
                 KeyboardSaveQsoRequested?.Invoke(this, EventArgs.Empty);
                 continue;
             }
 
-            var symbol = item.Symbol!.Value;
-            KeyboardProgress?.Invoke(this, new CwKeyboardProgressEventArgs(symbol));
+            foreach (var symbol in piece.Symbols)
+                KeyboardProgress?.Invoke(this, new CwKeyboardProgressEventArgs(symbol));
 
-            if (symbol.IsWordGap)
+            if (!piece.IsEmpty)
             {
-                if (!sentAny)
-                    continue;
+                if (!dopplerHeld)
+                {
+                    _rig.SetCwTextDopplerHold(true);
+                    dopplerHeld = true;
+                }
 
-                readyAtMs = Math.Max(readyAtMs, clock.Elapsed.TotalMilliseconds)
-                    + MorseCode.WordGapUnits * MorseCode.DotMs(_wpm);
-                if (!WaitUntil(clock, readyAtMs, token))
-                    return CwKeyerFinish.Aborted;
-                if (IsKeyboardQueueEmpty())
-                    _rig.SetCwTextDopplerHold(false);
-                continue;
+                var duration = MorseCode.EstimateDuration(piece, _wpm);
+                if (!_rig.TrySendCwText(piece, TextCommandTimeout))
+                {
+                    // Keep the session: a timeout abandons the command so a late 0x17/KY is not
+                    // delivered, and a NAK means the radio did not take the text. Wait out the
+                    // piece so a still-running keyer cannot overlap the next attempt.
+                    Log.Warning(
+                        "CW keyboard text piece was not accepted; keeping the session open");
+                    if (token.WaitHandle.WaitOne(duration))
+                        break;
+                }
+                else if (token.WaitHandle.WaitOne(duration))
+                {
+                    break;
+                }
             }
 
-            var piece = new CwMessage([symbol]);
-            var gapUnits = sentAny ? MorseCode.CharacterGapUnits : 0;
-            var startAt = Math.Max(readyAtMs, clock.Elapsed.TotalMilliseconds);
-            if (gapUnits > 0)
-            {
-                var gapTarget = readyAtMs + gapUnits * MorseCode.DotMs(_wpm);
-                startAt = Math.Max(gapTarget, clock.Elapsed.TotalMilliseconds);
-                if (!WaitUntil(clock, startAt, token))
-                    return CwKeyerFinish.Aborted;
-            }
-
-            _rig.SetCwTextDopplerHold(true);
-            if (!_rig.TrySendCwText(piece, TextCommandTimeout))
-            {
-                _rig.TryStopCwText();
-                return CwKeyerFinish.RigRejected;
-            }
-
-            readyAtMs = startAt + MorseCode.CountUnits(piece) * MorseCode.DotMs(_wpm);
-            if (!WaitUntil(clock, readyAtMs, token))
-                return CwKeyerFinish.Aborted;
-
-            sentAny = true;
-            if (IsKeyboardQueueEmpty())
-                _rig.SetCwTextDopplerHold(false);
+            if (saveQso)
+                KeyboardSaveQsoRequested?.Invoke(this, EventArgs.Empty);
         }
 
         return token.IsCancellationRequested ? CwKeyerFinish.Aborted : CwKeyerFinish.Completed;
     }
 
-    private bool IsKeyboardQueueEmpty()
+    /// <summary>
+    /// Wait for keyboard work, then drain a radio-sized text chunk (and an optional trailing
+    /// <c>{SAVEQSO}</c> that followed an empty piece). Returns false when cancelled, or when
+    /// <paramref name="emptyWait"/> elapsed with an empty queue.
+    /// </summary>
+    private bool TryTakeKeyboardTextChunk(
+        CwKeyingMethod method,
+        out CwMessage piece,
+        out bool saveQso,
+        CancellationToken token,
+        TimeSpan? emptyWait)
     {
+        piece = CwMessage.Empty;
+        saveQso = false;
+
+        if (!WaitUntilKeyboardHasItem(token, emptyWait))
+            return false;
+
+        var maxChars = method == CwKeyingMethod.KenwoodText
+            ? KenwoodCwCodec.MaxCharacters
+            : IcomCwCodec.MaxCharacters;
+        var symbols = new List<CwSymbol>();
+        var length = 0;
+
         lock (_keyboardGate)
-            return _keyboardQueue.Count == 0;
+        {
+            while (_keyboardQueue.Count > 0)
+            {
+                var next = _keyboardQueue.Peek();
+                if (next.IsSaveQso)
+                {
+                    if (symbols.Count == 0)
+                    {
+                        _keyboardQueue.Dequeue();
+                        saveQso = true;
+                        if (_keyboardQueue.Count == 0)
+                            _keyboardPulse.Reset();
+                        return true;
+                    }
+
+                    break;
+                }
+
+                var symbol = next.Symbol!.Value;
+                var width = KeyboardTextSymbolWidth(method, symbol);
+                if (symbols.Count > 0 && length + width > maxChars)
+                    break;
+
+                _keyboardQueue.Dequeue();
+                symbols.Add(symbol);
+                length += width;
+            }
+
+            if (_keyboardQueue.Count == 0)
+                _keyboardPulse.Reset();
+        }
+
+        if (symbols.Count == 0)
+            return false;
+
+        piece = new CwMessage(symbols);
+        return true;
+    }
+
+    private static int KeyboardTextSymbolWidth(CwKeyingMethod method, CwSymbol symbol)
+    {
+        if (method == CwKeyingMethod.KenwoodText)
+            return 1;
+
+        var bodyLength = IcomCwCodec.BuildSendCommand(new CwMessage([symbol])).Length - 1;
+        return Math.Max(1, bodyLength);
+    }
+
+    /// <summary>
+    /// Returns true when the keyboard queue has at least one item. With a timeout, false means
+    /// the wait elapsed while still empty (or the session was cancelled).
+    /// </summary>
+    private bool WaitUntilKeyboardHasItem(CancellationToken token, TimeSpan? timeout)
+    {
+        while (!token.IsCancellationRequested)
+        {
+            lock (_keyboardGate)
+            {
+                if (_keyboardQueue.Count > 0)
+                    return true;
+
+                _keyboardPulse.Reset();
+            }
+
+            try
+            {
+                if (timeout is { } wait)
+                    return _keyboardPulse.Wait(wait, token);
+
+                _keyboardPulse.Wait(token);
+            }
+            catch (OperationCanceledException)
+            {
+                return false;
+            }
+        }
+
+        return false;
     }
 
     private CwKeyerFinish RunLine(CwMessage message, CwKeyingMethod method, bool useRts, CancellationToken token)

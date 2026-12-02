@@ -300,7 +300,7 @@ public sealed class CwKeyerServiceTests
     }
 
     [Fact]
-    public void Keyboard_kenwood_sends_one_symbol_at_a_time_and_stop_clears()
+    public void Keyboard_kenwood_batches_queued_symbols_and_stop_clears()
     {
         var rig = new RecordingRigController();
         var settings = Settings(RigType.KenwoodTs590sg, cw => cw.Wpm = 60);
@@ -309,18 +309,107 @@ public sealed class CwKeyerServiceTests
         keyer.Finished += (_, _) => finished.Set();
 
         Assert.Equal(CwKeyerStartResult.Started, keyer.BeginKeyboard());
-        Assert.True(keyer.Enqueue(CwSymbol.Character('C')));
-        Assert.True(keyer.Enqueue(CwSymbol.Character('Q')));
+        Assert.True(keyer.Enqueue(CwMessage.FromText("CQ")));
         Assert.True(SpinWait.SpinUntil(
-            () => rig.Calls.Count(c => c.StartsWith("cwtext:", StringComparison.Ordinal)) >= 2,
+            () => rig.Calls.Any(c => c.StartsWith("cwtext:", StringComparison.Ordinal)),
             TimeSpan.FromSeconds(5)));
         keyer.Stop();
         Assert.True(finished.Wait(TimeSpan.FromSeconds(5)));
 
         Assert.Contains("cwspeed:60", rig.Calls);
-        Assert.Contains("cwtext:C", rig.Calls);
-        Assert.Contains("cwtext:Q", rig.Calls);
+        Assert.Contains("cwtext:CQ", rig.Calls);
+        Assert.DoesNotContain("cwtext:C", rig.Calls);
+        Assert.DoesNotContain("cwtext:Q", rig.Calls);
         Assert.Contains("cwstop", rig.Calls);
+    }
+
+    [Fact]
+    public void Keyboard_kenwood_sends_a_second_piece_after_the_first_finishes()
+    {
+        var rig = new RecordingRigController();
+        var settings = Settings(RigType.KenwoodTs590sg, cw => cw.Wpm = 60);
+        using var keyer = new CwKeyerService(rig, settings);
+        var progressed = new List<string>();
+        keyer.KeyboardProgress += (_, e) => progressed.Add(e.Symbol.Value);
+
+        Assert.Equal(CwKeyerStartResult.Started, keyer.BeginKeyboard());
+        Assert.True(keyer.Enqueue(CwMessage.FromText("CQ")));
+        Assert.True(SpinWait.SpinUntil(() => progressed.Count >= 2, TimeSpan.FromSeconds(5)));
+        Assert.True(SpinWait.SpinUntil(
+            () => rig.Calls.Contains("cwtext:CQ"),
+            TimeSpan.FromSeconds(5)));
+
+        Assert.True(keyer.Enqueue(CwSymbol.Character('X')));
+        Assert.True(SpinWait.SpinUntil(
+            () => rig.Calls.Contains("cwtext:X"),
+            TimeSpan.FromSeconds(5)));
+
+        keyer.Stop();
+
+        Assert.Equal(["C", "Q", "X"], progressed);
+        Assert.Contains("cwtext:CQ", rig.Calls);
+        Assert.Contains("cwtext:X", rig.Calls);
+    }
+
+    [Fact]
+    public void Keyboard_text_keeps_session_when_a_piece_is_rejected()
+    {
+        var rig = new RecordingRigController();
+        var settings = Settings(RigType.IcomIc9700, cw => cw.Wpm = 60);
+        using var keyer = new CwKeyerService(rig, settings);
+        var finished = new ManualResetEventSlim();
+        keyer.Finished += (_, _) => finished.Set();
+
+        Assert.Equal(CwKeyerStartResult.Started, keyer.BeginKeyboard());
+        rig.CwResult = false;
+        Assert.True(keyer.Enqueue(CwSymbol.Character('E')));
+        Assert.True(SpinWait.SpinUntil(
+            () => rig.Calls.Contains("cwtext:E"),
+            TimeSpan.FromSeconds(5)));
+
+        Assert.True(keyer.IsKeyboardSession);
+        Assert.False(finished.IsSet);
+        Assert.DoesNotContain("cwstop", rig.Calls);
+
+        rig.CwResult = true;
+        Assert.True(keyer.Enqueue(CwSymbol.Character('T')));
+        Assert.True(SpinWait.SpinUntil(
+            () => rig.Calls.Contains("cwtext:T"),
+            TimeSpan.FromSeconds(5)));
+
+        keyer.Stop();
+        Assert.True(finished.Wait(TimeSpan.FromSeconds(5)));
+        Assert.Contains("cwstop", rig.Calls);
+    }
+
+    [Fact]
+    public void Keyboard_text_holds_doppler_through_idle_tail_then_releases()
+    {
+        var rig = new RecordingRigController();
+        var settings = Settings(RigType.KenwoodTs590sg, cw => cw.Wpm = 60);
+        using var keyer = new CwKeyerService(rig, settings);
+
+        Assert.Equal(CwKeyerStartResult.Started, keyer.BeginKeyboard());
+        Assert.True(keyer.Enqueue(CwSymbol.Character('E')));
+        Assert.True(SpinWait.SpinUntil(
+            () => rig.Calls.Contains("cwtext:E"),
+            TimeSpan.FromSeconds(5)));
+
+        // While the idle tail is still open, Doppler stays held and a second letter is protected.
+        Assert.Contains("cwdoppler:on", rig.Calls);
+        var offBeforeTail = rig.Calls.Count(c => c == "cwdoppler:off");
+        Assert.True(keyer.Enqueue(CwSymbol.Character('T')));
+        Assert.True(SpinWait.SpinUntil(
+            () => rig.Calls.Contains("cwtext:ET") || rig.Calls.Contains("cwtext:T"),
+            TimeSpan.FromSeconds(5)));
+
+        // After the tail with an empty queue, Doppler releases while the session stays open.
+        Assert.True(SpinWait.SpinUntil(
+            () => rig.Calls.Count(c => c == "cwdoppler:off") > offBeforeTail,
+            TimeSpan.FromSeconds(5)));
+        Assert.True(keyer.IsKeyboardSession);
+
+        keyer.Stop();
     }
 
     [Fact]
