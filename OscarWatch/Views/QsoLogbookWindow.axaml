@@ -9,6 +9,56 @@
         Width="980" Height="640"
         MinWidth="760" MinHeight="480"
         WindowStartupLocation="CenterOwner">
+  <NativeMenu.Menu>
+    <NativeMenu>
+      <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.File}">
+        <NativeMenu>
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Logbook.ImportAdif}"
+                          Click="OnMacImportAdifClick"
+                          IsEnabled="{Binding CanImport}" />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Logbook.ExportAdif}"
+                          Click="OnMacExportAdifClick"
+                          IsEnabled="{Binding CanExport}" />
+          <NativeMenuItemSeparator />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Logbook.Menu.Settings}"
+                          Click="OnMacSettingsClick"
+                          IsEnabled="{Binding CanEditLogbook}" />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Logbook.Menu.UpdateCountryFile}"
+                          Command="{Binding UpdateCountryFileCommand}" />
+          <NativeMenuItemSeparator />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.File.Close}"
+                          Click="OnMacCloseClick" />
+        </NativeMenu>
+      </NativeMenuItem>
+      <NativeMenuItem Header="{loc:NativeMenuHeader Key=Logbook.Menu.Logbook}">
+        <NativeMenu>
+          <NativeMenuItem Header="{Binding CurrentLogbookDisplayName}" IsEnabled="False" />
+          <NativeMenuItemSeparator />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Logbook.NewLogbook}"
+                          Click="OnMacNewLogbookClick" />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Logbook.EditLogbook}"
+                          Click="OnMacEditLogbookClick"
+                          IsEnabled="{Binding CanEditLogbook}" />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Logbook.Menu.DeleteLogbook}"
+                          Click="OnMacDeleteLogbookClick"
+                          IsEnabled="{Binding CanDeleteLogbook}" />
+          <NativeMenuItemSeparator />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Logbook.Menu.Switch}">
+            <NativeMenu />
+          </NativeMenuItem>
+        </NativeMenu>
+      </NativeMenuItem>
+      <NativeMenuItem Header="{loc:NativeMenuHeader Key=Logbook.Menu.Edit}">
+        <NativeMenu>
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Logbook.EditQso}"
+                          Command="{Binding BeginEditSelectedQsoCommand}" />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Logbook.DeleteQso}"
+                          Click="OnMacDeleteQsoClick"
+                          IsEnabled="{Binding CanDeleteQso}" />
+        </NativeMenu>
+      </NativeMenuItem>
+    </NativeMenu>
+  </NativeMenu.Menu>
   <Window.Styles>
     <Style Selector="Border.logbook-panel">
       <Setter Property="Background" Value="{DynamicResource ThemeSubtlePanelBackgroundBrush}" />
@@ -44,7 +94,7 @@
     </Style>
   </Window.Styles>
   <DockPanel Margin="12">
-    <Menu DockPanel.Dock="Top">
+    <Menu DockPanel.Dock="Top" IsVisible="{OnPlatform Default=True, macOS=False}">
       <MenuItem Header="{loc:Localize Key=Menu.File}">
         <MenuItem Header="{loc:Localize Key=Logbook.ImportAdif}"
                   Click="OnImportAdifClick"

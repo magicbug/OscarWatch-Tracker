@@ -42,6 +42,12 @@ public partial class MainWindow : Window
         Closing += OnClosing;
     }
 
+    private void OnMacTimelineClick(object? sender, EventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+            vm.IsTimelineExpanded = !vm.IsTimelineExpanded;
+    }
+
     private void OnTimelineSatelliteFocusRequested(object? sender, string noradId)
     {
         if (DataContext is MainViewModel vm)

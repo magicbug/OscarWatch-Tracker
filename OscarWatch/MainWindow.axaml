@@ -8,8 +8,116 @@
         Title="{loc:Localize Key=App.Title}"
         Width="1280" Height="556"
         MinWidth="720" MinHeight="320">
+  <!-- macOS draws this in the system menu bar. The in-window menu stays for Windows and Linux. -->
+  <NativeMenu.Menu>
+    <NativeMenu>
+      <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.File}">
+        <NativeMenu>
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.File.Import}">
+            <NativeMenu>
+              <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.File.Import.Settings}"
+                              Command="{Binding ImportSettingsCommand}" />
+              <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.File.Import.TransponderDatabase}"
+                              Command="{Binding ImportTransponderDatabaseCommand}" />
+            </NativeMenu>
+          </NativeMenuItem>
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.File.Export}">
+            <NativeMenu>
+              <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.File.Export.Settings}"
+                              Command="{Binding ExportSettingsCommand}" />
+              <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.File.Export.TransponderDatabase}"
+                              Command="{Binding ExportTransponderDatabaseCommand}" />
+            </NativeMenu>
+          </NativeMenuItem>
+          <NativeMenuItemSeparator />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.File.Close}"
+                          Command="{Binding CloseApplicationCommand}" />
+        </NativeMenu>
+      </NativeMenuItem>
+      <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Satellites}">
+        <NativeMenu>
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Satellites.Select}"
+                          Command="{Binding OpenSatellitesCommand}" />
+          <NativeMenuItemSeparator />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Satellites.ManageDatabase}"
+                          Command="{Binding OpenSatelliteDatabaseCommand}" />
+          <NativeMenuItemSeparator />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Satellites.RefreshTles}"
+                          Command="{Binding RefreshTlesCommand}" />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Satellites.UpdateDatabase}"
+                          Command="{Binding UpdateTransponderDatabaseCommand}" />
+        </NativeMenu>
+      </NativeMenuItem>
+      <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Passes}">
+        <NativeMenu>
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Passes.Planner}"
+                          Command="{Binding OpenPassPlanningCommand}" />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Passes.Mutual}"
+                          Command="{Binding OpenMutualPassFinderCommand}" />
+          <NativeMenuItemSeparator />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Passes.Sunlight}"
+                          Command="{Binding OpenSunlightPredictionCommand}" />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Passes.DopplerInsights}"
+                          Command="{Binding OpenDopplerPassInsightsCommand}" />
+        </NativeMenu>
+      </NativeMenuItem>
+      <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Rotator}"
+                      Command="{Binding OpenRotatorManualCommand}"
+                      IsVisible="{Binding ShowRotatorMenuItem}" />
+      <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Tools}">
+        <NativeMenu>
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Tools.QsoLogbook}"
+                          Command="{Binding OpenQsoLogbookCommand}" />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Tools.Ft4}"
+                          Command="{Binding OpenFt4Command}" />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Tools.Ft8}"
+                          Command="{Binding OpenFt8Command}" />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Tools.Sstv}"
+                          Command="{Binding OpenSstvCommand}" />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Tools.Cw}"
+                          Command="{Binding OpenCwCommand}" />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Tools.Terminal}"
+                          Command="{Binding OpenTerminalCommand}" />
+        </NativeMenu>
+      </NativeMenuItem>
+      <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Window}">
+        <NativeMenu>
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Window.PassElevationTimeline}"
+                          ToggleType="CheckBox"
+                          IsChecked="{Binding IsTimelineExpanded, Mode=OneWay}"
+                          Click="OnMacTimelineClick" />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Window.EarthView}"
+                          Command="{Binding OpenEarthViewCommand}" />
+        </NativeMenu>
+      </NativeMenuItem>
+      <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Settings}"
+                      Command="{Binding OpenSettingsCommand}" />
+      <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Help}">
+        <NativeMenu>
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Help.OperatorGuide}"
+                          Command="{Binding OpenHelpCommand}" />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Help.Support}"
+                          Command="{Binding OpenSupportCommand}" />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Help.CheckForUpdates}"
+                          Command="{Binding CheckForUpdatesCommand}" />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Help.ReleaseNotes}"
+                          Command="{Binding OpenReleaseNotesCommand}" />
+          <NativeMenuItemSeparator />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Help.About}"
+                          Command="{Binding OpenAboutCommand}" />
+          <NativeMenuItemSeparator />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Help.Recordings}"
+                          Command="{Binding OpenRecordingsFolderCommand}" />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Help.Logs}"
+                          Command="{Binding OpenLogsFolderCommand}" />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Help.CopyDiagnostics}"
+                          Command="{Binding CopyDiagnosticsCommand}" />
+        </NativeMenu>
+      </NativeMenuItem>
+    </NativeMenu>
+  </NativeMenu.Menu>
   <DockPanel>
-    <Menu DockPanel.Dock="Top">
+    <Menu DockPanel.Dock="Top" IsVisible="{OnPlatform Default=True, macOS=False}">
       <MenuItem Header="{loc:Localize Key=Menu.File}">
         <MenuItem Header="{loc:Localize Key=Menu.File.Import}">
           <MenuItem Header="{loc:Localize Key=Menu.File.Import.Settings}"

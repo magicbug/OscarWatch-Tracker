@@ -211,6 +211,18 @@ public partial class App : Application
         return uploader;
     }
 
+    private void OnMacAboutClick(object? sender, EventArgs e)
+    {
+        if (MainWindow?.DataContext is MainViewModel vm && vm.OpenAboutCommand.CanExecute(null))
+            vm.OpenAboutCommand.Execute(null);
+    }
+
+    private void OnMacSettingsClick(object? sender, EventArgs e)
+    {
+        if (MainWindow?.DataContext is MainViewModel vm && vm.OpenSettingsCommand.CanExecute(null))
+            vm.OpenSettingsCommand.Execute(null);
+    }
+
     private static void OnDesktopExit(object? sender, ControlledApplicationLifetimeExitEventArgs e)
     {
         try

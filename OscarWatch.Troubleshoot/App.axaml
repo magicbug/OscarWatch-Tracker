@@ -1,7 +1,13 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="OscarWatch.Troubleshoot.App"
+             Name="Troubleshooter"
              RequestedThemeVariant="Default">
+
+  <!-- Replaces Avalonia's default "About Avalonia" application menu. -->
+  <NativeMenu.Menu>
+    <NativeMenu />
+  </NativeMenu.Menu>
 
   <Application.Styles>
     <FluentTheme />

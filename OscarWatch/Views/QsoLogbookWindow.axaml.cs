@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -20,6 +21,7 @@ public partial class QsoLogbookWindow : Window
     public QsoLogbookWindow()
     {
         InitializeComponent();
+        DataContextChanged += OnDataContextChanged;
         var settings = App.Services.GetRequiredService<ISettingsService>();
         QsoLogbookWindowBounds.Apply(this, settings.Current.QsoLogbook);
         Opened += OnOpened;
@@ -168,6 +170,95 @@ public partial class QsoLogbookWindow : Window
             .ShowDialog<LogbookDetailsDialogResult?>(this)
             .ConfigureAwait(true);
     }
+
+    private QsoLogbookViewModel? _switchMenuSource;
+    private NativeMenu? _macLogbookSwitchMenu;
+
+    private void OnDataContextChanged(object? sender, EventArgs e)
+    {
+        if (_switchMenuSource is not null)
+            _switchMenuSource.LogbookSwitchItems.CollectionChanged -= OnLogbookSwitchItemsChanged;
+
+        _switchMenuSource = DataContext as QsoLogbookViewModel;
+        if (_switchMenuSource is not null)
+            _switchMenuSource.LogbookSwitchItems.CollectionChanged += OnLogbookSwitchItemsChanged;
+
+        RebuildMacLogbookSwitchMenu();
+    }
+
+    private void OnLogbookSwitchItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) =>
+        RebuildMacLogbookSwitchMenu();
+
+    private void RebuildMacLogbookSwitchMenu()
+    {
+        if (!OperatingSystem.IsMacOS())
+            return;
+
+        _macLogbookSwitchMenu ??= FindMacLogbookSwitchMenu();
+        if (_macLogbookSwitchMenu is null)
+            return;
+
+        _macLogbookSwitchMenu.Items.Clear();
+        if (_switchMenuSource is null)
+            return;
+
+        foreach (var item in _switchMenuSource.LogbookSwitchItems)
+        {
+            _macLogbookSwitchMenu.Add(new NativeMenuItem(item.Name)
+            {
+                ToggleType = NativeMenuItemToggleType.Radio,
+                IsChecked = item.IsChecked,
+                Command = item.SelectCommand
+            });
+        }
+    }
+
+    private NativeMenu? FindMacLogbookSwitchMenu()
+    {
+        var title = NativeMenuHeaderExtension.WithoutAccessKey(
+            LocalizationService.Instance.Get("Logbook.Menu.Switch"));
+        if (NativeMenu.GetMenu(this) is not NativeMenu root)
+            return null;
+
+        foreach (var top in root)
+        {
+            if (top is not NativeMenuItem { Menu: { } group })
+                continue;
+
+            foreach (var child in group)
+            {
+                if (child is NativeMenuItem { Header: { } header, Menu: { } menu }
+                    && header == title)
+                    return menu;
+            }
+        }
+
+        return null;
+    }
+
+    private void OnMacNewLogbookClick(object? sender, EventArgs e) =>
+        OnNewLogbookClick(sender, new RoutedEventArgs());
+
+    private void OnMacEditLogbookClick(object? sender, EventArgs e) =>
+        OnEditLogbookClick(sender, new RoutedEventArgs());
+
+    private void OnMacSettingsClick(object? sender, EventArgs e) =>
+        OnSettingsClick(sender, new RoutedEventArgs());
+
+    private void OnMacDeleteLogbookClick(object? sender, EventArgs e) =>
+        OnDeleteLogbookClick(sender, new RoutedEventArgs());
+
+    private void OnMacDeleteQsoClick(object? sender, EventArgs e) =>
+        OnDeleteQsoClick(sender, new RoutedEventArgs());
+
+    private void OnMacCloseClick(object? sender, EventArgs e) =>
+        OnCloseClick(sender, new RoutedEventArgs());
+
+    private void OnMacImportAdifClick(object? sender, EventArgs e) =>
+        OnImportAdifClick(sender, new RoutedEventArgs());
+
+    private void OnMacExportAdifClick(object? sender, EventArgs e) =>
+        OnExportAdifClick(sender, new RoutedEventArgs());
 
     private async void OnNewLogbookClick(object? sender, RoutedEventArgs e)
     {

@@ -1,8 +1,21 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:OscarWatch.Localization"
              x:Class="OscarWatch.App"
+             Name="OscarWatch"
              RequestedThemeVariant="Default">
              <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
+
+    <!-- macOS menu bar. Without this, Avalonia shows "Avalonia Application" and About Avalonia. -->
+    <NativeMenu.Menu>
+        <NativeMenu>
+            <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Help.About}" Click="OnMacAboutClick" />
+            <NativeMenuItemSeparator />
+            <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Settings}"
+                            Click="OnMacSettingsClick"
+                            Gesture="Meta+," />
+        </NativeMenu>
+    </NativeMenu.Menu>
 
     <Application.Styles>
         <FluentTheme />
