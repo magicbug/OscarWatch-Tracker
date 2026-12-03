@@ -29,7 +29,7 @@
   <key>NSHighResolutionCapable</key>
   <true/>
   <key>NSMicrophoneUsageDescription</key>
-  <string>OscarWatch uses the microphone to record satellite passes and to decode CW, FT4, and SSTV.</string>
+  <string>OscarWatch uses the microphone to record satellite passes and to decode CW, FT4, FT8, and SSTV.</string>
   <key>NSLocalNetworkUsageDescription</key>
   <string>OscarWatch uses the local network to find radios and to reach services on your station LAN.</string>
 </dict>
