@@ -4615,6 +4615,12 @@ LOS: {2} UTC
   <data name="DbEditor.Remove">
     <value>削除</value>
   </data>
+  <data name="DbEditor.MoveModeUp">
+    <value>上へ</value>
+  </data>
+  <data name="DbEditor.MoveModeDown">
+    <value>下へ</value>
+  </data>
   <data name="DbEditor.ModeDetails">
     <value>モードの詳細</value>
   </data>

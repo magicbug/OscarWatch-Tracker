@@ -4618,6 +4618,12 @@ Duración: {4}</value>
   <data name="DbEditor.Remove">
     <value>Eliminar</value>
   </data>
+  <data name="DbEditor.MoveModeUp">
+    <value>Subir</value>
+  </data>
+  <data name="DbEditor.MoveModeDown">
+    <value>Bajar</value>
+  </data>
   <data name="DbEditor.ModeDetails">
     <value>Detalles del modo</value>
   </data>

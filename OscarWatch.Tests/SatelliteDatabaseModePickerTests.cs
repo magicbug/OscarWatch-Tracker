@@ -6,7 +6,7 @@ namespace OscarWatch.Tests;
 public sealed class SatelliteDatabaseModePickerTests
 {
     [Fact]
-    public void ResolveDefaultMode_uses_saved_mode_index()
+    public void ResolveDefaultMode_prefers_saved_mode_type_over_index()
     {
         var database = new StubDatabase(
         [
@@ -25,6 +25,34 @@ public sealed class SatelliteDatabaseModePickerTests
         var selections = new Dictionary<string, SatelliteFrequencySelection>
         {
             ["AO-07"] = new() { ModeIndex = 1, ModeType = "Mode B" }
+        };
+
+        var mode = SatelliteDatabaseModePicker.ResolveDefaultMode(database, "AO-07", "7530", selections);
+
+        Assert.NotNull(mode);
+        Assert.Equal("Mode B", mode.Type);
+    }
+
+    [Fact]
+    public void ResolveDefaultMode_uses_saved_mode_index_when_type_missing()
+    {
+        var database = new StubDatabase(
+        [
+            new SatelliteRadioEntry
+            {
+                Name = "AO-07",
+                NoradId = "7530",
+                Modes =
+                [
+                    new SatelliteTransponderMode { Type = "Mode B", DownlinkKHz = 145950, UplinkKHz = 432150 },
+                    new SatelliteTransponderMode { Type = "Mode A", DownlinkKHz = 145850, UplinkKHz = 432100 }
+                ]
+            }
+        ]);
+
+        var selections = new Dictionary<string, SatelliteFrequencySelection>
+        {
+            ["AO-07"] = new() { ModeIndex = 1, ModeType = "Renamed Mode" }
         };
 
         var mode = SatelliteDatabaseModePicker.ResolveDefaultMode(database, "AO-07", "7530", selections);

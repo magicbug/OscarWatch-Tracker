@@ -104,27 +104,38 @@
             <Button Grid.Column="3" Content="{loc:Localize Key=DbEditor.Remove}" Command="{Binding RemoveModeCommand}" />
           </Grid>
 
-          <ListBox ItemsSource="{Binding SelectedSatellite.Modes}"
-                   SelectedItem="{Binding SelectedMode, Mode=TwoWay}"
-                   MinHeight="120"
-                   MaxHeight="180">
-            <ListBox.Styles>
-              <Style Selector="ListBoxItem">
-                <Setter Property="Padding" Value="8,6,14,6" />
-              </Style>
-            </ListBox.Styles>
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="models:SatelliteTransponderMode">
-                <StackPanel Spacing="2">
-                  <TextBlock Text="{Binding DisplayLabel}" FontWeight="SemiBold" />
-                  <TextBlock Text="{Binding SummaryLine}"
-                             FontSize="11"
-                             TextWrapping="Wrap"
-                             Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-                </StackPanel>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <ListBox Grid.Column="0"
+                     ItemsSource="{Binding EditingModes}"
+                     SelectedItem="{Binding SelectedMode, Mode=TwoWay}"
+                     MinHeight="120"
+                     MaxHeight="180">
+              <ListBox.Styles>
+                <Style Selector="ListBoxItem">
+                  <Setter Property="Padding" Value="8,6,14,6" />
+                </Style>
+              </ListBox.Styles>
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="models:SatelliteTransponderMode">
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="{Binding DisplayLabel}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding SummaryLine}"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Top">
+              <Button Content="{loc:Localize Key=DbEditor.MoveModeUp}"
+                      Command="{Binding MoveModeUpCommand}"
+                      HorizontalAlignment="Stretch" />
+              <Button Content="{loc:Localize Key=DbEditor.MoveModeDown}"
+                      Command="{Binding MoveModeDownCommand}"
+                      HorizontalAlignment="Stretch" />
+            </StackPanel>
+          </Grid>
 
           <Border BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                   BorderThickness="1"

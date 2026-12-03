@@ -4618,6 +4618,12 @@ LOS: {2}
   <data name="DbEditor.Remove">
     <value>Удалить</value>
   </data>
+  <data name="DbEditor.MoveModeUp">
+    <value>Переместить вверх</value>
+  </data>
+  <data name="DbEditor.MoveModeDown">
+    <value>Переместить вниз</value>
+  </data>
   <data name="DbEditor.ModeDetails">
     <value>Параметры режима</value>
   </data>

@@ -68,12 +68,18 @@ public static class SatelliteDatabaseModePicker
         if (modes.Count == 0)
             return null;
 
+        if (!string.IsNullOrWhiteSpace(selection.ModeType))
+        {
+            var byType = modes.FirstOrDefault(m =>
+                m.Type.Equals(selection.ModeType, StringComparison.OrdinalIgnoreCase));
+            if (byType is not null)
+                return byType;
+        }
+
         if (selection.ModeIndex >= 0 && selection.ModeIndex < modes.Count)
             return modes[selection.ModeIndex];
 
-        var byType = modes.FirstOrDefault(m =>
-            m.Type.Equals(selection.ModeType, StringComparison.OrdinalIgnoreCase));
-        return byType ?? modes[0];
+        return modes[0];
     }
 
     /// <summary>

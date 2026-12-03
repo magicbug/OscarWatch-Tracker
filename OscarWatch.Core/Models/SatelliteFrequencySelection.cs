@@ -3,7 +3,10 @@ namespace OscarWatch.Core.Models;
 public sealed class SatelliteFrequencySelection
 {
     public string ModeType { get; set; } = "";
-    /// <summary>Index into the satellite's modes array; used when multiple modes exist.</summary>
+    /// <summary>
+    /// Index into the satellite's modes array. Used when <see cref="ModeType"/> does not match
+    /// (for example after a rename), after resolving by type first so reorders keep the same mode.
+    /// </summary>
     public int ModeIndex { get; set; }
     public bool RememberOffsets { get; set; } = true;
     /// <summary>Legacy single-mode offsets; migrated into <see cref="ModeOffsets"/> on load.</summary>

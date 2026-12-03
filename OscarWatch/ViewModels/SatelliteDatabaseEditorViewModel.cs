@@ -76,6 +76,8 @@ public partial class SatelliteDatabaseEditorViewModel : ViewModelBase
 
     public ObservableCollection<SatelliteRadioEntry> Satellites { get; } = [];
 
+    public ObservableCollection<SatelliteTransponderMode> EditingModes { get; } = [];
+
     public bool HasSelectedSatellite => SelectedSatellite is not null;
 
     public bool HasSelectedMode => SelectedMode is not null;
@@ -127,7 +129,8 @@ public partial class SatelliteDatabaseEditorViewModel : ViewModelBase
             _syncingSatelliteFields = false;
         }
 
-        SelectedMode = value?.Modes.FirstOrDefault();
+        LoadEditingModes(value);
+        SelectedMode = EditingModes.FirstOrDefault();
         OnPropertyChanged(nameof(HasSelectedSatellite));
         RefreshAliasNoradHint();
     }
@@ -136,6 +139,7 @@ public partial class SatelliteDatabaseEditorViewModel : ViewModelBase
     {
         LoadModeFields(value);
         OnPropertyChanged(nameof(HasSelectedMode));
+        NotifyMoveModeCommandsCanExecuteChanged();
     }
 
     partial void OnSatelliteNameChanged(string value)
@@ -351,7 +355,8 @@ public partial class SatelliteDatabaseEditorViewModel : ViewModelBase
             UplinkMode = "LSB",
             Doppler = "NOR"
         };
-        SelectedSatellite.Modes.Add(mode);
+        EditingModes.Add(mode);
+        WriteEditingModesToSelectedSatellite();
         SelectedMode = mode;
         StatusMessage = _l.Get("DbEditor.Status.AddedMode");
     }
@@ -362,11 +367,12 @@ public partial class SatelliteDatabaseEditorViewModel : ViewModelBase
         if (SelectedSatellite is null || SelectedMode is null)
             return;
 
-        var index = SelectedSatellite.Modes.IndexOf(SelectedMode);
-        SelectedSatellite.Modes.Remove(SelectedMode);
-        SelectedMode = SelectedSatellite.Modes.Count == 0
+        var index = EditingModes.IndexOf(SelectedMode);
+        EditingModes.Remove(SelectedMode);
+        WriteEditingModesToSelectedSatellite();
+        SelectedMode = EditingModes.Count == 0
             ? null
-            : SelectedSatellite.Modes[Math.Min(index, SelectedSatellite.Modes.Count - 1)];
+            : EditingModes[Math.Min(index, EditingModes.Count - 1)];
         StatusMessage = _l.Get("DbEditor.Status.RemovedMode");
     }
 
@@ -387,9 +393,77 @@ public partial class SatelliteDatabaseEditorViewModel : ViewModelBase
             CtcssHz = SelectedMode.CtcssHz,
             CtcssArmHz = SelectedMode.CtcssArmHz
         };
-        SelectedSatellite.Modes.Add(clone);
+        EditingModes.Add(clone);
+        WriteEditingModesToSelectedSatellite();
         SelectedMode = clone;
         StatusMessage = _l.Get("DbEditor.Status.DuplicatedMode");
+    }
+
+    [RelayCommand(CanExecute = nameof(CanMoveModeUp))]
+    private void MoveModeUp()
+    {
+        if (SelectedMode is null)
+            return;
+
+        var index = EditingModes.IndexOf(SelectedMode);
+        if (index <= 0)
+            return;
+
+        EditingModes.Move(index, index - 1);
+        WriteEditingModesToSelectedSatellite();
+        NotifyMoveModeCommandsCanExecuteChanged();
+    }
+
+    private bool CanMoveModeUp() =>
+        SelectedMode is not null && EditingModes.IndexOf(SelectedMode) > 0;
+
+    [RelayCommand(CanExecute = nameof(CanMoveModeDown))]
+    private void MoveModeDown()
+    {
+        if (SelectedMode is null)
+            return;
+
+        var index = EditingModes.IndexOf(SelectedMode);
+        if (index < 0 || index >= EditingModes.Count - 1)
+            return;
+
+        EditingModes.Move(index, index + 1);
+        WriteEditingModesToSelectedSatellite();
+        NotifyMoveModeCommandsCanExecuteChanged();
+    }
+
+    private bool CanMoveModeDown()
+    {
+        if (SelectedMode is null)
+            return false;
+
+        var index = EditingModes.IndexOf(SelectedMode);
+        return index >= 0 && index < EditingModes.Count - 1;
+    }
+
+    private void LoadEditingModes(SatelliteRadioEntry? entry)
+    {
+        EditingModes.Clear();
+        if (entry is null)
+            return;
+
+        foreach (var mode in entry.Modes)
+            EditingModes.Add(mode);
+    }
+
+    private void WriteEditingModesToSelectedSatellite()
+    {
+        if (SelectedSatellite is null)
+            return;
+
+        SelectedSatellite.Modes = EditingModes.ToList();
+        NotifyMoveModeCommandsCanExecuteChanged();
+    }
+
+    private void NotifyMoveModeCommandsCanExecuteChanged()
+    {
+        MoveModeUpCommand.NotifyCanExecuteChanged();
+        MoveModeDownCommand.NotifyCanExecuteChanged();
     }
 
     public bool TrySave(out string? errorMessage)

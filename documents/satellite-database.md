@@ -57,6 +57,8 @@ The app loads **user → bundled** (see `SatelliteDatabaseService`).
 | `doppler` | `NOR` or `REV` |
 | `ctcss` / `ctcss_arm` | Optional Hz; FM access and arm tones |
 
+The `modes` array order is the editor and frequency-panel order. **Move up** / **Move down** in Manage transponder database rewrite that order on Save. Sync matches by mode type and fields, so a local reorder is kept (new published modes append; accepted conflicts replace fields in the same slot).
+
 **Publishing rules:**
 
 - Frequencies must be JSON **numbers**, not strings (`437350` not `"437350"`).

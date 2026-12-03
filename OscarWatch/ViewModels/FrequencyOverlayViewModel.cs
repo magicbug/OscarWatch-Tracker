@@ -1330,12 +1330,18 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         if (AvailableModes.Count == 0)
             return null;
 
+        if (!string.IsNullOrWhiteSpace(selection.ModeType))
+        {
+            var byType = AvailableModes.FirstOrDefault(m =>
+                m.Type.Equals(selection.ModeType, StringComparison.OrdinalIgnoreCase));
+            if (byType is not null)
+                return byType;
+        }
+
         if (selection.ModeIndex >= 0 && selection.ModeIndex < AvailableModes.Count)
             return AvailableModes[selection.ModeIndex];
 
-        var byType = AvailableModes.FirstOrDefault(m =>
-            m.Type.Equals(selection.ModeType, StringComparison.OrdinalIgnoreCase));
-        return byType ?? AvailableModes[0];
+        return AvailableModes[0];
     }
 
     private SatelliteFrequencySelection GetOrCreateSelection()

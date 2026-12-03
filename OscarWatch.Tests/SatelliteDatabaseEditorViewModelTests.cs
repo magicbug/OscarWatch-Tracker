@@ -107,6 +107,62 @@ public sealed class SatelliteDatabaseEditorViewModelTests
         Assert.Equal(2_400_050.25, custom.UplinkKHz);
     }
 
+    [Fact]
+    public void Moving_mode_down_and_saving_persists_new_order()
+    {
+        var editor = new StubDatabaseEditor(
+        [
+            new SatelliteRadioEntry
+            {
+                Name = "ISS",
+                NoradId = "25544",
+                Modes =
+                [
+                    new SatelliteTransponderMode
+                    {
+                        Type = "Cross band repeater",
+                        DownlinkKHz = 437_800,
+                        UplinkKHz = 145_990,
+                        DownlinkMode = "FM",
+                        UplinkMode = "FM",
+                        Doppler = "NOR"
+                    },
+                    new SatelliteTransponderMode
+                    {
+                        Type = "Packet",
+                        DownlinkKHz = 145_825,
+                        UplinkKHz = 145_825,
+                        DownlinkMode = "DATA-FM",
+                        UplinkMode = "DATA-FM",
+                        Doppler = "NOR"
+                    }
+                ]
+            }
+        ]);
+
+        var vm = new SatelliteDatabaseEditorViewModel(
+            editor,
+            new StubSyncService(),
+            new StubTleService(),
+            LocalizationService.Instance);
+
+        Assert.Equal("Cross band repeater", vm.SelectedMode!.Type);
+        Assert.True(vm.MoveModeDownCommand.CanExecute(null));
+        vm.MoveModeDownCommand.Execute(null);
+
+        Assert.Equal(
+            ["Packet", "Cross band repeater"],
+            vm.EditingModes.Select(m => m.Type).ToArray());
+
+        Assert.True(vm.TrySave(out var error), error);
+        Assert.Null(error);
+
+        var saved = Assert.Single(editor.SavedEntries!);
+        Assert.Equal(
+            ["Packet", "Cross band repeater"],
+            saved.Modes.Select(m => m.Type).ToArray());
+    }
+
     private static string FindRepoFile(params string[] parts)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

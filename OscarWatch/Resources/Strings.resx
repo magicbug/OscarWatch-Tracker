@@ -4651,6 +4651,12 @@ Continue?</value>
   <data name="DbEditor.Remove">
     <value>Remove</value>
   </data>
+  <data name="DbEditor.MoveModeUp">
+    <value>Move up</value>
+  </data>
+  <data name="DbEditor.MoveModeDown">
+    <value>Move down</value>
+  </data>
   <data name="DbEditor.ModeDetails">
     <value>Mode details</value>
   </data>

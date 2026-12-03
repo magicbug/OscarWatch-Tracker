@@ -4618,6 +4618,12 @@ Fortfahren?</value>
   <data name="DbEditor.Remove">
     <value>Entfernen</value>
   </data>
+  <data name="DbEditor.MoveModeUp">
+    <value>Nach oben</value>
+  </data>
+  <data name="DbEditor.MoveModeDown">
+    <value>Nach unten</value>
+  </data>
   <data name="DbEditor.ModeDetails">
     <value>Mode-Details</value>
   </data>

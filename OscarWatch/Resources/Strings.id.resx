@@ -4618,6 +4618,12 @@ Lanjutkan?</value>
   <data name="DbEditor.Remove">
     <value>Hapus</value>
   </data>
+  <data name="DbEditor.MoveModeUp">
+    <value>Naikkan</value>
+  </data>
+  <data name="DbEditor.MoveModeDown">
+    <value>Turunkan</value>
+  </data>
   <data name="DbEditor.ModeDetails">
     <value>Rincian mode</value>
   </data>

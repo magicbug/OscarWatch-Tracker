@@ -4618,6 +4618,12 @@
   <data name="DbEditor.Remove">
     <value>删除</value>
   </data>
+  <data name="DbEditor.MoveModeUp">
+    <value>上移</value>
+  </data>
+  <data name="DbEditor.MoveModeDown">
+    <value>下移</value>
+  </data>
   <data name="DbEditor.ModeDetails">
     <value>模式详情</value>
   </data>
