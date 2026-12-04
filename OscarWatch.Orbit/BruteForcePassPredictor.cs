@@ -269,7 +269,11 @@ public sealed class BruteForcePassPredictor : IPassPredictor
                             (los, losAz) = RefineBoundary(
                                 orbit, groundSite, mask, minimumElevationDeg, prevForward, forward, rising: false);
                             prevT = forward;
-                            t = forward + CoarseStep;
+                            var nextAfterLos = forward + CoarseStep;
+                            if (forward < winEnd && nextAfterLos > winEnd && !probedWinEnd)
+                                t = winEnd;
+                            else
+                                t = nextAfterLos;
                             break;
                         }
 
@@ -437,6 +441,7 @@ public sealed class BruteForcePassPredictor : IPassPredictor
         var lo = before;
         var hi = after;
         double lastAz = 0;
+        var lastAzTime = before;
         var hasAz = false;
 
         while ((hi - lo) > RefineTolerance)
@@ -446,6 +451,7 @@ public sealed class BruteForcePassPredictor : IPassPredictor
             if (ok)
             {
                 lastAz = az;
+                lastAzTime = mid;
                 hasAz = true;
             }
 
@@ -465,11 +471,11 @@ public sealed class BruteForcePassPredictor : IPassPredictor
             }
         }
 
-        var boundary = lo + (hi - lo) / 2;
-        if (!hasAz)
-            lastAz = AzAt(orbit, site, boundary);
+        if (hasAz)
+            return (lastAzTime, lastAz);
 
-        return (boundary, lastAz);
+        var boundary = lo + (hi - lo) / 2;
+        return (boundary, AzAt(orbit, site, boundary));
     }
 
     private static (bool Visible, double AzimuthDeg, bool Succeeded) TryEvaluateVisibilityAndAzimuth(

@@ -73,9 +73,6 @@ public static class PassPolarPlotBuilder
     {
         var samples = new List<(DateTime, double, double, bool)>();
         var compiledMask = site.HorizonMask?.Compile() ?? default;
-        // Sun direction moves ~0.004°/min, so one normalized vector at the pass midpoint suffices.
-        var midUtc = startUtc + TimeSpan.FromTicks((endUtc - startUtc).Ticks / 2);
-        var hasSunUnit = SatelliteIllumination.TryNormalizeSun(SunPositionCalculator.GetPosition(midUtc), out var sunUnit);
 
         for (var t = startUtc; t <= endUtc; t += SampleStep)
         {
@@ -86,7 +83,8 @@ public static class PassPolarPlotBuilder
             if (look.ElevationDeg < compiledMask.EffectiveFloor(look.AzimuthDeg, minimumElevationDeg))
                 continue;
 
-            var sunlit = !hasSunUnit || SatelliteIllumination.IsSunlitWithUnitSun(geometry.Eci, sunUnit);
+            var sunEci = SunPositionCalculator.GetPosition(t);
+            var sunlit = SatelliteIllumination.IsSunlit(geometry.Eci, sunEci);
             samples.Add((t, look.AzimuthDeg, look.ElevationDeg, sunlit));
         }
 
@@ -98,8 +96,8 @@ public static class PassPolarPlotBuilder
             if (geometry.LookAngles is { } look
                 && look.ElevationDeg >= compiledMask.EffectiveFloor(look.AzimuthDeg, minimumElevationDeg))
             {
-                var sunlit = !hasSunUnit || SatelliteIllumination.IsSunlitWithUnitSun(geometry.Eci, sunUnit);
-                samples.Add((endUtc, look.AzimuthDeg, look.ElevationDeg, sunlit));
+                var sunEci = SunPositionCalculator.GetPosition(endUtc);
+                samples.Add((endUtc, look.AzimuthDeg, look.ElevationDeg, SatelliteIllumination.IsSunlit(geometry.Eci, sunEci)));
             }
         }
 
