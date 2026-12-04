@@ -110,7 +110,7 @@ public sealed class SatelliteFrequencySelection
         mode.ReceiveOffsetKHz = receiveOffsetKHz;
         TransmitOffsetKHz = transmitOffsetKHz;
         ReceiveOffsetKHz = receiveOffsetKHz;
-        ModeType = key;
+        // ModeType is the remembered transponder. Writing another mode's offsets must not switch it.
     }
 
     public double GetReceiveOffsetForMode(string modeType, bool cwOperatingStyle)

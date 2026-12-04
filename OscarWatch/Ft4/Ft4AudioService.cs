@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using OscarWatch.Core.Services;
 using OscarWatch.Recording;
@@ -12,8 +11,22 @@ namespace OscarWatch.Ft4;
 public sealed class Ft4AudioService : IDisposable
 {
     private static readonly ILogger Log = Serilog.Log.ForContext<Ft4AudioService>();
+    /// <summary>
+    /// Shared buffer size for capture and playback (10.7 ms at 48 kHz) so macOS CoreAudio
+    /// does not renegotiate the device's hardware buffer size between two streams on one USB codec.
+    /// </summary>
+    internal const uint PreferredFramesPerBuffer = 512;
+    /// <summary>
+    /// Minimum TX output latency (50 ms) so managed GC pauses do not starve CoreAudio's real-time
+    /// callback (whose defaultLowOutputLatency is often 1–3 ms). Well inside FT4/FT8 DT tolerance.
+    /// </summary>
+    internal const double MinOutputLatencySeconds = 0.05;
+    /// <summary>Cap when honouring defaultHighOutputLatency so Windows MME does not jump to ~200 ms.</summary>
+    internal const double MaxPreferredOutputLatencySeconds = 0.10;
+    internal const double MinInputLatencySeconds = 0.03;
+
     private readonly object _gate = new();
-    private readonly ConcurrentQueue<float> _captureRing = new();
+    private Ft4SampleRing _captureRing = new(48000 * 20);
     public const int MonitorSamples = 8192;
     private readonly float[] _monitorRing = new float[MonitorSamples];
     private int _monitorWrite;
@@ -22,9 +35,11 @@ public sealed class Ft4AudioService : IDisposable
     private PaStream? _input;
     private PaStream? _output;
     private int _outputDeviceIndex = -1;
+    private string _outputDeviceName = "";
     private int _outputChannels = 1;
     private TxBuffer? _tx;
     private float _playbackPeak;
+    private long _totalOutputUnderflows;
 
     private sealed class TxBuffer
     {
@@ -34,7 +49,12 @@ public sealed class Ft4AudioService : IDisposable
         public int Index;
         public int FirstToneIndex = -1;
         public long PublishedTimestamp;
+        public int ToneCaptured;
         public int ToneLogged;
+        public double FirstToneLeadInMs;
+        public double FirstToneCallbackMs;
+        public double FirstToneDacMs;
+        public int OutputUnderflows;
         /// <summary>When true, playback wraps so a Tune tone stays up until stopped.</summary>
         public bool Loop;
     }
@@ -45,6 +65,26 @@ public sealed class Ft4AudioService : IDisposable
 
     public int CaptureSampleRate => _captureSampleRate;
     public int PlaybackSampleRate => _playbackSampleRate;
+    public long TotalOutputUnderflows => Interlocked.Read(ref _totalOutputUnderflows);
+
+    internal static double SelectOutputLatency(double defaultLowOutputLatency, double defaultHighOutputLatency)
+    {
+        var low = double.IsFinite(defaultLowOutputLatency) && defaultLowOutputLatency > 0
+            ? defaultLowOutputLatency
+            : 0;
+        var high = double.IsFinite(defaultHighOutputLatency) && defaultHighOutputLatency > 0
+            ? Math.Min(defaultHighOutputLatency, MaxPreferredOutputLatencySeconds)
+            : 0;
+        return Math.Max(low, Math.Max(high, MinOutputLatencySeconds));
+    }
+
+    internal static double SelectInputLatency(double defaultLowInputLatency)
+    {
+        var low = double.IsFinite(defaultLowInputLatency) && defaultLowInputLatency > 0
+            ? defaultLowInputLatency
+            : 0;
+        return Math.Max(low, MinInputLatencySeconds);
+    }
 
     /// <summary>Recent TX playback peak (0–1), decays when idle.</summary>
     public double PlaybackPeak
@@ -109,9 +149,7 @@ public sealed class Ft4AudioService : IDisposable
                 throw new InvalidOperationException("PortAudio is not available.");
 
             StopCaptureUnlocked();
-            while (_captureRing.TryDequeue(out _))
-            {
-            }
+            _captureRing.Clear();
 
             try
             {
@@ -168,25 +206,31 @@ public sealed class Ft4AudioService : IDisposable
         if (_captureSampleRate < 8000)
             _captureSampleRate = 48000;
 
+        var ringCapacity = _captureSampleRate * 20;
+        if (_captureRing.Capacity != ringCapacity)
+            _captureRing = new Ft4SampleRing(ringCapacity);
+        else
+            _captureRing.Clear();
+
         var param = new StreamParameters
         {
             device = deviceIndex,
             channelCount = 1,
             sampleFormat = SampleFormat.Float32,
-            suggestedLatency = info.defaultLowInputLatency,
+            suggestedLatency = SelectInputLatency(info.defaultLowInputLatency),
             hostApiSpecificStreamInfo = IntPtr.Zero
         };
 
+        var framesPerBuffer = PreferredFramesPerBuffer;
         try
         {
-            _input = new PaStream(
+            _input = OpenStreamWithFrameFallback(
                 inParams: param,
                 outParams: null,
                 sampleRate: _captureSampleRate,
-                framesPerBuffer: 256,
-                streamFlags: StreamFlags.ClipOff,
+                preferredFrames: PreferredFramesPerBuffer,
                 callback: OnInput,
-                userData: IntPtr.Zero);
+                out framesPerBuffer);
             _input.Start();
             PortAudioRuntime.NotifyStreamOpened();
         }
@@ -198,10 +242,12 @@ public sealed class Ft4AudioService : IDisposable
         }
 
         Log.Information(
-            "FT4 capture started on '{Device}' (index {Index}) at {Rate} Hz",
+            "FT4 capture started on '{Device}' (index {Index}) at {Rate} Hz, latency asked {LatencyMs:0} ms, buffer {Frames} frames",
             info.name,
             deviceIndex,
-            _captureSampleRate);
+            _captureSampleRate,
+            param.suggestedLatency * 1000,
+            framesPerBuffer);
     }
 
     public void StopCapture()
@@ -210,13 +256,7 @@ public sealed class Ft4AudioService : IDisposable
             StopCaptureUnlocked();
     }
 
-    public int ReadCaptureSamples(Span<float> destination)
-    {
-        var n = 0;
-        while (n < destination.Length && _captureRing.TryDequeue(out var sample))
-            destination[n++] = sample;
-        return n;
-    }
+    public int ReadCaptureSamples(Span<float> destination) => _captureRing.Read(destination);
 
     /// <summary>Copy the most recent monitor samples without consuming the decode queue.</summary>
     public int CopyMonitorSamples(Span<float> destination)
@@ -386,6 +426,7 @@ public sealed class Ft4AudioService : IDisposable
         if (startSample < 0)
             startSample = 0;
 
+        FlushTxDiagnosticsUnlocked(Volatile.Read(ref _tx));
         Volatile.Write(ref _playbackPeak, 0f);
         // The callback only advances Index, so swapping the reference is the handoff.
         // A late start sets Index so the rest of the burst stays on the period clock.
@@ -396,6 +437,38 @@ public sealed class Ft4AudioService : IDisposable
             PublishedTimestamp = Stopwatch.GetTimestamp(),
             Loop = loop
         });
+    }
+
+    /// <summary>
+    /// Emit any first-tone timing or output-underflow diagnostics captured by the real-time
+    /// audio callback. Safe to call from any non-audio thread while a burst is playing or done.
+    /// </summary>
+    public void FlushTxDiagnostics() => FlushTxDiagnosticsUnlocked(Volatile.Read(ref _tx));
+
+    private void FlushTxDiagnosticsUnlocked(TxBuffer? tx)
+    {
+        if (tx is null)
+            return;
+
+        if (Volatile.Read(ref tx.ToneCaptured) == 1
+            && Interlocked.CompareExchange(ref tx.ToneLogged, 1, 0) == 0)
+        {
+            Log.Information(
+                "FT4 first tone sample: lead-in {LeadInMs:0} ms, callback {CallbackMs:0} ms after playback start, soundcard holds it {DacMs:0} ms",
+                tx.FirstToneLeadInMs,
+                tx.FirstToneCallbackMs,
+                tx.FirstToneDacMs);
+        }
+
+        var underflows = Interlocked.Exchange(ref tx.OutputUnderflows, 0);
+        if (underflows > 0)
+        {
+            Log.Warning(
+                "FT4 TX audio output underflowed {Count} time(s) on '{Device}' ({Rate} Hz)",
+                underflows,
+                _outputDeviceName,
+                _playbackSampleRate);
+        }
     }
 
     public bool IsPlaying
@@ -437,24 +510,27 @@ public sealed class Ft4AudioService : IDisposable
 
         unsafe
         {
-            var ptr = (float*)input.ToPointer();
-            for (var i = 0; i < frameCount; i++)
-            {
-                var sample = ptr[i];
-                _captureRing.Enqueue(sample);
-                // Bound memory if the consumer falls behind.
-                while (_captureRing.Count > _captureSampleRate * 20)
-                    _captureRing.TryDequeue(out _);
-            }
+            var samples = new ReadOnlySpan<float>(input.ToPointer(), (int)frameCount);
+            _captureRing.Write(samples);
 
             lock (_monitorGate)
             {
-                for (var i = 0; i < frameCount; i++)
+                var ring = _monitorRing;
+                var n = samples.Length;
+                if (n >= ring.Length)
                 {
-                    _monitorRing[_monitorWrite] = ptr[i];
-                    _monitorWrite = (_monitorWrite + 1) % _monitorRing.Length;
-                    if (_monitorCount < _monitorRing.Length)
-                        _monitorCount++;
+                    samples.Slice(n - ring.Length).CopyTo(ring);
+                    _monitorWrite = 0;
+                    _monitorCount = ring.Length;
+                }
+                else
+                {
+                    var first = Math.Min(n, ring.Length - _monitorWrite);
+                    samples.Slice(0, first).CopyTo(ring.AsSpan(_monitorWrite, first));
+                    if (n > first)
+                        samples.Slice(first, n - first).CopyTo(ring.AsSpan(0, n - first));
+                    _monitorWrite = (_monitorWrite + n) % ring.Length;
+                    _monitorCount = Math.Min(_monitorCount + n, ring.Length);
                 }
             }
         }
@@ -481,6 +557,13 @@ public sealed class Ft4AudioService : IDisposable
                 channels = 1;
             var tx = Volatile.Read(ref _tx);
 
+            if ((statusFlags & StreamCallbackFlags.OutputUnderflow) != 0)
+            {
+                Interlocked.Increment(ref _totalOutputUnderflows);
+                if (tx is not null && (tx.Loop || tx.Index < tx.Samples.Length))
+                    Interlocked.Increment(ref tx.OutputUnderflows);
+            }
+
             for (var frame = 0; frame < frameCount; frame++)
             {
                 var sample = 0f;
@@ -500,19 +583,14 @@ public sealed class Ft4AudioService : IDisposable
                     {
                         sample = tx.Samples[i];
                         tx.Index = i + 1;
-                        if (i == tx.FirstToneIndex
-                            && Interlocked.CompareExchange(ref tx.ToneLogged, 1, 0) == 0)
+                        if (i == tx.FirstToneIndex && Volatile.Read(ref tx.ToneCaptured) == 0)
                         {
-                            var sincePublishMs = Stopwatch.GetElapsedTime(tx.PublishedTimestamp).TotalMilliseconds;
-                            var leadInMs = _playbackSampleRate > 0
+                            tx.FirstToneCallbackMs = Stopwatch.GetElapsedTime(tx.PublishedTimestamp).TotalMilliseconds;
+                            tx.FirstToneLeadInMs = _playbackSampleRate > 0
                                 ? i * 1000.0 / _playbackSampleRate
                                 : 0;
-                            var dacMs = (timeInfo.outputBufferDacTime - timeInfo.currentTime) * 1000.0;
-                            Log.Information(
-                                "FT4 first tone sample: lead-in {LeadInMs:0} ms, callback {CallbackMs:0} ms after playback start, soundcard holds it {DacMs:0} ms",
-                                leadInMs,
-                                sincePublishMs,
-                                dacMs);
+                            tx.FirstToneDacMs = (timeInfo.outputBufferDacTime - timeInfo.currentTime) * 1000.0;
+                            Volatile.Write(ref tx.ToneCaptured, 1);
                         }
                     }
                 }
@@ -545,7 +623,8 @@ public sealed class Ft4AudioService : IDisposable
 
     private void SilencePlaybackUnlocked()
     {
-        Volatile.Write(ref _tx, null);
+        var previous = Interlocked.Exchange(ref _tx, null);
+        FlushTxDiagnosticsUnlocked(previous);
         Volatile.Write(ref _playbackPeak, 0f);
     }
 
@@ -604,31 +683,33 @@ public sealed class Ft4AudioService : IDisposable
 
     private void OpenOutputUnlocked(int deviceIndex, DeviceInfo info, int channels)
     {
+        var suggestedLatency = SelectOutputLatency(info.defaultLowOutputLatency, info.defaultHighOutputLatency);
         var param = new StreamParameters
         {
             device = deviceIndex,
             channelCount = channels,
             sampleFormat = SampleFormat.Float32,
-            suggestedLatency = info.defaultLowOutputLatency,
+            suggestedLatency = suggestedLatency,
             hostApiSpecificStreamInfo = IntPtr.Zero
         };
 
         PaStream? stream = null;
+        uint framesPerBuffer;
         try
         {
-            stream = new PaStream(
+            stream = OpenStreamWithFrameFallback(
                 inParams: null,
                 outParams: param,
                 sampleRate: _playbackSampleRate,
-                framesPerBuffer: PortAudio.FramesPerBufferUnspecified,
-                streamFlags: StreamFlags.ClipOff,
+                preferredFrames: PreferredFramesPerBuffer,
                 callback: OnOutput,
-                userData: IntPtr.Zero);
+                out framesPerBuffer);
             stream.Start();
             PortAudioRuntime.NotifyStreamOpened();
             _output = stream;
             _outputChannels = channels;
             _outputDeviceIndex = deviceIndex;
+            _outputDeviceName = info.name ?? $"Output {deviceIndex}";
             stream = null;
         }
         finally
@@ -640,14 +721,57 @@ public sealed class Ft4AudioService : IDisposable
         }
 
         Log.Information(
-            "FT4 output open on '{Device}' index {Index} hostApi {HostApi} type {HostApiType} at {Rate} Hz, {Channels} ch, low latency {LatencyMs} ms",
+            "FT4 output open on '{Device}' index {Index} hostApi {HostApi} type {HostApiType} at {Rate} Hz, {Channels} ch, latency asked {LatencyMs:0} ms (device low {LowLatencyMs:0.0} ms, high {HighLatencyMs:0.0} ms), buffer {Frames} frames",
             info.name,
             deviceIndex,
             info.hostApi,
             PortAudioHostApi.GetTypeId(info.hostApi),
             _playbackSampleRate,
             channels,
-            info.defaultLowOutputLatency * 1000);
+            suggestedLatency * 1000,
+            info.defaultLowOutputLatency * 1000,
+            info.defaultHighOutputLatency * 1000,
+            framesPerBuffer);
+    }
+
+    private static PaStream OpenStreamWithFrameFallback(
+        StreamParameters? inParams,
+        StreamParameters? outParams,
+        int sampleRate,
+        uint preferredFrames,
+        PaStream.Callback callback,
+        out uint actualFrames)
+    {
+        try
+        {
+            var stream = new PaStream(
+                inParams: inParams,
+                outParams: outParams,
+                sampleRate: sampleRate,
+                framesPerBuffer: preferredFrames,
+                streamFlags: StreamFlags.ClipOff,
+                callback: callback,
+                userData: IntPtr.Zero);
+            actualFrames = preferredFrames;
+            return stream;
+        }
+        catch (Exception ex) when (preferredFrames != PortAudio.FramesPerBufferUnspecified)
+        {
+            Log.Debug(
+                ex,
+                "FT4 PortAudio stream open with {Frames} frames/buffer failed; retrying unspecified",
+                preferredFrames);
+            var stream = new PaStream(
+                inParams: inParams,
+                outParams: outParams,
+                sampleRate: sampleRate,
+                framesPerBuffer: PortAudio.FramesPerBufferUnspecified,
+                streamFlags: StreamFlags.ClipOff,
+                callback: callback,
+                userData: IntPtr.Zero);
+            actualFrames = PortAudio.FramesPerBufferUnspecified;
+            return stream;
+        }
     }
 
     private void StopOutputUnlocked()
@@ -660,6 +784,7 @@ public sealed class Ft4AudioService : IDisposable
         try { _output.Dispose(); } catch { /* ignore */ }
         _output = null;
         _outputDeviceIndex = -1;
+        _outputDeviceName = "";
         _outputChannels = 1;
         PortAudioRuntime.NotifyStreamClosed();
     }

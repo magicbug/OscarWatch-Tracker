@@ -33,6 +33,8 @@ public sealed class Ft4ModemService : IDisposable
     private readonly IGpsService _gps;
     private readonly LiveQsoLogger _qsoLogger;
     private readonly Ft4AudioService _audio = new();
+    private readonly float[] _spectrumScratch = new float[Ft4AudioService.MonitorSamples];
+    private readonly object _spectrumGate = new();
     private readonly PttKeyer _ptt;
     private readonly Ft4SlotRecorder _slotRecorder;
     private readonly PskReporterClient _pskReporter = new();
@@ -267,15 +269,17 @@ public sealed class Ft4ModemService : IDisposable
             return false;
 
         // The whole monitor ring, so the analyser can average several FFTs into the row.
-        var scratch = new float[Ft4AudioService.MonitorSamples];
-        var n = _audio.CopyMonitorSamples(scratch);
-        if (n < 512)
-            return false;
+        lock (_spectrumGate)
+        {
+            var n = _audio.CopyMonitorSamples(_spectrumScratch);
+            if (n < 512)
+                return false;
 
-        return Ft4SpectrumAnalyzer.TryComputePassband(
-            scratch[..n],
-            _audio.CaptureSampleRate,
-            bins);
+            return Ft4SpectrumAnalyzer.TryComputePassband(
+                _spectrumScratch.AsSpan(0, n),
+                _audio.CaptureSampleRate,
+                bins);
+        }
     }
 
     public void SetManualPromptHandler(Action<string>? handler) =>
@@ -1549,6 +1553,7 @@ public sealed class Ft4ModemService : IDisposable
 
             while (!ct.IsCancellationRequested)
             {
+                _audio.FlushTxDiagnostics();
                 var remaining = keyedUntil - Ft4Clock.UtcNow;
                 if (remaining <= TimeSpan.Zero)
                     break;
