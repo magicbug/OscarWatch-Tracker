@@ -53,7 +53,7 @@ public sealed class BruteForcePassPredictor : IPassPredictor
                     if (t == utcStart)
                     {
                         (riseBefore, riseAfter) = FindRiseWindowBefore(
-                            orbit, groundSite, mask, minimumElevationDeg, utcStart);
+                            orbit, groundSite, mask, minimumElevationDeg, utcStart, utcStart - InProgressLookback);
                     }
                     else if (prevStep > CoarseStep)
                     {
@@ -81,7 +81,7 @@ public sealed class BruteForcePassPredictor : IPassPredictor
                         }
                     }
 
-                    if (maxEl == double.MinValue)
+                    if (el > maxEl)
                     {
                         maxEl = el;
                         maxElTime = t;
@@ -127,8 +127,8 @@ public sealed class BruteForcePassPredictor : IPassPredictor
                     continue;
                 }
 
-                // Below horizon and not in a pass: adapt step size safely when far below minimumElevationDeg.
-                var step = ComputeAdaptiveBelowHorizonStep(el, minimumElevationDeg, failed);
+                // Below the geometric horizon and not in a pass: adapt step size safely when well below 0°.
+                var step = ComputeAdaptiveBelowHorizonStep(el, failed);
                 prevStep = step;
                 t += step;
             }
@@ -208,8 +208,10 @@ public sealed class BruteForcePassPredictor : IPassPredictor
                     DateTime riseAfter;
                     if (t == scanStart)
                     {
+                        var baseLimit = utcStart - InProgressLookback;
+                        var lookbackLimit = lastEmittedLos > baseLimit ? lastEmittedLos : baseLimit;
                         (riseBefore, riseAfter) = FindRiseWindowBefore(
-                            orbit, groundSite, mask, minimumElevationDeg, t);
+                            orbit, groundSite, mask, minimumElevationDeg, t, lookbackLimit);
                     }
                     else
                     {
@@ -232,7 +234,7 @@ public sealed class BruteForcePassPredictor : IPassPredictor
                         }
                     }
 
-                    if (maxEl == double.MinValue)
+                    if (el > maxEl)
                     {
                         maxEl = el;
                         maxElTime = t;
@@ -333,16 +335,14 @@ public sealed class BruteForcePassPredictor : IPassPredictor
 
     private static TimeSpan ComputeAdaptiveBelowHorizonStep(
         double elevationDeg,
-        double minimumElevationDeg,
         bool failed)
     {
-        if (failed)
+        // Only adapt steps well below the 0° geometric horizon where slant range bounds
+        // elevation rise rate; above the horizon keep strict 30 s steps for high-elevation cutoffs.
+        if (failed || elevationDeg >= -(AdaptiveMarginDeg + 2.0))
             return CoarseStep;
 
-        var deficitDeg = minimumElevationDeg - elevationDeg;
-        if (deficitDeg <= AdaptiveMarginDeg + 2.0)
-            return CoarseStep;
-
+        var deficitDeg = -elevationDeg;
         var safeSeconds = (int)((deficitDeg - AdaptiveMarginDeg) / ConservativeMaxRiseRateDegPerSec);
         var snappedSeconds = (safeSeconds / 30) * 30;
         if (snappedSeconds <= 30)
@@ -376,11 +376,11 @@ public sealed class BruteForcePassPredictor : IPassPredictor
         Site groundSite,
         CompiledHorizonMask mask,
         double minimumElevationDeg,
-        DateTime utcStart)
+        DateTime visibleTime,
+        DateTime limit)
     {
-        var limit = utcStart - InProgressLookback;
-        var after = utcStart;
-        for (var probe = utcStart - CoarseStep; probe >= limit; probe -= CoarseStep)
+        var after = visibleTime;
+        for (var probe = visibleTime - CoarseStep; probe >= limit; probe -= CoarseStep)
         {
             var (visible, _, _) = EvaluateCoarseSampleCore(orbit, groundSite, mask, minimumElevationDeg, probe);
             if (!visible)

@@ -104,27 +104,57 @@ public sealed class SunlightSegmentPredictor : IIlluminationPredictor
         var orbit = OrbitToolsMapping.CreateOrbit(satellite);
         var segments = new List<IlluminationSegment>();
 
-        var cachedSunUtc = DateTime.MinValue;
-        EciPosition cachedSunUnit = default;
-        var cachedSunValid = false;
+        var sunT0 = DateTime.MinValue;
+        var sunT1 = DateTime.MinValue;
+        EciPosition sunUnit0 = default;
+        EciPosition sunUnit1 = default;
+        var sunValid0 = false;
+        var sunValid1 = false;
 
-        bool GetSunUnit(DateTime time, out EciPosition sunUnit)
+        // Smoothly interpolate the normalized Sun vector across 30-minute brackets (~0.02° solar arc;
+        // chord error < 2e-8). Because CoarseStep (1 min) evenly divides SunRefreshInterval (30 min),
+        // coarse samples and bisection midpoints always use the exact same continuous Sun function.
+        bool GetInterpolatedSunUnit(DateTime time, out EciPosition sunUnit)
         {
-            if (cachedSunUtc == DateTime.MinValue
-                || Math.Abs((time - cachedSunUtc).TotalMinutes) >= SunRefreshInterval.TotalMinutes)
+            if (sunT1 == DateTime.MinValue || time < sunT0 || time > sunT1)
             {
-                cachedSunValid = SatelliteIllumination.TryNormalizeSun(
-                    SunPositionCalculator.GetPosition(time), out cachedSunUnit);
-                cachedSunUtc = time;
+                if (sunT1 != DateTime.MinValue && time > sunT1 && time <= sunT1 + SunRefreshInterval)
+                {
+                    sunT0 = sunT1;
+                    sunUnit0 = sunUnit1;
+                    sunValid0 = sunValid1;
+                    sunT1 = sunT0 + SunRefreshInterval;
+                    sunValid1 = SatelliteIllumination.TryNormalizeSun(
+                        SunPositionCalculator.GetPosition(sunT1), out sunUnit1);
+                }
+                else
+                {
+                    sunT0 = time;
+                    sunValid0 = SatelliteIllumination.TryNormalizeSun(
+                        SunPositionCalculator.GetPosition(sunT0), out sunUnit0);
+                    sunT1 = sunT0 + SunRefreshInterval;
+                    sunValid1 = SatelliteIllumination.TryNormalizeSun(
+                        SunPositionCalculator.GetPosition(sunT1), out sunUnit1);
+                }
             }
 
-            sunUnit = cachedSunUnit;
-            return cachedSunValid;
+            if (!sunValid0 || !sunValid1)
+            {
+                sunUnit = default;
+                return false;
+            }
+
+            var alpha = (time - sunT0).Ticks / (double)(sunT1 - sunT0).Ticks;
+            sunUnit = new EciPosition(
+                sunUnit0.XKm + alpha * (sunUnit1.XKm - sunUnit0.XKm),
+                sunUnit0.YKm + alpha * (sunUnit1.YKm - sunUnit0.YKm),
+                sunUnit0.ZKm + alpha * (sunUnit1.ZKm - sunUnit0.ZKm));
+            return true;
         }
 
-        bool IsSunlitWithUnit(DateTime time, EciPosition sunUnit, bool hasSun)
+        bool IsSunlitAt(DateTime time)
         {
-            if (!hasSun)
+            if (!GetInterpolatedSunUnit(time, out var sunUnit))
                 return true;
 
             try
@@ -140,18 +170,13 @@ public sealed class SunlightSegmentPredictor : IIlluminationPredictor
 
         DateTime RefineTransition(DateTime before, DateTime after, bool sunlitBefore)
         {
-            // Over a 60 s bracket the Sun moves < 0.004°; one exact normalized vector at the midpoint suffices.
-            var midBracket = before + (after - before) / 2;
-            var hasExactSun = SatelliteIllumination.TryNormalizeSun(
-                SunPositionCalculator.GetPosition(midBracket), out var exactSunUnit);
-
             var lo = before;
             var hi = after;
 
             while ((hi - lo) > RefineTolerance)
             {
                 var mid = lo + (hi - lo) / 2;
-                var midSunlit = IsSunlitWithUnit(mid, exactSunUnit, hasExactSun);
+                var midSunlit = IsSunlitAt(mid);
                 if (midSunlit == sunlitBefore)
                     lo = mid;
                 else
@@ -161,8 +186,7 @@ public sealed class SunlightSegmentPredictor : IIlluminationPredictor
             return lo + (hi - lo) / 2;
         }
 
-        var hasStartSun = GetSunUnit(utcStart, out var startSunUnit);
-        var currentSunlit = IsSunlitWithUnit(utcStart, startSunUnit, hasStartSun);
+        var currentSunlit = IsSunlitAt(utcStart);
         var segmentStart = utcStart;
         var prevT = utcStart;
 
@@ -177,8 +201,7 @@ public sealed class SunlightSegmentPredictor : IIlluminationPredictor
             if (t == utcEnd)
                 probedEnd = true;
 
-            var hasSun = GetSunUnit(t, out var sunUnit);
-            var sunlit = IsSunlitWithUnit(t, sunUnit, hasSun);
+            var sunlit = IsSunlitAt(t);
             if (sunlit != currentSunlit)
             {
                 var boundary = RefineTransition(prevT, t, currentSunlit);

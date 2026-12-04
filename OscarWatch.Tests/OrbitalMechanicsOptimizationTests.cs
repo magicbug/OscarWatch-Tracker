@@ -255,6 +255,80 @@ public sealed class OrbitalMechanicsOptimizationTests
     }
 
     [Fact]
+    public async Task BruteForcePassPredictor_does_not_skip_high_elevation_cutoff_passes()
+    {
+        var predictor = new BruteForcePassPredictor();
+        var utcStart = new DateTime(2026, 5, 23, 0, 0, 0, DateTimeKind.Utc);
+        var utcEnd = utcStart.AddDays(5);
+
+        // Find a high-elevation ISS pass over London (> 65 deg), then query with a cutoff just below its peak.
+        var allPasses = await predictor.GetPassesAsync(IssEntry, London, utcStart, utcEnd, minimumElevationDeg: 5);
+        var highPass = allPasses.OrderByDescending(p => p.MaxElevationDeg).First();
+        Assert.True(highPass.MaxElevationDeg > 60);
+
+        var highCutoff = highPass.MaxElevationDeg - 2.0;
+        // Anchor start an exact multiple of 30 s before culmination so a 30 s grid hits culmination;
+        // adaptive stepping must drop back to 30 s below the geometric horizon and never skip it.
+        var highCutoffPasses = await predictor.GetPassesAsync(
+            IssEntry,
+            London,
+            highPass.MaxElevationUtc.AddMinutes(-20),
+            highPass.MaxElevationUtc.AddMinutes(20),
+            minimumElevationDeg: highCutoff);
+
+        var matched = Assert.Single(highCutoffPasses);
+        Assert.True(matched.MaxElevationDeg >= highCutoff);
+        Assert.True(Math.Abs((highPass.MaxElevationUtc - matched.MaxElevationUtc).TotalSeconds) <= 35);
+    }
+
+    [Fact]
+    public async Task BruteForcePassPredictor_windowed_search_includes_initial_probe_in_max_elevation_and_long_lookback()
+    {
+        var predictor = new BruteForcePassPredictor();
+        var utcStart = new DateTime(2026, 5, 23, 0, 0, 0, DateTimeKind.Utc);
+
+        // Part 1: Window starting right at culmination must include the initial probe's elevation.
+        var issPasses = await predictor.GetPassesAsync(IssEntry, London, utcStart, utcStart.AddHours(24), minimumElevationDeg: 5);
+        var issPass = issPasses.First(p => p.Duration > TimeSpan.FromMinutes(5));
+        // Shift culmination probe off the AOS + k*30s grid by starting the window at MaxElevationUtc.
+        var peakWinStart = issPass.MaxElevationUtc;
+        var peakFound = await predictor.GetPassesOverlappingWindowsAsync(
+            IssEntry,
+            London,
+            utcStart,
+            utcStart.AddHours(24),
+            minimumElevationDeg: 5,
+            [(peakWinStart, issPass.LosUtc)]);
+        var peakMatched = Assert.Single(peakFound);
+        Assert.True(peakMatched.MaxElevationDeg >= issPass.MaxElevationDeg - 0.1);
+
+        // Part 2: Long MEO pass (> 4 hours) observed > 3 hours after AOS must look back past 3h to true AOS.
+        var meoEntry = new SatelliteCatalogEntry
+        {
+            Name = "MEO-TEST",
+            NoradId = "99991",
+            Line1 = "1 99991U 25001A   26141.00000000  .00000000  00000-0  00000-0 0  9990",
+            Line2 = "2 99991  55.0000 100.0000 0005000  90.0000 270.0000  2.00560000    10"
+        };
+        var meoFull = await predictor.GetPassesAsync(meoEntry, London, utcStart, utcStart.AddHours(24), minimumElevationDeg: 5);
+        var longPass = meoFull.First(p => p.Duration > TimeSpan.FromHours(4));
+        var lateWinStart = longPass.AosUtc.AddHours(3.5);
+        var meoWindowed = await predictor.GetPassesOverlappingWindowsAsync(
+            meoEntry,
+            London,
+            utcStart,
+            utcStart.AddHours(24),
+            minimumElevationDeg: 5,
+            [(lateWinStart, longPass.LosUtc)]);
+
+        var meoMatched = Assert.Single(meoWindowed);
+        Assert.True(
+            Math.Abs((longPass.AosUtc - meoMatched.AosUtc).TotalSeconds) <= 2,
+            $"Expected AOS near {longPass.AosUtc:O}, got {meoMatched.AosUtc:O}");
+        Assert.True(Math.Abs((longPass.MaxElevationDeg - meoMatched.MaxElevationDeg)) <= 0.5);
+    }
+
+    [Fact]
     public async Task SunlightSegmentPredictor_parallel_long_range_is_contiguous_and_lock_free()
     {
         var propagator = new PublicOrbitToolsPropagator();
