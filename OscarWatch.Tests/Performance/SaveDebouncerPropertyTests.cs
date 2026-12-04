@@ -199,23 +199,25 @@ public sealed class SaveDebouncerPropertyTests : IDisposable
         service.Current.GroundStation.DisplayName = "Second";
         service.RequestSave();
 
-        // Poll for the second value, not merely that the file exists. An early
-        // first write must not make the assertion read stale content. The generous
-        // deadline covers thread pool starvation on small CI runners, which delays the timer.
+        // Poll for the second display name. "Second" alone also matches property
+        // names such as watchdogSeconds, so an early file that still says "First"
+        // used to end the wait immediately.
+        const string secondName = "\"displayName\": \"Second\"";
+        const string firstName = "\"displayName\": \"First\"";
         var deadline = DateTime.UtcNow.AddSeconds(15);
         string? json = null;
         while (DateTime.UtcNow < deadline)
         {
             json = TryReadShared(path);
-            if (json is not null && json.Contains("Second"))
+            if (json is not null && json.Contains(secondName, StringComparison.Ordinal))
                 break;
 
             await Task.Delay(50);
         }
 
         Assert.False(string.IsNullOrEmpty(json));
-        Assert.Contains("Second", json);
-        Assert.DoesNotContain("First", json);
+        Assert.Contains(secondName, json, StringComparison.Ordinal);
+        Assert.DoesNotContain(firstName, json, StringComparison.Ordinal);
     }
 
     /// <summary>

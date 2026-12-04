@@ -124,7 +124,7 @@ internal sealed class FlexSmartSdrStubServer : IDisposable
         _listener = new TcpListener(IPAddress.Loopback, 0);
         _listener.Start();
         Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
-        _serverTask = Task.Run(RunServerAsync);
+        _serverTask = DedicatedTestThread.Run(RunServerAsync);
     }
 
     public int Port { get; }
@@ -300,7 +300,7 @@ internal sealed class FlexSmartSdrStubServer : IDisposable
             try
             {
                 var client = await _listener.AcceptTcpClientAsync(_cts.Token).ConfigureAwait(false);
-                _ = Task.Run(() => HandleClientAsync(client), _cts.Token);
+                _ = DedicatedTestThread.Run(() => HandleClientAsync(client));
             }
             catch (OperationCanceledException)
             {

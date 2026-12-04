@@ -103,7 +103,7 @@ public sealed class KenwoodLanTransportTests
             _id = id;
             _listener.Start();
             Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
-            _ = Task.Run(AcceptLoopAsync);
+            _ = DedicatedTestThread.Run(AcceptLoopAsync);
         }
 
         public int Port { get; }
@@ -139,7 +139,7 @@ public sealed class KenwoodLanTransportTests
                 Interlocked.Increment(ref _connections);
                 Interlocked.Increment(ref _activeClients);
                 _client = client;
-                _ = Task.Run(() => ServeAsync(client));
+                _ = DedicatedTestThread.Run(() => ServeAsync(client));
             }
         }
 

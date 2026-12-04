@@ -19,7 +19,7 @@ internal sealed class RigCtlTcpStubServer : IDisposable
         _listener.Start();
         Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
         _frequencyHz = 145_960_000;
-        _serverTask = Task.Run(RunServerAsync);
+        _serverTask = DedicatedTestThread.Run(RunServerAsync);
     }
 
     public int Port { get; }
