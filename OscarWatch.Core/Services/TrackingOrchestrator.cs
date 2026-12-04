@@ -17,6 +17,7 @@ public sealed class TrackingOrchestrator
     private readonly ISatelliteDatabaseService? _satelliteDatabase;
     private readonly ITrackingDiagnostics _diagnostics;
     private readonly SatelliteVisualCache _visualCache = new();
+    private readonly SatelliteVisualCache _operationalVisualCache = new();
     private readonly HashSet<string> _loggedLookAngleSkips = new(StringComparer.Ordinal);
     private readonly HashSet<string> _loggedStateSkips = new(StringComparer.Ordinal);
     private List<SatelliteCatalogEntry> _cachedEnabledSats = new();
@@ -64,6 +65,7 @@ public sealed class TrackingOrchestrator
     {
         _propagator.Clear();
         _visualCache.Clear();
+        _operationalVisualCache.Clear();
         _staleTracksBuffer.Clear(); // Clear buffer to avoid retaining stale cache references
         _loggedLookAngleSkips.Clear();
         _loggedStateSkips.Clear();
@@ -94,6 +96,7 @@ public sealed class TrackingOrchestrator
     {
         _propagator.RemoveSatellite(noradId);
         _visualCache.Remove(noradId);
+        _operationalVisualCache.Remove(noradId);
         _loggedLookAngleSkips.Remove(noradId);
         _loggedStateSkips.Remove(noradId);
         
@@ -112,6 +115,7 @@ public sealed class TrackingOrchestrator
     public void InvalidateVisualCache()
     {
         _visualCache.Clear();
+        _operationalVisualCache.Clear();
         _staleTracksBuffer.Clear(); // Clear buffer to avoid retaining stale cache references
     }
 
@@ -146,7 +150,11 @@ public sealed class TrackingOrchestrator
 
     /// <summary>Propagates all enabled satellites at <paramref name="utc"/>. UI should use <see cref="ILiveTrackingService"/>.</summary>
     /// <param name="groundTrackNoradId">When set, ground track geometry is computed immediately for this NORAD id (map focus).</param>
-    /// <param name="includeVisuals">When false (operational live-now snapshot during map-time scrub), skips footprints, ground tracks, and headings without touching the visual cache.</param>
+    /// <param name="includeVisuals">
+    /// When false (operational live-now snapshot during map-time scrub), computes visuals only for the focused
+    /// satellite in a separate cache (preserving live Terminal Map overlays without thrashing the display cache)
+    /// and skips all non-focused footprints, ground tracks, and headings.
+    /// </param>
     public IReadOnlyList<SatelliteTrackState> GetLiveStates(
         DateTime utc,
         string? groundTrackNoradId = null,
@@ -157,6 +165,7 @@ public sealed class TrackingOrchestrator
         var states = _useBufferA ? _bufferB : _bufferA;
         states.Clear();
         var hasSunUnit = TryGetCachedSunUnit(utc, operational: !includeVisuals, out var sunUnit);
+        var visualCache = includeVisuals ? _visualCache : _operationalVisualCache;
 
         for (var enabledIndex = 0; enabledIndex < sats.Count; enabledIndex++)
         {
@@ -166,14 +175,15 @@ public sealed class TrackingOrchestrator
 
             try
             {
+                var isFocusedTrack = !string.IsNullOrWhiteSpace(groundTrackNoradId)
+                    && string.Equals(sat.NoradId, groundTrackNoradId, StringComparison.OrdinalIgnoreCase);
+
                 LiveSatelliteGeometry geometry;
                 try
                 {
                     // Doppler / Satellite Link / frequency overlay only consume range rate for the
                     // focused sat. Skip observer ECI + range-rate maths for everyone else.
-                    var includeRangeRate = !string.IsNullOrWhiteSpace(groundTrackNoradId)
-                        && string.Equals(sat.NoradId, groundTrackNoradId, StringComparison.OrdinalIgnoreCase);
-                    geometry = _propagator.GetLiveGeometry(sat.NoradId, site, utc, includeRangeRate);
+                    geometry = _propagator.GetLiveGeometry(sat.NoradId, site, utc, isFocusedTrack);
                 }
                 catch (Exception ex)
                 {
@@ -209,7 +219,9 @@ public sealed class TrackingOrchestrator
                 var altKm = TleAltitude.ResolveAltitudeKm(subpoint.AltitudeKm, sat);
                 var isSunlit = !hasSunUnit || SatelliteIllumination.IsSunlitWithUnitSun(satEci, sunUnit);
 
-                if (!includeVisuals)
+                // In operational mode (main map time-scrubbed), only the focused satellite's visuals
+                // are needed (e.g. TerminalMapViewModel.TrackStates); skip all non-focused visuals.
+                if (!includeVisuals && !isFocusedTrack)
                 {
                     states.Add(new SatelliteTrackState
                     {
@@ -229,10 +241,10 @@ public sealed class TrackingOrchestrator
                     continue;
                 }
 
-                var cache = _visualCache.GetOrAdd(sat.NoradId);
+                var cache = visualCache.GetOrAdd(sat.NoradId);
 
                 double? motionHeadingDeg;
-                if (_visualCache.TryGetFreshMotionHeading(sat.NoradId, utc, out var cachedHeading))
+                if (visualCache.TryGetFreshMotionHeading(sat.NoradId, utc, out var cachedHeading))
                 {
                     motionHeadingDeg = cachedHeading;
                 }
@@ -245,9 +257,7 @@ public sealed class TrackingOrchestrator
 
                 IReadOnlyList<GeoCoordinate> groundTrack = [];
                 IReadOnlyList<GeoCoordinate> nextOrbitGroundTrack = [];
-                var isFocusedTrack = string.Equals(sat.NoradId, groundTrackNoradId, StringComparison.OrdinalIgnoreCase)
-                    && !string.IsNullOrWhiteSpace(groundTrackNoradId);
-                if (!_visualCache.TryGetFreshGroundTrack(sat.NoradId, utc, isFocusedTrack, out groundTrack))
+                if (!visualCache.TryGetFreshGroundTrack(sat.NoradId, utc, isFocusedTrack, out groundTrack))
                 {
                     if (isFocusedTrack)
                     {
@@ -286,7 +296,7 @@ public sealed class TrackingOrchestrator
                     }
                 }
 
-                if (!_visualCache.TryGetFreshFootprint(sat.NoradId, utc, out var footprint))
+                if (!visualCache.TryGetFreshFootprint(sat.NoradId, utc, out var footprint))
                 {
                     var radiusDeg = FootprintGeometry.HorizonRadiusDeg(altKm, minimumElevationDeg: 0);
                     footprint = _groundGeometry.GetFootprintFromSubpoint(

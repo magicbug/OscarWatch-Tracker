@@ -156,12 +156,13 @@ public sealed class BruteForcePassPredictor : IPassPredictor
             var mask = (site.HorizonMask ?? new HorizonMask()).Compile();
 
             var passes = new List<PassInfo>();
+            var orderedWindows = EnsureSortedByStart(searchWindows);
             var lastEmittedLos = DateTime.MinValue;
 
-            for (var wi = 0; wi < searchWindows.Count; wi++)
+            for (var wi = 0; wi < orderedWindows.Count; wi++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var (winStart, winEnd) = searchWindows[wi];
+                var (winStart, winEnd) = orderedWindows[wi];
                 if (winStart < utcStart)
                     winStart = utcStart;
                 if (winEnd > utcEnd)
@@ -182,6 +183,7 @@ public sealed class BruteForcePassPredictor : IPassPredictor
                     continue;
 
                 var t = scanStart;
+                var prevT = scanStart;
                 var probedWinEnd = false;
                 while (t <= winEnd)
                 {
@@ -192,6 +194,7 @@ public sealed class BruteForcePassPredictor : IPassPredictor
                     var (visible, el, _) = EvaluateCoarseSampleCore(orbit, groundSite, mask, minimumElevationDeg, t);
                     if (!visible)
                     {
+                        prevT = t;
                         var next = t + CoarseStep;
                         if (next > winEnd && !probedWinEnd)
                             t = winEnd;
@@ -210,7 +213,7 @@ public sealed class BruteForcePassPredictor : IPassPredictor
                     }
                     else
                     {
-                        riseBefore = t - CoarseStep;
+                        riseBefore = prevT;
                         riseAfter = t;
                     }
 
@@ -235,12 +238,22 @@ public sealed class BruteForcePassPredictor : IPassPredictor
                         maxElTime = t;
                     }
 
-                    // Follow pass forward until LOS (or utcEnd, matching full-window semantics).
+                    // Follow pass forward until LOS (probing utcEnd explicitly so passes ending in the final
+                    // partial interval are not discarded).
                     DateTime? los = null;
                     double losAz = 0;
-                    for (var forward = t + CoarseStep; forward <= utcEnd; forward += CoarseStep)
+                    var prevForward = t;
+                    var forward = t + CoarseStep;
+                    if (forward > utcEnd && t < utcEnd)
+                        forward = utcEnd;
+
+                    var probedUtcEnd = false;
+                    while (forward <= utcEnd)
                     {
                         cancellationToken.ThrowIfCancellationRequested();
+                        if (forward == utcEnd)
+                            probedUtcEnd = true;
+
                         var (fwdVisible, fwdEl, _) = EvaluateCoarseSampleCore(
                             orbit, groundSite, mask, minimumElevationDeg, forward);
                         if (fwdEl > maxEl)
@@ -252,10 +265,18 @@ public sealed class BruteForcePassPredictor : IPassPredictor
                         if (!fwdVisible)
                         {
                             (los, losAz) = RefineBoundary(
-                                orbit, groundSite, mask, minimumElevationDeg, forward - CoarseStep, forward, rising: false);
+                                orbit, groundSite, mask, minimumElevationDeg, prevForward, forward, rising: false);
+                            prevT = forward;
                             t = forward + CoarseStep;
                             break;
                         }
+
+                        prevForward = forward;
+                        var nextForward = forward + CoarseStep;
+                        if (nextForward > utcEnd && !probedUtcEnd)
+                            forward = utcEnd;
+                        else
+                            forward = nextForward;
                     }
 
                     if (los is null)
@@ -282,6 +303,32 @@ public sealed class BruteForcePassPredictor : IPassPredictor
 
             return (IReadOnlyList<PassInfo>)passes;
         }, cancellationToken);
+    }
+
+    private static IReadOnlyList<(DateTime StartUtc, DateTime EndUtc)> EnsureSortedByStart(
+        IReadOnlyList<(DateTime StartUtc, DateTime EndUtc)> windows)
+    {
+        if (windows.Count <= 1)
+            return windows;
+
+        var needsSort = false;
+        for (var i = 1; i < windows.Count; i++)
+        {
+            if (windows[i].StartUtc < windows[i - 1].StartUtc)
+            {
+                needsSort = true;
+                break;
+            }
+        }
+
+        if (!needsSort)
+            return windows;
+
+        var sorted = new (DateTime StartUtc, DateTime EndUtc)[windows.Count];
+        for (var i = 0; i < windows.Count; i++)
+            sorted[i] = windows[i];
+        Array.Sort(sorted, static (a, b) => a.StartUtc.CompareTo(b.StartUtc));
+        return sorted;
     }
 
     private static TimeSpan ComputeAdaptiveBelowHorizonStep(

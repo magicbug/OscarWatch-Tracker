@@ -138,14 +138,14 @@ public sealed class OrbitalMechanicsOptimizationTests
     }
 
     [Fact]
-    public void TrackingOrchestrator_operational_path_preserves_display_visual_and_sun_caches()
+    public void TrackingOrchestrator_operational_path_preserves_focused_visuals_and_isolates_display_cache()
     {
         var propagator = new PublicOrbitToolsPropagator();
         var geometry = new CountingGroundGeometry();
         var sunSpy = new SunSpy();
         var orchestrator = new TrackingOrchestrator(
             new StubSettingsService(),
-            new StubTleService([IssEntry]),
+            new StubTleService([IssEntry, Ao07Entry]),
             propagator,
             geometry,
             new BruteForcePassPredictor(),
@@ -157,21 +157,29 @@ public sealed class OrbitalMechanicsOptimizationTests
         var trackingUtc = new DateTime(2026, 5, 23, 12, 0, 0, DateTimeKind.Utc);
         var displayUtc = trackingUtc.AddMinutes(45);
 
-        // First display + operational pair populates display visual cache and both sun caches.
+        // First display + operational pair populates display visual cache, operational focused cache, and both sun caches.
         var display1 = orchestrator.GetLiveStates(displayUtc, IssEntry.NoradId, includeVisuals: true);
         var op1 = orchestrator.GetLiveStates(trackingUtc, IssEntry.NoradId, includeVisuals: false);
-        Assert.Single(display1);
-        Assert.Single(op1);
-        Assert.NotEmpty(display1[0].Footprint);
-        Assert.Empty(op1[0].Footprint);
-        Assert.Empty(op1[0].GroundTrack);
+        Assert.Equal(2, display1.Count);
+        Assert.Equal(2, op1.Count);
+
+        // Operational path keeps focused satellite visuals for TerminalMapViewModel,
+        // while skipping non-focused satellite visuals.
+        var opFocused = Assert.Single(op1, s => s.NoradId == IssEntry.NoradId);
+        var opOther = Assert.Single(op1, s => s.NoradId == Ao07Entry.NoradId);
+        Assert.NotEmpty(opFocused.Footprint);
+        Assert.NotEmpty(opFocused.GroundTrack);
+        Assert.NotNull(opFocused.MotionHeadingDeg);
+        Assert.Empty(opOther.Footprint);
+        Assert.Empty(opOther.GroundTrack);
+        Assert.Null(opOther.MotionHeadingDeg);
 
         var tracksAfterFirst = geometry.TrackCalls;
         var footprintsAfterFirst = geometry.FootprintCalls;
         var sunCallsAfterFirst = sunSpy.CallCount;
         Assert.Equal(2, sunCallsAfterFirst); // 1 display + 1 operational
 
-        // Next 250 ms tick: operational call must NOT evict display visual or sun caches.
+        // Next 250 ms tick: neither cache should evict the other.
         _ = orchestrator.GetLiveStates(displayUtc.AddMilliseconds(250), IssEntry.NoradId, includeVisuals: true);
         _ = orchestrator.GetLiveStates(trackingUtc.AddMilliseconds(250), IssEntry.NoradId, includeVisuals: false);
 
@@ -206,6 +214,44 @@ public sealed class OrbitalMechanicsOptimizationTests
             Assert.True(Math.Abs((expectedMutual[i].RemotePass.AosUtc - actualMutual[i].RemotePass.AosUtc).TotalSeconds) <= 2);
             Assert.True(Math.Abs((expectedMutual[i].RemotePass.LosUtc - actualMutual[i].RemotePass.LosUtc).TotalSeconds) <= 2);
         }
+
+        // Unsorted (reversed) search windows must produce the exact same passes.
+        windows.Reverse();
+        var unsortedRemotePasses = await predictor.GetPassesOverlappingWindowsAsync(
+            Ao07Entry, NewYork, utcStart, utcEnd, minEl, windows);
+        Assert.Equal(windowedRemotePasses.Count, unsortedRemotePasses.Count);
+        for (var i = 0; i < windowedRemotePasses.Count; i++)
+        {
+            Assert.Equal(windowedRemotePasses[i].AosUtc, unsortedRemotePasses[i].AosUtc);
+            Assert.Equal(windowedRemotePasses[i].LosUtc, unsortedRemotePasses[i].LosUtc);
+        }
+    }
+
+    [Fact]
+    public async Task BruteForcePassPredictor_windowed_search_probes_utcEnd_for_late_los()
+    {
+        var predictor = new BruteForcePassPredictor();
+        var baseStart = new DateTime(2026, 5, 23, 0, 0, 0, DateTimeKind.Utc);
+        var baseline = await predictor.GetPassesAsync(IssEntry, London, baseStart, baseStart.AddHours(24), minimumElevationDeg: 5);
+        var pass = Assert.IsType<PassInfo>(baseline.First(p => p.Duration > TimeSpan.FromMinutes(3)));
+
+        // Choose a window start whose +30 s grid steps land 10 s before LOS, and end utcEnd 5 s after LOS
+        // (15 s after the final 30 s grid step, so LOS falls inside the trailing partial interval).
+        var fullStepsBeforeLos = (int)Math.Floor((pass.LosUtc - pass.AosUtc).TotalSeconds / 30.0) - 1;
+        var winStart = pass.LosUtc - TimeSpan.FromSeconds(fullStepsBeforeLos * 30 + 10);
+        var utcEnd = pass.LosUtc + TimeSpan.FromSeconds(5);
+
+        var found = await predictor.GetPassesOverlappingWindowsAsync(
+            IssEntry,
+            London,
+            baseStart,
+            utcEnd,
+            minimumElevationDeg: 5,
+            [(winStart, pass.LosUtc - TimeSpan.FromSeconds(5))]);
+
+        var matched = Assert.Single(found);
+        Assert.True(Math.Abs((pass.AosUtc - matched.AosUtc).TotalSeconds) <= 2);
+        Assert.True(Math.Abs((pass.LosUtc - matched.LosUtc).TotalSeconds) <= 2);
     }
 
     [Fact]
@@ -216,7 +262,8 @@ public sealed class OrbitalMechanicsOptimizationTests
         var predictor = new SunlightSegmentPredictor(propagator);
 
         var utcStart = new DateTime(2026, 5, 23, 0, 0, 0, DateTimeKind.Utc);
-        var duration = TimeSpan.FromDays(30);
+        // Non-minute-aligned duration > 7 days to exercise parallel chunking + trailing partial interval.
+        var duration = TimeSpan.FromDays(15) + TimeSpan.FromSeconds(37);
         var segments = await predictor.PredictAsync(IssEntry, utcStart, duration);
 
         // Must use dedicated local Orbit instances instead of contending on shared propagator.
@@ -230,6 +277,32 @@ public sealed class OrbitalMechanicsOptimizationTests
             Assert.Equal(segments[i - 1].EndUtc, segments[i].StartUtc, TimeSpan.FromMilliseconds(500));
             Assert.NotEqual(segments[i - 1].IsSunlit, segments[i].IsSunlit);
         }
+    }
+
+    [Fact]
+    public void SunlightSegmentPredictor_refines_transition_inside_non_aligned_trailing_interval()
+    {
+        var utcStart = new DateTime(2026, 5, 23, 0, 0, 0, DateTimeKind.Utc);
+        var reference = SunlightSegmentPredictor.PredictRange(
+            IssEntry, utcStart, utcStart.AddHours(3), CancellationToken.None);
+
+        Assert.True(reference.Count >= 2);
+        var transition = reference[0].EndUtc;
+
+        // Pick a start time so a 60 s grid lands 35 s before the transition, and end 15 s after the
+        // transition (total trailing partial interval = 50 s < 60 s).
+        var start = transition - TimeSpan.FromMinutes(10) - TimeSpan.FromSeconds(35);
+        var end = transition + TimeSpan.FromSeconds(15);
+
+        var partial = SunlightSegmentPredictor.PredictRange(IssEntry, start, end, CancellationToken.None);
+
+        Assert.Equal(2, partial.Count);
+        Assert.True(
+            Math.Abs((transition - partial[0].EndUtc).TotalSeconds) <= 2,
+            $"Expected refined transition near {transition:O}, got {partial[0].EndUtc:O}");
+        Assert.Equal(partial[0].EndUtc, partial[1].StartUtc);
+        Assert.Equal(end, partial[1].EndUtc);
+        Assert.NotEqual(partial[0].IsSunlit, partial[1].IsSunlit);
     }
 
     private sealed class CountingGroundGeometry : IGroundGeometry

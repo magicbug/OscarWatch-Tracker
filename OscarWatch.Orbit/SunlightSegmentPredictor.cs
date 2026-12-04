@@ -43,7 +43,10 @@ public sealed class SunlightSegmentPredictor : IIlluminationPredictor
             return PredictRange(satellite, utcStart, utcEnd, cancellationToken);
 
         var chunkCount = Math.Min(workerCount, (int)Math.Ceiling(duration.TotalDays / 7.0));
-        var chunkTicks = duration.Ticks / chunkCount;
+        // Align internal chunk boundaries to CoarseStep multiples; PredictRange also samples its exact
+        // endpoint so any trailing partial interval refines transitions accurately.
+        var totalSteps = duration.Ticks / CoarseStep.Ticks;
+        var stepsPerChunk = Math.Max(1L, totalSteps / chunkCount);
         var chunkResults = new List<IlluminationSegment>[chunkCount];
 
         Parallel.For(
@@ -58,10 +61,10 @@ public sealed class SunlightSegmentPredictor : IIlluminationPredictor
             {
                 var start = chunkIndex == 0
                     ? utcStart
-                    : utcStart.AddTicks(chunkTicks * chunkIndex);
+                    : utcStart.AddTicks(stepsPerChunk * chunkIndex * CoarseStep.Ticks);
                 var end = chunkIndex == chunkCount - 1
                     ? utcEnd
-                    : utcStart.AddTicks(chunkTicks * (chunkIndex + 1));
+                    : utcStart.AddTicks(stepsPerChunk * (chunkIndex + 1) * CoarseStep.Ticks);
                 chunkResults[chunkIndex] = PredictRange(satellite, start, end, cancellationToken);
             });
 
@@ -91,7 +94,7 @@ public sealed class SunlightSegmentPredictor : IIlluminationPredictor
         return merged;
     }
 
-    private static List<IlluminationSegment> PredictRange(
+    internal static List<IlluminationSegment> PredictRange(
         SatelliteCatalogEntry satellite,
         DateTime utcStart,
         DateTime utcEnd,
@@ -161,15 +164,24 @@ public sealed class SunlightSegmentPredictor : IIlluminationPredictor
         var hasStartSun = GetSunUnit(utcStart, out var startSunUnit);
         var currentSunlit = IsSunlitWithUnit(utcStart, startSunUnit, hasStartSun);
         var segmentStart = utcStart;
+        var prevT = utcStart;
 
-        for (var t = utcStart + CoarseStep; t <= utcEnd; t += CoarseStep)
+        var t = utcStart + CoarseStep;
+        if (t > utcEnd && utcStart < utcEnd)
+            t = utcEnd;
+
+        var probedEnd = false;
+        while (t <= utcEnd)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (t == utcEnd)
+                probedEnd = true;
+
             var hasSun = GetSunUnit(t, out var sunUnit);
             var sunlit = IsSunlitWithUnit(t, sunUnit, hasSun);
             if (sunlit != currentSunlit)
             {
-                var boundary = RefineTransition(t - CoarseStep, t, currentSunlit);
+                var boundary = RefineTransition(prevT, t, currentSunlit);
                 segments.Add(new IlluminationSegment
                 {
                     StartUtc = segmentStart,
@@ -179,6 +191,13 @@ public sealed class SunlightSegmentPredictor : IIlluminationPredictor
                 segmentStart = boundary;
                 currentSunlit = sunlit;
             }
+
+            prevT = t;
+            var next = t + CoarseStep;
+            if (next > utcEnd && !probedEnd)
+                t = utcEnd;
+            else
+                t = next;
         }
 
         if (segmentStart < utcEnd)
