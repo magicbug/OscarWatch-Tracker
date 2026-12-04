@@ -13,6 +13,8 @@ public static class DayNightTerminator
     private static readonly object CacheLock = new();
     private static long _cacheKey;
     private static DayNightGeometry _cached = DayNightGeometry.Empty;
+    private static long _subsolarCacheKey;
+    private static GeoCoordinate _cachedSubsolar = new(0, 0);
 
     public static DayNightGeometry GetGeometry(DateTime utc)
     {
@@ -30,8 +32,17 @@ public static class DayNightTerminator
 
     public static GeoCoordinate GetSubsolarPoint(DateTime utc)
     {
-        var (latDeg, lonDeg) = ComputeSubsolar(utc);
-        return new GeoCoordinate(latDeg, lonDeg);
+        var key = FloorToUtcMinute(utc);
+        lock (CacheLock)
+        {
+            if (key == _subsolarCacheKey)
+                return _cachedSubsolar;
+
+            var (latDeg, lonDeg) = ComputeSubsolar(utc);
+            _cachedSubsolar = new GeoCoordinate(latDeg, lonDeg);
+            _subsolarCacheKey = key;
+            return _cachedSubsolar;
+        }
     }
 
     public static bool IsSunAboveHorizon(double latitudeDeg, double longitudeDeg, DateTime utc)
@@ -72,11 +83,12 @@ public static class DayNightTerminator
     private static List<GeoCoordinate> BuildTerminatorRing(double subsolarLatDeg, double subsolarLonDeg)
     {
         var decRad = subsolarLatDeg * Math.PI / 180.0;
-        var points = new List<GeoCoordinate>();
+        var (sinDec, cosDec) = Math.SinCos(decRad);
+        var points = new List<GeoCoordinate>((int)(360.0 / LongitudeStepDeg) + 3);
 
         for (var lon = -180.0; lon <= 180.0; lon += LongitudeStepDeg)
         {
-            var lat = TerminatorLatitudeDeg(lon, subsolarLonDeg, decRad);
+            var lat = TerminatorLatitudeDeg(lon, subsolarLonDeg, decRad, sinDec, cosDec);
             if (lat is null)
                 continue;
 
@@ -95,8 +107,18 @@ public static class DayNightTerminator
 
     private static double? TerminatorLatitudeDeg(double longitudeDeg, double subsolarLonDeg, double declinationRad)
     {
+        var (sinDec, cosDec) = Math.SinCos(declinationRad);
+        return TerminatorLatitudeDeg(longitudeDeg, subsolarLonDeg, declinationRad, sinDec, cosDec);
+    }
+
+    private static double? TerminatorLatitudeDeg(
+        double longitudeDeg,
+        double subsolarLonDeg,
+        double declinationRad,
+        double sinDec,
+        double cosDec)
+    {
         var hourAngleRad = (longitudeDeg - subsolarLonDeg) * Math.PI / 180.0;
-        var sinDec = Math.Sin(declinationRad);
 
         if (Math.Abs(sinDec) < 1e-5)
         {
@@ -117,7 +139,7 @@ public static class DayNightTerminator
         // atan(y/x) stays in (-90°, 90°). Atan2(y, x) leaves that range when sin(dec) < 0,
         // and the clamped result shades the daylight side from the September equinox
         // through to March.
-        var latRad = Math.Atan(-Math.Cos(declinationRad) * Math.Cos(hourAngleRad) / sinDec);
+        var latRad = Math.Atan(-cosDec * Math.Cos(hourAngleRad) / sinDec);
         return latRad * 180.0 / Math.PI;
     }
 

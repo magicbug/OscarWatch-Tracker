@@ -11,6 +11,10 @@ public sealed class BruteForcePassPredictor : IPassPredictor
     private static readonly TimeSpan CoarseStep = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan RefineTolerance = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan InProgressLookback = TimeSpan.FromHours(3);
+    // Conservative upper bound on below-horizon elevation rise rate (deg/s) for adaptive stepping.
+    private const double ConservativeMaxRiseRateDegPerSec = 0.35;
+    private const double AdaptiveMarginDeg = 10.0;
+    private const int MaxAdaptiveStepSeconds = 240;
 
     public Task<IReadOnlyList<PassInfo>> GetPassesAsync(
         SatelliteCatalogEntry satellite,
@@ -24,39 +28,52 @@ public sealed class BruteForcePassPredictor : IPassPredictor
         {
             var orbit = OrbitToolsMapping.CreateOrbit(satellite);
             var groundSite = OrbitToolsMapping.CreateSite(site);
-            var mask = site.HorizonMask ?? new HorizonMask();
+            var mask = (site.HorizonMask ?? new HorizonMask()).Compile();
 
             var passes = new List<PassInfo>();
             var t = utcStart;
+            var prevStep = CoarseStep;
             var inPass = false;
             DateTime? aos = null;
             double maxEl = double.MinValue;
             DateTime maxElTime = t;
             double aosAz = 0;
-            double losAz = 0;
 
             while (t <= utcEnd)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                // One PositionEci + GetLookAngle per coarse sample (was IsVisible + ElAt).
-                var (visible, el) = EvaluateCoarseSample(orbit, groundSite, mask, minimumElevationDeg, t);
+                // One PositionEci + GetLookAngle per coarse sample.
+                var (visible, el, failed) = EvaluateCoarseSampleCore(orbit, groundSite, mask, minimumElevationDeg, t);
 
                 if (!inPass && visible)
                 {
                     inPass = true;
-                    var riseBefore = t - CoarseStep;
-                    var riseAfter = t;
+                    DateTime riseBefore;
+                    DateTime riseAfter;
                     if (t == utcStart)
+                    {
                         (riseBefore, riseAfter) = FindRiseWindowBefore(
                             orbit, groundSite, mask, minimumElevationDeg, utcStart);
-
-                    aos = RefineBoundary(orbit, groundSite, mask, minimumElevationDeg, riseBefore, riseAfter, rising: true);
-                    aosAz = AzAt(orbit, groundSite, aos.Value);
-                    maxEl = double.MinValue;
-                    maxElTime = aos.Value;
-                    for (var scan = aos.Value; scan <= t; scan += CoarseStep)
+                    }
+                    else if (prevStep > CoarseStep)
                     {
-                        var (_, scanEl) = EvaluateCoarseSample(orbit, groundSite, mask, minimumElevationDeg, scan);
+                        (riseBefore, riseAfter) = FindRiseBracketBackward(
+                            orbit, groundSite, mask, minimumElevationDeg, t, t - prevStep);
+                    }
+                    else
+                    {
+                        riseBefore = t - CoarseStep;
+                        riseAfter = t;
+                    }
+
+                    (var refinedAos, aosAz) = RefineBoundary(
+                        orbit, groundSite, mask, minimumElevationDeg, riseBefore, riseAfter, rising: true);
+                    aos = refinedAos;
+                    maxEl = double.MinValue;
+                    maxElTime = refinedAos;
+                    for (var scan = refinedAos; scan <= t; scan += CoarseStep)
+                    {
+                        var (_, scanEl, _) = EvaluateCoarseSampleCore(orbit, groundSite, mask, minimumElevationDeg, scan);
                         if (scanEl > maxEl)
                         {
                             maxEl = scanEl;
@@ -69,8 +86,13 @@ public sealed class BruteForcePassPredictor : IPassPredictor
                         maxEl = el;
                         maxElTime = t;
                     }
+
+                    prevStep = CoarseStep;
+                    t += CoarseStep;
+                    continue;
                 }
-                else if (inPass)
+
+                if (inPass)
                 {
                     if (el > maxEl)
                     {
@@ -80,8 +102,8 @@ public sealed class BruteForcePassPredictor : IPassPredictor
 
                     if (!visible)
                     {
-                        var los = RefineBoundary(orbit, groundSite, mask, minimumElevationDeg, t - CoarseStep, t, rising: false);
-                        losAz = AzAt(orbit, groundSite, los);
+                        var (los, losAz) = RefineBoundary(
+                            orbit, groundSite, mask, minimumElevationDeg, t - CoarseStep, t, rising: false);
 
                         passes.Add(new PassInfo
                         {
@@ -99,19 +121,213 @@ public sealed class BruteForcePassPredictor : IPassPredictor
                         aos = null;
                         maxEl = double.MinValue;
                     }
+
+                    prevStep = CoarseStep;
+                    t += CoarseStep;
+                    continue;
                 }
 
-                t += CoarseStep;
+                // Below horizon and not in a pass: adapt step size safely when far below minimumElevationDeg.
+                var step = ComputeAdaptiveBelowHorizonStep(el, minimumElevationDeg, failed);
+                prevStep = step;
+                t += step;
             }
 
             return (IReadOnlyList<PassInfo>)passes;
         }, cancellationToken);
     }
 
+    public Task<IReadOnlyList<PassInfo>> GetPassesOverlappingWindowsAsync(
+        SatelliteCatalogEntry satellite,
+        GroundStation site,
+        DateTime utcStart,
+        DateTime utcEnd,
+        double minimumElevationDeg,
+        IReadOnlyList<(DateTime StartUtc, DateTime EndUtc)> searchWindows,
+        CancellationToken cancellationToken = default)
+    {
+        if (searchWindows.Count == 0)
+            return Task.FromResult<IReadOnlyList<PassInfo>>([]);
+
+        return Task.Run(() =>
+        {
+            var orbit = OrbitToolsMapping.CreateOrbit(satellite);
+            var groundSite = OrbitToolsMapping.CreateSite(site);
+            var mask = (site.HorizonMask ?? new HorizonMask()).Compile();
+
+            var passes = new List<PassInfo>();
+            var lastEmittedLos = DateTime.MinValue;
+
+            for (var wi = 0; wi < searchWindows.Count; wi++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var (winStart, winEnd) = searchWindows[wi];
+                if (winStart < utcStart)
+                    winStart = utcStart;
+                if (winEnd > utcEnd)
+                    winEnd = utcEnd;
+                if (winEnd <= winStart)
+                    continue;
+
+                // Skip window portions already covered by a previously emitted remote pass.
+                var scanStart = winStart;
+                if (lastEmittedLos > DateTime.MinValue)
+                {
+                    var resumeAfter = lastEmittedLos + CoarseStep;
+                    if (resumeAfter > scanStart)
+                        scanStart = resumeAfter;
+                }
+
+                if (scanStart > winEnd)
+                    continue;
+
+                var t = scanStart;
+                var probedWinEnd = false;
+                while (t <= winEnd)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (t == winEnd)
+                        probedWinEnd = true;
+
+                    var (visible, el, _) = EvaluateCoarseSampleCore(orbit, groundSite, mask, minimumElevationDeg, t);
+                    if (!visible)
+                    {
+                        var next = t + CoarseStep;
+                        if (next > winEnd && !probedWinEnd)
+                            t = winEnd;
+                        else
+                            t = next;
+                        continue;
+                    }
+
+                    // Found remote visibility overlapping this local window; trace full pass [AOS, LOS].
+                    DateTime riseBefore;
+                    DateTime riseAfter;
+                    if (t == scanStart)
+                    {
+                        (riseBefore, riseAfter) = FindRiseWindowBefore(
+                            orbit, groundSite, mask, minimumElevationDeg, t);
+                    }
+                    else
+                    {
+                        riseBefore = t - CoarseStep;
+                        riseAfter = t;
+                    }
+
+                    var (aos, aosAz) = RefineBoundary(
+                        orbit, groundSite, mask, minimumElevationDeg, riseBefore, riseAfter, rising: true);
+
+                    var maxEl = double.MinValue;
+                    var maxElTime = aos;
+                    for (var scan = aos; scan <= t; scan += CoarseStep)
+                    {
+                        var (_, scanEl, _) = EvaluateCoarseSampleCore(orbit, groundSite, mask, minimumElevationDeg, scan);
+                        if (scanEl > maxEl)
+                        {
+                            maxEl = scanEl;
+                            maxElTime = scan;
+                        }
+                    }
+
+                    if (maxEl == double.MinValue)
+                    {
+                        maxEl = el;
+                        maxElTime = t;
+                    }
+
+                    // Follow pass forward until LOS (or utcEnd, matching full-window semantics).
+                    DateTime? los = null;
+                    double losAz = 0;
+                    for (var forward = t + CoarseStep; forward <= utcEnd; forward += CoarseStep)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        var (fwdVisible, fwdEl, _) = EvaluateCoarseSampleCore(
+                            orbit, groundSite, mask, minimumElevationDeg, forward);
+                        if (fwdEl > maxEl)
+                        {
+                            maxEl = fwdEl;
+                            maxElTime = forward;
+                        }
+
+                        if (!fwdVisible)
+                        {
+                            (los, losAz) = RefineBoundary(
+                                orbit, groundSite, mask, minimumElevationDeg, forward - CoarseStep, forward, rising: false);
+                            t = forward + CoarseStep;
+                            break;
+                        }
+                    }
+
+                    if (los is null)
+                    {
+                        // Pass did not end before utcEnd (same as full scan, which does not emit unclosed passes).
+                        return (IReadOnlyList<PassInfo>)passes;
+                    }
+
+                    passes.Add(new PassInfo
+                    {
+                        SatelliteName = satellite.Name,
+                        NoradId = satellite.NoradId,
+                        AosUtc = PassUtc.Normalize(aos),
+                        LosUtc = PassUtc.Normalize(los.Value),
+                        MaxElevationDeg = maxEl,
+                        MaxElevationUtc = PassUtc.Normalize(maxElTime),
+                        AosAzimuthDeg = aosAz,
+                        LosAzimuthDeg = losAz
+                    });
+
+                    lastEmittedLos = los.Value;
+                }
+            }
+
+            return (IReadOnlyList<PassInfo>)passes;
+        }, cancellationToken);
+    }
+
+    private static TimeSpan ComputeAdaptiveBelowHorizonStep(
+        double elevationDeg,
+        double minimumElevationDeg,
+        bool failed)
+    {
+        if (failed)
+            return CoarseStep;
+
+        var deficitDeg = minimumElevationDeg - elevationDeg;
+        if (deficitDeg <= AdaptiveMarginDeg + 2.0)
+            return CoarseStep;
+
+        var safeSeconds = (int)((deficitDeg - AdaptiveMarginDeg) / ConservativeMaxRiseRateDegPerSec);
+        var snappedSeconds = (safeSeconds / 30) * 30;
+        if (snappedSeconds <= 30)
+            return CoarseStep;
+
+        return TimeSpan.FromSeconds(Math.Min(snappedSeconds, MaxAdaptiveStepSeconds));
+    }
+
+    private static (DateTime Before, DateTime After) FindRiseBracketBackward(
+        SatelliteOrbit orbit,
+        Site groundSite,
+        CompiledHorizonMask mask,
+        double minimumElevationDeg,
+        DateTime visibleTime,
+        DateTime lowerBound)
+    {
+        var after = visibleTime;
+        for (var probe = visibleTime - CoarseStep; probe > lowerBound; probe -= CoarseStep)
+        {
+            var (visible, _, _) = EvaluateCoarseSampleCore(orbit, groundSite, mask, minimumElevationDeg, probe);
+            if (!visible)
+                return (probe, after);
+            after = probe;
+        }
+
+        return (lowerBound, after);
+    }
+
     private static (DateTime Before, DateTime After) FindRiseWindowBefore(
         SatelliteOrbit orbit,
         Site groundSite,
-        HorizonMask mask,
+        CompiledHorizonMask mask,
         double minimumElevationDeg,
         DateTime utcStart)
     {
@@ -119,7 +335,7 @@ public sealed class BruteForcePassPredictor : IPassPredictor
         var after = utcStart;
         for (var probe = utcStart - CoarseStep; probe >= limit; probe -= CoarseStep)
         {
-            var (visible, _) = EvaluateCoarseSample(orbit, groundSite, mask, minimumElevationDeg, probe);
+            var (visible, _, _) = EvaluateCoarseSampleCore(orbit, groundSite, mask, minimumElevationDeg, probe);
             if (!visible)
                 return (probe, after);
             after = probe;
@@ -138,22 +354,34 @@ public sealed class BruteForcePassPredictor : IPassPredictor
         double minimumElevationDeg,
         DateTime time)
     {
+        var (visible, el, _) = EvaluateCoarseSampleCore(
+            orbit, groundSite, mask.Compile(), minimumElevationDeg, time);
+        return (visible, el);
+    }
+
+    private static (bool Visible, double ElevationDeg, bool Failed) EvaluateCoarseSampleCore(
+        SatelliteOrbit orbit,
+        Site groundSite,
+        CompiledHorizonMask mask,
+        double minimumElevationDeg,
+        DateTime time)
+    {
         try
         {
             var look = groundSite.GetLookAngle(orbit.PositionEci(time));
             var visible = look.ElevationDeg >= mask.EffectiveFloor(look.AzimuthDeg, minimumElevationDeg);
-            return (visible, look.ElevationDeg);
+            return (visible, look.ElevationDeg, false);
         }
         catch
         {
-            return (false, -90);
+            return (false, -90, true);
         }
     }
 
-    private static DateTime RefineBoundary(
+    private static (DateTime Time, double AzimuthDeg) RefineBoundary(
         SatelliteOrbit orbit,
         Site site,
-        HorizonMask mask,
+        CompiledHorizonMask mask,
         double minimumElevationDeg,
         DateTime before,
         DateTime after,
@@ -161,11 +389,19 @@ public sealed class BruteForcePassPredictor : IPassPredictor
     {
         var lo = before;
         var hi = after;
+        double lastAz = 0;
+        var hasAz = false;
 
         while ((hi - lo) > RefineTolerance)
         {
             var mid = lo + (hi - lo) / 2;
-            var above = IsVisibleAt(orbit, site, mask, minimumElevationDeg, mid);
+            var (above, az, ok) = TryEvaluateVisibilityAndAzimuth(orbit, site, mask, minimumElevationDeg, mid);
+            if (ok)
+            {
+                lastAz = az;
+                hasAz = true;
+            }
+
             if (rising)
             {
                 if (above)
@@ -182,24 +418,29 @@ public sealed class BruteForcePassPredictor : IPassPredictor
             }
         }
 
-        return lo + (hi - lo) / 2;
+        var boundary = lo + (hi - lo) / 2;
+        if (!hasAz)
+            lastAz = AzAt(orbit, site, boundary);
+
+        return (boundary, lastAz);
     }
 
-    private static bool IsVisibleAt(
+    private static (bool Visible, double AzimuthDeg, bool Succeeded) TryEvaluateVisibilityAndAzimuth(
         SatelliteOrbit orbit,
         Site site,
-        HorizonMask mask,
+        CompiledHorizonMask mask,
         double minimumElevationDeg,
         DateTime time)
     {
         try
         {
             var look = site.GetLookAngle(orbit.PositionEci(time));
-            return look.ElevationDeg >= mask.EffectiveFloor(look.AzimuthDeg, minimumElevationDeg);
+            var visible = look.ElevationDeg >= mask.EffectiveFloor(look.AzimuthDeg, minimumElevationDeg);
+            return (visible, look.AzimuthDeg, true);
         }
         catch
         {
-            return false;
+            return (false, 0, false);
         }
     }
 

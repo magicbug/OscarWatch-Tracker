@@ -7,12 +7,14 @@ public sealed class SunlightSegmentPredictor : IIlluminationPredictor
 {
     private static readonly TimeSpan CoarseStep = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan RefineTolerance = TimeSpan.FromSeconds(1);
-
-    private readonly IOrbitPropagator _propagator;
+    private static readonly TimeSpan SunRefreshInterval = TimeSpan.FromMinutes(30);
+    private static readonly TimeSpan ParallelThreshold = TimeSpan.FromDays(7);
 
     public SunlightSegmentPredictor(IOrbitPropagator propagator)
     {
-        _propagator = propagator;
+        // Kept for DI constructor compatibility; prediction uses dedicated local Orbit instances
+        // so long-horizon sweeps never contend with live tracking on the shared propagator.
+        _ = propagator;
     }
 
     public Task<IReadOnlyList<IlluminationSegment>> PredictAsync(
@@ -26,44 +28,106 @@ public sealed class SunlightSegmentPredictor : IIlluminationPredictor
             cancellationToken);
     }
 
-    private IReadOnlyList<IlluminationSegment> PredictCore(
+    private static IReadOnlyList<IlluminationSegment> PredictCore(
         SatelliteCatalogEntry satellite,
         DateTime utcStart,
         TimeSpan duration,
         CancellationToken cancellationToken)
     {
-        var usePropagator = _propagator.HasSatellite(satellite.NoradId);
-        var orbit = usePropagator ? null : OrbitToolsMapping.CreateOrbit(satellite);
+        if (duration <= TimeSpan.Zero)
+            return [];
+
         var utcEnd = utcStart + duration;
+        var workerCount = Math.Max(1, Environment.ProcessorCount - 1);
+        if (duration <= ParallelThreshold || workerCount <= 1)
+            return PredictRange(satellite, utcStart, utcEnd, cancellationToken);
+
+        var chunkCount = Math.Min(workerCount, (int)Math.Ceiling(duration.TotalDays / 7.0));
+        var chunkTicks = duration.Ticks / chunkCount;
+        var chunkResults = new List<IlluminationSegment>[chunkCount];
+
+        Parallel.For(
+            0,
+            chunkCount,
+            new ParallelOptions
+            {
+                MaxDegreeOfParallelism = workerCount,
+                CancellationToken = cancellationToken
+            },
+            chunkIndex =>
+            {
+                var start = chunkIndex == 0
+                    ? utcStart
+                    : utcStart.AddTicks(chunkTicks * chunkIndex);
+                var end = chunkIndex == chunkCount - 1
+                    ? utcEnd
+                    : utcStart.AddTicks(chunkTicks * (chunkIndex + 1));
+                chunkResults[chunkIndex] = PredictRange(satellite, start, end, cancellationToken);
+            });
+
+        var merged = new List<IlluminationSegment>();
+        for (var i = 0; i < chunkCount; i++)
+        {
+            var part = chunkResults[i];
+            for (var j = 0; j < part.Count; j++)
+            {
+                var seg = part[j];
+                if (merged.Count > 0 && merged[^1].IsSunlit == seg.IsSunlit)
+                {
+                    merged[^1] = new IlluminationSegment
+                    {
+                        StartUtc = merged[^1].StartUtc,
+                        EndUtc = seg.EndUtc,
+                        IsSunlit = seg.IsSunlit
+                    };
+                }
+                else
+                {
+                    merged.Add(seg);
+                }
+            }
+        }
+
+        return merged;
+    }
+
+    private static List<IlluminationSegment> PredictRange(
+        SatelliteCatalogEntry satellite,
+        DateTime utcStart,
+        DateTime utcEnd,
+        CancellationToken cancellationToken)
+    {
+        // Dedicated local Orbit eliminates lock contention with live tracking and avoids GeoTime overhead.
+        var orbit = OrbitToolsMapping.CreateOrbit(satellite);
         var segments = new List<IlluminationSegment>();
 
-        EciPosition GetSatEci(DateTime time)
+        var cachedSunUtc = DateTime.MinValue;
+        EciPosition cachedSunUnit = default;
+        var cachedSunValid = false;
+
+        bool GetSunUnit(DateTime time, out EciPosition sunUnit)
         {
-            return usePropagator
-                ? _propagator.GetEciPosition(satellite.NoradId, time)
-                : OrbitToolsMapping.ToEciPosition(orbit!.PositionEci(time));
+            if (cachedSunUtc == DateTime.MinValue
+                || Math.Abs((time - cachedSunUtc).TotalMinutes) >= SunRefreshInterval.TotalMinutes)
+            {
+                cachedSunValid = SatelliteIllumination.TryNormalizeSun(
+                    SunPositionCalculator.GetPosition(time), out cachedSunUnit);
+                cachedSunUtc = time;
+            }
+
+            sunUnit = cachedSunUnit;
+            return cachedSunValid;
         }
 
-        (bool sunlit, EciPosition sunEci) IsSunlitWithSun(DateTime time)
+        bool IsSunlitWithUnit(DateTime time, EciPosition sunUnit, bool hasSun)
         {
-            try
-            {
-                var sun = SunPositionCalculator.GetPosition(time);
-                var sat = GetSatEci(time);
-                return (SatelliteIllumination.IsSunlit(sat, sun), sun);
-            }
-            catch
-            {
-                return (true, default);
-            }
-        }
+            if (!hasSun)
+                return true;
 
-        bool IsSunlitAt(DateTime time, EciPosition sun)
-        {
             try
             {
-                var sat = GetSatEci(time);
-                return SatelliteIllumination.IsSunlit(sat, sun);
+                var eci = OrbitToolsMapping.ToEciPosition(orbit.PositionEci(time));
+                return SatelliteIllumination.IsSunlitWithUnitSun(eci, sunUnit);
             }
             catch
             {
@@ -71,17 +135,20 @@ public sealed class SunlightSegmentPredictor : IIlluminationPredictor
             }
         }
 
-        DateTime RefineTransition(DateTime before, DateTime after, bool sunlitBefore, EciPosition sunAtBefore)
+        DateTime RefineTransition(DateTime before, DateTime after, bool sunlitBefore)
         {
+            // Over a 60 s bracket the Sun moves < 0.004°; one exact normalized vector at the midpoint suffices.
+            var midBracket = before + (after - before) / 2;
+            var hasExactSun = SatelliteIllumination.TryNormalizeSun(
+                SunPositionCalculator.GetPosition(midBracket), out var exactSunUnit);
+
             var lo = before;
             var hi = after;
 
             while ((hi - lo) > RefineTolerance)
             {
                 var mid = lo + (hi - lo) / 2;
-                // Sun at 'mid' must be freshly computed (sun moves ~0.04°/min).
-                var midSun = SunPositionCalculator.GetPosition(mid);
-                var midSunlit = IsSunlitAt(mid, midSun);
+                var midSunlit = IsSunlitWithUnit(mid, exactSunUnit, hasExactSun);
                 if (midSunlit == sunlitBefore)
                     lo = mid;
                 else
@@ -91,18 +158,18 @@ public sealed class SunlightSegmentPredictor : IIlluminationPredictor
             return lo + (hi - lo) / 2;
         }
 
-        var t = utcStart;
-        var (currentSunlit, previousSunEci) = IsSunlitWithSun(t);
-        var segmentStart = t;
+        var hasStartSun = GetSunUnit(utcStart, out var startSunUnit);
+        var currentSunlit = IsSunlitWithUnit(utcStart, startSunUnit, hasStartSun);
+        var segmentStart = utcStart;
 
-        while (t <= utcEnd)
+        for (var t = utcStart + CoarseStep; t <= utcEnd; t += CoarseStep)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var (sunlit, sunEci) = IsSunlitWithSun(t);
+            var hasSun = GetSunUnit(t, out var sunUnit);
+            var sunlit = IsSunlitWithUnit(t, sunUnit, hasSun);
             if (sunlit != currentSunlit)
             {
-                // Pass the cached sun position from t - CoarseStep to avoid recomputing it
-                var boundary = RefineTransition(t - CoarseStep, t, currentSunlit, previousSunEci);
+                var boundary = RefineTransition(t - CoarseStep, t, currentSunlit);
                 segments.Add(new IlluminationSegment
                 {
                     StartUtc = segmentStart,
@@ -112,9 +179,6 @@ public sealed class SunlightSegmentPredictor : IIlluminationPredictor
                 segmentStart = boundary;
                 currentSunlit = sunlit;
             }
-
-            previousSunEci = sunEci;
-            t += CoarseStep;
         }
 
         if (segmentStart < utcEnd)

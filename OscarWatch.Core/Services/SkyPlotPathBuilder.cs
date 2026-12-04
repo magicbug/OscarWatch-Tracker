@@ -41,7 +41,7 @@ public static class SkyPlotPathBuilder
     {
         try
         {
-            var look = propagator.GetLookAngles(noradId, site, utc);
+            var look = propagator.GetLookAngles(noradId, site, utc, includeRangeRate: false);
             if (HorizonMaskPolarGeometry.IsObstructed(
                     site.HorizonMask, look.AzimuthDeg, look.ElevationDeg, minimumElevationDeg))
                 return;

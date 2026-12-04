@@ -25,11 +25,15 @@ public sealed class TrackingOrchestrator
     // Reusable collection for stale tracks to avoid allocation every 250ms
     private readonly List<(SatelliteCatalogEntry Sat, SatelliteVisualCache.Entry Cache, int Priority)> _staleTracksBuffer = new();
 
-    // Sun position cache: sun moves ~0.004°/min, so 30-second cache is very effective
-    // Note: If map time is scrubbed by less than 30s, illumination uses a stale sun position.
-    // This is fine for live tracking; acceptable for scrub scenarios where performance matters.
-    private EciPosition _cachedSunPosition;
+    // Sun position cache: sun moves ~0.004°/min, so 30-second cache is very effective.
+    // Display and operational (includeVisuals: false) paths keep separate caches so map-time
+    // scrubbing does not thrash the sun cache on every 250 ms tick.
+    private EciPosition _cachedSunUnit;
+    private bool _cachedSunUnitValid;
     private DateTime _cachedSunPositionUtc = DateTime.MinValue;
+    private EciPosition _cachedOperationalSunUnit;
+    private bool _cachedOperationalSunUnitValid;
+    private DateTime _cachedOperationalSunPositionUtc = DateTime.MinValue;
     private static readonly TimeSpan SunCacheValidDuration = TimeSpan.FromSeconds(30);
 
     private List<SatelliteTrackState> _bufferA = new(32);
@@ -111,26 +115,48 @@ public sealed class TrackingOrchestrator
         _staleTracksBuffer.Clear(); // Clear buffer to avoid retaining stale cache references
     }
 
-    /// <summary>Gets sun position with caching. Sun moves ~0.004°/min so 30-second cache is effective.</summary>
-    private EciPosition GetCachedSunPosition(DateTime utc)
+    /// <summary>Gets normalized sun direction with caching. Sun moves ~0.004°/min so 30-second cache is effective.</summary>
+    private bool TryGetCachedSunUnit(DateTime utc, bool operational, out EciPosition sunUnit)
     {
-        if (_cachedSunPositionUtc == DateTime.MinValue || Math.Abs((utc - _cachedSunPositionUtc).TotalSeconds) > SunCacheValidDuration.TotalSeconds)
+        if (operational)
         {
-            _cachedSunPosition = _sunCalculator.GetPosition(utc);
+            if (_cachedOperationalSunPositionUtc == DateTime.MinValue
+                || Math.Abs((utc - _cachedOperationalSunPositionUtc).TotalSeconds) > SunCacheValidDuration.TotalSeconds)
+            {
+                _cachedOperationalSunUnitValid = SatelliteIllumination.TryNormalizeSun(
+                    _sunCalculator.GetPosition(utc), out _cachedOperationalSunUnit);
+                _cachedOperationalSunPositionUtc = utc;
+            }
+
+            sunUnit = _cachedOperationalSunUnit;
+            return _cachedOperationalSunUnitValid;
+        }
+
+        if (_cachedSunPositionUtc == DateTime.MinValue
+            || Math.Abs((utc - _cachedSunPositionUtc).TotalSeconds) > SunCacheValidDuration.TotalSeconds)
+        {
+            _cachedSunUnitValid = SatelliteIllumination.TryNormalizeSun(
+                _sunCalculator.GetPosition(utc), out _cachedSunUnit);
             _cachedSunPositionUtc = utc;
         }
-        return _cachedSunPosition;
+
+        sunUnit = _cachedSunUnit;
+        return _cachedSunUnitValid;
     }
 
     /// <summary>Propagates all enabled satellites at <paramref name="utc"/>. UI should use <see cref="ILiveTrackingService"/>.</summary>
-    /// <param name="groundTrackNoradId">When set, ground track geometry is computed only for this NORAD id (map focus).</param>
-    public IReadOnlyList<SatelliteTrackState> GetLiveStates(DateTime utc, string? groundTrackNoradId = null)
+    /// <param name="groundTrackNoradId">When set, ground track geometry is computed immediately for this NORAD id (map focus).</param>
+    /// <param name="includeVisuals">When false (operational live-now snapshot during map-time scrub), skips footprints, ground tracks, and headings without touching the visual cache.</param>
+    public IReadOnlyList<SatelliteTrackState> GetLiveStates(
+        DateTime utc,
+        string? groundTrackNoradId = null,
+        bool includeVisuals = true)
     {
         var site = _settings.Current.GroundStation;
         var sats = _cachedEnabledSats;
         var states = _useBufferA ? _bufferB : _bufferA;
         states.Clear();
-        var sunEci = GetCachedSunPosition(utc);
+        var hasSunUnit = TryGetCachedSunUnit(utc, operational: !includeVisuals, out var sunUnit);
 
         for (var enabledIndex = 0; enabledIndex < sats.Count; enabledIndex++)
         {
@@ -180,6 +206,29 @@ public sealed class TrackingOrchestrator
                 var look = geometry.LookAngles;
                 var subpoint = geometry.Subpoint;
                 var satEci = geometry.Eci;
+                var altKm = TleAltitude.ResolveAltitudeKm(subpoint.AltitudeKm, sat);
+                var isSunlit = !hasSunUnit || SatelliteIllumination.IsSunlitWithUnitSun(satEci, sunUnit);
+
+                if (!includeVisuals)
+                {
+                    states.Add(new SatelliteTrackState
+                    {
+                        Name = ResolveDisplayName(sat),
+                        NoradId = sat.NoradId,
+                        PaletteIndex = enabledIndex,
+                        Subpoint = subpoint,
+                        AltitudeKm = altKm,
+                        LookAngles = look,
+                        MotionHeadingDeg = null,
+                        GroundTrack = [],
+                        NextOrbitGroundTrack = [],
+                        Footprint = [],
+                        FootprintRadiusDeg = 0,
+                        IsSunlit = isSunlit
+                    });
+                    continue;
+                }
+
                 var cache = _visualCache.GetOrAdd(sat.NoradId);
 
                 double? motionHeadingDeg;
@@ -193,8 +242,6 @@ public sealed class TrackingOrchestrator
                     cache.MotionHeadingDeg = motionHeadingDeg;
                     cache.MotionHeadingUtc = utc;
                 }
-
-                var altKm = TleAltitude.ResolveAltitudeKm(subpoint.AltitudeKm, sat);
 
                 IReadOnlyList<GeoCoordinate> groundTrack = [];
                 IReadOnlyList<GeoCoordinate> nextOrbitGroundTrack = [];
@@ -241,10 +288,12 @@ public sealed class TrackingOrchestrator
 
                 if (!_visualCache.TryGetFreshFootprint(sat.NoradId, utc, out var footprint))
                 {
-                    footprint = _groundGeometry.GetFootprint(sat, utc, minimumElevationDeg: 0);
+                    var radiusDeg = FootprintGeometry.HorizonRadiusDeg(altKm, minimumElevationDeg: 0);
+                    footprint = _groundGeometry.GetFootprintFromSubpoint(
+                        sat, utc, subpoint, radiusDeg, minimumElevationDeg: 0);
                     cache.Footprint = footprint;
                     cache.FootprintUtc = utc;
-                    cache.FootprintRadiusDeg = FootprintGeometry.HorizonRadiusDeg(altKm, minimumElevationDeg: 0);
+                    cache.FootprintRadiusDeg = radiusDeg;
                 }
                 else if (cache.FootprintRadiusDeg <= 0)
                 {
@@ -255,7 +304,6 @@ public sealed class TrackingOrchestrator
                     ? cache.FootprintRadiusDeg
                     : FootprintGeometry.EstimateRingRadiusDeg(subpoint, footprint);
 
-                var isSunlit = SatelliteIllumination.IsSunlit(satEci, sunEci);
                 states.Add(new SatelliteTrackState
                 {
                     Name = ResolveDisplayName(sat),
@@ -277,6 +325,12 @@ public sealed class TrackingOrchestrator
                 if (_loggedStateSkips.Add(sat.NoradId))
                     _diagnostics.SatelliteStateSkipped(sat.NoradId, utc, ex);
             }
+        }
+
+        if (!includeVisuals)
+        {
+            _useBufferA = !_useBufferA;
+            return states;
         }
 
         // Staggered non-focused ground track recomputation: max 2 per tick, 20ms timeout.
@@ -459,7 +513,8 @@ public sealed class TrackingOrchestrator
             var look = _propagator.GetLookAngles(
                 noradId,
                 _settings.Current.GroundStation,
-                DateTime.UtcNow.AddSeconds(secondsAhead));
+                DateTime.UtcNow.AddSeconds(secondsAhead),
+                includeRangeRate: false);
             return look.AzimuthDeg;
         }
         catch (Exception ex)
@@ -493,22 +548,13 @@ public sealed class TrackingOrchestrator
         var minDuration = TimeSpan.FromMinutes(Math.Max(0, minimumDurationMinutes));
 
         var sats = _tleService.GetEnabledSatellites(_settings.Current);
-        var tasks = sats.Select(sat =>
-            _passPredictor.GetPassesAsync(sat, site, utcStart, utcEnd, minimumElevationDeg, cancellationToken))
-            .ToList();
+        var perSatPasses = await PredictSatellitesBoundedAsync(
+            sats,
+            (sat, ct) => _passPredictor.GetPassesAsync(sat, site, utcStart, utcEnd, minimumElevationDeg, ct),
+            cancellationToken).ConfigureAwait(false);
 
-        try
-        {
-            await Task.WhenAll(tasks);
-        }
-        catch
-        {
-            // Allow partial results to be collected below.
-        }
-
-        var passes = tasks
-            .Where(t => t.IsCompletedSuccessfully)
-            .SelectMany(t => t.Result)
+        var passes = perSatPasses
+            .SelectMany(list => list)
             .Where(p => p.Duration >= minDuration)
             .Select(ApplyDisplayName)
             .OrderBy(p => p.AosUtc)
@@ -553,34 +599,52 @@ public sealed class TrackingOrchestrator
 
         var sats = _tleService.GetEnabledSatellites(_settings.Current);
 
-        var localTasks = sats.Select(sat =>
-            _passPredictor.GetPassesAsync(sat, localSite, utcStart, utcEnd, minimumElevationDeg, cancellationToken))
-            .ToList();
-        var remoteTasks = sats.Select(sat =>
-            _passPredictor.GetPassesAsync(sat, remoteSite, utcStart, utcEnd, minimumElevationDeg, cancellationToken))
-            .ToList();
+        // Predict local passes first, then query remote visibility only across windows where the
+        // satellite is actually above the local horizon (eliminates ~95% of remote LEO propagation).
+        var localPerSat = await PredictSatellitesBoundedAsync(
+            sats,
+            (sat, ct) => _passPredictor.GetPassesAsync(sat, localSite, utcStart, utcEnd, minimumElevationDeg, ct),
+            cancellationToken).ConfigureAwait(false);
 
-        var allTasks = localTasks.Concat(remoteTasks).ToList();
-        try
+        var localPasses = new List<PassInfo>();
+        var remoteJobs = new List<(SatelliteCatalogEntry Sat, List<(DateTime StartUtc, DateTime EndUtc)> Windows)>();
+
+        for (var i = 0; i < sats.Count; i++)
         {
-            await Task.WhenAll(allTasks);
-        }
-        catch
-        {
-            // Allow partial results to be collected below
+            var satLocal = localPerSat[i];
+            if (satLocal.Count == 0)
+                continue;
+
+            List<(DateTime StartUtc, DateTime EndUtc)>? windows = null;
+            for (var p = 0; p < satLocal.Count; p++)
+            {
+                var pass = satLocal[p];
+                if (pass.Duration < minPassDuration)
+                    continue;
+
+                ApplyDisplayName(pass);
+                localPasses.Add(pass);
+                windows ??= new List<(DateTime StartUtc, DateTime EndUtc)>();
+                windows.Add((pass.AosUtc, pass.LosUtc));
+            }
+
+            if (windows is not null)
+                remoteJobs.Add((sats[i], windows));
         }
 
-        var localPasses = localTasks
-            .Where(t => t.IsCompletedSuccessfully)
-            .SelectMany(t => t.Result)
-            .Where(p => p.Duration >= minPassDuration)
-            .Select(ApplyDisplayName)
-            .ToList();
         StampPaletteIndices(sats, localPasses);
 
-        var remotePasses = remoteTasks
-            .Where(t => t.IsCompletedSuccessfully)
-            .SelectMany(t => t.Result)
+        if (remoteJobs.Count == 0)
+            return [];
+
+        var remotePerSat = await PredictSatellitesBoundedAsync(
+            remoteJobs,
+            (job, ct) => _passPredictor.GetPassesOverlappingWindowsAsync(
+                job.Sat, remoteSite, utcStart, utcEnd, minimumElevationDeg, job.Windows, ct),
+            cancellationToken).ConfigureAwait(false);
+
+        var remotePasses = remotePerSat
+            .SelectMany(list => list)
             .Where(p => p.Duration >= minPassDuration)
             .Select(ApplyDisplayName)
             .ToList();
@@ -589,6 +653,50 @@ public sealed class TrackingOrchestrator
         return MutualPassFinder.FindOverlaps(localPasses, remotePasses, minMutualDuration)
             .Select(ApplyDisplayName)
             .ToList();
+    }
+
+    private static async Task<IReadOnlyList<PassInfo>[]> PredictSatellitesBoundedAsync<TItem>(
+        IReadOnlyList<TItem> items,
+        Func<TItem, CancellationToken, Task<IReadOnlyList<PassInfo>>> predict,
+        CancellationToken cancellationToken)
+    {
+        var results = new IReadOnlyList<PassInfo>[items.Count];
+        for (var i = 0; i < results.Length; i++)
+            results[i] = [];
+
+        if (items.Count == 0)
+            return results;
+
+        var maxParallelism = Math.Max(1, Environment.ProcessorCount - 1);
+        using var gate = new SemaphoreSlim(maxParallelism, maxParallelism);
+        var tasks = new Task[items.Count];
+
+        for (var i = 0; i < items.Count; i++)
+        {
+            var index = i;
+            var item = items[i];
+            tasks[index] = RunOneAsync(index, item);
+        }
+
+        await Task.WhenAll(tasks).ConfigureAwait(false);
+        return results;
+
+        async Task RunOneAsync(int index, TItem item)
+        {
+            await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                results[index] = await predict(item, cancellationToken).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Preserve partial results when an individual satellite fails prediction.
+            }
+            finally
+            {
+                gate.Release();
+            }
+        }
     }
 
     private string ResolveDisplayName(SatelliteCatalogEntry sat) =>

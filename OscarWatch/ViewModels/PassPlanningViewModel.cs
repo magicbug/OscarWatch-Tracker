@@ -379,27 +379,33 @@ public partial class PassPlanningViewModel : ViewModelBase
         {
             await _tleService.EnsureLoadedAsync();
             var site = SelectedStation?.ToGroundStation() ?? _settings.Current.GroundStation;
-            var passes = await _tracking.GetPassesAsync(
+            var now = DateTime.UtcNow;
+            var rematchHours = ScheduledPassHorizon.Hours(_settings.Current, now, FilterPredictionHours);
+            var fetchHours = Math.Max(FilterPredictionHours, rematchHours);
+            // Predict once for the wider horizon with zero duration filter, then filter in memory
+            // for the planner table so we avoid running SGP4 twice across all enabled satellites.
+            var allPasses = await _tracking.GetPassesAsync(
                 site,
                 FilterMinElevationDeg,
-                FilterPredictionHours,
-                FilterMinDurationMinutes);
+                fetchHours,
+                minimumDurationMinutes: 0);
+
+            var plannerEnd = now.AddHours(FilterPredictionHours);
+            var minDuration = TimeSpan.FromMinutes(Math.Max(0, FilterMinDurationMinutes));
 
             Passes.Clear();
             var scheduled = _settings.Current.ScheduledPasses ?? [];
-            foreach (var pass in passes)
+            foreach (var pass in allPasses)
             {
+                if (pass.AosUtc > plannerEnd || pass.Duration < minDuration)
+                    continue;
+
                 var row = PassPlanningPassRow.From(pass, UseUtcTime, _settings.Current.Use24HourClock);
                 row.IsScheduled = ScheduledPassReminder.IsScheduled(scheduled, pass.NoradId, pass.AosUtc);
                 Passes.Add(row);
             }
 
-            var now = DateTime.UtcNow;
-            var rematchHours = ScheduledPassHorizon.Hours(_settings.Current, now, FilterPredictionHours);
-            var rematchPasses = FilterMinDurationMinutes > 0 || rematchHours > FilterPredictionHours
-                ? await _tracking.GetPassesAsync(site, FilterMinElevationDeg, rematchHours, minimumDurationMinutes: 0)
-                : passes;
-            RematchScheduledPasses(rematchPasses, now.AddHours(rematchHours));
+            RematchScheduledPasses(allPasses, now.AddHours(rematchHours));
             ApplyScheduledFlags();
             RebuildSatelliteFilters();
             RebuildDisplayedPasses();
