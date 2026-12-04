@@ -2656,6 +2656,60 @@ public class RigControllerTests
     }
 
     [Fact]
+    public void Linear_hands_off_continues_doppler_when_main_dial_read_fails()
+    {
+        var rig = new RecordingRigDriver();
+        var controller = new RigController(_ => rig);
+        var settings = new RigSettings
+        {
+            Enabled = true,
+            Type = RigType.Dummy,
+            DopplerThresholdLinearHz = 50,
+            CatDelayMs = 0
+        };
+
+        var mode = new SatelliteTransponderMode
+        {
+            DownlinkKHz = 435_667,
+            UplinkKHz = 145_937.61,
+            DownlinkMode = "USB",
+            UplinkMode = "LSB",
+            Doppler = "REV"
+        };
+
+        RigTrackingContext Build(double rangeRateKmPerSec) => new()
+        {
+            TrackState = new SatelliteTrackState
+            {
+                Name = "RS-44",
+                NoradId = "99999",
+                Subpoint = new GeoCoordinate(0, 0),
+                LookAngles = new LookAngles(180, 20, 800, rangeRateKmPerSec)
+            },
+            Mode = mode,
+            Corrected = DopplerFrequencyCalculator.Compute(mode, rangeRateKmPerSec, 0),
+            TransmitOffsetKHz = 0,
+            ReceiveOffsetKHz = 0
+        };
+
+        controller.Update(settings, Build(0));
+        Thread.Sleep(650);
+        var rxAfterInit = rig.MainHz;
+        Assert.True(rxAfterInit > 0);
+
+        for (var i = 0; i < 4; i++)
+            controller.RunTrackingLoopOnce();
+
+        rig.SuppressMainReads = true;
+        controller.PublishContext(settings, Build(-4.0));
+        for (var i = 0; i < 6; i++)
+            controller.RunTrackingLoopOnce();
+
+        var expectedRx = ToHz(DopplerFrequencyCalculator.Compute(mode, -4.0, 0, 0).RadioReceiveKHz);
+        Assert.InRange(rig.MainHz, expectedRx - 55, expectedRx + 55);
+    }
+
+    [Fact]
     public void Passband_trim_clears_on_orbital_aos_same_satellite_and_mode()
     {
         var rig = new RecordingRigDriver();

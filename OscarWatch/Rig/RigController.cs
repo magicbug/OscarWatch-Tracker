@@ -1340,10 +1340,27 @@ public sealed class RigController : IRigController, IDisposable
 
     private int KnobTuneThresholdHz() => _knobTuneThresholdHz;
 
+    /// <summary>
+    /// True when the last good poll already put us in hands-off automatic tracking and a missed
+    /// Main read should not be treated as operator tuning.
+    /// </summary>
+    private bool IsHandsOffDialPollMiss() =>
+        _interactive
+        && _cachedContext is not null
+        && SetupVfosPolicy.IsLinearMode(_cachedContext.Mode.DownlinkMode)
+        && _vfoNotMoving
+        && _receiveDialMatchesLastCatWrite
+        && _lastRigRxHz > 0;
+
     private void SampleReceiveDial()
     {
         if (!TryReadReceiveDialHz(out var dialHz))
         {
+            // Busy CI-V (for example during IC-9700 CW keying) can miss a Main frequency poll.
+            // Do not drop out of hands-off automatic Doppler for that; SatPC32 does not poll the dial.
+            if (IsHandsOffDialPollMiss())
+                return;
+
             _vfoNotMoving = false;
             _receiveDialMatchesLastCatWrite = false;
             return;
