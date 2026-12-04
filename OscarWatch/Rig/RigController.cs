@@ -43,6 +43,10 @@ public sealed class RigController : IRigController, IDisposable
     /// </summary>
     private const int FlexPostWriteStatusLagMs = 2_000;
     private static readonly TimeSpan LoopInterval = TimeSpan.FromMilliseconds(100);
+    /// <summary>Hands-off poll-miss tolerance: three loop ticks at 100 ms, capped by age below.</summary>
+    private const int HandsOffMainPollMissMaxStreak = 3;
+    /// <summary>Stop treating missed Main polls as hands-off after this long without a good read (under the 800 ms settle default).</summary>
+    private static readonly TimeSpan HandsOffMainPollMissMaxAge = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan CommandWaitTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan DopplerLogSnapshotInterval = TimeSpan.FromSeconds(1);
     private const int ConnectFailureBackoffSeconds = 3;
@@ -104,6 +108,10 @@ public sealed class RigController : IRigController, IDisposable
     private int _rxDialHistoryCount;
     private bool _vfoNotMoving;
     private bool _receiveDialMatchesLastCatWrite;
+    private bool _loopMainDialValid;
+    private long _loopMainDialHz;
+    private int _handsOffMainPollMissStreak;
+    private DateTime _lastGoodMainDialPollUtc = DateTime.MinValue;
     private double _passbandDownlinkAdjustKHz;
     private double _passbandUplinkAdjustKHz;
     private RigStatusKind _statusKind = RigStatusKind.None;
@@ -1167,8 +1175,13 @@ public sealed class RigController : IRigController, IDisposable
         if (_lastRigRxHz <= 0)
             return false;
 
-        if (!TryReadReceiveDialHz(out var dialHz))
-            return false;
+        if (!_loopMainDialValid)
+        {
+            // Bounded poll miss: still hands-off, but do not re-poll CI-V this iteration.
+            return _vfoNotMoving && _receiveDialMatchesLastCatWrite;
+        }
+
+        var dialHz = _loopMainDialHz;
 
         if (DateTime.UtcNow < _ignoreDialUntilUtc)
             return DialMatchesLastCatWrite(dialHz, KnobTuneThresholdHz());
@@ -1223,9 +1236,10 @@ public sealed class RigController : IRigController, IDisposable
         if (_lastRigRxHz <= 0)
             return;
 
-        RxDriver()?.SelectVfo(ReceiveVfo(), force: true);
-        if (!TryReadReceiveDialHz(out var dialHz))
+        if (!_loopMainDialValid)
             return;
+
+        var dialHz = _loopMainDialHz;
 
         // Lagging SmartSDR status after an offset/Doppler write must not become passband trim.
         if (IsStalePostWriteDialEcho(dialHz))
@@ -1342,29 +1356,48 @@ public sealed class RigController : IRigController, IDisposable
 
     /// <summary>
     /// True when the last good poll already put us in hands-off automatic tracking and a missed
-    /// Main read should not be treated as operator tuning.
+    /// Main read should not be treated as operator tuning (subject to streak/age limits).
     /// </summary>
-    private bool IsHandsOffDialPollMiss() =>
-        _interactive
-        && _cachedContext is not null
-        && SetupVfosPolicy.IsLinearMode(_cachedContext.Mode.DownlinkMode)
-        && _vfoNotMoving
-        && _receiveDialMatchesLastCatWrite
-        && _lastRigRxHz > 0;
+    private bool CanPreserveHandsOffDialPollMiss()
+    {
+        if (!_interactive || _cachedContext is null
+            || !SetupVfosPolicy.IsLinearMode(_cachedContext.Mode.DownlinkMode)
+            || !_vfoNotMoving || !_receiveDialMatchesLastCatWrite || _lastRigRxHz <= 0
+            || _lastGoodMainDialPollUtc == DateTime.MinValue)
+        {
+            return false;
+        }
+
+        if (_handsOffMainPollMissStreak >= HandsOffMainPollMissMaxStreak)
+            return false;
+
+        return DateTime.UtcNow - _lastGoodMainDialPollUtc <= HandsOffMainPollMissMaxAge;
+    }
 
     private void SampleReceiveDial()
     {
+        _loopMainDialValid = false;
+
         if (!TryReadReceiveDialHz(out var dialHz))
         {
             // Busy CI-V (for example during IC-9700 CW keying) can miss a Main frequency poll.
-            // Do not drop out of hands-off automatic Doppler for that; SatPC32 does not poll the dial.
-            if (IsHandsOffDialPollMiss())
+            // Do not drop out of hands-off automatic Doppler briefly; SatPC32 does not poll the dial.
+            if (CanPreserveHandsOffDialPollMiss())
+            {
+                _handsOffMainPollMissStreak++;
                 return;
+            }
 
+            _handsOffMainPollMissStreak = 0;
             _vfoNotMoving = false;
             _receiveDialMatchesLastCatWrite = false;
             return;
         }
+
+        _handsOffMainPollMissStreak = 0;
+        _lastGoodMainDialPollUtc = DateTime.UtcNow;
+        _loopMainDialValid = true;
+        _loopMainDialHz = dialHz;
 
         _receiveDialMatchesLastCatWrite = _lastRigRxHz > 0
             && DialMatchesLastCatWrite(dialHz, AutomaticDialMatchToleranceHz());
@@ -1483,6 +1516,9 @@ public sealed class RigController : IRigController, IDisposable
         _rxDialHistoryCount = 0;
         _vfoNotMoving = false;
         _receiveDialMatchesLastCatWrite = false;
+        _loopMainDialValid = false;
+        _handsOffMainPollMissStreak = 0;
+        _lastGoodMainDialPollUtc = DateTime.MinValue;
         _lastDialChangeUtc = DateTime.MinValue;
         _dialStableSinceUtc = DateTime.MinValue;
         _identicalDialSampleCount = 0;

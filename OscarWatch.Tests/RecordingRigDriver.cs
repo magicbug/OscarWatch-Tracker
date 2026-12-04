@@ -11,6 +11,9 @@ internal sealed class RecordingRigDriver : IRigDriver
     /// <summary>When set, Main/VfoA reads fail (simulates a CI-V poll with no frequency reply).</summary>
     public bool SuppressMainReads { get; set; }
 
+    /// <summary>Each Main/VfoA read consumes one failure and returns null until the count reaches zero.</summary>
+    public int ConsumeMainReadFailures { get; set; }
+
     /// <summary>When set, the next Main/VfoA read returns this value once (simulates CAT display lag).</summary>
     public long? NextStaleMainReadHz { get; set; }
 
@@ -42,6 +45,12 @@ internal sealed class RecordingRigDriver : IRigDriver
         {
             if (SuppressMainReads)
                 return null;
+
+            if (ConsumeMainReadFailures > 0)
+            {
+                ConsumeMainReadFailures--;
+                return null;
+            }
 
             if (ForcedMainReadHz is long forced)
                 return forced;
