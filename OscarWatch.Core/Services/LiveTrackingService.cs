@@ -279,11 +279,11 @@ public sealed class LiveTrackingService : ILiveTrackingService
 
         var focus = FocusedNoradId;
         var displayStates = _computeOverride?.Invoke(displayUtc)
-            ?? _orchestrator.GetLiveStates(displayUtc, focus, includeVisuals: true);
+            ?? _orchestrator.GetLiveStates(displayUtc, focus);
         var liveNowStates = offset == TimeSpan.Zero
             ? displayStates
             : _computeOverride?.Invoke(trackingUtc)
-              ?? _orchestrator.GetLiveStates(trackingUtc, focus, includeVisuals: false);
+              ?? _orchestrator.GetOperationalLiveStates(trackingUtc, focus);
 
         // Copy before publish: orchestrator double-buffers mutable lists that are cleared
         // on the worker thread; UI render may still be reading the previous snapshot.

@@ -170,11 +170,12 @@ public sealed class BruteForcePassPredictor : IPassPredictor
                 if (winEnd <= winStart)
                     continue;
 
-                // Skip window portions already covered by a previously emitted remote pass.
+                // Skip window portions already covered by a previously emitted remote pass, aligning
+                // resumption to the utcStart-anchored coarse grid.
                 var scanStart = winStart;
                 if (lastEmittedLos > DateTime.MinValue)
                 {
-                    var resumeAfter = lastEmittedLos + CoarseStep;
+                    var resumeAfter = NextGridTickAfter(utcStart, CoarseStep, lastEmittedLos);
                     if (resumeAfter > scanStart)
                         scanStart = resumeAfter;
                 }
@@ -195,7 +196,8 @@ public sealed class BruteForcePassPredictor : IPassPredictor
                     if (!visible)
                     {
                         prevT = t;
-                        var next = t + CoarseStep;
+                        // Preserve utcStart-anchored 30 s grid probes inside the window plus winEnd.
+                        var next = NextGridTickAfter(utcStart, CoarseStep, t);
                         if (next > winEnd && !probedWinEnd)
                             t = winEnd;
                         else
@@ -240,12 +242,12 @@ public sealed class BruteForcePassPredictor : IPassPredictor
                         maxElTime = t;
                     }
 
-                    // Follow pass forward until LOS (probing utcEnd explicitly so passes ending in the final
-                    // partial interval are not discarded).
+                    // Follow pass forward along the utcStart-anchored coarse grid until LOS
+                    // (probing utcEnd explicitly so passes ending in the final partial interval are kept).
                     DateTime? los = null;
                     double losAz = 0;
                     var prevForward = t;
-                    var forward = t + CoarseStep;
+                    var forward = NextGridTickAfter(utcStart, CoarseStep, t);
                     if (forward > utcEnd && t < utcEnd)
                         forward = utcEnd;
 
@@ -269,7 +271,7 @@ public sealed class BruteForcePassPredictor : IPassPredictor
                             (los, losAz) = RefineBoundary(
                                 orbit, groundSite, mask, minimumElevationDeg, prevForward, forward, rising: false);
                             prevT = forward;
-                            var nextAfterLos = forward + CoarseStep;
+                            var nextAfterLos = NextGridTickAfter(utcStart, CoarseStep, forward);
                             if (forward < winEnd && nextAfterLos > winEnd && !probedWinEnd)
                                 t = winEnd;
                             else
@@ -278,7 +280,7 @@ public sealed class BruteForcePassPredictor : IPassPredictor
                         }
 
                         prevForward = forward;
-                        var nextForward = forward + CoarseStep;
+                        var nextForward = NextGridTickAfter(utcStart, CoarseStep, forward);
                         if (nextForward > utcEnd && !probedUtcEnd)
                             forward = utcEnd;
                         else
@@ -309,6 +311,17 @@ public sealed class BruteForcePassPredictor : IPassPredictor
 
             return (IReadOnlyList<PassInfo>)passes;
         }, cancellationToken);
+    }
+
+    private static DateTime NextGridTickAfter(DateTime gridOrigin, TimeSpan step, DateTime after)
+    {
+        var stepTicks = step.Ticks;
+        var deltaTicks = after.Ticks - gridOrigin.Ticks;
+        if (deltaTicks < 0)
+            return gridOrigin;
+
+        var nextStepIndex = (deltaTicks / stepTicks) + 1;
+        return new DateTime(gridOrigin.Ticks + nextStepIndex * stepTicks, gridOrigin.Kind);
     }
 
     private static IReadOnlyList<(DateTime StartUtc, DateTime EndUtc)> EnsureSortedByStart(

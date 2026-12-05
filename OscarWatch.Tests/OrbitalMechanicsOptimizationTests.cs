@@ -3,6 +3,7 @@ using OscarWatch.Core.Models;
 using OscarWatch.Core.Orbit;
 using OscarWatch.Core.Services;
 using OscarWatch.Orbit;
+using OscarWatch.ViewModels;
 
 namespace OscarWatch.Tests;
 
@@ -158,8 +159,8 @@ public sealed class OrbitalMechanicsOptimizationTests
         var displayUtc = trackingUtc.AddMinutes(45);
 
         // First display + operational pair populates display visual cache, operational focused cache, and both sun caches.
-        var display1 = orchestrator.GetLiveStates(displayUtc, IssEntry.NoradId, includeVisuals: true);
-        var op1 = orchestrator.GetLiveStates(trackingUtc, IssEntry.NoradId, includeVisuals: false);
+        var display1 = orchestrator.GetLiveStates(displayUtc, IssEntry.NoradId);
+        var op1 = orchestrator.GetOperationalLiveStates(trackingUtc, IssEntry.NoradId);
         Assert.Equal(2, display1.Count);
         Assert.Equal(2, op1.Count);
 
@@ -180,8 +181,8 @@ public sealed class OrbitalMechanicsOptimizationTests
         Assert.Equal(2, sunCallsAfterFirst); // 1 display + 1 operational
 
         // Next 250 ms tick: neither cache should evict the other.
-        _ = orchestrator.GetLiveStates(displayUtc.AddMilliseconds(250), IssEntry.NoradId, includeVisuals: true);
-        _ = orchestrator.GetLiveStates(trackingUtc.AddMilliseconds(250), IssEntry.NoradId, includeVisuals: false);
+        _ = orchestrator.GetLiveStates(displayUtc.AddMilliseconds(250), IssEntry.NoradId);
+        _ = orchestrator.GetOperationalLiveStates(trackingUtc.AddMilliseconds(250), IssEntry.NoradId);
 
         Assert.Equal(tracksAfterFirst, geometry.TrackCalls);
         Assert.Equal(footprintsAfterFirst, geometry.FootprintCalls);
@@ -279,6 +280,70 @@ public sealed class OrbitalMechanicsOptimizationTests
         var matched = Assert.Single(highCutoffPasses);
         Assert.True(matched.MaxElevationDeg >= highCutoff);
         Assert.True(Math.Abs((highPass.MaxElevationUtc - matched.MaxElevationUtc).TotalSeconds) <= 35);
+    }
+
+    [Fact]
+    public async Task BruteForcePassPredictor_windowed_search_hits_utcStart_grid_inside_short_window()
+    {
+        var predictor = new BruteForcePassPredictor();
+        var scanStart = new DateTime(2026, 5, 23, 0, 0, 0, DateTimeKind.Utc);
+        var allPasses = await predictor.GetPassesAsync(IssEntry, London, scanStart, scanStart.AddDays(5), minimumElevationDeg: 5);
+        var highPass = allPasses.OrderByDescending(p => p.MaxElevationDeg).First();
+
+        // High cutoff so the pass is only visible for ~10-15 s around highPass.MaxElevationUtc.
+        var highCutoff = highPass.MaxElevationDeg - 1.5;
+        var utcStart = highPass.MaxElevationUtc.AddMinutes(-20);
+        var utcEnd = highPass.MaxElevationUtc.AddMinutes(20);
+
+        var fullScan = await predictor.GetPassesAsync(IssEntry, London, utcStart, utcEnd, highCutoff);
+        var expected = Assert.Single(fullScan);
+
+        // Short window (~20.6 s) whose endpoints are both outside [AOS, LOS] while the
+        // utcStart-anchored +20 min grid sample inside the window is visible.
+        var winStart = highPass.MaxElevationUtc - TimeSpan.FromSeconds(10.3);
+        var winEnd = highPass.MaxElevationUtc + TimeSpan.FromSeconds(10.3);
+        Assert.True(winStart < expected.AosUtc);
+        Assert.True(winEnd > expected.LosUtc);
+
+        var windowed = await predictor.GetPassesOverlappingWindowsAsync(
+            IssEntry, London, utcStart, utcEnd, highCutoff, [(winStart, winEnd)]);
+
+        var actual = Assert.Single(windowed);
+        Assert.True(Math.Abs((expected.AosUtc - actual.AosUtc).TotalSeconds) <= 2);
+        Assert.True(Math.Abs((expected.LosUtc - actual.LosUtc).TotalSeconds) <= 2);
+    }
+
+    [Fact]
+    public void PassPlanningViewModel_horizon_filter_excludes_passes_ending_after_plannerEnd()
+    {
+        var plannerEnd = new DateTime(2026, 5, 24, 12, 0, 0, DateTimeKind.Utc);
+        var minDuration = TimeSpan.FromMinutes(2);
+
+        var closedInside = new PassInfo
+        {
+            SatelliteName = "ISS",
+            NoradId = "25544",
+            AosUtc = plannerEnd.AddMinutes(-10),
+            LosUtc = plannerEnd.AddMinutes(-1)
+        };
+        var straddlingEnd = new PassInfo
+        {
+            SatelliteName = "ISS",
+            NoradId = "25544",
+            AosUtc = plannerEnd.AddMinutes(-5),
+            LosUtc = plannerEnd.AddMinutes(5)
+        };
+        var tooShort = new PassInfo
+        {
+            SatelliteName = "ISS",
+            NoradId = "25544",
+            AosUtc = plannerEnd.AddMinutes(-5),
+            LosUtc = plannerEnd.AddMinutes(-4)
+        };
+
+        Assert.True(PassPlanningViewModel.IsPassWithinPlannerHorizon(closedInside, plannerEnd, minDuration));
+        Assert.False(PassPlanningViewModel.IsPassWithinPlannerHorizon(straddlingEnd, plannerEnd, minDuration));
+        Assert.False(PassPlanningViewModel.IsPassWithinPlannerHorizon(tooShort, plannerEnd, minDuration));
     }
 
     [Fact]

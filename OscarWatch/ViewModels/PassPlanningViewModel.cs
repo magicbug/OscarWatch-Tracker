@@ -397,7 +397,7 @@ public partial class PassPlanningViewModel : ViewModelBase
             var scheduled = _settings.Current.ScheduledPasses ?? [];
             foreach (var pass in allPasses)
             {
-                if (pass.AosUtc > plannerEnd || pass.Duration < minDuration)
+                if (!IsPassWithinPlannerHorizon(pass, plannerEnd, minDuration))
                     continue;
 
                 var row = PassPlanningPassRow.From(pass, UseUtcTime, _settings.Current.Use24HourClock);
@@ -417,6 +417,14 @@ public partial class PassPlanningViewModel : ViewModelBase
             StatusText = _l.Get("Pass.Failed", ex.Message);
         }
     }
+
+    /// <summary>
+    /// Matches <see cref="BruteForcePassPredictor"/> closed-pass horizon semantics: a pass belongs
+    /// in the planner window only when it finishes (<see cref="PassInfo.LosUtc"/>) within
+    /// <paramref name="plannerEnd"/> and meets <paramref name="minDuration"/>.
+    /// </summary>
+    internal static bool IsPassWithinPlannerHorizon(PassInfo pass, DateTime plannerEnd, TimeSpan minDuration) =>
+        pass.LosUtc <= plannerEnd && pass.Duration >= minDuration;
 
     public async Task<bool> ExportSatelliteIcsAsync(Window owner, PassPlanningPassRow row)
     {

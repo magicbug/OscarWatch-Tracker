@@ -150,22 +150,32 @@ public sealed class TrackingOrchestrator
 
     /// <summary>Propagates all enabled satellites at <paramref name="utc"/>. UI should use <see cref="ILiveTrackingService"/>.</summary>
     /// <param name="groundTrackNoradId">When set, ground track geometry is computed immediately for this NORAD id (map focus).</param>
-    /// <param name="includeVisuals">
-    /// When false (operational live-now snapshot during map-time scrub), computes visuals only for the focused
-    /// satellite in a separate cache (preserving live Terminal Map overlays without thrashing the display cache)
-    /// and skips all non-focused footprints, ground tracks, and headings.
-    /// </param>
     public IReadOnlyList<SatelliteTrackState> GetLiveStates(
         DateTime utc,
-        string? groundTrackNoradId = null,
-        bool includeVisuals = true)
+        string? groundTrackNoradId = null) =>
+        GetLiveStatesCore(utc, groundTrackNoradId, includeNonFocusedVisuals: true);
+
+    /// <summary>
+    /// Operational live-now propagation for when the main map is time-scrubbed. Retains focused satellite
+    /// visuals (footprint, ground track, heading) in a dedicated operational cache so live consumers such as
+    /// <c>TerminalMapViewModel</c> stay intact while skipping non-focused visuals and avoiding display-cache thrashing.
+    /// </summary>
+    public IReadOnlyList<SatelliteTrackState> GetOperationalLiveStates(
+        DateTime utc,
+        string? focusedNoradId = null) =>
+        GetLiveStatesCore(utc, focusedNoradId, includeNonFocusedVisuals: false);
+
+    private IReadOnlyList<SatelliteTrackState> GetLiveStatesCore(
+        DateTime utc,
+        string? groundTrackNoradId,
+        bool includeNonFocusedVisuals)
     {
         var site = _settings.Current.GroundStation;
         var sats = _cachedEnabledSats;
         var states = _useBufferA ? _bufferB : _bufferA;
         states.Clear();
-        var hasSunUnit = TryGetCachedSunUnit(utc, operational: !includeVisuals, out var sunUnit);
-        var visualCache = includeVisuals ? _visualCache : _operationalVisualCache;
+        var hasSunUnit = TryGetCachedSunUnit(utc, operational: !includeNonFocusedVisuals, out var sunUnit);
+        var visualCache = includeNonFocusedVisuals ? _visualCache : _operationalVisualCache;
 
         for (var enabledIndex = 0; enabledIndex < sats.Count; enabledIndex++)
         {
@@ -221,7 +231,7 @@ public sealed class TrackingOrchestrator
 
                 // In operational mode (main map time-scrubbed), only the focused satellite's visuals
                 // are needed (e.g. TerminalMapViewModel.TrackStates); skip all non-focused visuals.
-                if (!includeVisuals && !isFocusedTrack)
+                if (!includeNonFocusedVisuals && !isFocusedTrack)
                 {
                     states.Add(new SatelliteTrackState
                     {
@@ -337,7 +347,7 @@ public sealed class TrackingOrchestrator
             }
         }
 
-        if (!includeVisuals)
+        if (!includeNonFocusedVisuals)
         {
             _useBufferA = !_useBufferA;
             return states;
