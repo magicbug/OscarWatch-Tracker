@@ -3673,6 +3673,9 @@ Continuar?</value>
   <data name="Settings.Rotator.OffsetNote">
     <value>Adicionado ao rastreamento de passagens e comandos manuais de rotação (não ao estacionamento). Use valores positivos se a antena para antes do alvo; negativos se ultrapassar.</value>
   </data>
+  <data name="Settings.Rotator.AzimuthRange">
+    <value>Faixa de azimute</value>
+  </data>
   <data name="Settings.Rotator.AzimuthRange360">
     <value>0–360°</value>
   </data>

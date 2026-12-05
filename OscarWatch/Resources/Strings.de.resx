@@ -3673,6 +3673,9 @@ Fortfahren?</value>
   <data name="Settings.Rotator.OffsetNote">
     <value>Wird zur Überflugnachführung und zu manuellen Drehbefehlen addiert (nicht zum Parken). Positive Werte, wenn der Strahl vor dem Ziel stoppt; negative, wenn er überschwingt.</value>
   </data>
+  <data name="Settings.Rotator.AzimuthRange">
+    <value>Azimutbereich</value>
+  </data>
   <data name="Settings.Rotator.AzimuthRange360">
     <value>0–360°</value>
   </data>

@@ -3706,6 +3706,9 @@ Continue?</value>
   <data name="Settings.Rotator.OffsetNote">
     <value>Added to pass tracking and manual rotate commands (not park). Use positive values if the beam stops short of the target; negative if it overshoots.</value>
   </data>
+  <data name="Settings.Rotator.AzimuthRange">
+    <value>Azimuth range</value>
+  </data>
   <data name="Settings.Rotator.AzimuthRange360">
     <value>0–360°</value>
   </data>

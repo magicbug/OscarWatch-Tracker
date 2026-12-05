@@ -3673,6 +3673,9 @@ Duración: {4}</value>
   <data name="Settings.Rotator.OffsetNote">
     <value>Se suma al seguimiento de pases y a los comandos de rotación manual (no al estacionamiento). Usa valores positivos si la antena se queda corta; negativos si se pasa.</value>
   </data>
+  <data name="Settings.Rotator.AzimuthRange">
+    <value>Rango de acimut</value>
+  </data>
   <data name="Settings.Rotator.AzimuthRange360">
     <value>0–360°</value>
   </data>

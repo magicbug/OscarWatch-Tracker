@@ -3673,6 +3673,9 @@ Continuare?</value>
   <data name="Settings.Rotator.OffsetNote">
     <value>Aggiunti all'inseguimento del passaggio e ai comandi di rotazione manuale (non al parcheggio). Usa valori positivi se l'antenna si ferma prima dell'obiettivo e negativi se lo supera.</value>
   </data>
+  <data name="Settings.Rotator.AzimuthRange">
+    <value>Intervallo di azimut</value>
+  </data>
   <data name="Settings.Rotator.AzimuthRange360">
     <value>0–360°</value>
   </data>

@@ -3673,6 +3673,9 @@ Lanjutkan?</value>
   <data name="Settings.Rotator.OffsetNote">
     <value>Ditambahkan ke pelacakan lintasan dan perintah putar manual (bukan parkir). Pakai nilai positif jika beam berhenti sebelum target; negatif jika melewati.</value>
   </data>
+  <data name="Settings.Rotator.AzimuthRange">
+    <value>Rentang azimut</value>
+  </data>
   <data name="Settings.Rotator.AzimuthRange360">
     <value>0–360°</value>
   </data>

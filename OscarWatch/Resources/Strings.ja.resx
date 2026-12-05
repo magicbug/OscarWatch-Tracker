@@ -2125,6 +2125,9 @@ LOS: {2} UTC
   <data name="Settings.Rotator.OffsetNote">
     <value>パス追跡と手動回転コマンドに加算（パークには適用しない）。目標より手前なら正、オーバーなら負の値を使用。</value>
   </data>
+  <data name="Settings.Rotator.AzimuthRange">
+    <value>方位範囲</value>
+  </data>
   <data name="Settings.Rotator.AzimuthRange360">
     <value>0–360°</value>
   </data>
