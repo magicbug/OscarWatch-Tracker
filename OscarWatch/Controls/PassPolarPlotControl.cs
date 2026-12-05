@@ -115,6 +115,8 @@ public class PassPolarPlotControl : ThemeAwareControl
         if (data is null)
             return;
 
+        var avoid = BuildAvoidMarkers(cx, cy, plotRadius, data);
+
         foreach (var segment in data.Segments)
         {
             if (segment.Points.Count < 2)
@@ -123,24 +125,65 @@ public class PassPolarPlotControl : ThemeAwareControl
             var color = segment.IsSunlit ? palette.SunlightTimeline : EclipsePathColor;
             var pen = _renderCache.GetRoundCapPen(color, 2.5);
 
-            var first = segment.Points[0];
-            if (!SkyPlotControl.TryAzElToPoint(cx, cy, plotRadius, first.AzimuthDeg, first.ElevationDeg, out var prev))
-                continue;
-
-            for (var i = 1; i < segment.Points.Count; i++)
+            var projected = new (double X, double Y)?[segment.Points.Count];
+            for (var i = 0; i < segment.Points.Count; i++)
             {
                 var point = segment.Points[i];
-                if (!SkyPlotControl.TryAzElToPoint(cx, cy, plotRadius, point.AzimuthDeg, point.ElevationDeg, out var next))
+                if (SkyPlotControl.TryAzElToPoint(cx, cy, plotRadius, point.AzimuthDeg, point.ElevationDeg, out var pt))
+                    projected[i] = pt;
+            }
+
+            (double X, double Y)? prev = null;
+            for (var i = 0; i < projected.Length; i++)
+            {
+                if (projected[i] is not { } next)
                     continue;
 
-                context.DrawLine(pen, new Point(prev.X, prev.Y), new Point(next.X, next.Y));
+                if (prev is { } p)
+                    context.DrawLine(pen, new Point(p.X, p.Y), new Point(next.X, next.Y));
+
                 prev = next;
+            }
+
+            var chevronColor = Color.FromArgb(210, color.R, color.G, color.B);
+            foreach (var pose in SkyPlotPathArrows.Place(projected, avoid))
+            {
+                PlotMarkerDrawing.DrawPathChevron(
+                    context,
+                    pose.X,
+                    pose.Y,
+                    pose.Dx,
+                    pose.Dy,
+                    chevronColor,
+                    _renderCache);
             }
         }
 
         DrawMarker(context, cx, cy, plotRadius, data.MutualStart);
         DrawMarker(context, cx, cy, plotRadius, data.MutualEnd);
         DrawHoverMarker(context, cx, cy, plotRadius);
+    }
+
+    private static List<(double X, double Y)> BuildAvoidMarkers(
+        double cx,
+        double cy,
+        double plotRadius,
+        PassPolarPlotData data)
+    {
+        var avoid = new List<(double X, double Y)>(2);
+        if (data.MutualStart is { } start
+            && SkyPlotControl.TryAzElToPoint(cx, cy, plotRadius, start.AzimuthDeg, start.ElevationDeg, out var startPt))
+        {
+            avoid.Add(startPt);
+        }
+
+        if (data.MutualEnd is { } end
+            && SkyPlotControl.TryAzElToPoint(cx, cy, plotRadius, end.AzimuthDeg, end.ElevationDeg, out var endPt))
+        {
+            avoid.Add(endPt);
+        }
+
+        return avoid;
     }
 
     private void DrawMarker(
