@@ -43,10 +43,11 @@ public sealed class RigController : IRigController, IDisposable
     /// </summary>
     private const int FlexPostWriteStatusLagMs = 2_000;
     private static readonly TimeSpan LoopInterval = TimeSpan.FromMilliseconds(100);
-    /// <summary>Hands-off poll-miss tolerance: three loop ticks at 100 ms, capped by age below.</summary>
+    /// <summary>
+    /// Consecutive missed Main polls that still count as hands-off. One IC-9700 loop can take
+    /// longer than a CI-V read timeout plus the Doppler writes, so this is a miss count, not a timer.
+    /// </summary>
     private const int HandsOffMainPollMissMaxStreak = 3;
-    /// <summary>Stop treating missed Main polls as hands-off after this long without a good read (under the 800 ms settle default).</summary>
-    private static readonly TimeSpan HandsOffMainPollMissMaxAge = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan CommandWaitTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan DopplerLogSnapshotInterval = TimeSpan.FromSeconds(1);
     private const int ConnectFailureBackoffSeconds = 3;
@@ -111,7 +112,6 @@ public sealed class RigController : IRigController, IDisposable
     private bool _loopMainDialValid;
     private long _loopMainDialHz;
     private int _handsOffMainPollMissStreak;
-    private DateTime _lastGoodMainDialPollUtc = DateTime.MinValue;
     private double _passbandDownlinkAdjustKHz;
     private double _passbandUplinkAdjustKHz;
     private RigStatusKind _statusKind = RigStatusKind.None;
@@ -1356,28 +1356,25 @@ public sealed class RigController : IRigController, IDisposable
 
     /// <summary>
     /// True when the last good poll already put us in hands-off automatic tracking and a missed
-    /// Main read should not be treated as operator tuning (subject to streak/age limits).
+    /// Main read should not be treated as operator tuning. Capped at
+    /// <see cref="HandsOffMainPollMissMaxStreak"/> consecutive misses so a long outage cannot
+    /// overwrite a tune we never saw.
     /// </summary>
-    private bool CanPreserveHandsOffDialPollMiss(DateTime pollAttemptUtc)
+    private bool CanPreserveHandsOffDialPollMiss()
     {
         if (!_interactive || _cachedContext is null
             || !SetupVfosPolicy.IsLinearMode(_cachedContext.Mode.DownlinkMode)
-            || !_vfoNotMoving || !_receiveDialMatchesLastCatWrite || _lastRigRxHz <= 0
-            || _lastGoodMainDialPollUtc == DateTime.MinValue)
+            || !_vfoNotMoving || !_receiveDialMatchesLastCatWrite || _lastRigRxHz <= 0)
         {
             return false;
         }
 
-        if (_handsOffMainPollMissStreak >= HandsOffMainPollMissMaxStreak)
-            return false;
-
-        return pollAttemptUtc - _lastGoodMainDialPollUtc <= HandsOffMainPollMissMaxAge;
+        return _handsOffMainPollMissStreak < HandsOffMainPollMissMaxStreak;
     }
 
     private void SampleReceiveDial()
     {
         _loopMainDialValid = false;
-        var pollAttemptUtc = DateTime.UtcNow;
 
         RxDriver()?.SelectVfo(ReceiveVfo(), force: true);
 
@@ -1385,7 +1382,9 @@ public sealed class RigController : IRigController, IDisposable
         {
             // Busy CI-V (for example during IC-9700 CW keying) can miss a Main frequency poll.
             // Do not drop out of hands-off automatic Doppler briefly; SatPC32 does not poll the dial.
-            if (CanPreserveHandsOffDialPollMiss(pollAttemptUtc))
+            // The bound is consecutive misses, not time since the last good read: Doppler writes
+            // and a CI-V timeout already exceed a short wall-clock window on the next poll.
+            if (CanPreserveHandsOffDialPollMiss())
             {
                 _handsOffMainPollMissStreak++;
                 return;
@@ -1398,7 +1397,6 @@ public sealed class RigController : IRigController, IDisposable
         }
 
         _handsOffMainPollMissStreak = 0;
-        _lastGoodMainDialPollUtc = DateTime.UtcNow;
         _loopMainDialValid = true;
         _loopMainDialHz = dialHz;
 
@@ -1521,7 +1519,6 @@ public sealed class RigController : IRigController, IDisposable
         _receiveDialMatchesLastCatWrite = false;
         _loopMainDialValid = false;
         _handsOffMainPollMissStreak = 0;
-        _lastGoodMainDialPollUtc = DateTime.MinValue;
         _lastDialChangeUtc = DateTime.MinValue;
         _dialStableSinceUtc = DateTime.MinValue;
         _identicalDialSampleCount = 0;

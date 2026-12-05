@@ -2770,6 +2770,63 @@ public class RigControllerTests
     }
 
     [Fact]
+    public void Linear_hands_off_continues_doppler_after_gap_longer_than_one_cat_round_trip()
+    {
+        var rig = new RecordingRigDriver();
+        var controller = new RigController(_ => rig);
+        var settings = new RigSettings
+        {
+            Enabled = true,
+            Type = RigType.Dummy,
+            DopplerThresholdLinearHz = 50,
+            CatDelayMs = 0
+        };
+
+        var mode = new SatelliteTransponderMode
+        {
+            DownlinkKHz = 435_667,
+            UplinkKHz = 145_937.61,
+            DownlinkMode = "USB",
+            UplinkMode = "LSB",
+            Doppler = "REV"
+        };
+
+        RigTrackingContext Build(double rangeRateKmPerSec) => new()
+        {
+            TrackState = new SatelliteTrackState
+            {
+                Name = "RS-44",
+                NoradId = "99999",
+                Subpoint = new GeoCoordinate(0, 0),
+                LookAngles = new LookAngles(180, 20, 800, rangeRateKmPerSec)
+            },
+            Mode = mode,
+            Corrected = DopplerFrequencyCalculator.Compute(mode, rangeRateKmPerSec, 0),
+            TransmitOffsetKHz = 0,
+            ReceiveOffsetKHz = 0
+        };
+
+        controller.Update(settings, Build(0));
+        controller.DrainCommandQueueForTests();
+        Thread.Sleep(650);
+        SuspendRigDoppler(controller);
+        for (var i = 0; i < 4; i++)
+            controller.RunTrackingLoopOnce();
+
+        // Longer than the old 500 ms preservation window, and longer than a typical
+        // IC-9700 Doppler write plus VFO restore between dial polls.
+        Thread.Sleep(1200);
+        rig.ConsumeMainReadFailures = 1;
+        controller.PublishContext(settings, Build(-4.0));
+        controller.DrainCommandQueueForTests();
+        rig.ConsumeMainReadFailures = 1;
+        controller.RunTrackingLoopOnce();
+
+        var expectedRx = ToHz(DopplerFrequencyCalculator.Compute(mode, -4.0, 0, 0).RadioReceiveKHz);
+        Assert.InRange(rig.MainHz, expectedRx - 55, expectedRx + 55);
+    }
+
+    [Fact]
     public void Linear_missed_dial_poll_does_not_capture_passband_on_later_read_same_iteration()
     {
         var rig = new RecordingRigDriver();
