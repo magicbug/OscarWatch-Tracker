@@ -36,11 +36,19 @@ public static class EarthViewFrameBuilder
         var ringRadiusDeg = GlobeViewMath.FootprintRadiusDeg(state.AltitudeKm, minElevation);
 
         var situation = EarthViewSituation.BelowHorizon;
-        if (GlobeViewMath.IsInsideFootprint(state.Subpoint, home.LatitudeDeg, home.LongitudeDeg, horizonRadiusDeg))
+        if (horizonRadiusDeg > 0)
         {
-            situation = GlobeViewMath.IsInsideFootprint(state.Subpoint, home.LatitudeDeg, home.LongitudeDeg, ringRadiusDeg)
-                ? EarthViewSituation.Usable
-                : EarthViewSituation.AboveHorizon;
+            var centralAngleDeg = GlobeViewMath.CentralAngleDeg(
+                state.Subpoint.LatitudeDeg,
+                state.Subpoint.LongitudeDeg,
+                home.LatitudeDeg,
+                home.LongitudeDeg);
+            if (centralAngleDeg <= horizonRadiusDeg)
+            {
+                situation = ringRadiusDeg > 0 && centralAngleDeg <= ringRadiusDeg
+                    ? EarthViewSituation.Usable
+                    : EarthViewSituation.AboveHorizon;
+            }
         }
 
         return new EarthViewFrame(

@@ -42,7 +42,7 @@ public static class PassProfileBuilder
 
             try
             {
-                var lookAngles = propagator.GetLookAngles(noradId, site, utc);
+                var lookAngles = propagator.GetLookAngles(noradId, site, utc, includeRangeRate: false);
                 points.Add(new PassProfilePoint(utc, lookAngles.AzimuthDeg, lookAngles.ElevationDeg));
             }
             catch

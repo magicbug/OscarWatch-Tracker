@@ -283,7 +283,7 @@ public sealed class LiveTrackingService : ILiveTrackingService
         var liveNowStates = offset == TimeSpan.Zero
             ? displayStates
             : _computeOverride?.Invoke(trackingUtc)
-              ?? _orchestrator.GetLiveStates(trackingUtc, focus);
+              ?? _orchestrator.GetOperationalLiveStates(trackingUtc, focus);
 
         // Copy before publish: orchestrator double-buffers mutable lists that are cleared
         // on the worker thread; UI render may still be reading the previous snapshot.

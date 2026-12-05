@@ -31,7 +31,8 @@ public static class ElevationProfileBuilder
         if (site is null) throw new ArgumentNullException(nameof(site));
         if (sampleInterval <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(sampleInterval));
 
-        var samples = new List<ElevationSample>();
+        var estimatedCount = (int)((pass.LosUtc - pass.AosUtc).Ticks / sampleInterval.Ticks) + 2;
+        var samples = new List<ElevationSample>(Math.Max(2, estimatedCount));
 
         // Include AOS endpoint at 0°
         samples.Add(new ElevationSample(
@@ -43,7 +44,7 @@ public static class ElevationProfileBuilder
         {
             try
             {
-                var look = propagator.GetLookAngles(pass.NoradId, site, t);
+                var look = propagator.GetLookAngles(pass.NoradId, site, t, includeRangeRate: false);
                 var elev = Math.Max(0, look.ElevationDeg);
                 samples.Add(new ElevationSample(
                     (t - referenceUtc).TotalMinutes,

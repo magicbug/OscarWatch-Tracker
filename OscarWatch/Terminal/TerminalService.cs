@@ -658,7 +658,7 @@ public sealed class TerminalService : IAsyncDisposable
         {
             var (lat, lon) = Core.Geo.MaidenheadGrid.ToLatLonCenter(grid);
             var site = new GroundStation { LatitudeDeg = lat, LongitudeDeg = lon, AltitudeMetersAsl = 0 };
-            return _propagator.GetLookAngles(norad, site, DateTime.UtcNow).ElevationDeg;
+            return _propagator.GetLookAngles(norad, site, DateTime.UtcNow, includeRangeRate: false).ElevationDeg;
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or IndexOutOfRangeException)
         {
@@ -701,12 +701,12 @@ public sealed class TerminalService : IAsyncDisposable
         try
         {
             var site = _settings.Current.GroundStation;
-            var up = _propagator.GetLookAngles(norad, site, now).ElevationDeg > 0;
+            var up = _propagator.GetLookAngles(norad, site, now, includeRangeRate: false).ElevationDeg > 0;
             var limit = now.AddHours(up ? 1 : 24);
             var step = TimeSpan.FromSeconds(up ? 10 : 30);
             for (var t = now + step; t < limit; t += step)
             {
-                if (_propagator.GetLookAngles(norad, site, t).ElevationDeg > 0 != up)
+                if (_propagator.GetLookAngles(norad, site, t, includeRangeRate: false).ElevationDeg > 0 != up)
                 {
                     crossing = new TerminalHorizonCrossing(!up, t);
                     break;
@@ -744,11 +744,11 @@ public sealed class TerminalService : IAsyncDisposable
             var limit = now.AddHours(-3);
             var step = TimeSpan.FromSeconds(10);
             var t = now;
-            while (t > limit && _propagator.GetLookAngles(norad, site, t).ElevationDeg <= 0)
+            while (t > limit && _propagator.GetLookAngles(norad, site, t, includeRangeRate: false).ElevationDeg <= 0)
                 t -= step;
             if (t > limit)
             {
-                while (t > limit && _propagator.GetLookAngles(norad, site, t - step).ElevationDeg > 0)
+                while (t > limit && _propagator.GetLookAngles(norad, site, t - step, includeRangeRate: false).ElevationDeg > 0)
                     t -= step;
                 start = t;
             }

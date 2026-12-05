@@ -132,7 +132,7 @@ public partial class DxStationOverlayViewModel : ViewModelBase
             return;
         }
 
-        var look = _propagator.GetLookAngles(focused.NoradId, _remoteSite, DateTime.UtcNow);
+        var look = _propagator.GetLookAngles(focused.NoradId, _remoteSite, DateTime.UtcNow, includeRangeRate: false);
         if (look.ElevationDeg <= 0)
         {
             AzimuthText = "—";
