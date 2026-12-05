@@ -5759,10 +5759,10 @@ Está utilizando la versión {0}.
     <value>Introduce los valores TXDELAY y TXTAIL de tu soundmodem. Con un FT-847 en un satélite de la misma banda, OscarWatch pasa la radio a la frecuencia de subida en cada trama y la mantiene ahí durante este tiempo más la duración de la trama.</value>
   </data>
   <data name="Terminal.TxDelay">
-    <value>Retardo TX (s)</value>
+    <value>Espera antes de enviar (s)</value>
   </data>
   <data name="Terminal.Settings.TxDelay.Help" xml:space="preserve">
-    <value>Espera estos segundos después de pulsar Enviar, para que su trama no caiga sobre la estación a la que responde. El mismo control está en la ventana Terminal.</value>
+    <value>Espera estos segundos después de pulsar Enviar, para que su trama no caiga sobre la estación a la que responde. El mismo control está en la ventana Terminal. No es el retardo de TX del módem ni el de portadora en milisegundos.</value>
   </data>
   <data name="Terminal.Format">
     <value>Formato</value>
@@ -6074,7 +6074,7 @@ Está utilizando la versión {0}.
     <value>Módem: {0}</value>
   </data>
   <data name="Terminal.Profile.ModemDelay">
-    <value>Módem: {0}, retardo TX {1} ms</value>
+    <value>Módem: {0}, retardo de portadora TX {1} ms</value>
   </data>
   <data name="Terminal.Status.Ready">
     <value>Listo. Pulsa F1 para llamar CQ.</value>
@@ -6200,7 +6200,7 @@ Está utilizando la versión {0}.
     <value>Deja el indicativo vacío para usar el de tu estación terrena. La mayoría de operadores de satélite usan SSID 0.</value>
   </data>
   <data name="Terminal.Settings.Profiles.Help">
-    <value>Terminal elige el formato de mensaje y la ruta del digipeater según el satélite enfocado. Añade aquí un satélite para cambiar los valores por defecto. La lista de módem es 1200 AFSK o 9600 G3RUH para el módem integrado, o BPSK y GMSK si usas UZ7HO u otro módem externo. El retardo de TX (ms) da a ese satélite una portadora más larga o más corta que el retardo de TX del módem. Déjalo vacío para usar el valor del módem. La ISS usa 400 ms si la casilla está vacía, porque su radio necesita una portadora más larga antes de decodificar.</value>
+    <value>Terminal elige el formato de mensaje y la ruta del digipeater según el satélite enfocado. Añade aquí un satélite para cambiar los valores por defecto. La lista de módem es 1200 AFSK o 9600 G3RUH para el módem integrado, o BPSK y GMSK si usas UZ7HO u otro módem externo. El retardo de portadora TX (ms) da a ese satélite una portadora más larga o más corta que el retardo de TX del módem. Déjalo vacío para usar el valor del módem. La ISS usa 400 ms si la casilla está vacía, porque su radio necesita una portadora más larga antes de decodificar.</value>
   </data>
   <data name="Terminal.Settings.Profiles.BuiltIn">
     <value>Valores integrados</value>
@@ -6224,7 +6224,7 @@ Está utilizando la versión {0}.
     <value>Ruta</value>
   </data>
   <data name="Terminal.Settings.Profiles.TxDelay">
-    <value>Retardo TX (ms)</value>
+    <value>Retardo de portadora TX (ms)</value>
   </data>
   <data name="Terminal.Settings.Profiles.UhmName">
     <value>Nombre UHM</value>

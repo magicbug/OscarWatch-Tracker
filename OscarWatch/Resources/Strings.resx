@@ -5792,10 +5792,10 @@ Latest: {1} ({2})</value>
     <value>Enter the TXDELAY and TXTAIL values from your soundmodem. With an FT-847 on a same-band satellite, OscarWatch moves the radio to the uplink frequency for each frame and keeps it there for this long plus the frame's airtime.</value>
   </data>
   <data name="Terminal.TxDelay">
-    <value>TX delay (s)</value>
+    <value>Send wait (s)</value>
   </data>
   <data name="Terminal.Settings.TxDelay.Help" xml:space="preserve">
-    <value>Waits this many seconds after you press Send, so your frame does not land on the station you are answering. The same control is on the Terminal window.</value>
+    <value>Waits this many seconds after you press Send, so your frame does not land on the station you are answering. The same control is on the Terminal window. This is not the modem or carrier TX delay in milliseconds.</value>
   </data>
   <data name="Terminal.Format">
     <value>Format</value>
@@ -6107,7 +6107,7 @@ Latest: {1} ({2})</value>
     <value>Modem: {0}</value>
   </data>
   <data name="Terminal.Profile.ModemDelay">
-    <value>Modem: {0}, TX delay {1} ms</value>
+    <value>Modem: {0}, carrier TX delay {1} ms</value>
   </data>
   <data name="Terminal.Status.Ready">
     <value>Ready. Press F1 to call CQ.</value>
@@ -6233,7 +6233,7 @@ Latest: {1} ({2})</value>
     <value>Leave the callsign empty to use your ground station callsign. Most satellite operators use SSID 0.</value>
   </data>
   <data name="Terminal.Settings.Profiles.Help">
-    <value>Terminal picks the message format and digipeater path from the focused satellite. Add a satellite here to override the defaults. The modem list is 1200 AFSK or 9600 G3RUH for the built-in modem, or BPSK and GMSK when you use UZ7HO or another external modem. Set TX delay (ms) when one satellite needs a longer or shorter carrier than the modem TX delay. Leave it empty to keep the modem value. The ISS uses 400 ms when the box is empty, because its radio needs a longer carrier before it will decode.</value>
+    <value>Terminal picks the message format and digipeater path from the focused satellite. Add a satellite here to override the defaults. The modem list is 1200 AFSK or 9600 G3RUH for the built-in modem, or BPSK and GMSK when you use UZ7HO or another external modem. Set Carrier TX delay (ms) when one satellite needs a longer or shorter carrier than the modem TX delay. Leave it empty to keep the modem value. The ISS uses 400 ms when the box is empty, because its radio needs a longer carrier before it will decode.</value>
   </data>
   <data name="Terminal.Settings.Profiles.BuiltIn">
     <value>Built-in defaults</value>
@@ -6257,7 +6257,7 @@ Latest: {1} ({2})</value>
     <value>Path</value>
   </data>
   <data name="Terminal.Settings.Profiles.TxDelay">
-    <value>TX delay (ms)</value>
+    <value>Carrier TX delay (ms)</value>
   </data>
   <data name="Terminal.Settings.Profiles.UhmName">
     <value>UHM name</value>
@@ -6923,7 +6923,7 @@ Latest: {1} ({2})</value>
     <value>Transmission stopped by the {0} second watchdog. Check the PTT and soundcard output.</value>
   </data>
   <data name="Terminal.Settings.ModemTiming.BuiltInHelp" xml:space="preserve">
-    <value>The built-in modem sends flags for the TX delay after keying, so the radio and the receiving station settle before the first frame, and adds the TX tail so the last bits are not cut off. 300 ms delay suits most FM radios; with CAT or a fast data port 150 to 200 ms is often enough. Keep the tail at 30 to 50 ms on simplex satellites such as the ISS.</value>
+    <value>The built-in modem sends flags for the modem TX delay after keying, so the radio and the receiving station settle before the first frame, and adds the TX tail so the last bits are not cut off. 300 ms delay suits most FM radios; with CAT or a fast data port 150 to 200 ms is often enough. Keep the tail at 30 to 50 ms on simplex satellites such as the ISS.</value>
   </data>
   <data name="Terminal.Waterfall" xml:space="preserve">
     <value>Waterfall</value>

@@ -5759,10 +5759,10 @@ Mais recente: {1} ({2})</value>
     <value>Informe os valores TXDELAY e TXTAIL do seu soundmodem. Com um FT-847 em um satélite de mesma banda, o OscarWatch muda o rádio para a frequência de subida a cada quadro e o mantém lá por esse tempo mais a duração do quadro.</value>
   </data>
   <data name="Terminal.TxDelay">
-    <value>Atraso TX (s)</value>
+    <value>Espera antes de enviar (s)</value>
   </data>
   <data name="Terminal.Settings.TxDelay.Help" xml:space="preserve">
-    <value>Espera estes segundos depois de Enviar, para o quadro não cair sobre a estação que você está respondendo. O mesmo controle está na janela do Terminal.</value>
+    <value>Espera estes segundos depois de Enviar, para o quadro não cair sobre a estação que você está respondendo. O mesmo controle está na janela do Terminal. Não é o atraso de TX do modem nem o de portadora em milissegundos.</value>
   </data>
   <data name="Terminal.Format">
     <value>Formato</value>
@@ -6074,7 +6074,7 @@ Mais recente: {1} ({2})</value>
     <value>Modem: {0}</value>
   </data>
   <data name="Terminal.Profile.ModemDelay">
-    <value>Modem: {0}, atraso de TX {1} ms</value>
+    <value>Modem: {0}, atraso de portadora TX {1} ms</value>
   </data>
   <data name="Terminal.Status.Ready">
     <value>Pronto. Pressione F1 para chamar CQ.</value>
@@ -6200,7 +6200,7 @@ Mais recente: {1} ({2})</value>
     <value>Deixe o indicativo vazio para usar o da sua estação terrena. A maioria dos operadores de satélite usa SSID 0.</value>
   </data>
   <data name="Terminal.Settings.Profiles.Help">
-    <value>O Terminal escolhe o formato da mensagem e o caminho do digipeater pelo satélite selecionado. Adicione um satélite aqui para alterar os padrões. A lista de modem é 1200 AFSK ou 9600 G3RUH para o modem integrado, ou BPSK e GMSK quando você usa o UZ7HO ou outro modem externo. O atraso de TX (ms) substitui o atraso de TX do modem para esse satélite. Deixe em branco para manter o valor do modem. A ISS usa 400 ms quando a caixa está vazia, porque o rádio dela precisa de uma portadora mais longa antes de decodificar.</value>
+    <value>O Terminal escolhe o formato da mensagem e o caminho do digipeater pelo satélite selecionado. Adicione um satélite aqui para alterar os padrões. A lista de modem é 1200 AFSK ou 9600 G3RUH para o modem integrado, ou BPSK e GMSK quando você usa o UZ7HO ou outro modem externo. O atraso de portadora TX (ms) substitui o atraso de TX do modem para esse satélite. Deixe em branco para manter o valor do modem. A ISS usa 400 ms quando a caixa está vazia, porque o rádio dela precisa de uma portadora mais longa antes de decodificar.</value>
   </data>
   <data name="Terminal.Settings.Profiles.BuiltIn">
     <value>Padrões integrados</value>
@@ -6224,7 +6224,7 @@ Mais recente: {1} ({2})</value>
     <value>Caminho</value>
   </data>
   <data name="Terminal.Settings.Profiles.TxDelay">
-    <value>Atraso de TX (ms)</value>
+    <value>Atraso de portadora TX (ms)</value>
   </data>
   <data name="Terminal.Settings.Profiles.UhmName">
     <value>Nome UHM</value>

@@ -5759,10 +5759,10 @@
     <value>填写声卡调制解调器中的 TXDELAY 和 TXTAIL 值。FT-847 在同频段卫星上工作时，OscarWatch 会在每帧发送前把电台切换到上行频率，并保持这段时间加上该帧的发送时长。</value>
   </data>
   <data name="Terminal.TxDelay">
-    <value>发射延迟 (秒)</value>
+    <value>发送等待 (秒)</value>
   </data>
   <data name="Terminal.Settings.TxDelay.Help" xml:space="preserve">
-    <value>按下发送后等待这么多秒，避免帧落在正在应答的电台上。终端窗口上有相同的控件。</value>
+    <value>按下发送后等待这么多秒，避免帧落在正在应答的电台上。终端窗口上有相同的控件。这不是调制解调器或载波的发射延时（毫秒）。</value>
   </data>
   <data name="Terminal.Format">
     <value>格式</value>
@@ -6074,7 +6074,7 @@
     <value>调制解调器:{0}</value>
   </data>
   <data name="Terminal.Profile.ModemDelay">
-    <value>调制解调器:{0}，TX 延迟 {1} 毫秒</value>
+    <value>调制解调器:{0}，载波发射延迟 {1} 毫秒</value>
   </data>
   <data name="Terminal.Status.Ready">
     <value>就绪。按 F1 呼叫 CQ。</value>
@@ -6200,7 +6200,7 @@
     <value>呼号留空则使用地面站呼号。大多数卫星操作员使用 SSID 0。</value>
   </data>
   <data name="Terminal.Settings.Profiles.Help">
-    <value>终端根据所选卫星确定消息格式和转发路径。在此添加卫星可覆盖默认值。调制解调器可选内置的 1200 AFSK 或 9600 G3RUH，使用 UZ7HO 或其他外部调制解调器时选 BPSK 或 GMSK。TX 延迟（毫秒）为该卫星设置比调制解调器 TX 延迟更长或更短的载波。留空则使用调制解调器的值。ISS 在留空时使用 400 毫秒，因为其电台需要更长的载波才会解码。</value>
+    <value>终端根据所选卫星确定消息格式和转发路径。在此添加卫星可覆盖默认值。调制解调器可选内置的 1200 AFSK 或 9600 G3RUH，使用 UZ7HO 或其他外部调制解调器时选 BPSK 或 GMSK。载波发射延迟（毫秒）为该卫星设置比调制解调器发射延时更长或更短的载波。留空则使用调制解调器的值。ISS 在留空时使用 400 毫秒，因为其电台需要更长的载波才会解码。</value>
   </data>
   <data name="Terminal.Settings.Profiles.BuiltIn">
     <value>内置默认值</value>
@@ -6224,7 +6224,7 @@
     <value>路径</value>
   </data>
   <data name="Terminal.Settings.Profiles.TxDelay">
-    <value>TX 延迟 (ms)</value>
+    <value>载波发射延迟 (ms)</value>
   </data>
   <data name="Terminal.Settings.Profiles.UhmName">
     <value>UHM 名称</value>

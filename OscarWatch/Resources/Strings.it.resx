@@ -5759,10 +5759,10 @@ Ultima versione: {1} ({2})</value>
     <value>Inserisci i valori TXDELAY e TXTAIL del tuo soundmodem. Con un FT-847 su un satellite a banda singola, OscarWatch sposta la radio sulla frequenza di uplink per ogni frame e la mantiene lì per questo intervallo più la durata della trasmissione del frame.</value>
   </data>
   <data name="Terminal.TxDelay">
-    <value>Ritardo TX (s)</value>
+    <value>Attesa invio (s)</value>
   </data>
   <data name="Terminal.Settings.TxDelay.Help" xml:space="preserve">
-    <value>Attende questo numero di secondi dopo aver premuto Invia, così il tuo frame non si sovrappone alla stazione a cui stai rispondendo. Lo stesso controllo è presente nella finestra Terminale.</value>
+    <value>Attende questo numero di secondi dopo aver premuto Invia, così il tuo frame non si sovrappone alla stazione a cui stai rispondendo. Lo stesso controllo è presente nella finestra Terminale. Non è il ritardo TX del modem né quello di portante in millisecondi.</value>
   </data>
   <data name="Terminal.Format">
     <value>Formato</value>
@@ -6074,7 +6074,7 @@ Ultima versione: {1} ({2})</value>
     <value>Modem: {0}</value>
   </data>
   <data name="Terminal.Profile.ModemDelay">
-    <value>Modem: {0}, ritardo TX {1} ms</value>
+    <value>Modem: {0}, ritardo portante TX {1} ms</value>
   </data>
   <data name="Terminal.Status.Ready">
     <value>Pronto. Premi F1 per chiamare CQ.</value>
@@ -6200,7 +6200,7 @@ Ultima versione: {1} ({2})</value>
     <value>Lasciare vuoto il nominativo per utilizzare quello della propria stazione terrestre. La maggior parte degli operatori satellitari usa SSID 0.</value>
   </data>
   <data name="Terminal.Settings.Profiles.Help">
-    <value>Terminale sceglie il formato dei messaggi e il percorso del digipeater in base al satellite selezionato. Aggiungere qui un satellite per sovrascrivere le impostazioni predefinite. Il ritardo TX (ms) sostituisce quello del modem per quel satellite. Lasciare vuoto per usare il valore del modem. La ISS usa 400 ms se la casella è vuota, perché la sua radio ha bisogno di una portante più lunga prima di decodificare.</value>
+    <value>Terminale sceglie il formato dei messaggi e il percorso del digipeater in base al satellite selezionato. Aggiungere qui un satellite per sovrascrivere le impostazioni predefinite. Il ritardo portante TX (ms) sostituisce quello del modem per quel satellite. Lasciare vuoto per usare il valore del modem. La ISS usa 400 ms se la casella è vuota, perché la sua radio ha bisogno di una portante più lunga prima di decodificare.</value>
   </data>
   <data name="Terminal.Settings.Profiles.BuiltIn">
     <value>Impostazioni predefinite integrate</value>
@@ -6224,7 +6224,7 @@ Ultima versione: {1} ({2})</value>
     <value>Percorso</value>
   </data>
   <data name="Terminal.Settings.Profiles.TxDelay">
-    <value>Ritardo TX (ms)</value>
+    <value>Ritardo portante TX (ms)</value>
   </data>
   <data name="Terminal.Settings.Profiles.UhmName">
     <value>Nome UHM</value>

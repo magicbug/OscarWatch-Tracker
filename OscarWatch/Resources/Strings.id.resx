@@ -5759,10 +5759,10 @@ Terbaru: {1} ({2})</value>
     <value>Masukkan nilai TXDELAY dan TXTAIL dari soundmodem Anda. Dengan FT-847 pada satelit satu pita, OscarWatch memindahkan radio ke frekuensi uplink untuk setiap frame dan menahannya selama waktu ini ditambah durasi frame.</value>
   </data>
   <data name="Terminal.TxDelay">
-    <value>Tunda TX (d)</value>
+    <value>Tunggu kirim (d)</value>
   </data>
   <data name="Terminal.Settings.TxDelay.Help" xml:space="preserve">
-    <value>Menunggu selama detik ini setelah Anda menekan Kirim, agar frame tidak menimpa stasiun yang sedang Anda jawab. Kontrol yang sama ada di jendela Terminal.</value>
+    <value>Menunggu selama detik ini setelah Anda menekan Kirim, agar frame tidak menimpa stasiun yang sedang Anda jawab. Kontrol yang sama ada di jendela Terminal. Ini bukan tunda TX modem atau pembawa dalam milidetik.</value>
   </data>
   <data name="Terminal.Format">
     <value>Format</value>
@@ -6074,7 +6074,7 @@ Terbaru: {1} ({2})</value>
     <value>Modem: {0}</value>
   </data>
   <data name="Terminal.Profile.ModemDelay">
-    <value>Modem: {0}, tunda TX {1} ms</value>
+    <value>Modem: {0}, tunda pembawa TX {1} ms</value>
   </data>
   <data name="Terminal.Status.Ready">
     <value>Siap. Tekan F1 untuk memanggil CQ.</value>
@@ -6200,7 +6200,7 @@ Terbaru: {1} ({2})</value>
     <value>Kosongkan untuk memakai tanda panggil stasiun bumi. Sebagian besar operator satelit memakai SSID 0.</value>
   </data>
   <data name="Terminal.Settings.Profiles.Help">
-    <value>Terminal memilih format pesan dan jalur digipeater dari satelit terpilih. Tambahkan satelit di sini untuk mengganti bawaan. Daftar modem adalah 1200 AFSK atau 9600 G3RUH untuk modem bawaan, atau BPSK dan GMSK bila memakai UZ7HO atau modem eksternal lain. Tunda TX (ms) mengganti tunda TX modem untuk satelit itu. Kosongkan untuk memakai nilai modem. ISS memakai 400 ms bila kotak kosong, karena radionya butuh pembawa yang lebih lama sebelum dapat mendekode.</value>
+    <value>Terminal memilih format pesan dan jalur digipeater dari satelit terpilih. Tambahkan satelit di sini untuk mengganti bawaan. Daftar modem adalah 1200 AFSK atau 9600 G3RUH untuk modem bawaan, atau BPSK dan GMSK bila memakai UZ7HO atau modem eksternal lain. Tunda pembawa TX (ms) mengganti tunda TX modem untuk satelit itu. Kosongkan untuk memakai nilai modem. ISS memakai 400 ms bila kotak kosong, karena radionya butuh pembawa yang lebih lama sebelum dapat mendekode.</value>
   </data>
   <data name="Terminal.Settings.Profiles.BuiltIn">
     <value>Bawaan</value>
@@ -6224,7 +6224,7 @@ Terbaru: {1} ({2})</value>
     <value>Jalur</value>
   </data>
   <data name="Terminal.Settings.Profiles.TxDelay">
-    <value>Tunda TX (ms)</value>
+    <value>Tunda pembawa TX (ms)</value>
   </data>
   <data name="Terminal.Settings.Profiles.UhmName">
     <value>Nama UHM</value>
