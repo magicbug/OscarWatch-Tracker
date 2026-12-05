@@ -1358,7 +1358,7 @@ public sealed class RigController : IRigController, IDisposable
     /// True when the last good poll already put us in hands-off automatic tracking and a missed
     /// Main read should not be treated as operator tuning (subject to streak/age limits).
     /// </summary>
-    private bool CanPreserveHandsOffDialPollMiss()
+    private bool CanPreserveHandsOffDialPollMiss(DateTime pollAttemptUtc)
     {
         if (!_interactive || _cachedContext is null
             || !SetupVfosPolicy.IsLinearMode(_cachedContext.Mode.DownlinkMode)
@@ -1371,18 +1371,21 @@ public sealed class RigController : IRigController, IDisposable
         if (_handsOffMainPollMissStreak >= HandsOffMainPollMissMaxStreak)
             return false;
 
-        return DateTime.UtcNow - _lastGoodMainDialPollUtc <= HandsOffMainPollMissMaxAge;
+        return pollAttemptUtc - _lastGoodMainDialPollUtc <= HandsOffMainPollMissMaxAge;
     }
 
     private void SampleReceiveDial()
     {
         _loopMainDialValid = false;
+        var pollAttemptUtc = DateTime.UtcNow;
+
+        RxDriver()?.SelectVfo(ReceiveVfo(), force: true);
 
         if (!TryReadReceiveDialHz(out var dialHz))
         {
             // Busy CI-V (for example during IC-9700 CW keying) can miss a Main frequency poll.
             // Do not drop out of hands-off automatic Doppler briefly; SatPC32 does not poll the dial.
-            if (CanPreserveHandsOffDialPollMiss())
+            if (CanPreserveHandsOffDialPollMiss(pollAttemptUtc))
             {
                 _handsOffMainPollMissStreak++;
                 return;

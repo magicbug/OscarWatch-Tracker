@@ -2693,19 +2693,77 @@ public class RigControllerTests
         };
 
         controller.Update(settings, Build(0));
+        controller.DrainCommandQueueForTests();
         Thread.Sleep(650);
         var rxAfterInit = rig.MainHz;
         Assert.True(rxAfterInit > 0);
 
+        SuspendRigDoppler(controller);
         for (var i = 0; i < 4; i++)
             controller.RunTrackingLoopOnce();
 
+        rig.ConsumeMainReadFailures = 1;
         controller.PublishContext(settings, Build(-4.0));
+        controller.DrainCommandQueueForTests();
         for (var i = 0; i < 3; i++)
         {
             rig.ConsumeMainReadFailures = 1;
             controller.RunTrackingLoopOnce();
         }
+
+        var expectedRx = ToHz(DopplerFrequencyCalculator.Compute(mode, -4.0, 0, 0).RadioReceiveKHz);
+        Assert.InRange(rig.MainHz, expectedRx - 55, expectedRx + 55);
+    }
+
+    [Fact]
+    public void Linear_hands_off_preserves_through_slow_failed_main_read()
+    {
+        var rig = new RecordingRigDriver();
+        var controller = new RigController(_ => rig);
+        var settings = new RigSettings
+        {
+            Enabled = true,
+            Type = RigType.Dummy,
+            DopplerThresholdLinearHz = 50,
+            CatDelayMs = 0
+        };
+
+        var mode = new SatelliteTransponderMode
+        {
+            DownlinkKHz = 435_667,
+            UplinkKHz = 145_937.61,
+            DownlinkMode = "USB",
+            UplinkMode = "LSB",
+            Doppler = "REV"
+        };
+
+        RigTrackingContext Build(double rangeRateKmPerSec) => new()
+        {
+            TrackState = new SatelliteTrackState
+            {
+                Name = "RS-44",
+                NoradId = "99999",
+                Subpoint = new GeoCoordinate(0, 0),
+                LookAngles = new LookAngles(180, 20, 800, rangeRateKmPerSec)
+            },
+            Mode = mode,
+            Corrected = DopplerFrequencyCalculator.Compute(mode, rangeRateKmPerSec, 0),
+            TransmitOffsetKHz = 0,
+            ReceiveOffsetKHz = 0
+        };
+
+        controller.Update(settings, Build(0));
+        controller.DrainCommandQueueForTests();
+        Thread.Sleep(650);
+        SuspendRigDoppler(controller);
+        for (var i = 0; i < 4; i++)
+            controller.RunTrackingLoopOnce();
+
+        rig.MainReadDelayMs = 600;
+        rig.ConsumeMainReadFailures = 1;
+        controller.PublishContext(settings, Build(-4.0));
+        controller.DrainCommandQueueForTests();
+        controller.RunTrackingLoopOnce();
 
         var expectedRx = ToHz(DopplerFrequencyCalculator.Compute(mode, -4.0, 0, 0).RadioReceiveKHz);
         Assert.InRange(rig.MainHz, expectedRx - 55, expectedRx + 55);
@@ -2753,7 +2811,9 @@ public class RigControllerTests
         };
 
         controller.Update(settings, ctx);
+        controller.DrainCommandQueueForTests();
         Thread.Sleep(650);
+        SuspendRigDoppler(controller);
         for (var i = 0; i < 4; i++)
             controller.RunTrackingLoopOnce();
 
@@ -2809,18 +2869,22 @@ public class RigControllerTests
         };
 
         controller.Update(settings, Build(0));
+        controller.DrainCommandQueueForTests();
         Thread.Sleep(650);
+        SuspendRigDoppler(controller);
+        for (var i = 0; i < 4; i++)
+            controller.RunTrackingLoopOnce();
+
+        var writesBeforeOutage = rig.SetFrequencyCallCount;
+        rig.SuppressMainReads = true;
         for (var i = 0; i < 4; i++)
             controller.RunTrackingLoopOnce();
 
         var operatorMainHz = rig.MainHz + 2_500;
         rig.MainHz = operatorMainHz;
-        controller.RunTrackingLoopOnce();
-
-        var writesBeforeOutage = rig.SetFrequencyCallCount;
-        rig.SuppressMainReads = true;
         controller.PublishContext(settings, Build(-4.0));
-        for (var i = 0; i < 8; i++)
+        controller.DrainCommandQueueForTests();
+        for (var i = 0; i < 4; i++)
             controller.RunTrackingLoopOnce();
 
         Assert.Equal(operatorMainHz, rig.MainHz);
@@ -3891,4 +3955,11 @@ public class RigControllerTests
     }
 
     private static long ToHz(double kHz) => (long)Math.Round(kHz * 1000.0);
+
+    private static void SuspendRigDoppler(RigController controller) =>
+        SetRigPrivate(controller, "_suspendDopplerUntilUtc", DateTime.UtcNow.AddMinutes(1));
+
+    private static void SetRigPrivate(RigController controller, string fieldName, object value) =>
+        typeof(RigController).GetField(fieldName, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .SetValue(controller, value);
 }

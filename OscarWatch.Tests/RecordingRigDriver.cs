@@ -14,6 +14,9 @@ internal sealed class RecordingRigDriver : IRigDriver
     /// <summary>Each Main/VfoA read consumes one failure and returns null until the count reaches zero.</summary>
     public int ConsumeMainReadFailures { get; set; }
 
+    /// <summary>Optional delay before returning a Main/VfoA read (simulates a blocking CI-V timeout).</summary>
+    public int MainReadDelayMs { get; set; }
+
     /// <summary>When set, the next Main/VfoA read returns this value once (simulates CAT display lag).</summary>
     public long? NextStaleMainReadHz { get; set; }
 
@@ -43,6 +46,9 @@ internal sealed class RecordingRigDriver : IRigDriver
     {
         if (vfo is RigVfo.VfoA or RigVfo.Main)
         {
+            if (MainReadDelayMs > 0)
+                Thread.Sleep(MainReadDelayMs);
+
             if (SuppressMainReads)
                 return null;
 
