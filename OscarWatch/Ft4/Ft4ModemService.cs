@@ -384,6 +384,9 @@ public sealed class Ft4ModemService : IDisposable
         _captureStall.Reset(DateTime.UtcNow);
         RefreshClockFromGps();
 
+        // Fresh session: drop lines from a previous open (including the other protocol after close/reopen).
+        ClearDecodes();
+
         SyncSlotGate(sessionRunning: true);
 
         _loopCts = new CancellationTokenSource();
@@ -423,6 +426,8 @@ public sealed class Ft4ModemService : IDisposable
         }
 
         _profile = next;
+        // Window may be closed; clear so a later FT4/FT8 open does not show the other mode's lines.
+        ClearDecodes();
         Changed?.Invoke();
     }
 
@@ -430,7 +435,6 @@ public sealed class Ft4ModemService : IDisposable
     {
         await StopAsync().ConfigureAwait(true);
         _profile = next;
-        ClearDecodes();
         Start();
     }
 
