@@ -3673,6 +3673,9 @@ LOS: {2}
   <data name="Settings.Rotator.OffsetNote">
     <value>บวกเข้ากับการติดตามพาสและคำสั่งหมุนด้วยตนเอง (ไม่รวมการจอด) ใช้ค่าบวกหากลำแสงหยุดก่อนเป้าหมาย; ค่าลบหากเลยเป้า</value>
   </data>
+  <data name="Settings.Rotator.AzimuthRange">
+    <value>ช่วงอะซิมัท</value>
+  </data>
   <data name="Settings.Rotator.AzimuthRange360">
     <value>0–360°</value>
   </data>

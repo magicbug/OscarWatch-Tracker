@@ -3673,6 +3673,9 @@
   <data name="Settings.Rotator.OffsetNote">
     <value>添加到过境跟踪和手动旋转命令（不包括停靠）。如果天线波束未到达目标，使用正值；如果超调则为负值。</value>
   </data>
+  <data name="Settings.Rotator.AzimuthRange">
+    <value>方位角范围</value>
+  </data>
   <data name="Settings.Rotator.AzimuthRange360">
     <value>0–360°</value>
   </data>

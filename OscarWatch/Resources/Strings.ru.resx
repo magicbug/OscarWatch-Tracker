@@ -3673,6 +3673,9 @@ LOS: {2}
   <data name="Settings.Rotator.OffsetNote">
     <value>Добавляется к сопровождению пролёта и ручным командам поворота (не к парковке). Положительные значения, если луч останавливается не доходя до цели; отрицательные, если перелетает.</value>
   </data>
+  <data name="Settings.Rotator.AzimuthRange">
+    <value>Диапазон азимута</value>
+  </data>
   <data name="Settings.Rotator.AzimuthRange360">
     <value>0–360°</value>
   </data>
