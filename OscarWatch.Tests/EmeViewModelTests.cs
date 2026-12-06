@@ -25,7 +25,10 @@ public sealed class EmeViewModelTests
             Settings.Current.GroundStation.AltitudeMetersAsl = 11;
             Settings.Current.DisplayTimesInUtc = true;
             Settings.Current.Use24HourClock = true;
-            Vm = new EmeViewModel(Settings, Tracking, new EchoLocalizer(), () => Now);
+            Vm = new EmeViewModel(Settings, Tracking, new EchoLocalizer(), () => Now)
+            {
+                PostToUiOverride = static action => action()
+            };
         }
     }
 

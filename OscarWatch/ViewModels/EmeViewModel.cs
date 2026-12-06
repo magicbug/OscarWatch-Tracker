@@ -48,6 +48,9 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
     internal Func<MoonVisibilityRule, StationPosition, DateTime, CancellationToken, MoonNextEvent?> NextEventFinder { get; set; } =
         MoonNextEvent.Find;
 
+    /// <summary>Test seam for marshaling background completions without depending on process-wide Avalonia state.</summary>
+    internal Action<Action>? PostToUiOverride { get; set; }
+
     /// <summary>Awaits the most recently scheduled background next-event search (for deterministic tests).</summary>
     internal Task WaitForNextEventAsync()
     {
@@ -236,7 +239,7 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
             var snapshotUtc = _tracking.SnapshotUtc;
             var displayUtc = snapshotUtc > DateTime.MinValue ? snapshotUtc : _utcNow() + _tracking.MapTimeOffset;
 
-            var (next, nextPending) = NextEventFor(settings, station, displayUtc);
+            var (next, nextPending, startSearchKey) = PrepareNextEventFor(settings, station, displayUtc);
             var frame = EmeFrameBuilder.Build(
                 displayUtc,
                 station,
@@ -250,7 +253,18 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
                 ShowNothing();
                 return;
             }
+            // Publish the live frame before launching any background search so a fast completion
+            // can never race ahead and be overwritten by this pending publish.
             Publish(frame);
+            if (startSearchKey is not null)
+            {
+                var mask = settings.Eme.UseHorizonMask ? site.HorizonMask : null;
+                lock (_nextEventLock)
+                {
+                    if (!_disposed)
+                        StartNextEventSearchLocked(startSearchKey, station, settings.Eme, mask, displayUtc);
+                }
+            }
         }
         catch (Exception ex)
         {
@@ -258,7 +272,8 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
         }
     }
 
-    private (MoonNextEvent? Next, bool Pending) NextEventFor(AppSettings settings, StationPosition station, DateTime displayUtc)
+    private (MoonNextEvent? Next, bool Pending, string? StartSearchKey) PrepareNextEventFor(
+        AppSettings settings, StationPosition station, DateTime displayUtc)
     {
         if (!double.IsFinite(station.LatitudeDeg)
             || !double.IsFinite(station.LongitudeDeg)
@@ -270,7 +285,7 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
                 _hasNextEventCache = false;
                 _nextEvent = null;
             }
-            return (null, false);
+            return (null, false, null);
         }
 
         var eme = settings.Eme;
@@ -280,7 +295,7 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
         lock (_nextEventLock)
         {
             if (_hasNextEventCache && IsNextEventWindowValid(key, displayUtc, _nextEventKey, _nextEventComputedFor, _nextEvent))
-                return (_nextEvent, false);
+                return (_nextEvent, false, null);
 
             // Cache is stale: clear it immediately so old station/mask/time events are not shown.
             _hasNextEventCache = false;
@@ -292,11 +307,10 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
                 && displayUtc >= _inFlightNextEventComputedFor
                 && displayUtc - _inFlightNextEventComputedFor <= NextEventLifetime)
             {
-                return (null, true);
+                return (null, true, null);
             }
 
-            StartNextEventSearchLocked(key, station, eme, mask, displayUtc);
-            return (null, true);
+            return (null, true, key);
         }
     }
 
@@ -414,9 +428,11 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
         return sb.ToString();
     }
 
-    private static void PostToUi(Action action)
+    private void PostToUi(Action action)
     {
-        if (Application.Current is not null)
+        if (PostToUiOverride is { } post)
+            post(action);
+        else if (Application.Current is not null)
             Dispatcher.UIThread.Post(action);
         else
             action();
