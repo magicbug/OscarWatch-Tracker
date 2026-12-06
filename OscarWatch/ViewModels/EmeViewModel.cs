@@ -236,9 +236,15 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
             var snapshotUtc = _tracking.SnapshotUtc;
             var displayUtc = snapshotUtc > DateTime.MinValue ? snapshotUtc : _utcNow() + _tracking.MapTimeOffset;
 
-            var next = NextEventFor(settings, station, displayUtc);
+            var (next, nextPending) = NextEventFor(settings, station, displayUtc);
             var frame = EmeFrameBuilder.Build(
-                displayUtc, station, settings.Eme, site.HorizonMask, next, frequencyIsUsable: FrequencyError.Length == 0);
+                displayUtc,
+                station,
+                settings.Eme,
+                site.HorizonMask,
+                next,
+                frequencyIsUsable: FrequencyError.Length == 0,
+                isNextEventPending: nextPending);
             if (frame is null)
             {
                 ShowNothing();
@@ -252,7 +258,7 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
         }
     }
 
-    private MoonNextEvent? NextEventFor(AppSettings settings, StationPosition station, DateTime displayUtc)
+    private (MoonNextEvent? Next, bool Pending) NextEventFor(AppSettings settings, StationPosition station, DateTime displayUtc)
     {
         if (!double.IsFinite(station.LatitudeDeg)
             || !double.IsFinite(station.LongitudeDeg)
@@ -264,7 +270,7 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
                 _hasNextEventCache = false;
                 _nextEvent = null;
             }
-            return null;
+            return (null, false);
         }
 
         var eme = settings.Eme;
@@ -274,7 +280,7 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
         lock (_nextEventLock)
         {
             if (_hasNextEventCache && IsNextEventWindowValid(key, displayUtc, _nextEventKey, _nextEventComputedFor, _nextEvent))
-                return _nextEvent;
+                return (_nextEvent, false);
 
             // Cache is stale: clear it immediately so old station/mask/time events are not shown.
             _hasNextEventCache = false;
@@ -286,11 +292,11 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
                 && displayUtc >= _inFlightNextEventComputedFor
                 && displayUtc - _inFlightNextEventComputedFor <= NextEventLifetime)
             {
-                return null;
+                return (null, true);
             }
 
             StartNextEventSearchLocked(key, station, eme, mask, displayUtc);
-            return null;
+            return (null, true);
         }
     }
 

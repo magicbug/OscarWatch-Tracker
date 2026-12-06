@@ -3137,15 +3137,6 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             main.ShowGreylineOverlay = value;
     }
 
-    partial void OnShowMoonOnMapChanged(bool value)
-    {
-        if (_isSynchronizing)
-            return;
-
-        if (App.MainWindow?.DataContext is MainViewModel main)
-            main.ShowMoonOnMap = value;
-    }
-
     partial void OnShowMultiTrackOverlayChanged(bool value)
     {
         if (_isSynchronizing)

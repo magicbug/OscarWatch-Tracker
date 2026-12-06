@@ -1693,6 +1693,7 @@ public partial class MainViewModel : ViewModelBase
 
         try
         {
+            CancelPassRefresh();
             _liveTracking.Dispose();
         }
         catch (Exception ex)
@@ -3954,8 +3955,34 @@ public partial class MainViewModel : ViewModelBase
         UpdateStatus();
     }
 
+    private readonly object _passRefreshLock = new();
+    private int _passRefreshGeneration;
+    private CancellationTokenSource? _passRefreshCts;
+
+    private void CancelPassRefresh()
+    {
+        lock (_passRefreshLock)
+        {
+            Interlocked.Increment(ref _passRefreshGeneration);
+            _passRefreshCts?.Cancel();
+            _passRefreshCts?.Dispose();
+            _passRefreshCts = null;
+        }
+    }
+
     private async Task RefreshPassesAsync()
     {
+        int generation;
+        CancellationToken ct;
+        lock (_passRefreshLock)
+        {
+            _passRefreshCts?.Cancel();
+            _passRefreshCts?.Dispose();
+            _passRefreshCts = new CancellationTokenSource();
+            ct = _passRefreshCts.Token;
+            generation = Interlocked.Increment(ref _passRefreshGeneration);
+        }
+
         try
         {
             var selectedRow = SelectedListItem as PassRowViewModel;
@@ -3985,6 +4012,7 @@ public partial class MainViewModel : ViewModelBase
                 trackingSettings.MinimumElevationDeg,
                 rematchHours,
                 minimumDurationMinutes: 0).ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
             var satellitePasses = PassSidebarMerge.WithinPredictionWindow(
                 predicted,
                 refreshUtc,
@@ -3996,18 +4024,24 @@ public partial class MainViewModel : ViewModelBase
             if (showMoonInPasses && moonStation is { } stationSnapshot && moonRule is { } ruleSnapshot)
             {
                 var rawCelestial = await Task.Run(() =>
-                    CelestialPassList.Build(stationSnapshot, ruleSnapshot, refreshUtc, predictionHours))
+                    CelestialPassList.Build(stationSnapshot, ruleSnapshot, refreshUtc, predictionHours, ct), ct)
                     .ConfigureAwait(false);
+                ct.ThrowIfCancellationRequested();
                 celestialPasses = PassSidebarMerge.WithinPredictionWindow(
                     rawCelestial,
                     refreshUtc,
                     predictionHours,
                     minDurationMinutes);
             }
+            if (generation != Volatile.Read(ref _passRefreshGeneration))
+                return;
             var passes = PassSidebarMerge.WithCelestialBodies(satellitePasses, celestialPasses);
 
             void Apply()
             {
+                if (generation != Volatile.Read(ref _passRefreshGeneration) || ct.IsCancellationRequested)
+                    return;
+
                 var utcNow = PassUtc.Normalize(DateTime.UtcNow);
                 var inProgress = Passes.OfType<PassRowViewModel>()
                     .Where(p => !p.IsCelestialBody
@@ -4065,7 +4099,11 @@ public partial class MainViewModel : ViewModelBase
             else
                 await Dispatcher.UIThread.InvokeAsync(Apply);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (OperationCanceledException)
+        {
+            // Superseded by a newer pass refresh or shutdown.
+        }
+        catch (Exception ex)
         {
             Log.Warning(ex, "Upcoming pass list refresh failed");
         }

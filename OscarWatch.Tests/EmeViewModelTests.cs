@@ -298,22 +298,42 @@ public sealed class EmeViewModelTests
             return freshEvent;
         };
 
-        // First Refresh returns immediately with the live frame even while the search is blocked.
+        // First Refresh returns immediately with the live frame even while the search is blocked,
+        // and omits the Next row instead of falsely claiming no rise/set within 3 days.
         h.Vm.Refresh();
         Assert.True(h.Vm.HasFrame);
         Assert.Null(h.Vm.Frame!.Next);
+        Assert.True(h.Vm.Frame.IsNextEventPending);
+        Assert.DoesNotContain(h.Vm.StatusSections.SelectMany(s => s.Rows), r => r.Label == EmeTextBuilder.KeyLabelNext);
         await firstStarted.Task;
 
         // Change limit so a second search supersedes the blocked first search.
         h.Settings.Current.Eme.ElevationLimitDeg = 60;
         h.Vm.Refresh();
         await h.Vm.WaitForNextEventAsync();
+        Assert.False(h.Vm.Frame!.IsNextEventPending);
         Assert.Equal(freshEvent, h.Vm.Frame!.Next);
+        Assert.Contains(h.Vm.StatusSections.SelectMany(s => s.Rows), r => r.Label == EmeTextBuilder.KeyLabelNext);
 
         // Letting the stale first search finish must not overwrite the newer result.
         releaseFirst.TrySetResult();
         await Task.Delay(50);
         Assert.Equal(freshEvent, h.Vm.Frame!.Next);
+    }
+
+    [Fact]
+    public async Task Completed_search_with_no_event_displays_no_rise_or_set_message()
+    {
+        var h = new Harness();
+        h.Vm.NextEventFinder = (_, _, _, _) => null;
+
+        h.Vm.Refresh();
+        await h.Vm.WaitForNextEventAsync();
+
+        Assert.False(h.Vm.Frame!.IsNextEventPending);
+        Assert.Null(h.Vm.Frame.Next);
+        var nextRow = h.Vm.StatusSections.SelectMany(s => s.Rows).Single(r => r.Label == EmeTextBuilder.KeyLabelNext);
+        Assert.Equal(EmeTextBuilder.KeyNextNone, nextRow.Value);
     }
 
     [Fact]

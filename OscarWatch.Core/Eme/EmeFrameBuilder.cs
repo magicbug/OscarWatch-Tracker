@@ -13,7 +13,7 @@ public static class EmeFrameBuilder
     /// </summary>
     public static EmeFrame? Build(
         DateTime utc, StationPosition station, EmeSettings eme, HorizonMask? mask, MoonNextEvent? next,
-        bool frequencyIsUsable = true)
+        bool frequencyIsUsable = true, bool isNextEventPending = false)
     {
         var sample = MoonEphemeris.At(utc, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
         if (sample is null)
@@ -48,6 +48,7 @@ public static class EmeFrameBuilder
             next,
             visibilityStatus,
             eme.MaximumElevationDeg,
-            effectiveFloor);
+            effectiveFloor,
+            isNextEventPending);
     }
 }

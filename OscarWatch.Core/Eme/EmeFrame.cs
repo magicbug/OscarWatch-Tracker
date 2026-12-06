@@ -22,6 +22,7 @@ namespace OscarWatch.Core.Eme;
 /// <param name="VisibilityStatus">Whether the Moon is up, or which limit excludes it.</param>
 /// <param name="MaximumElevationDeg">The configured maximum elevation limit in degrees.</param>
 /// <param name="EffectiveFloorDeg">The effective lower elevation floor at the Moon's azimuth (including any horizon mask).</param>
+/// <param name="IsNextEventPending">True while the background rise/set search for the current inputs has not completed yet.</param>
 public sealed record EmeFrame(
     DateTime TimeUtc,
     MoonSample Sample,
@@ -40,7 +41,8 @@ public sealed record EmeFrame(
     MoonNextEvent? Next,
     MoonVisibilityStatus VisibilityStatus = MoonVisibilityStatus.Up,
     double MaximumElevationDeg = 90.0,
-    double EffectiveFloorDeg = 0.0)
+    double EffectiveFloorDeg = 0.0,
+    bool IsNextEventPending = false)
 {
     /// <summary>
     /// True when a screen reader should be told about a change: the Moon going up or down, its visibility

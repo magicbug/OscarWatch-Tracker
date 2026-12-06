@@ -193,12 +193,15 @@ internal static class EmeTextBuilder
             sections.Add(new(l.Get(KeySectionMoon), moon));
         }
 
-        sections.Add(new(l.Get(KeySectionVisibility),
-        [
-            new(l.Get(KeyLabelStatus), StatusText(l, f)),
-            new(l.Get(KeyLabelNext), NextText(l, f, formatTime)),
-            new(l.Get(KeyLabelTime), formatTime(f.TimeUtc))
-        ]));
+        var visibility = new List<EarthViewStatusRow>(3)
+        {
+            new(l.Get(KeyLabelStatus), StatusText(l, f))
+        };
+        if (!f.IsNextEventPending)
+            visibility.Add(new(l.Get(KeyLabelNext), NextText(l, f, formatTime)));
+        visibility.Add(new(l.Get(KeyLabelTime), formatTime(f.TimeUtc)));
+
+        sections.Add(new(l.Get(KeySectionVisibility), visibility));
         return sections;
     }
 
