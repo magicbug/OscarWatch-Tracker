@@ -7750,4 +7750,16 @@ Ultima versione: {1} ({2})</value>
   <data name="Moon.Copy.Header">
     <value>Luna (EME), {0}</value>
   </data>
+  <data name="Settings.Tracking.ShowMoonOnMap">
+    <value>Mostra la Luna e l'impronta sulla mappa</value>
+  </data>
+  <data name="Map.Moon.ToggleName">
+    <value>Mostra la Luna sulla mappa</value>
+  </data>
+  <data name="Map.Moon.ToggleToolTip">
+    <value>Mostra o nascondi la posizione della Luna e l'area di visibilità sulla mappa</value>
+  </data>
+  <data name="Map.Moon.MarkerToolTip">
+    <value>Luna — fai clic per aprire la finestra Luna (EME)</value>
+  </data>
 </root>

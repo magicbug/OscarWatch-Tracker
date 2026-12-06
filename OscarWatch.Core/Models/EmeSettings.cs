@@ -11,6 +11,9 @@ public sealed class EmeSettings
     /// <summary>List the Moon's rise and set with the upcoming passes. Off by default.</summary>
     public bool ShowMoonInPasses { get; set; }
 
+    /// <summary>Plot the Moon's sublunar position and 0° visibility footprint on the world map. Off by default.</summary>
+    public bool ShowMoonOnMap { get; set; }
+
     /// <summary>
     /// The Moon counts as up when the elevation of its centre is at or above this, in degrees. Default 0 so a Moon
     /// on the horizon counts. May be negative for a station with a negative horizon. The satellite minimum

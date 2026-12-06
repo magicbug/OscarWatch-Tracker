@@ -7750,4 +7750,16 @@ LOS: {2} UTC
   <data name="Moon.Copy.Header">
     <value>月 (EME)、{0}</value>
   </data>
+  <data name="Settings.Tracking.ShowMoonOnMap">
+    <value>地図に月と可視範囲を表示</value>
+  </data>
+  <data name="Map.Moon.ToggleName">
+    <value>地図に月を表示</value>
+  </data>
+  <data name="Map.Moon.ToggleToolTip">
+    <value>地図上の月の位置と可視範囲の表示を切り替えます</value>
+  </data>
+  <data name="Map.Moon.MarkerToolTip">
+    <value>月 — クリックして月 (EME) ウィンドウを開く</value>
+  </data>
 </root>

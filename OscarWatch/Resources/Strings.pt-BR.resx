@@ -7750,4 +7750,16 @@ Mais recente: {1} ({2})</value>
   <data name="Moon.Copy.Header">
     <value>Lua (EME), {0}</value>
   </data>
+  <data name="Settings.Tracking.ShowMoonOnMap">
+    <value>Mostrar a Lua e a área de visibilidade no mapa</value>
+  </data>
+  <data name="Map.Moon.ToggleName">
+    <value>Mostrar a Lua no mapa</value>
+  </data>
+  <data name="Map.Moon.ToggleToolTip">
+    <value>Mostrar ou ocultar a posição da Lua e sua área de visibilidade no mapa</value>
+  </data>
+  <data name="Map.Moon.MarkerToolTip">
+    <value>Lua — clique para abrir a janela da Lua (EME)</value>
+  </data>
 </root>

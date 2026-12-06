@@ -88,6 +88,8 @@
                           Click="OnMacTimelineClick" />
           <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Window.EarthView}"
                           Command="{Binding OpenEarthViewCommand}" />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Window.Moon}"
+                          Command="{Binding OpenMoonCommand}" />
         </NativeMenu>
       </NativeMenuItem>
       <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Settings}"
@@ -301,7 +303,8 @@
             RowDefinitions="*,Auto"
             ClipToBounds="True">
         <Grid x:Name="MapHost" Grid.Row="0">
-          <ctrl:WorldMapControl TabIndex="1"
+          <ctrl:WorldMapControl x:Name="MainWorldMap"
+                                TabIndex="1"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch"
                                 ClipToBounds="True"
@@ -312,9 +315,11 @@
                                 SoloFocusedSatellite="{Binding SoloFocusedSatellite}"
                                 ShowFootprintMotionArrows="{Binding ShowFootprintMotionArrows}"
                                 ShowGreylineOverlay="{Binding ShowGreylineOverlay}"
+                                ShowMoonOverlay="{Binding ShowMoonOnMap}"
                                 ShowMultiTrackOverlay="{Binding ShowMultiTrackOverlay}"
                                 MapCentreLongitude="{Binding MapCentreLongitude}"
-                                MapDisplayUtc="{Binding MapDisplayUtc}" />
+                                MapDisplayUtc="{Binding MapDisplayUtc}"
+                                MoonMarkerClicked="OnMapMoonMarkerClicked" />
         </Grid>
         <ctrl:FrequencyOverlayControl DataContext="{Binding Frequencies}"
                                       ZIndex="1"
@@ -328,12 +333,56 @@
                                      VerticalAlignment="Top"
                                      Margin="{Binding OverlayMargin}"
                                      IsHitTestVisible="True" />
-        <ctrl:DxStationMapLauncherControl DataContext="{Binding DxStation}"
-                                          ZIndex="2"
-                                          HorizontalAlignment="Right"
-                                          VerticalAlignment="Top"
-                                          Margin="0,8,8,0"
-                                          IsHitTestVisible="True" />
+        <StackPanel ZIndex="2"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Margin="0,8,8,0"
+                    Spacing="6"
+                    IsHitTestVisible="True">
+          <StackPanel.Styles>
+            <Style Selector="Border.moon-map-toggle">
+              <Setter Property="Background" Value="#E6121212" />
+              <Setter Property="BorderBrush" Value="#FF505050" />
+              <Setter Property="BorderThickness" Value="1" />
+            </Style>
+            <Style Selector="Border.moon-map-toggle.active">
+              <Setter Property="Background" Value="#E6203048" />
+              <Setter Property="BorderBrush" Value="#FF7CC4FA" />
+              <Setter Property="BorderThickness" Value="1.5" />
+            </Style>
+            <Style Selector="Path.moon-map-icon">
+              <Setter Property="Fill" Value="#FF98A6B8" />
+            </Style>
+            <Style Selector="Path.moon-map-icon.active">
+              <Setter Property="Fill" Value="#FFF0F4FA" />
+            </Style>
+          </StackPanel.Styles>
+          <ctrl:DxStationMapLauncherControl DataContext="{Binding DxStation}" />
+          <Border CornerRadius="8"
+                  BoxShadow="0 4 12 0 #88000000"
+                  Classes="moon-map-toggle"
+                  Classes.active="{Binding ShowMoonOnMap}">
+            <Button Command="{Binding ToggleShowMoonOnMapCommand}"
+                    ToolTip.Tip="{loc:Localize Key=Map.Moon.ToggleToolTip}"
+                    AutomationProperties.Name="{loc:Localize Key=Map.Moon.ToggleName}"
+                    Width="34"
+                    Height="34"
+                    Padding="0"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    CornerRadius="8"
+                    Cursor="Hand">
+              <Path Width="15"
+                    Height="15"
+                    Stretch="Uniform"
+                    Classes="moon-map-icon"
+                    Classes.active="{Binding ShowMoonOnMap}"
+                    Data="M 10.5,1 A 7,7 0 1 0 10.5,15 A 5.3,5.3 0 1 1 10.5,1 Z" />
+            </Button>
+          </Border>
+        </StackPanel>
 
         <!-- Pass Elevation Timeline ("Mountain Chart") below the map -->
         <Border Grid.Row="1"

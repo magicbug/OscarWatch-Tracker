@@ -30,7 +30,12 @@ internal readonly record struct UiPalette(
     Color GlobeBackground = default,
     Color GlobeLimbStroke = default,
     Color GlobeRingStroke = default,
-    Color GlobeSeaFallback = default);
+    Color GlobeSeaFallback = default,
+    // Moon map overlay. Defaults preserve existing hand-built test palettes.
+    Color MoonFootprintFill = default,
+    Color MoonFootprintStroke = default,
+    Color MoonMarkerFill = default,
+    Color MoonMarkerStroke = default);
 
 internal static class UiPaletteResolver
 {
@@ -61,7 +66,11 @@ internal static class UiPaletteResolver
         GlobeBackground: Color.Parse("#dbe3ec"),
         GlobeLimbStroke: Colors.White,
         GlobeRingStroke: Color.Parse("#F0E442"),
-        GlobeSeaFallback: Color.Parse("#4884A2"));
+        GlobeSeaFallback: Color.Parse("#4884A2"),
+        MoonFootprintFill: Color.FromArgb(30, 148, 178, 214),
+        MoonFootprintStroke: Color.FromArgb(195, 72, 108, 152),
+        MoonMarkerFill: Color.Parse("#E8EEF5"),
+        MoonMarkerStroke: Color.Parse("#1a2028"));
 
     private static readonly UiPalette Dark = new(
         SkyPlotBackground: Color.Parse("#1c2530"),
@@ -87,7 +96,11 @@ internal static class UiPaletteResolver
         GlobeBackground: Color.Parse("#0d1520"),
         GlobeLimbStroke: Colors.White,
         GlobeRingStroke: Color.Parse("#F0E442"),
-        GlobeSeaFallback: Color.Parse("#4884A2"));
+        GlobeSeaFallback: Color.Parse("#4884A2"),
+        MoonFootprintFill: Color.FromArgb(34, 176, 204, 236),
+        MoonFootprintStroke: Color.FromArgb(205, 198, 216, 238),
+        MoonMarkerFill: Color.Parse("#ECEFF4"),
+        MoonMarkerStroke: Color.Parse("#0d1117"));
 
     public static UiPalette Current => For(Application.Current?.ActualThemeVariant);
 

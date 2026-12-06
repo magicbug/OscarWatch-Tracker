@@ -54,6 +54,12 @@ public partial class MainWindow : Window
             vm.FocusedNoradId = noradId;
     }
 
+    private void OnMapMoonMarkerClicked(object? sender, EventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+            vm.OpenMoonCommand.Execute(null);
+    }
+
     private async void OnClosing(object? sender, WindowClosingEventArgs e)
     {
         if (_hardwareShutdownComplete)

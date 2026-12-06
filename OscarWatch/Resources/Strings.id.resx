@@ -7750,4 +7750,16 @@ Terbaru: {1} ({2})</value>
   <data name="Moon.Copy.Header">
     <value>Bulan (EME), {0}</value>
   </data>
+  <data name="Settings.Tracking.ShowMoonOnMap">
+    <value>Tampilkan Bulan dan jejak jangkauan di peta</value>
+  </data>
+  <data name="Map.Moon.ToggleName">
+    <value>Tampilkan Bulan di peta</value>
+  </data>
+  <data name="Map.Moon.ToggleToolTip">
+    <value>Tampilkan atau sembunyikan posisi Bulan dan area visibilitas di peta</value>
+  </data>
+  <data name="Map.Moon.MarkerToolTip">
+    <value>Bulan — klik untuk membuka jendela Bulan (EME)</value>
+  </data>
 </root>

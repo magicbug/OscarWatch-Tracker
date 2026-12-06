@@ -7750,4 +7750,16 @@ LOS: {2}
   <data name="Moon.Copy.Header">
     <value>Луна (EME), {0}</value>
   </data>
+  <data name="Settings.Tracking.ShowMoonOnMap">
+    <value>Показывать Луну и зону видимости на карте</value>
+  </data>
+  <data name="Map.Moon.ToggleName">
+    <value>Показать Луну на карте</value>
+  </data>
+  <data name="Map.Moon.ToggleToolTip">
+    <value>Показать или скрыть положение Луны и зону её видимости на карте</value>
+  </data>
+  <data name="Map.Moon.MarkerToolTip">
+    <value>Луна — нажмите, чтобы открыть окно Луны (EME)</value>
+  </data>
 </root>

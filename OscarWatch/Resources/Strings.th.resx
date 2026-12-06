@@ -7750,4 +7750,16 @@ LOS: {2}
   <data name="Moon.Copy.Header">
     <value>ดวงจันทร์ (EME) {0}</value>
   </data>
+  <data name="Settings.Tracking.ShowMoonOnMap">
+    <value>แสดงดวงจันทร์และขอบเขตการมองเห็นบนแผนที่</value>
+  </data>
+  <data name="Map.Moon.ToggleName">
+    <value>แสดงดวงจันทร์บนแผนที่</value>
+  </data>
+  <data name="Map.Moon.ToggleToolTip">
+    <value>แสดงหรือซ่อนตำแหน่งดวงจันทร์และพื้นที่มองเห็นบนแผนที่</value>
+  </data>
+  <data name="Map.Moon.MarkerToolTip">
+    <value>ดวงจันทร์ — คลิกเพื่อเปิดหน้าต่างดวงจันทร์ (EME)</value>
+  </data>
 </root>

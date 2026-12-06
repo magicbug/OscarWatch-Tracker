@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
+using OscarWatch.Core.Eme;
 using OscarWatch.Core.Geo;
 using OscarWatch.Core.Models;
 using OscarWatch.Core.Terminal;
@@ -43,6 +44,9 @@ public class WorldMapControl : ThemeAwareControl
 
     public static readonly StyledProperty<bool> ShowGreylineOverlayProperty =
         AvaloniaProperty.Register<WorldMapControl, bool>(nameof(ShowGreylineOverlay));
+
+    public static readonly StyledProperty<bool> ShowMoonOverlayProperty =
+        AvaloniaProperty.Register<WorldMapControl, bool>(nameof(ShowMoonOverlay));
 
     public static readonly StyledProperty<bool> ShowMultiTrackOverlayProperty =
         AvaloniaProperty.Register<WorldMapControl, bool>(nameof(ShowMultiTrackOverlay), true);
@@ -82,6 +86,9 @@ public class WorldMapControl : ThemeAwareControl
 
     /// <summary>Raised with the callsign when a heard-station marker is clicked.</summary>
     public event EventHandler<string>? StationMarkerClicked;
+
+    /// <summary>Raised when the sublunar Moon marker or its label is clicked on the map.</summary>
+    public event EventHandler? MoonMarkerClicked;
 
     /// <summary>Raised after the zoom level or the visible area changes.</summary>
     public event EventHandler? ViewChanged;
@@ -220,6 +227,11 @@ public class WorldMapControl : ThemeAwareControl
     private Size _lastLayoutInvalidationSize;
     private readonly Dictionary<string, (double X, double Y)> _lastRenderedSubpoints = new();
     private long _lastGreylineUtcMinuteTicks = long.MinValue;
+    private long _lastMoonUtcMinuteTicks = long.MinValue;
+    private long _cachedMoonGeometryMinuteTicks = long.MinValue;
+    private MoonMapGeometry? _cachedMoonGeometry;
+    private MoonFootprintCacheEntry? _moonFootprintCache;
+    private readonly FormattedTextCache _moonLabelCache = new();
 
     private Color _cachedTwilightBaseColor;
     private int _cachedTwilightBandCount;
@@ -253,6 +265,7 @@ public class WorldMapControl : ThemeAwareControl
             RemoteStationProperty,
             SoloFocusedSatelliteProperty,
             ShowGreylineOverlayProperty,
+            ShowMoonOverlayProperty,
             ShowMultiTrackOverlayProperty,
             MapCentreLongitudeProperty,
             StationMarkersProperty);
@@ -307,6 +320,12 @@ public class WorldMapControl : ThemeAwareControl
     {
         get => GetValue(ShowGreylineOverlayProperty);
         set => SetValue(ShowGreylineOverlayProperty, value);
+    }
+
+    public bool ShowMoonOverlay
+    {
+        get => GetValue(ShowMoonOverlayProperty);
+        set => SetValue(ShowMoonOverlayProperty, value);
     }
 
     public bool ShowMultiTrackOverlay
@@ -364,11 +383,17 @@ public class WorldMapControl : ThemeAwareControl
         {
             _footprintGeometryCache.Clear();
             _groundTrackSplitCache.Clear();
+            _moonFootprintCache = null;
             _lastRenderedSubpoints.Clear();
         }
         else if (change.Property == IsZoomEnabledProperty && !change.GetNewValue<bool>())
         {
             ResetView();
+        }
+        else if (change.Property == ShowMoonOverlayProperty && !change.GetNewValue<bool>())
+        {
+            if (StationMarkers is not { Count: > 0 })
+                ToolTip.SetTip(this, null);
         }
 
         if (change.Property == TrackStatesProperty || change.Property == FocusedNoradIdProperty)
@@ -419,8 +444,10 @@ public class WorldMapControl : ThemeAwareControl
         _renderCache.Clear();
         _labelCache.Clear();
         _stationLabelCache.Clear();
+        _moonLabelCache.Clear();
         _lastRenderedSubpoints.Clear();
         _lastGreylineUtcMinuteTicks = long.MinValue;
+        _lastMoonUtcMinuteTicks = long.MinValue;
     }
 
     private void OnLayoutUpdatedForRender(object? sender, EventArgs e)
@@ -455,11 +482,14 @@ public class WorldMapControl : ThemeAwareControl
 
     private bool ShouldRenderForMapDisplayUtc()
     {
-        if (!ShowGreylineOverlay)
+        if (!ShowGreylineOverlay && !ShowMoonOverlay)
             return false;
 
         var minuteTicks = FloorToUtcMinuteTicks(MapDisplayUtc);
-        return minuteTicks != _lastGreylineUtcMinuteTicks;
+        if (ShowGreylineOverlay && minuteTicks != _lastGreylineUtcMinuteTicks)
+            return true;
+
+        return ShowMoonOverlay && minuteTicks != _lastMoonUtcMinuteTicks;
     }
 
     /// <summary>
@@ -527,6 +557,12 @@ public class WorldMapControl : ThemeAwareControl
             return;
         }
 
+        if (HitTestMoon(vp, vw, vh))
+        {
+            MoonMarkerClicked?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
         var hit = HitTestSatellite(vp, vw, vh);
         if (hit is not null)
             FocusedNoradId = hit;
@@ -561,11 +597,14 @@ public class WorldMapControl : ThemeAwareControl
             }
         }
 
-        if (StationMarkers is not { Count: > 0 })
+        var hasStations = StationMarkers is { Count: > 0 };
+        if (!hasStations && !ShowMoonOverlay)
             return;
         var (vp, vw, vh) = ToVirtual(pos);
-        var station = HitTestStation(vp, vw, vh);
-        var tip = station?.ToolTipText;
+        var station = hasStations ? HitTestStation(vp, vw, vh) : null;
+        string? tip = station?.ToolTipText;
+        if (tip is null && ShowMoonOverlay && HitTestMoon(vp, vw, vh))
+            tip = LocalizationService.Instance.Get("Map.Moon.MarkerToolTip");
         if (!Equals(ToolTip.GetTip(this), tip))
             ToolTip.SetTip(this, tip);
     }
@@ -782,9 +821,13 @@ public class WorldMapControl : ThemeAwareControl
             context.DrawText(noMap, new Point(12, 12));
         }
 
-        // Layer order: base map → greyline → tracks/footprints/markers → labels (footprints must stay above greyline).
+        // Layer order: base map → greyline → Moon footprint → tracks/footprints/markers → labels.
         if (ShowGreylineOverlay)
             DrawGreylineOverlay(context, MapDisplayUtc, w, h, palette, centreLon);
+
+        var moonGeometry = ShowMoonOverlay ? GetCachedMoonGeometry(MapDisplayUtc) : null;
+        if (moonGeometry is not null)
+            DrawMoonFootprint(context, moonGeometry, w, h, centreLon, palette);
 
         if (GroundStation is { } gs)
         {
@@ -804,10 +847,18 @@ public class WorldMapControl : ThemeAwareControl
         var states = TrackStates;
         if (states is null)
         {
+            if (moonGeometry is not null)
+            {
+                DrawMoonMarker(context, moonGeometry, w, h, centreLon, palette);
+                DrawMoonLabel(context, moonGeometry, w, h, centreLon, palette);
+            }
+
             DrawStationMarkers(context, w, h, centreLon, palette);
             _lastRenderedSubpoints.Clear();
             if (ShowGreylineOverlay)
                 _lastGreylineUtcMinuteTicks = FloorToUtcMinuteTicks(MapDisplayUtc);
+            if (ShowMoonOverlay)
+                _lastMoonUtcMinuteTicks = FloorToUtcMinuteTicks(MapDisplayUtc);
             return;
         }
 
@@ -982,10 +1033,16 @@ public class WorldMapControl : ThemeAwareControl
             }
         }
 
+        if (moonGeometry is not null)
+            DrawMoonMarker(context, moonGeometry, w, h, centreLon, palette);
+
         DrawStationMarkers(context, w, h, centreLon, palette);
 
-        // Pass 2: labels on top (non-focused first, focused last).
+        // Pass 2: labels on top (Moon label, then non-focused satellites, then focused last).
         // Use the same subpoint projection and map-wrap copies as the markers in pass 1.
+        if (moonGeometry is not null)
+            DrawMoonLabel(context, moonGeometry, w, h, centreLon, palette);
+
         _labelOrderBuffer.Build(states, FocusedNoradId, SoloFocusedSatellite);
 
         foreach (var i in _labelOrderBuffer.Indices)
@@ -1036,6 +1093,8 @@ public class WorldMapControl : ThemeAwareControl
 
         if (ShowGreylineOverlay)
             _lastGreylineUtcMinuteTicks = FloorToUtcMinuteTicks(MapDisplayUtc);
+        if (ShowMoonOverlay)
+            _lastMoonUtcMinuteTicks = FloorToUtcMinuteTicks(MapDisplayUtc);
     }
 
     private string? HitTestSatellite(Point pos, double w, double h)
@@ -1997,6 +2056,190 @@ public class WorldMapControl : ThemeAwareControl
         var bg = SatelliteLabelBounds(x, y, text.Width, text.Height, below);
         context.FillRectangle(_labelCache.GetBackgroundBrush(palette), bg);
         context.DrawText(text, new Point(bg.X + 4, bg.Y + 2));
+    }
+
+    private MoonMapGeometry? GetCachedMoonGeometry(DateTime mapUtc)
+    {
+        var utc = mapUtc.Kind == DateTimeKind.Utc ? mapUtc : DateTime.SpecifyKind(mapUtc, DateTimeKind.Utc);
+        var minuteTicks = FloorToUtcMinuteTicks(utc);
+        if (_cachedMoonGeometryMinuteTicks == minuteTicks && _cachedMoonGeometry is not null)
+            return _cachedMoonGeometry;
+
+        var computed = MoonMapGeometry.At(new DateTime(minuteTicks, DateTimeKind.Utc));
+        _cachedMoonGeometryMinuteTicks = minuteTicks;
+        _cachedMoonGeometry = computed;
+        return computed;
+    }
+
+    private bool HitTestMoon(Point pos, double w, double h)
+    {
+        if (!ShowMoonOverlay || w <= 0 || h <= 0)
+            return false;
+
+        var moon = GetCachedMoonGeometry(MapDisplayUtc);
+        if (moon is null)
+            return false;
+
+        var centreLon = EffectiveCentreLongitude;
+        var (mx, my) = EquirectangularProjection.GeoToPixel(
+            moon.Subpoint.LatitudeDeg, moon.Subpoint.LongitudeDeg, w, h, centreLon);
+
+        var palette = UiPaletteResolver.Current;
+        var label = LocalizationService.Instance.Get("Body.Moon");
+        var text = _moonLabelCache.Get(label, 11, palette);
+
+        foreach (var xOffset in GetSubpointWrapOffsets(mx, w))
+        {
+            var x = mx + xOffset;
+            var dx = pos.X - x;
+            var dy = pos.Y - my;
+            if (dx * dx + dy * dy <= HitRadiusPx * HitRadiusPx)
+                return true;
+
+            var bg = SatelliteLabelBounds(x, my, text.Width, text.Height, below: false);
+            if (bg.Contains(pos))
+                return true;
+        }
+
+        return false;
+    }
+
+    private void DrawMoonFootprint(
+        DrawingContext context,
+        MoonMapGeometry moon,
+        double w,
+        double h,
+        double centerLongitudeDeg,
+        UiPalette palette)
+    {
+        if (moon.Footprint.Count < 3 || !moon.Subpoint.HasFinitePosition || w <= 0 || h <= 0)
+            return;
+
+        var fillColor = palette.MoonFootprintFill.A > 0
+            ? palette.MoonFootprintFill
+            : Color.FromArgb(34, 176, 204, 236);
+        var strokeColor = palette.MoonFootprintStroke.A > 0
+            ? palette.MoonFootprintStroke
+            : Color.FromArgb(205, 198, 216, 238);
+
+        var fillBrush = _renderCache.GetBrush(fillColor);
+        var dashedPen = _renderCache.GetDashedPen(strokeColor, 1.5);
+
+        if (_moonFootprintCache is { } cached
+            && ReferenceEquals(cached.SourceFootprint, moon.Footprint)
+            && cached.Width == w
+            && cached.Height == h
+            && cached.CenterLongitudeDeg == centerLongitudeDeg)
+        {
+            for (var i = 0; i < cached.CachedGeometries.Count; i++)
+            {
+                var (fillGeometry, outlineGeometry) = cached.CachedGeometries[i];
+                context.DrawGeometry(fillBrush, null, fillGeometry);
+                context.DrawGeometry(null, dashedPen, outlineGeometry);
+            }
+
+            return;
+        }
+
+        var pixels = FootprintGeometry.ProjectRingToMap(
+            moon.Subpoint, moon.Footprint, moon.HorizonRadiusDeg, w, h, centerLongitudeDeg);
+        if (pixels.Count < 3 || !AllFinite(pixels))
+            return;
+
+        var isPolarCap = FootprintGeometry.ContainsNorthPole(moon.Subpoint, moon.HorizonRadiusDeg)
+            || FootprintGeometry.ContainsSouthPole(moon.Subpoint, moon.HorizonRadiusDeg);
+
+        var newEntry = new MoonFootprintCacheEntry
+        {
+            SourceFootprint = moon.Footprint,
+            Width = w,
+            Height = h,
+            CenterLongitudeDeg = centerLongitudeDeg
+        };
+
+        foreach (var xOffset in GetFootprintWrapOffsets(
+                     moon.Subpoint, moon.Footprint, pixels, moon.HorizonRadiusDeg, w, h, centerLongitudeDeg))
+        {
+            var fillGeometry = BuildFootprintGeometry(pixels, xOffset);
+            var outlineGeometry = isPolarCap
+                ? BuildPolarCapBoundaryGeometry(pixels, xOffset)
+                : fillGeometry;
+            newEntry.CachedGeometries.Add((fillGeometry, outlineGeometry));
+            context.DrawGeometry(fillBrush, null, fillGeometry);
+            context.DrawGeometry(null, dashedPen, outlineGeometry);
+        }
+
+        _moonFootprintCache = newEntry;
+    }
+
+    private static StreamGeometry BuildPolarCapBoundaryGeometry(
+        IReadOnlyList<(double X, double Y)> pixels,
+        double xOffset)
+    {
+        // ProjectPolarCap layout: [0]=(0, rimY), [1]=(0, leftEdgeY), [2..^2]=horizon curve,
+        // [^2]=(mapWidth, rightEdgeY), [^1]=(mapWidth, rimY). Stroke only [1..^2] so no dashed
+        // lines appear along the pole or viewport side borders.
+        var geometry = new StreamGeometry();
+        if (pixels.Count < 4)
+            return geometry;
+
+        using (var g = geometry.Open())
+        {
+            g.BeginFigure(new Point(pixels[1].X + xOffset, pixels[1].Y), isFilled: false);
+            for (var i = 2; i < pixels.Count - 1; i++)
+            {
+                var p = pixels[i];
+                g.LineTo(new Point(p.X + xOffset, p.Y));
+            }
+
+            g.EndFigure(isClosed: false);
+        }
+
+        return geometry;
+    }
+
+    private void DrawMoonMarker(
+        DrawingContext context,
+        MoonMapGeometry moon,
+        double w,
+        double h,
+        double centreLon,
+        UiPalette palette)
+    {
+        var (mx, my) = EquirectangularProjection.GeoToPixel(
+            moon.Subpoint.LatitudeDeg, moon.Subpoint.LongitudeDeg, w, h, centreLon);
+        foreach (var xOffset in GetSubpointWrapOffsets(mx, w))
+            PlotMarkerDrawing.DrawMoonMarker(context, mx + xOffset, my, palette, _renderCache);
+    }
+
+    private void DrawMoonLabel(
+        DrawingContext context,
+        MoonMapGeometry moon,
+        double w,
+        double h,
+        double centreLon,
+        UiPalette palette)
+    {
+        var label = LocalizationService.Instance.Get("Body.Moon");
+        var text = _moonLabelCache.Get(label, 11, palette);
+        var (mx, my) = EquirectangularProjection.GeoToPixel(
+            moon.Subpoint.LatitudeDeg, moon.Subpoint.LongitudeDeg, w, h, centreLon);
+        var bgBrush = _moonLabelCache.GetBackgroundBrush(palette);
+        foreach (var xOffset in GetSubpointWrapOffsets(mx, w))
+        {
+            var bg = SatelliteLabelBounds(mx + xOffset, my, text.Width, text.Height, below: false);
+            context.FillRectangle(bgBrush, bg);
+            context.DrawText(text, new Point(bg.X + 4, bg.Y + 2));
+        }
+    }
+
+    private sealed class MoonFootprintCacheEntry
+    {
+        public IReadOnlyList<GeoCoordinate> SourceFootprint = [];
+        public double Width;
+        public double Height;
+        public double CenterLongitudeDeg;
+        public List<(StreamGeometry FillGeometry, StreamGeometry OutlineGeometry)> CachedGeometries = new();
     }
 
     private sealed class FootprintGeometryEntry

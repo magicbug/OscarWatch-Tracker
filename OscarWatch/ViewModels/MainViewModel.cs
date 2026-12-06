@@ -333,6 +333,9 @@ public partial class MainViewModel : ViewModelBase
     private bool _showGreylineOverlay;
 
     [ObservableProperty]
+    private bool _showMoonOnMap;
+
+    [ObservableProperty]
     private bool _showMultiTrackOverlay = true;
 
     [ObservableProperty]
@@ -1012,6 +1015,7 @@ public partial class MainViewModel : ViewModelBase
             RefreshGroundStationFromSettings();
             ShowFootprintMotionArrows = _settings.Current.ShowFootprintMotionArrows;
             ShowGreylineOverlay = _settings.Current.ShowGreylineOverlay;
+            ShowMoonOnMap = _settings.Current.Eme.ShowMoonOnMap;
             ShowMultiTrackOverlay = _settings.Current.ShowMultiTrackOverlay;
             ApplyMapCentreFromSettings();
             IsSkyPlotExpanded = _settings.Current.SkyPlotExpanded;
@@ -2896,6 +2900,15 @@ public partial class MainViewModel : ViewModelBase
         window.Show(App.MainWindow);
     }
 
+    /// <summary>Toggles plotting the Moon and its 0° visibility footprint on the world map.</summary>
+    [RelayCommand]
+    private void ToggleShowMoonOnMap()
+    {
+        ShowMoonOnMap = !ShowMoonOnMap;
+        _settings.Current.Eme.ShowMoonOnMap = ShowMoonOnMap;
+        _settings.RequestSave();
+    }
+
     [RelayCommand(CanExecute = nameof(CanOpenFt4))]
     private void OpenFt4() => OpenFt4Window(Ft4SlotGate.IsFt4Transponder);
 
@@ -3461,6 +3474,7 @@ public partial class MainViewModel : ViewModelBase
         RefreshGroundStationFromSettings();
         ShowFootprintMotionArrows = _settings.Current.ShowFootprintMotionArrows;
         ShowGreylineOverlay = _settings.Current.ShowGreylineOverlay;
+        ShowMoonOnMap = _settings.Current.Eme.ShowMoonOnMap;
         ShowMultiTrackOverlay = _settings.Current.ShowMultiTrackOverlay;
         ApplyMapCentreFromSettings();
         if (IsStandby)

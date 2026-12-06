@@ -44,7 +44,8 @@ public sealed class MoonStringsTests
     /// <summary>Keys used only in the window's markup and the menu, so the builder does not name them.</summary>
     private static readonly string[] MarkupKeys =
     [
-        "Menu.Window.Moon", "Moon.Band", "Moon.Frequency", "Moon.Beamwidth", "Moon.Circular", "Moon.LargeDigits", "Moon.Copy"
+        "Menu.Window.Moon", "Moon.Band", "Moon.Frequency", "Moon.Beamwidth", "Moon.Circular", "Moon.LargeDigits", "Moon.Copy",
+        "Settings.Tracking.ShowMoonOnMap", "Map.Moon.ToggleName", "Map.Moon.ToggleToolTip", "Map.Moon.MarkerToolTip"
     ];
 
     /// <summary>Strings that really are the same in every language: units, symbols and "{0} UTC".</summary>

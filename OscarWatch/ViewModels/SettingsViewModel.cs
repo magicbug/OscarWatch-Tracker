@@ -83,6 +83,8 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private bool _showMoonInPasses;
     [ObservableProperty]
+    private bool _showMoonOnMap;
+    [ObservableProperty]
     private double _moonElevationLimitDeg;
     [ObservableProperty]
     private double _moonMaximumElevationDeg = 90;
@@ -1379,6 +1381,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         _settings.Current.UpcomingPassesMinDurationMinutes = UpcomingPassesMinDurationMinutes;
         _settings.Current.ElementAgeWarningDays = ElementAgeWarning.ClampDays(ElementAgeWarningDays);
         _settings.Current.Eme.ShowMoonInPasses = ShowMoonInPasses;
+        _settings.Current.Eme.ShowMoonOnMap = ShowMoonOnMap;
         _settings.Current.Eme.ElevationLimitDeg = MoonElevationLimitDeg;
         _settings.Current.Eme.MaximumElevationDeg = MoonMaximumElevationDeg;
         _settings.Current.Eme.UseHorizonMask = MoonUseHorizonMask;
@@ -1631,6 +1634,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             UpcomingPassesMinDurationMinutes = _settings.Current.UpcomingPassesMinDurationMinutes;
             ElementAgeWarningDays = ElementAgeWarning.ClampDays(_settings.Current.ElementAgeWarningDays);
             ShowMoonInPasses = _settings.Current.Eme.ShowMoonInPasses;
+            ShowMoonOnMap = _settings.Current.Eme.ShowMoonOnMap;
             MoonElevationLimitDeg = _settings.Current.Eme.ElevationLimitDeg;
             MoonMaximumElevationDeg = _settings.Current.Eme.MaximumElevationDeg;
             MoonUseHorizonMask = _settings.Current.Eme.UseHorizonMask;
@@ -3131,6 +3135,15 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
         if (App.MainWindow?.DataContext is MainViewModel main)
             main.ShowGreylineOverlay = value;
+    }
+
+    partial void OnShowMoonOnMapChanged(bool value)
+    {
+        if (_isSynchronizing)
+            return;
+
+        if (App.MainWindow?.DataContext is MainViewModel main)
+            main.ShowMoonOnMap = value;
     }
 
     partial void OnShowMultiTrackOverlayChanged(bool value)

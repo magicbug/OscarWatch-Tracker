@@ -90,6 +90,42 @@ internal static class PlotMarkerDrawing
         context.DrawRectangle(null, faded ? cache.GetDashedPen(Colors.White, 1.5) : cache.GetPen(Colors.White, 1.5), rect);
     }
 
+    private static readonly StreamGeometry MoonCrescentGeometry = CreateMoonCrescentGeometry();
+
+    private static StreamGeometry CreateMoonCrescentGeometry()
+    {
+        // Unit-centred crescent (radius ~5.5 px) facing right for clear recognition at 1x and 2x DPI.
+        var geometry = new StreamGeometry();
+        using (var ctx = geometry.Open())
+        {
+            ctx.BeginFigure(new Point(1.6, -5.2), true);
+            ctx.ArcTo(new Point(1.6, 5.2), new Size(5.5, 5.5), 0, isLargeArc: true, SweepDirection.CounterClockwise);
+            ctx.ArcTo(new Point(1.6, -5.2), new Size(4.3, 5.2), 0, isLargeArc: false, SweepDirection.Clockwise);
+            ctx.EndFigure(true);
+        }
+
+        return geometry;
+    }
+
+    /// <summary>Crescent Moon marker inside a dark-outlined circular badge for high contrast over any map tile.</summary>
+    public static void DrawMoonMarker(DrawingContext context, double x, double y, UiPalette palette, RenderResourceCache cache)
+    {
+        const double badgeRadius = 8.5;
+        var badgeRect = new Rect(x - badgeRadius, y - badgeRadius, badgeRadius * 2, badgeRadius * 2);
+        var badgeFill = Color.FromArgb(215, 18, 24, 36);
+        var rimColor = palette.MoonFootprintStroke.A > 0 ? palette.MoonFootprintStroke : Colors.Silver;
+        var moonFill = palette.MoonMarkerFill.A > 0 ? palette.MoonMarkerFill : Color.Parse("#ECEFF4");
+        var outline = palette.MoonMarkerStroke.A > 0 ? palette.MoonMarkerStroke : OutlineDark;
+
+        context.DrawEllipse(cache.GetBrush(badgeFill), cache.GetPen(outline, 2.5), badgeRect);
+        context.DrawEllipse(null, cache.GetPen(rimColor, 1.3), badgeRect);
+
+        using (context.PushTransform(Matrix.CreateTranslation(x, y)))
+        {
+            context.DrawGeometry(cache.GetBrush(moonFill), null, MoonCrescentGeometry);
+        }
+    }
+
     public static void DrawFootprintMotionArrow(
         DrawingContext context,
         GeoCoordinate subpoint,

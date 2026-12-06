@@ -7750,4 +7750,16 @@
   <data name="Moon.Copy.Header">
     <value>月球 (EME)，{0}</value>
   </data>
+  <data name="Settings.Tracking.ShowMoonOnMap">
+    <value>在地图上显示月球和可见范围</value>
+  </data>
+  <data name="Map.Moon.ToggleName">
+    <value>在地图上显示月球</value>
+  </data>
+  <data name="Map.Moon.ToggleToolTip">
+    <value>在地图上显示或隐藏月球位置及可见范围</value>
+  </data>
+  <data name="Map.Moon.MarkerToolTip">
+    <value>月球 — 点击打开月球 (EME) 窗口</value>
+  </data>
 </root>

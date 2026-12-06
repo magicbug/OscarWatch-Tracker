@@ -7750,4 +7750,16 @@ Latest: {1} ({2})</value>
   <data name="Moon.Copy.Header">
     <value>Moon (EME), {0}</value>
   </data>
+  <data name="Settings.Tracking.ShowMoonOnMap">
+    <value>Show Moon and footprint on map</value>
+  </data>
+  <data name="Map.Moon.ToggleName">
+    <value>Show Moon on map</value>
+  </data>
+  <data name="Map.Moon.ToggleToolTip">
+    <value>Show or hide the Moon position and visibility footprint on the map</value>
+  </data>
+  <data name="Map.Moon.MarkerToolTip">
+    <value>Moon — click to open the Moon (EME) window</value>
+  </data>
 </root>

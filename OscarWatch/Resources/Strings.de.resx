@@ -7750,4 +7750,16 @@ Aktuell: {1} ({2})</value>
   <data name="Moon.Copy.Header">
     <value>Mond (EME), {0}</value>
   </data>
+  <data name="Settings.Tracking.ShowMoonOnMap">
+    <value>Mond und Ausleuchtzone auf der Karte anzeigen</value>
+  </data>
+  <data name="Map.Moon.ToggleName">
+    <value>Mond auf der Karte anzeigen</value>
+  </data>
+  <data name="Map.Moon.ToggleToolTip">
+    <value>Mondposition und Sichtbarkeitsbereich auf der Karte ein- oder ausblenden</value>
+  </data>
+  <data name="Map.Moon.MarkerToolTip">
+    <value>Mond – klicken, um das Mond-Fenster (EME) zu öffnen</value>
+  </data>
 </root>

@@ -181,6 +181,8 @@
             <CheckBox Content="{loc:Localize Key=Settings.Tracking.ShowMoonPasses}"
                       IsChecked="{Binding ShowMoonInPasses, Mode=TwoWay}"
                       Margin="0,8,0,0" />
+            <CheckBox Content="{loc:Localize Key=Settings.Tracking.ShowMoonOnMap}"
+                      IsChecked="{Binding ShowMoonOnMap, Mode=TwoWay}" />
             <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
                        FontSize="11"
                        TextWrapping="Wrap"
