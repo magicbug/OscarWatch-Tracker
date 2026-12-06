@@ -356,31 +356,39 @@
             <Style Selector="Path.moon-map-icon.active">
               <Setter Property="Fill" Value="#FFF0F4FA" />
             </Style>
+            <Style Selector="ToggleButton.moon-map-btn:checked /template/ ContentPresenter">
+              <Setter Property="Background" Value="Transparent" />
+            </Style>
+            <Style Selector="ToggleButton.moon-map-btn:pointerover /template/ ContentPresenter">
+              <Setter Property="Background" Value="#22FFFFFF" />
+            </Style>
           </StackPanel.Styles>
           <ctrl:DxStationMapLauncherControl DataContext="{Binding DxStation}" />
           <Border CornerRadius="8"
                   BoxShadow="0 4 12 0 #88000000"
                   Classes="moon-map-toggle"
                   Classes.active="{Binding ShowMoonOnMap}">
-            <Button Command="{Binding ToggleShowMoonOnMapCommand}"
-                    ToolTip.Tip="{loc:Localize Key=Map.Moon.ToggleToolTip}"
-                    AutomationProperties.Name="{loc:Localize Key=Map.Moon.ToggleName}"
-                    Width="34"
-                    Height="34"
-                    Padding="0"
-                    HorizontalContentAlignment="Center"
-                    VerticalContentAlignment="Center"
-                    Background="Transparent"
-                    BorderThickness="0"
-                    CornerRadius="8"
-                    Cursor="Hand">
+            <ToggleButton Classes="moon-map-btn"
+                          IsChecked="{Binding ShowMoonOnMap, Mode=OneWay}"
+                          Command="{Binding ToggleShowMoonOnMapCommand}"
+                          ToolTip.Tip="{loc:Localize Key=Map.Moon.ToggleToolTip}"
+                          AutomationProperties.Name="{loc:Localize Key=Map.Moon.ToggleName}"
+                          Width="34"
+                          Height="34"
+                          Padding="0"
+                          HorizontalContentAlignment="Center"
+                          VerticalContentAlignment="Center"
+                          Background="Transparent"
+                          BorderThickness="0"
+                          CornerRadius="8"
+                          Cursor="Hand">
               <Path Width="15"
                     Height="15"
                     Stretch="Uniform"
                     Classes="moon-map-icon"
                     Classes.active="{Binding ShowMoonOnMap}"
                     Data="M 10.5,1 A 7,7 0 1 0 10.5,15 A 5.3,5.3 0 1 1 10.5,1 Z" />
-            </Button>
+            </ToggleButton>
           </Border>
         </StackPanel>
 

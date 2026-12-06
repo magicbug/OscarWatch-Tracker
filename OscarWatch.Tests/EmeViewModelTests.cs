@@ -187,17 +187,133 @@ public sealed class EmeViewModelTests
     }
 
     [Fact]
-    public void The_next_rise_or_set_is_found_and_changes_with_the_limit()
+    public async Task The_next_rise_or_set_is_found_and_changes_with_the_limit()
     {
         var h = new Harness();
         h.Vm.Refresh();
+        await h.Vm.WaitForNextEventAsync();
         var set = h.Vm.Frame!.Next;
         Assert.NotNull(set);
         Assert.True(set!.IsSet);
         Assert.True(set.TimeUtc > Now);
         h.Settings.Current.Eme.ElevationLimitDeg = 60;
         h.Vm.Refresh();
+        await h.Vm.WaitForNextEventAsync();
         Assert.False(h.Vm.Frame!.Next!.IsSet);
+    }
+
+    [Fact]
+    public void Status_and_screen_reader_report_maximum_elevation_and_horizon_mask_restrictions()
+    {
+        var h = new Harness();
+        h.Settings.Current.Eme.MaximumElevationDeg = 40;
+        h.Vm.Refresh();
+        Assert.False(h.Vm.IsUp);
+        Assert.StartsWith(EmeTextBuilder.KeyStatusAboveMax, h.Vm.StatusText);
+        Assert.StartsWith(EmeTextBuilder.KeyAccessibleSummaryAboveMax, h.Vm.AccessibleSummary);
+
+        h.Settings.Current.Eme.MaximumElevationDeg = 90;
+        h.Settings.Current.Eme.UseHorizonMask = true;
+        h.Settings.Current.GroundStation.HorizonMask = new HorizonMask
+        {
+            Points = [new(0, 60), new(90, 60), new(180, 60), new(270, 60)]
+        };
+        h.Vm.Refresh();
+        Assert.False(h.Vm.IsUp);
+        Assert.StartsWith(EmeTextBuilder.KeyStatusHorizonMask, h.Vm.StatusText);
+        Assert.StartsWith(EmeTextBuilder.KeyAccessibleSummaryHorizonMask, h.Vm.AccessibleSummary);
+    }
+
+    [Fact]
+    public async Task Editing_horizon_mask_point_values_with_same_count_invalidates_next_event_cache()
+    {
+        var h = new Harness();
+        var calls = 0;
+        h.Vm.NextEventFinder = (rule, _, t, _) =>
+        {
+            Interlocked.Increment(ref calls);
+            return new MoonNextEvent(true, t.AddHours(1));
+        };
+
+        h.Settings.Current.Eme.UseHorizonMask = true;
+        h.Settings.Current.GroundStation.HorizonMask = new HorizonMask
+        {
+            Points = [new(0, 10), new(180, 10)]
+        };
+        h.Vm.Refresh();
+        await h.Vm.WaitForNextEventAsync();
+        Assert.Equal(1, calls);
+
+        // Same point count (2), edited elevation value: must invalidate cache immediately.
+        h.Settings.Current.GroundStation.HorizonMask.Points[1].ElevationDeg = 55;
+        h.Vm.Refresh();
+        await h.Vm.WaitForNextEventAsync();
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
+    public async Task Scrubbing_backward_within_cache_lifetime_invalidates_next_event_cache()
+    {
+        var h = new Harness();
+        var calls = 0;
+        h.Vm.NextEventFinder = (_, _, t, _) =>
+        {
+            var n = Interlocked.Increment(ref calls);
+            return new MoonNextEvent(n == 1, t.AddMinutes(30));
+        };
+
+        h.Tracking.SnapshotUtcOverride = Now;
+        h.Vm.Refresh();
+        await h.Vm.WaitForNextEventAsync();
+        Assert.Equal(1, calls);
+        Assert.True(h.Vm.Frame!.Next!.IsSet);
+
+        // Scrub backward by 2 minutes (well inside 5-minute cache lifetime): must invalidate and recompute.
+        h.Tracking.SnapshotUtcOverride = Now.AddMinutes(-2);
+        h.Vm.Refresh();
+        await h.Vm.WaitForNextEventAsync();
+        Assert.Equal(2, calls);
+        Assert.False(h.Vm.Frame!.Next!.IsSet);
+    }
+
+    [Fact]
+    public async Task Next_event_search_runs_off_ui_thread_and_discards_stale_results()
+    {
+        var h = new Harness();
+        var firstStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseFirst = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var staleEvent = new MoonNextEvent(true, Now.AddHours(9));
+        var freshEvent = new MoonNextEvent(false, Now.AddHours(2));
+        var call = 0;
+
+        h.Vm.NextEventFinder = (_, _, _, _) =>
+        {
+            var id = Interlocked.Increment(ref call);
+            if (id == 1)
+            {
+                firstStarted.TrySetResult();
+                releaseFirst.Task.Wait();
+                return staleEvent;
+            }
+            return freshEvent;
+        };
+
+        // First Refresh returns immediately with the live frame even while the search is blocked.
+        h.Vm.Refresh();
+        Assert.True(h.Vm.HasFrame);
+        Assert.Null(h.Vm.Frame!.Next);
+        await firstStarted.Task;
+
+        // Change limit so a second search supersedes the blocked first search.
+        h.Settings.Current.Eme.ElevationLimitDeg = 60;
+        h.Vm.Refresh();
+        await h.Vm.WaitForNextEventAsync();
+        Assert.Equal(freshEvent, h.Vm.Frame!.Next);
+
+        // Letting the stale first search finish must not overwrite the newer result.
+        releaseFirst.TrySetResult();
+        await Task.Delay(50);
+        Assert.Equal(freshEvent, h.Vm.Frame!.Next);
     }
 
     [Fact]

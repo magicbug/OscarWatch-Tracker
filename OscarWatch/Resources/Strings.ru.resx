@@ -7762,4 +7762,16 @@ LOS: {2}
   <data name="Map.Moon.MarkerToolTip">
     <value>Луна — нажмите, чтобы открыть окно Луны (EME)</value>
   </data>
+  <data name="Moon.Status.AboveMax">
+    <value>Выше максимума {0:F1}°</value>
+  </data>
+  <data name="Moon.Status.HorizonMask">
+    <value>За маской горизонта ({0:F1}°)</value>
+  </data>
+  <data name="Moon.Accessible.Summary.AboveMax">
+    <value>Луна выше максимального угла места. Азимут {0:F1} градусов, угол места {1:F1} градусов. Дополнительные потери на трассе {2:F1} дБ, {3}.</value>
+  </data>
+  <data name="Moon.Accessible.Summary.HorizonMask">
+    <value>Луна за маской горизонта. Азимут {0:F1} градусов, угол места {1:F1} градусов. Дополнительные потери на трассе {2:F1} дБ, {3}.</value>
+  </data>
 </root>

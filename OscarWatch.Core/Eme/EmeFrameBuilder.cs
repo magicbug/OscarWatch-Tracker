@@ -26,12 +26,14 @@ public static class EmeFrameBuilder
 
         var rule = new MoonVisibilityRule(
             eme.ElevationLimitDeg, eme.MaximumElevationDeg, eme.UseHorizonMask ? mask : null);
+        var visibilityStatus = rule.Evaluate(sample);
+        var effectiveFloor = rule.Floor(sample.AzimuthDeg);
         var extra = EmeLinkMath.ExtraPathLossDb(sample.DistanceKm);
 
         return new EmeFrame(
             sample.TimeUtc,
             sample,
-            rule.IsUp(sample),
+            visibilityStatus == MoonVisibilityStatus.Up,
             eme.ElevationLimitDeg,
             band,
             frequency,
@@ -43,6 +45,9 @@ public static class EmeFrameBuilder
             eme.IsCircular(band),
             beamwidth,
             MoonSkyContext.At(utc, station, frequency ?? mhz, beamwidth, sample.DistanceKm),
-            next);
+            next,
+            visibilityStatus,
+            eme.MaximumElevationDeg,
+            effectiveFloor);
     }
 }

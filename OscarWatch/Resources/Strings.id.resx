@@ -7762,4 +7762,16 @@ Terbaru: {1} ({2})</value>
   <data name="Map.Moon.MarkerToolTip">
     <value>Bulan — klik untuk membuka jendela Bulan (EME)</value>
   </data>
+  <data name="Moon.Status.AboveMax">
+    <value>Di atas batas maksimum {0:F1}°</value>
+  </data>
+  <data name="Moon.Status.HorizonMask">
+    <value>Di balik masker cakrawala ({0:F1}°)</value>
+  </data>
+  <data name="Moon.Accessible.Summary.AboveMax">
+    <value>Bulan di atas elevasi maksimum. Azimut {0:F1} derajat, elevasi {1:F1} derajat. Rugi lintasan tambahan {2:F1} dB, {3}.</value>
+  </data>
+  <data name="Moon.Accessible.Summary.HorizonMask">
+    <value>Bulan di balik masker cakrawala. Azimut {0:F1} derajat, elevasi {1:F1} derajat. Rugi lintasan tambahan {2:F1} dB, {3}.</value>
+  </data>
 </root>

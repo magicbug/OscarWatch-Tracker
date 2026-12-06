@@ -19,6 +19,9 @@ namespace OscarWatch.Core.Eme;
 /// <param name="BeamwidthDeg">The antenna beamwidth, if entered.</param>
 /// <param name="Sky">Phase, size, separations and apsides; null if they could not be worked out.</param>
 /// <param name="Next">The next rise or set; null if there is none within three days.</param>
+/// <param name="VisibilityStatus">Whether the Moon is up, or which limit excludes it.</param>
+/// <param name="MaximumElevationDeg">The configured maximum elevation limit in degrees.</param>
+/// <param name="EffectiveFloorDeg">The effective lower elevation floor at the Moon's azimuth (including any horizon mask).</param>
 public sealed record EmeFrame(
     DateTime TimeUtc,
     MoonSample Sample,
@@ -34,15 +37,19 @@ public sealed record EmeFrame(
     bool Circular,
     double? BeamwidthDeg,
     MoonSkyContext? Sky,
-    MoonNextEvent? Next)
+    MoonNextEvent? Next,
+    MoonVisibilityStatus VisibilityStatus = MoonVisibilityStatus.Up,
+    double MaximumElevationDeg = 90.0,
+    double EffectiveFloorDeg = 0.0)
 {
     /// <summary>
-    /// True when a screen reader should be told about a change: the Moon going up or down, or a flag appearing
-    /// or going. Second-by-second movement is not material.
+    /// True when a screen reader should be told about a change: the Moon going up or down, its visibility
+    /// restriction changing, or a flag appearing or going. Second-by-second movement is not material.
     /// </summary>
     public bool IsMaterialChange(EmeFrame? previous) =>
         previous is null
         || previous.IsUp != IsUp
+        || previous.VisibilityStatus != VisibilityStatus
         || previous.LossClass != LossClass
         || previous.BandId != BandId
         || previous.Sky?.SunTooClose != Sky?.SunTooClose

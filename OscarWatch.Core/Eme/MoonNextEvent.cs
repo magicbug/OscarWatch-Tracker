@@ -6,14 +6,19 @@ namespace OscarWatch.Core.Eme;
 public sealed record MoonNextEvent(bool IsSet, DateTime TimeUtc)
 {
     /// <summary>The next rise or set after <paramref name="nowUtc"/>, looking up to three days ahead; null if there is none.</summary>
-    public static MoonNextEvent? Find(MoonVisibilityRule rule, StationPosition station, DateTime nowUtc)
+    public static MoonNextEvent? Find(
+        MoonVisibilityRule rule,
+        StationPosition station,
+        DateTime nowUtc,
+        CancellationToken cancellationToken = default)
     {
-        var windows = MoonWindows.Find(rule, station, nowUtc, nowUtc.AddDays(3));
+        var horizonUtc = nowUtc.AddDays(3);
+        var windows = MoonWindows.Find(rule, station, nowUtc, horizonUtc, cancellationToken);
         foreach (var w in windows)
         {
             if (w.AosUtc <= nowUtc && w.LosUtc > nowUtc)
-                return new MoonNextEvent(true, w.LosUtc);
-            if (w.AosUtc > nowUtc)
+                return w.LosUtc <= horizonUtc ? new MoonNextEvent(true, w.LosUtc) : null;
+            if (w.AosUtc > nowUtc && w.AosUtc <= horizonUtc)
                 return new MoonNextEvent(false, w.AosUtc);
         }
         return null;

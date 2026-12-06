@@ -7762,4 +7762,16 @@ LOS: {2}
   <data name="Map.Moon.MarkerToolTip">
     <value>ดวงจันทร์ — คลิกเพื่อเปิดหน้าต่างดวงจันทร์ (EME)</value>
   </data>
+  <data name="Moon.Status.AboveMax">
+    <value>สูงกว่าขีดจำกัดสูงสุด {0:F1}°</value>
+  </data>
+  <data name="Moon.Status.HorizonMask">
+    <value>อยู่หลังหน้ากากขอบฟ้า ({0:F1}°)</value>
+  </data>
+  <data name="Moon.Accessible.Summary.AboveMax">
+    <value>ดวงจันทร์สูงกว่ามุมเงยสูงสุด มุมทิศ {0:F1} องศา มุมเงย {1:F1} องศา การสูญเสียเส้นทางเพิ่มเติม {2:F1} dB {3}</value>
+  </data>
+  <data name="Moon.Accessible.Summary.HorizonMask">
+    <value>ดวงจันทร์อยู่หลังหน้ากากขอบฟ้า มุมทิศ {0:F1} องศา มุมเงย {1:F1} องศา การสูญเสียเส้นทางเพิ่มเติม {2:F1} dB {3}</value>
+  </data>
 </root>

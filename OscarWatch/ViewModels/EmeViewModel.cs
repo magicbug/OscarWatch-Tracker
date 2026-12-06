@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Text;
+using Avalonia;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using OscarWatch.Core.Display;
@@ -27,13 +29,31 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
     private readonly ILocalizationService _l;
     private readonly Func<DateTime> _utcNow;
 
+    private readonly object _nextEventLock = new();
     private MoonNextEvent? _nextEvent;
+    private bool _hasNextEventCache;
     private DateTime _nextEventComputedFor = DateTime.MinValue;
     private string _nextEventKey = "";
+    private string _inFlightNextEventKey = "";
+    private DateTime _inFlightNextEventComputedFor = DateTime.MinValue;
+    private int _nextEventRequestId;
+    private CancellationTokenSource? _nextEventCts;
+    private Task _pendingNextEventTask = Task.CompletedTask;
     private EmeFrame? _summaryFrame;
     private DispatcherTimer? _timer;
     private bool _disposed;
     private bool _loading;
+
+    /// <summary>Test seam for substituting or synchronizing background next-event searches.</summary>
+    internal Func<MoonVisibilityRule, StationPosition, DateTime, CancellationToken, MoonNextEvent?> NextEventFinder { get; set; } =
+        MoonNextEvent.Find;
+
+    /// <summary>Awaits the most recently scheduled background next-event search (for deterministic tests).</summary>
+    internal Task WaitForNextEventAsync()
+    {
+        lock (_nextEventLock)
+            return _pendingNextEventTask;
+    }
 
     public EmeViewModel(
         ISettingsService settings,
@@ -234,21 +254,166 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
 
     private MoonNextEvent? NextEventFor(AppSettings settings, StationPosition station, DateTime displayUtc)
     {
-        var eme = settings.Eme;
-        var key = FormattableString.Invariant(
-            $"{station.LatitudeDeg:R}|{station.LongitudeDeg:R}|{station.HeightMetres:R}|{eme.ElevationLimitDeg:R}|{eme.MaximumElevationDeg:R}|{eme.UseHorizonMask}|{settings.GroundStation.HorizonMask.Points.Count}");
-        var stale = key != _nextEventKey
-            || _nextEvent is { } e && e.TimeUtc <= displayUtc
-            || (displayUtc - _nextEventComputedFor).Duration() > NextEventLifetime;
-        if (stale)
+        if (!double.IsFinite(station.LatitudeDeg)
+            || !double.IsFinite(station.LongitudeDeg)
+            || !double.IsFinite(station.HeightMetres))
         {
-            var mask = eme.UseHorizonMask ? settings.GroundStation.HorizonMask : null;
-            var rule = new MoonVisibilityRule(eme.ElevationLimitDeg, eme.MaximumElevationDeg, mask);
-            _nextEvent = MoonNextEvent.Find(rule, station, displayUtc);
-            _nextEventComputedFor = displayUtc;
-            _nextEventKey = key;
+            lock (_nextEventLock)
+            {
+                _nextEventCts?.Cancel();
+                _hasNextEventCache = false;
+                _nextEvent = null;
+            }
+            return null;
         }
-        return _nextEvent;
+
+        var eme = settings.Eme;
+        var mask = eme.UseHorizonMask ? settings.GroundStation.HorizonMask : null;
+        var key = BuildNextEventKey(station, eme, mask);
+
+        lock (_nextEventLock)
+        {
+            if (_hasNextEventCache && IsNextEventWindowValid(key, displayUtc, _nextEventKey, _nextEventComputedFor, _nextEvent))
+                return _nextEvent;
+
+            // Cache is stale: clear it immediately so old station/mask/time events are not shown.
+            _hasNextEventCache = false;
+            _nextEvent = null;
+
+            // Keep an already running search when it still covers the current key and time window.
+            if (!_pendingNextEventTask.IsCompleted
+                && string.Equals(_inFlightNextEventKey, key, StringComparison.Ordinal)
+                && displayUtc >= _inFlightNextEventComputedFor
+                && displayUtc - _inFlightNextEventComputedFor <= NextEventLifetime)
+            {
+                return null;
+            }
+
+            StartNextEventSearchLocked(key, station, eme, mask, displayUtc);
+            return null;
+        }
+    }
+
+    private void StartNextEventSearchLocked(
+        string key,
+        StationPosition station,
+        EmeSettings eme,
+        HorizonMask? mask,
+        DateTime displayUtc)
+    {
+        _nextEventCts?.Cancel();
+        _nextEventCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _nextEventCts = cts;
+
+        var requestId = ++_nextEventRequestId;
+        _inFlightNextEventKey = key;
+        _inFlightNextEventComputedFor = displayUtc;
+
+        // Snapshot mutable settings/mask objects before handing off to the background thread.
+        HorizonMask? maskSnapshot = null;
+        if (mask is { HasPoints: true })
+        {
+            var copiedPoints = new List<HorizonMaskPoint>(mask.Points.Count);
+            foreach (var p in mask.Points)
+                copiedPoints.Add(new HorizonMaskPoint(p.AzimuthDeg, p.ElevationDeg));
+            maskSnapshot = new HorizonMask { Points = copiedPoints };
+        }
+
+        var rule = new MoonVisibilityRule(eme.ElevationLimitDeg, eme.MaximumElevationDeg, maskSnapshot);
+        var finder = NextEventFinder;
+        var ct = cts.Token;
+
+        _pendingNextEventTask = Task.Run(() =>
+        {
+            MoonNextEvent? found;
+            try
+            {
+                found = finder(rule, station, displayUtc, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "Moon rise/set search failed");
+                return;
+            }
+
+            if (ct.IsCancellationRequested)
+                return;
+
+            PostToUi(() => ApplyNextEventResult(requestId, key, displayUtc, found));
+        }, ct);
+    }
+
+    private void ApplyNextEventResult(int requestId, string requestKey, DateTime requestUtc, MoonNextEvent? result)
+    {
+        if (_disposed)
+            return;
+
+        var settings = _settings.Current;
+        var site = settings.GroundStation;
+        var station = new StationPosition(site.LatitudeDeg, site.LongitudeDeg, site.AltitudeMetersAsl);
+        var snapshotUtc = _tracking.SnapshotUtc;
+        var currentUtc = snapshotUtc > DateTime.MinValue ? snapshotUtc : _utcNow() + _tracking.MapTimeOffset;
+        var currentMask = settings.Eme.UseHorizonMask ? site.HorizonMask : null;
+        var currentKey = BuildNextEventKey(station, settings.Eme, currentMask);
+
+        lock (_nextEventLock)
+        {
+            if (_disposed || requestId != _nextEventRequestId)
+                return;
+
+            if (!IsNextEventWindowValid(currentKey, currentUtc, requestKey, requestUtc, result))
+                return;
+
+            _nextEvent = result;
+            _nextEventComputedFor = requestUtc;
+            _nextEventKey = requestKey;
+            _hasNextEventCache = true;
+        }
+
+        var frame = EmeFrameBuilder.Build(
+            currentUtc, station, settings.Eme, site.HorizonMask, result, frequencyIsUsable: FrequencyError.Length == 0);
+        if (frame is not null)
+            Publish(frame);
+    }
+
+    private static bool IsNextEventWindowValid(
+        string currentKey,
+        DateTime currentUtc,
+        string cachedKey,
+        DateTime computedForUtc,
+        MoonNextEvent? cachedEvent) =>
+        string.Equals(currentKey, cachedKey, StringComparison.Ordinal)
+        && currentUtc >= computedForUtc
+        && currentUtc - computedForUtc <= NextEventLifetime
+        && (cachedEvent is null || cachedEvent.TimeUtc > currentUtc);
+
+    internal static string BuildNextEventKey(StationPosition station, EmeSettings eme, HorizonMask? mask)
+    {
+        var sb = new StringBuilder(128);
+        sb.Append(CultureInfo.InvariantCulture,
+            $"{station.LatitudeDeg:R}|{station.LongitudeDeg:R}|{station.HeightMetres:R}|{eme.ElevationLimitDeg:R}|{eme.MaximumElevationDeg:R}|{eme.UseHorizonMask}");
+        if (eme.UseHorizonMask && mask is { HasPoints: true })
+        {
+            sb.Append('|').Append(mask.Points.Count);
+            foreach (var p in mask.Points)
+            {
+                sb.Append(CultureInfo.InvariantCulture, $"|{p.AzimuthDeg:R},{p.ElevationDeg:R}");
+            }
+        }
+        return sb.ToString();
+    }
+
+    private static void PostToUi(Action action)
+    {
+        if (Application.Current is not null)
+            Dispatcher.UIThread.Post(action);
+        else
+            action();
     }
 
     private void Publish(EmeFrame frame)
@@ -304,5 +469,11 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
         _disposed = true;
         _timer?.Stop();
         _timer = null;
+        lock (_nextEventLock)
+        {
+            _nextEventCts?.Cancel();
+            _nextEventCts?.Dispose();
+            _nextEventCts = null;
+        }
     }
 }

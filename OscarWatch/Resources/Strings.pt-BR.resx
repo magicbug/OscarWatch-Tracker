@@ -7762,4 +7762,16 @@ Mais recente: {1} ({2})</value>
   <data name="Map.Moon.MarkerToolTip">
     <value>Lua — clique para abrir a janela da Lua (EME)</value>
   </data>
+  <data name="Moon.Status.AboveMax">
+    <value>Acima do máximo de {0:F1}°</value>
+  </data>
+  <data name="Moon.Status.HorizonMask">
+    <value>Atrás da máscara de horizonte ({0:F1}°)</value>
+  </data>
+  <data name="Moon.Accessible.Summary.AboveMax">
+    <value>Lua acima da elevação máxima. Azimute {0:F1} graus, elevação {1:F1} graus. Perda de percurso adicional {2:F1} dB, {3}.</value>
+  </data>
+  <data name="Moon.Accessible.Summary.HorizonMask">
+    <value>Lua atrás da máscara de horizonte. Azimute {0:F1} graus, elevação {1:F1} graus. Perda de percurso adicional {2:F1} dB, {3}.</value>
+  </data>
 </root>

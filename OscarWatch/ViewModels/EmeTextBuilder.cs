@@ -66,6 +66,8 @@ internal static class EmeTextBuilder
 
     public const string KeyStatusUp = "Moon.Status.Up";
     public const string KeyStatusDown = "Moon.Status.Down";
+    public const string KeyStatusAboveMax = "Moon.Status.AboveMax";
+    public const string KeyStatusHorizonMask = "Moon.Status.HorizonMask";
     public const string KeyShortUp = "Moon.Short.Up";
     public const string KeyShortDown = "Moon.Short.Down";
     public const string KeyNextRise = "Moon.Next.Rise";
@@ -92,6 +94,8 @@ internal static class EmeTextBuilder
     public const string KeyAccessibleName = "Moon.Accessible.Name";
     public const string KeyAccessibleSummaryUp = "Moon.Accessible.Summary.Up";
     public const string KeyAccessibleSummaryDown = "Moon.Accessible.Summary.Down";
+    public const string KeyAccessibleSummaryAboveMax = "Moon.Accessible.Summary.AboveMax";
+    public const string KeyAccessibleSummaryHorizonMask = "Moon.Accessible.Summary.HorizonMask";
     public const string KeyCopyHeader = "Moon.Copy.Header";
 
     /// <summary>The words for a path loss class: "good", "fair", "poor" or "bad".</summary>
@@ -115,9 +119,14 @@ internal static class EmeTextBuilder
         _ => KeyPhaseWaningCrescent
     });
 
-    /// <summary>"Up (at or above 0.0°)" or "Below the limit of 0.0°".</summary>
-    public static string StatusText(ILocalizationService l, EmeFrame f) =>
-        f.IsUp ? l.Get(KeyStatusUp, f.ElevationLimitDeg) : l.Get(KeyStatusDown, f.ElevationLimitDeg);
+    /// <summary>Describes whether the Moon is up or which visibility limit currently excludes it.</summary>
+    public static string StatusText(ILocalizationService l, EmeFrame f) => f.VisibilityStatus switch
+    {
+        MoonVisibilityStatus.Up => l.Get(KeyStatusUp, f.EffectiveFloorDeg),
+        MoonVisibilityStatus.AboveMaximumElevation => l.Get(KeyStatusAboveMax, f.MaximumElevationDeg),
+        MoonVisibilityStatus.BlockedByHorizonMask => l.Get(KeyStatusHorizonMask, f.EffectiveFloorDeg),
+        _ => l.Get(KeyStatusDown, f.ElevationLimitDeg)
+    };
 
     public static string NextText(ILocalizationService l, EmeFrame f, Func<DateTime, string> formatTime) =>
         f.Next is null
@@ -195,9 +204,15 @@ internal static class EmeTextBuilder
 
     public static string AccessibleName(ILocalizationService l) => l.Get(KeyAccessibleName);
 
-    /// <summary>One sentence for a screen reader: up or down, where, and how good the path is.</summary>
+    /// <summary>One sentence for a screen reader: up or why it is excluded, where, and how good the path is.</summary>
     public static string AccessibleSummary(ILocalizationService l, EmeFrame f) =>
-        l.Get(f.IsUp ? KeyAccessibleSummaryUp : KeyAccessibleSummaryDown,
+        l.Get(f.VisibilityStatus switch
+            {
+                MoonVisibilityStatus.Up => KeyAccessibleSummaryUp,
+                MoonVisibilityStatus.AboveMaximumElevation => KeyAccessibleSummaryAboveMax,
+                MoonVisibilityStatus.BlockedByHorizonMask => KeyAccessibleSummaryHorizonMask,
+                _ => KeyAccessibleSummaryDown
+            },
             f.Sample.AzimuthDeg, f.Sample.ElevationDeg, f.ExtraPathLossDb, ClassWord(l, f.LossClass));
 
     /// <summary>The window as plain text, one line per fact, for pasting into a message to another operator.</summary>

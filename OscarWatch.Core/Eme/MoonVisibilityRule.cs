@@ -2,6 +2,15 @@ using OscarWatch.Core.Models;
 
 namespace OscarWatch.Core.Eme;
 
+/// <summary>Why the Moon is or is not counted as up under a <see cref="MoonVisibilityRule"/>.</summary>
+public enum MoonVisibilityStatus
+{
+    Up,
+    BelowMinimumElevation,
+    AboveMaximumElevation,
+    BlockedByHorizonMask
+}
+
 /// <summary>
 /// When the Moon counts as up: the elevation of its centre is at or above the limit (and the horizon mask, when
 /// one is given) and at or below the maximum. The satellite minimum elevation is not used, because moon
@@ -15,7 +24,20 @@ public sealed record MoonVisibilityRule(double MinimumElevationDeg, double Maxim
     public bool IsUp(MoonSample sample) => IsUp(sample.AzimuthDeg, sample.ElevationDeg);
 
     public bool IsUp(double azimuthDeg, double elevationDeg) =>
-        elevationDeg >= Floor(azimuthDeg) && elevationDeg <= MaximumElevationDeg;
+        Evaluate(azimuthDeg, elevationDeg) == MoonVisibilityStatus.Up;
+
+    public MoonVisibilityStatus Evaluate(MoonSample sample) => Evaluate(sample.AzimuthDeg, sample.ElevationDeg);
+
+    public MoonVisibilityStatus Evaluate(double azimuthDeg, double elevationDeg)
+    {
+        if (elevationDeg > MaximumElevationDeg)
+            return MoonVisibilityStatus.AboveMaximumElevation;
+        if (elevationDeg < MinimumElevationDeg)
+            return MoonVisibilityStatus.BelowMinimumElevation;
+        if (Mask is { HasPoints: true } mask && elevationDeg < mask.EffectiveFloor(azimuthDeg, MinimumElevationDeg))
+            return MoonVisibilityStatus.BlockedByHorizonMask;
+        return MoonVisibilityStatus.Up;
+    }
 
     /// <summary>The lowest elevation that counts at <paramref name="azimuthDeg"/>.</summary>
     public double Floor(double azimuthDeg) =>

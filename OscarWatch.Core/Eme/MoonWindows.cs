@@ -34,20 +34,22 @@ public static class MoonWindows
         MoonVisibilityRule rule,
         StationPosition station,
         DateTime startUtc,
-        DateTime endUtc)
+        DateTime endUtc,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (!double.IsFinite(station.LatitudeDeg) || !double.IsFinite(station.LongitudeDeg)
             || !double.IsFinite(station.HeightMetres) || endUtc <= startUtc)
             return [];
         if (MoonEphemeris.At(startUtc, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres) is null)
             return [];
         return rule.IsPlainLimit
-            ? FindByAltitudeSearch(rule, station, startUtc, endUtc)
-            : FindByScan(rule, station, startUtc, endUtc);
+            ? FindByAltitudeSearch(rule, station, startUtc, endUtc, cancellationToken)
+            : FindByScan(rule, station, startUtc, endUtc, cancellationToken);
     }
 
     private static IReadOnlyList<PassInfo> FindByAltitudeSearch(
-        MoonVisibilityRule rule, StationPosition station, DateTime startUtc, DateTime endUtc)
+        MoonVisibilityRule rule, StationPosition station, DateTime startUtc, DateTime endUtc, CancellationToken cancellationToken)
     {
         var observer = new Observer(station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
         var start = ToAstroTime(startUtc);
@@ -59,17 +61,19 @@ public static class MoonWindows
         var atStart = MoonEphemeris.At(startUtc, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
         if (atStart is not null && rule.IsUp(atStart))
         {
+            cancellationToken.ThrowIfCancellationRequested();
             // Already up: find the real rise by stepping back, and the set by searching forward.
             var set = Astronomy.SearchAltitude(Body.Moon, observer, Direction.Set, start, MaxSpanDays, limit);
             if (set is null)
                 return passes;
-            var riseUtc = EarlierRise(rule, station, startUtc);
+            var riseUtc = EarlierRise(rule, station, startUtc, cancellationToken);
             passes.Add(BuildPass(station, riseUtc, set.ToUtcDateTime(), PeakOf(rule, station, observer, riseUtc, set.ToUtcDateTime())));
             cursor = set;
         }
 
         for (var guard = 0; guard < 64 && cursor.ut < end.ut; guard++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var rise = Astronomy.SearchAltitude(Body.Moon, observer, Direction.Rise, cursor, end.ut - cursor.ut, limit);
             if (rise is null || rise.ut >= end.ut)
                 break;
@@ -84,7 +88,7 @@ public static class MoonWindows
     }
 
     private static IReadOnlyList<PassInfo> FindByScan(
-        MoonVisibilityRule rule, StationPosition station, DateTime startUtc, DateTime endUtc)
+        MoonVisibilityRule rule, StationPosition station, DateTime startUtc, DateTime endUtc, CancellationToken cancellationToken)
     {
         var step = TimeSpan.FromMinutes(ScanStepMinutes);
         var passes = new List<PassInfo>();
@@ -92,11 +96,12 @@ public static class MoonWindows
         if (previous is null)
             return [];
         var previousUp = rule.IsUp(previous);
-        DateTime? riseUtc = previousUp ? EarlierRise(rule, station, startUtc) : null;
+        DateTime? riseUtc = previousUp ? EarlierRise(rule, station, startUtc, cancellationToken) : null;
 
         var t = startUtc;
         while (t < endUtc)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             t += step;
             if (t > endUtc)
                 t = endUtc;
@@ -118,6 +123,7 @@ public static class MoonWindows
         }
 
         // Still up at the end of the range: find the real set, which may be days away near the poles.
+        cancellationToken.ThrowIfCancellationRequested();
         if (previousUp && riseUtc is { } open && LaterSet(rule, station, previous.TimeUtc) is { } openSet)
             passes.Add(BuildSampled(rule, station, open, openSet));
         return passes;
@@ -131,13 +137,14 @@ public static class MoonWindows
     /// not up and then bisecting. If it was up for the whole of <see cref="MaxSpanDays"/> the earliest time
     /// searched is returned.
     /// </summary>
-    private static DateTime EarlierRise(MoonVisibilityRule rule, StationPosition station, DateTime from)
+    private static DateTime EarlierRise(MoonVisibilityRule rule, StationPosition station, DateTime from, CancellationToken cancellationToken)
     {
         var step = TimeSpan.FromMinutes(CoarseStepMinutes);
         var limit = from.AddDays(-MaxSpanDays);
         var later = from;
         for (var t = from - step; t >= limit; t -= step)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var s = MoonEphemeris.At(t, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
             if (s is null)
                 break;

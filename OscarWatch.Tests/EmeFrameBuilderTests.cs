@@ -129,4 +129,50 @@ public sealed class EmeFrameBuilderTests
         var next = new MoonNextEvent(true, High.AddHours(5));
         Assert.Same(next, Build(High, next: next).Next);
     }
+
+    [Fact]
+    public void VisibilityStatus_distinguishes_above_maximum_and_horizon_mask_from_minimum_limit()
+    {
+        var up = Build(High);
+        Assert.Equal(MoonVisibilityStatus.Up, up.VisibilityStatus);
+
+        var belowMin = Build(OnTheHorizon);
+        Assert.Equal(MoonVisibilityStatus.BelowMinimumElevation, belowMin.VisibilityStatus);
+
+        var aboveMax = Build(High, new EmeSettings { MaximumElevationDeg = 40 });
+        Assert.False(aboveMax.IsUp);
+        Assert.Equal(MoonVisibilityStatus.AboveMaximumElevation, aboveMax.VisibilityStatus);
+        Assert.Equal(40, aboveMax.MaximumElevationDeg);
+
+        var mask = new HorizonMask { Points = [new(0, 60), new(90, 60), new(180, 60), new(270, 60)] };
+        var masked = Build(High, new EmeSettings { UseHorizonMask = true }, mask);
+        Assert.False(masked.IsUp);
+        Assert.Equal(MoonVisibilityStatus.BlockedByHorizonMask, masked.VisibilityStatus);
+        Assert.Equal(60, masked.EffectiveFloorDeg, 0.1);
+        Assert.True(masked.IsMaterialChange(aboveMax));
+    }
+
+    [Fact]
+    public void MoonNextEvent_enforces_three_day_horizon_for_polar_set()
+    {
+        // High Arctic station: find an instant where Moon stays up for more than 3 days.
+        var arctic = new StationPosition(85.0, 0.0, 0.0);
+        var start = new DateTime(2026, 3, 20, 0, 0, 0, DateTimeKind.Utc);
+        var foundLongPolarPass = false;
+
+        for (var day = 0; day < 28; day++)
+        {
+            var probe = start.AddDays(day);
+            var windows = MoonWindows.Find(MoonVisibilityRule.Default, arctic, probe, probe.AddDays(3));
+            if (windows.Count > 0 && windows[0].AosUtc <= probe && windows[0].LosUtc > probe.AddDays(3))
+            {
+                foundLongPolarPass = true;
+                var next = MoonNextEvent.Find(MoonVisibilityRule.Default, arctic, probe);
+                Assert.Null(next);
+                break;
+            }
+        }
+
+        Assert.True(foundLongPolarPass, "Expected at least one polar instant with Moon set more than 3 days away.");
+    }
 }
