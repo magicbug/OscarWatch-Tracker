@@ -204,9 +204,10 @@ internal static class EmeTextBuilder
 
     public static string AccessibleName(ILocalizationService l) => l.Get(KeyAccessibleName);
 
-    /// <summary>One sentence for a screen reader: up or why it is excluded, where, and how good the path is.</summary>
-    public static string AccessibleSummary(ILocalizationService l, EmeFrame f) =>
-        l.Get(f.VisibilityStatus switch
+    /// <summary>One sentence for a screen reader: up or why it is excluded, where, how good the path is, and any active noise warnings.</summary>
+    public static string AccessibleSummary(ILocalizationService l, EmeFrame f)
+    {
+        var summary = l.Get(f.VisibilityStatus switch
             {
                 MoonVisibilityStatus.Up => KeyAccessibleSummaryUp,
                 MoonVisibilityStatus.AboveMaximumElevation => KeyAccessibleSummaryAboveMax,
@@ -214,6 +215,17 @@ internal static class EmeTextBuilder
                 _ => KeyAccessibleSummaryDown
             },
             f.Sample.AzimuthDeg, f.Sample.ElevationDeg, f.ExtraPathLossDb, ClassWord(l, f.LossClass));
+
+        if (f.Sky is not { } sky || (!sky.SunTooClose && !sky.GalacticCentreTooClose))
+            return summary;
+
+        var sb = new StringBuilder(summary);
+        if (sky.SunTooClose)
+            sb.Append(' ').Append(l.Get(KeyFlagSun)).Append('.');
+        if (sky.GalacticCentreTooClose)
+            sb.Append(' ').Append(l.Get(KeyFlagGalactic)).Append('.');
+        return sb.ToString();
+    }
 
     /// <summary>The window as plain text, one line per fact, for pasting into a message to another operator.</summary>
     public static string PlainText(ILocalizationService l, EmeFrame f, Func<DateTime, string> formatTime)

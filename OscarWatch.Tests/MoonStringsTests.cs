@@ -250,4 +250,26 @@ public sealed class MoonStringsTests
         var echo = EmeTextBuilder.Sections(l, f, t => t.ToString("O", CultureInfo.InvariantCulture))[1];
         Assert.Contains(echo.Rows, r => r.Value.Contains("not a link budget"));
     }
+
+    [Fact]
+    public void Accessible_summary_includes_active_sun_and_galactic_centre_warnings()
+    {
+        var l = new ResxLocalizer(Load("Strings.resx"), CultureInfo.GetCultureInfo("en-GB"));
+        var days = Enumerable.Range(0, 30)
+            .Select(d => Frame(new DateTime(2026, 11, 1, 12, 0, 0, DateTimeKind.Utc).AddDays(d)))
+            .ToList();
+
+        var sunClose = days.First(f => f.Sky!.SunTooClose);
+        var sunFar = days.First(f => !f.Sky!.SunTooClose);
+        Assert.Contains(l.Get(EmeTextBuilder.KeyFlagSun), EmeTextBuilder.AccessibleSummary(l, sunClose));
+        Assert.DoesNotContain(l.Get(EmeTextBuilder.KeyFlagSun), EmeTextBuilder.AccessibleSummary(l, sunFar));
+
+        var syntheticGalactic = sunFar with
+        {
+            Sky = sunFar.Sky! with { GalacticCentreSeparationDeg = 2.0 }
+        };
+        Assert.True(syntheticGalactic.Sky!.GalacticCentreTooClose);
+        Assert.Contains(l.Get(EmeTextBuilder.KeyFlagGalactic), EmeTextBuilder.AccessibleSummary(l, syntheticGalactic));
+        Assert.DoesNotContain(l.Get(EmeTextBuilder.KeyFlagGalactic), EmeTextBuilder.AccessibleSummary(l, sunFar));
+    }
 }

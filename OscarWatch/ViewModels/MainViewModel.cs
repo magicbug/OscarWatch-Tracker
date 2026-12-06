@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 using OscarWatch.Core.Display;
+using OscarWatch.Core.Eme;
 using OscarWatch.Core.Ft4;
 using OscarWatch.Core.Hardware;
 using OscarWatch.Core.Models;
@@ -3962,6 +3963,22 @@ public partial class MainViewModel : ViewModelBase
             var selectedAos = selectedRow?.AosUtc;
             var refreshUtc = DateTime.UtcNow;
             var trackingSettings = _settings.Current;
+            var predictionHours = trackingSettings.PassPredictionHours;
+            var minDurationMinutes = trackingSettings.UpcomingPassesMinDurationMinutes;
+            var showMoonInPasses = trackingSettings.Eme?.ShowMoonInPasses == true;
+            StationPosition? moonStation = null;
+            MoonVisibilityRule? moonRule = null;
+            if (showMoonInPasses)
+            {
+                var site = trackingSettings.GroundStation;
+                var eme = trackingSettings.Eme!;
+                moonStation = new StationPosition(site.LatitudeDeg, site.LongitudeDeg, site.AltitudeMetersAsl);
+                moonRule = new MoonVisibilityRule(
+                    eme.ElevationLimitDeg,
+                    eme.MaximumElevationDeg,
+                    eme.UseHorizonMask ? CelestialPassList.CloneMask(site.HorizonMask) : null);
+            }
+
             var rematchHours = ScheduledPassHorizon.Hours(trackingSettings, refreshUtc);
             var predicted = await _tracking.GetPassesAsync(
                 trackingSettings.GroundStation,
@@ -3971,14 +3988,22 @@ public partial class MainViewModel : ViewModelBase
             var satellitePasses = PassSidebarMerge.WithinPredictionWindow(
                 predicted,
                 refreshUtc,
-                trackingSettings.PassPredictionHours,
-                trackingSettings.UpcomingPassesMinDurationMinutes);
-            // Moon and Sun rise and set are worked out afresh each time, so in-progress ones need no retaining below.
-            var celestialPasses = PassSidebarMerge.WithinPredictionWindow(
-                CelestialPassList.Build(trackingSettings, refreshUtc, trackingSettings.PassPredictionHours),
-                refreshUtc,
-                trackingSettings.PassPredictionHours,
-                trackingSettings.UpcomingPassesMinDurationMinutes);
+                predictionHours,
+                minDurationMinutes);
+            // Moon and Sun rise and set are worked out afresh each time off the UI thread,
+            // so even with zero enabled satellites the dispatcher is never blocked.
+            IReadOnlyList<PassInfo> celestialPasses = [];
+            if (showMoonInPasses && moonStation is { } stationSnapshot && moonRule is { } ruleSnapshot)
+            {
+                var rawCelestial = await Task.Run(() =>
+                    CelestialPassList.Build(stationSnapshot, ruleSnapshot, refreshUtc, predictionHours))
+                    .ConfigureAwait(false);
+                celestialPasses = PassSidebarMerge.WithinPredictionWindow(
+                    rawCelestial,
+                    refreshUtc,
+                    predictionHours,
+                    minDurationMinutes);
+            }
             var passes = PassSidebarMerge.WithCelestialBodies(satellitePasses, celestialPasses);
 
             void Apply()

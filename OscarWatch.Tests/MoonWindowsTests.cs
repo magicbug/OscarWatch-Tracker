@@ -304,4 +304,63 @@ public sealed class MoonWindowsTests(ITestOutputHelper output)
             AssertSeconds(whole.AosUtc, late.AosUtc);
         }
     }
+
+    [Fact]
+    public void EarlierRise_and_LaterSet_catch_short_grazing_max_elevation_exclusion()
+    {
+        // Use the 16 Nov 2026 London transit (~20.8° at ~17:36 UTC) and set MaximumElevationDeg just barely
+        // below the true peak so the excluded interval is shorter than the 5-minute coarse step.
+        var whole = MoonWindows.Find(MoonVisibilityRule.Default, London, Utc(2026, 11, 16, 6), Utc(2026, 11, 17))[0];
+        // The Moon's declination changes fast enough that true maximum elevation can sit a couple of minutes off
+        // meridian transit; locate the true altitude peak first.
+        var peakUtc = whole.MaxElevationUtc;
+        var peakEl = double.NegativeInfinity;
+        for (var sec = -900; sec <= 900; sec += 10)
+        {
+            var probe = whole.MaxElevationUtc.AddSeconds(sec);
+            var el = MoonEphemeris.At(probe, London.LatitudeDeg, London.LongitudeDeg, London.HeightMetres)!.ElevationDeg;
+            if (el > peakEl)
+            {
+                peakEl = el;
+                peakUtc = probe;
+            }
+        }
+        var elMinus2 = MoonEphemeris.At(peakUtc.AddMinutes(-2), London.LatitudeDeg, London.LongitudeDeg, London.HeightMetres)!.ElevationDeg;
+        var elPlus2 = MoonEphemeris.At(peakUtc.AddMinutes(2), London.LatitudeDeg, London.LongitudeDeg, London.HeightMetres)!.ElevationDeg;
+        var capDeg = (peakEl + Math.Max(elMinus2, elPlus2)) / 2.0;
+        var rule = new MoonVisibilityRule(0.0, capDeg, null);
+
+        // Verify the exclusion really is short (< 4 minutes wide, narrower than the 5-minute coarse step) around peakUtc.
+        Assert.False(rule.IsUp(MoonEphemeris.At(peakUtc, London.LatitudeDeg, London.LongitudeDeg, London.HeightMetres)!));
+        Assert.True(rule.IsUp(MoonEphemeris.At(peakUtc.AddMinutes(-2), London.LatitudeDeg, London.LongitudeDeg, London.HeightMetres)!));
+        Assert.True(rule.IsUp(MoonEphemeris.At(peakUtc.AddMinutes(2), London.LatitudeDeg, London.LongitudeDeg, London.HeightMetres)!));
+
+        // 1. Refresh starting AFTER the short exclusion: EarlierRise must stop at the exclusion, not horizon rise.
+        var afterExclusion = MoonWindows.Find(rule, London, peakUtc.AddMinutes(20), Utc(2026, 11, 17));
+        Assert.NotEmpty(afterExclusion);
+        Assert.True(afterExclusion[0].AosUtc > peakUtc,
+            $"Expected rise after exclusion ({peakUtc:O}), got {afterExclusion[0].AosUtc:O}");
+        Assert.True(afterExclusion[0].AosUtc < peakUtc.AddMinutes(5));
+
+        // 2. Range ending BEFORE the short exclusion: LaterSet must stop at the exclusion, not horizon set.
+        var beforeExclusion = MoonWindows.Find(rule, London, Utc(2026, 11, 16, 12), peakUtc.AddMinutes(-20));
+        Assert.NotEmpty(beforeExclusion);
+        Assert.True(beforeExclusion[0].LosUtc < peakUtc,
+            $"Expected set before exclusion ({peakUtc:O}), got {beforeExclusion[0].LosUtc:O}");
+        Assert.True(beforeExclusion[0].LosUtc > peakUtc.AddMinutes(-5));
+
+        // 3. Full-day scan across the short exclusion splits the pass into two windows.
+        var split = MoonWindows.Find(rule, London, Utc(2026, 11, 16, 12), Utc(2026, 11, 17));
+        Assert.True(split.Count >= 2, $"Expected pass split around grazing cap, got {split.Count} window(s).");
+        Assert.True(split[0].LosUtc < peakUtc && split[1].AosUtc > peakUtc);
+    }
+
+    [Fact]
+    public void Find_honours_cancellation_token()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        Assert.Throws<OperationCanceledException>(() =>
+            MoonWindows.Find(new MoonVisibilityRule(0, 89.999, null), London, Utc(2026, 11, 16), Utc(2026, 11, 19), cts.Token));
+    }
 }
