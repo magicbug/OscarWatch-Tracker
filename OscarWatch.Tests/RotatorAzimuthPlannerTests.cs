@@ -218,4 +218,56 @@ public sealed class RotatorAzimuthPlannerTests
     {
         Assert.Equal(expected, RotatorAzimuthPlanner.IsWithinAzimuthThreshold(first, second, threshold));
     }
+
+    [Theory]
+    [InlineData(400, 0, 450, true)]
+    [InlineData(360, 0, 450, true)]
+    [InlineData(450, 0, 450, true)]
+    [InlineData(400, 90, 450, true)]
+    [InlineData(200, 0, 450, false)]
+    [InlineData(359, 0, 450, false)]
+    [InlineData(400, 180, 450, false)]
+    [InlineData(400, 91, 450, false)]
+    [InlineData(400, 0, 360, false)]
+    public void ResolveParkAzimuth_unwinds_only_when_overlap_can_satisfy_the_park_heading(
+        double mechanical,
+        double park,
+        double max,
+        bool unwind)
+    {
+        var command = RotatorAzimuthPlanner.ResolveParkAzimuth(mechanical, park, max);
+
+        Assert.Equal(unwind, command.NeedsUnwindFollowUp);
+        Assert.Equal(park, command.FinalAzimuthDeg);
+        if (!unwind)
+        {
+            Assert.Equal(park, command.AzimuthDeg);
+            return;
+        }
+
+        Assert.True(command.AzimuthDeg + 360 > max);
+        Assert.InRange(command.AzimuthDeg, 0, 360);
+        var toPark = Math.Abs(command.AzimuthDeg - park);
+        var toOverlapTwin = Math.Abs(command.AzimuthDeg - (park + 360));
+        Assert.True(toPark + 30 < toOverlapTwin);
+    }
+
+    [Fact]
+    public void ResolveParkAzimuth_from_overlap_to_zero_aims_at_135_then_zero()
+    {
+        var command = RotatorAzimuthPlanner.ResolveParkAzimuth(380, 0, 450);
+
+        Assert.True(command.NeedsUnwindFollowUp);
+        Assert.Equal(135, command.AzimuthDeg);
+        Assert.Equal(0, command.FinalAzimuthDeg);
+    }
+
+    [Fact]
+    public void ResolveParkAzimuth_without_a_known_position_parks_directly()
+    {
+        var command = RotatorAzimuthPlanner.ResolveParkAzimuth(null, 0, 450);
+
+        Assert.False(command.NeedsUnwindFollowUp);
+        Assert.Equal(0, command.AzimuthDeg);
+    }
 }

@@ -939,6 +939,173 @@ public sealed class RotatorControllerTests
         Assert.Contains("COM3", status.ConnectionDetail);
     }
 
+    [Fact]
+    public void Park_after_overlap_pass_turns_back_through_the_main_travel_before_zero()
+    {
+        var rotator = new RecordingRotatorDriver();
+        using var controller = new RotatorController(_ => rotator);
+        var settings = OverlapParkSettings(parkAzimuthDeg: 0);
+
+        controller.UpdateSynchronously(settings, TrackTarget("25544", 350, 20));
+        controller.UpdateSynchronously(settings, TrackTarget("25544", 10, 20));
+        Assert.Equal(370, rotator.LastAzimuthDeg);
+
+        for (var i = 0; i < RotatorController.ParkAfterPassConfirmTicks; i++)
+            controller.UpdateSynchronously(settings, TrackTarget("25544", 10, -5));
+
+        Assert.Equal(135, rotator.LastAzimuthDeg);
+        Assert.False(controller.GetPositionStatus().IsParked);
+
+        for (var i = 0; i < 4 && rotator.LastAzimuthDeg != 0; i++)
+            controller.UpdateSynchronously(settings, TrackTarget("25544", 10, -5));
+
+        Assert.Equal(0, rotator.LastAzimuthDeg);
+        Assert.Equal(10, rotator.LastElevationDeg);
+        Assert.True(controller.GetPositionStatus().IsParked);
+        var unwindAt = rotator.AzimuthHistory.IndexOf(135);
+        var parkAt = rotator.AzimuthHistory.FindIndex(unwindAt + 1, az => az == 0);
+        Assert.True(unwindAt > 0);
+        Assert.True(parkAt > unwindAt);
+    }
+
+    [Fact]
+    public void Park_button_from_overlap_turns_back_before_zero()
+    {
+        var rotator = new RecordingRotatorDriver();
+        using var controller = new RotatorController(_ => rotator);
+        var settings = OverlapParkSettings(parkAzimuthDeg: 0);
+
+        controller.UpdateSynchronously(settings, TrackTarget("25544", 350, 20));
+        controller.UpdateSynchronously(settings, TrackTarget("25544", 10, 20));
+
+        controller.Park(settings);
+        controller.DrainCommandQueueForTests();
+
+        for (var i = 0; i < 4 && rotator.LastAzimuthDeg != 0; i++)
+            controller.UpdateSynchronously(settings, TrackTarget("25544", 10, 20));
+
+        Assert.Equal(0, rotator.LastAzimuthDeg);
+        Assert.True(controller.GetPositionStatus().IsParked);
+        var unwindAt = rotator.AzimuthHistory.IndexOf(135);
+        var parkAt = rotator.AzimuthHistory.FindIndex(unwindAt + 1, az => az == 0);
+        Assert.True(unwindAt >= 0);
+        Assert.True(parkAt > unwindAt);
+    }
+
+    [Fact]
+    public void Park_from_overlap_does_not_treat_360_as_arrived_at_zero()
+    {
+        var rotator = new RecordingRotatorDriver
+        {
+            ForceReportedPosition = true,
+            ForcedAzimuth = 370,
+            ForcedElevation = 20
+        };
+        using var controller = new RotatorController(_ => rotator);
+        var settings = OverlapParkSettings(parkAzimuthDeg: 0);
+
+        controller.UpdateSynchronously(settings, TrackTarget("25544", 350, 20));
+        controller.UpdateSynchronously(settings, TrackTarget("25544", 10, 20));
+        for (var i = 0; i < RotatorController.ParkAfterPassConfirmTicks; i++)
+            controller.UpdateSynchronously(settings, TrackTarget("25544", 10, -5));
+
+        for (var i = 0; i < 3; i++)
+            controller.UpdateSynchronously(settings, TrackTarget("25544", 10, -5));
+
+        Assert.Equal(135, rotator.LastAzimuthDeg);
+        Assert.DoesNotContain(rotator.AzimuthHistory, az => az == 0);
+        Assert.False(controller.GetPositionStatus().IsParked);
+
+        rotator.ForcedAzimuth = 135;
+        for (var i = 0; i < 4 && !controller.GetPositionStatus().IsParked; i++)
+            controller.UpdateSynchronously(settings, TrackTarget("25544", 10, -5));
+
+        Assert.Equal(0, rotator.LastAzimuthDeg);
+        Assert.True(controller.GetPositionStatus().IsParked);
+    }
+
+    [Fact]
+    public void Park_from_overlap_to_a_heading_outside_the_overlap_is_direct()
+    {
+        var rotator = new RecordingRotatorDriver();
+        using var controller = new RotatorController(_ => rotator);
+        var settings = OverlapParkSettings(parkAzimuthDeg: 180);
+
+        controller.UpdateSynchronously(settings, TrackTarget("25544", 350, 20));
+        controller.UpdateSynchronously(settings, TrackTarget("25544", 10, 20));
+        for (var i = 0; i < RotatorController.ParkAfterPassConfirmTicks; i++)
+            controller.UpdateSynchronously(settings, TrackTarget("25544", 10, -5));
+
+        Assert.Equal(180, rotator.LastAzimuthDeg);
+        Assert.Equal(0, rotator.LastElevationDeg);
+        Assert.True(controller.GetPositionStatus().IsParked);
+        Assert.DoesNotContain(rotator.AzimuthHistory, az => az == 135);
+    }
+
+    [Fact]
+    public void Stop_during_overlap_unwind_does_not_continue_to_the_park_heading()
+    {
+        var rotator = new RecordingRotatorDriver();
+        using var controller = new RotatorController(_ => rotator);
+        var settings = OverlapParkSettings(parkAzimuthDeg: 0);
+
+        controller.UpdateSynchronously(settings, TrackTarget("25544", 350, 20));
+        controller.UpdateSynchronously(settings, TrackTarget("25544", 10, 20));
+        for (var i = 0; i < RotatorController.ParkAfterPassConfirmTicks; i++)
+            controller.UpdateSynchronously(settings, TrackTarget("25544", 10, -5));
+        Assert.Equal(135, rotator.LastAzimuthDeg);
+
+        controller.Stop(settings);
+        controller.DrainCommandQueueForTests();
+        var callsAfterStop = rotator.SetPositionCallCount;
+
+        for (var i = 0; i < 3; i++)
+            controller.UpdateSynchronously(settings, TrackTarget("25544", 10, -5));
+
+        Assert.Equal(callsAfterStop, rotator.SetPositionCallCount);
+        Assert.DoesNotContain(rotator.AzimuthHistory, az => az == 0);
+    }
+
+    [Fact]
+    public void Park_from_overlap_without_position_feedback_waits_out_the_slew()
+    {
+        var rotator = new RecordingRotatorDriver { ForceReportedPosition = true };
+        using var controller = new RotatorController(_ => rotator);
+        var settings = OverlapParkSettings(parkAzimuthDeg: 0);
+        var clock = new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc);
+        controller.UtcNow = () => clock;
+
+        controller.UpdateSynchronously(settings, TrackTarget("25544", 350, 20));
+        controller.UpdateSynchronously(settings, TrackTarget("25544", 10, 20));
+        for (var i = 0; i < RotatorController.ParkAfterPassConfirmTicks; i++)
+            controller.UpdateSynchronously(settings, TrackTarget("25544", 10, -5));
+
+        Assert.Equal(135, rotator.LastAzimuthDeg);
+        Assert.False(controller.GetPositionStatus().IsParked);
+
+        clock = clock.AddSeconds(5);
+        controller.UpdateSynchronously(settings, TrackTarget("25544", 10, -5));
+        Assert.Equal(135, rotator.LastAzimuthDeg);
+
+        clock = clock.AddMinutes(5);
+        controller.UpdateSynchronously(settings, TrackTarget("25544", 10, -5));
+        Assert.Equal(0, rotator.LastAzimuthDeg);
+        Assert.True(controller.GetPositionStatus().IsParked);
+    }
+
+    private static RotatorSettings OverlapParkSettings(double parkAzimuthDeg) =>
+        new()
+        {
+            Enabled = true,
+            Port = "COM3",
+            AzimuthRange = RotatorAzimuthRange.Deg450,
+            SmartAzimuth450 = true,
+            TrackStartElevationDeg = 5,
+            ParkAzimuthDeg = parkAzimuthDeg,
+            ParkElevationDeg = parkAzimuthDeg == 0 ? 10 : 0,
+            ParkAfterPass = true
+        };
+
     private static SatelliteTrackState TrackTarget(
         string noradId,
         double azimuthDeg,

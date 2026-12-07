@@ -32,6 +32,9 @@ public sealed class RotatorController : IRotatorController, IDisposable
     /// </summary>
     internal const int StillSlewingThresholdDeg = 2;
 
+    /// <summary>Clock for the no-feedback overlap unwind wait. Tests replace it.</summary>
+    internal Func<DateTime> UtcNow { get; set; } = static () => DateTime.UtcNow;
+
     private readonly Func<RotatorSettings, IRotatorDriver>? _driverFactory;
     private readonly IOrbitPropagator? _propagator;
     private readonly ISettingsService? _settingsService;
@@ -70,6 +73,16 @@ public sealed class RotatorController : IRotatorController, IDisposable
     /// <summary>True after we have commanded track for the current pass (el ≥ track start).</summary>
     private bool _passTrackingActive;
     private int _parkAfterPassStreak;
+    /// <summary>
+    /// Park from the overlap is two commands: a primary-band waypoint, then the park heading.
+    /// A single command of 0° is satisfied at 360° on many 450° controllers.
+    /// </summary>
+    private bool _parkUnwindPending;
+    private double _parkUnwindWaypointAz;
+    private double _parkUnwindFinalAz;
+    private double _parkUnwindFinalEl;
+    private double _parkUnwindStartAz;
+    private DateTime _parkUnwindCommandedUtc;
     private int? _displayAzimuth;
     private int? _displayElevation;
     private int? _displayCommandedAzimuth;
@@ -374,6 +387,9 @@ public sealed class RotatorController : IRotatorController, IDisposable
                 return;
             }
 
+            if (AdvanceParkUnwind(settings))
+                return;
+
             if (settings.ParkAfterPass)
                 TryPark(settings);
             return;
@@ -407,12 +423,13 @@ public sealed class RotatorController : IRotatorController, IDisposable
         {
             if (target?.LookAngles is { } look && look.ElevationDeg >= settings.TrackStartElevationDeg)
             {
-                TryPark(settings);
+                if (!AdvanceParkUnwind(settings))
+                    TryPark(settings);
                 return;
             }
 
             // Pass ended (or idle manual park): release the hold so tracking can resume on the next rise.
-            // Keep _parked true — the rotator is still at the park position.
+            // Keep _parked true. The rotator is still at the park position.
             _manualParkActive = false;
         }
 
@@ -425,6 +442,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
         {
             if (lookAngles.ElevationDeg >= settings.TrackStartElevationDeg)
             {
+                CancelParkUnwind();
                 _parkAfterPassStreak = 0;
                 _passTrackingActive = true;
 
@@ -450,13 +468,15 @@ public sealed class RotatorController : IRotatorController, IDisposable
             else
             {
                 _keyholeFlippedActive = false;
-                ConsiderParkAfterPass(settings);
+                if (!AdvanceParkUnwind(settings))
+                    ConsiderParkAfterPass(settings);
             }
         }
         else
         {
             _keyholeFlippedActive = false;
-            ConsiderParkAfterPass(settings);
+            if (!AdvanceParkUnwind(settings))
+                ConsiderParkAfterPass(settings);
         }
     }
 
@@ -498,8 +518,6 @@ public sealed class RotatorController : IRotatorController, IDisposable
             return;
 
         _trackingHoldAfterStop = false;
-        _lastAzimuth = null;
-        _lastElevation = null;
 
         if (_standbyActive)
         {
@@ -577,6 +595,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
             RotatorTrace.Event("Stop");
             _rotator.Stop();
             _retryUntilArrived = false;
+            CancelParkUnwind();
             if (!_standbyActive)
                 _trackingHoldAfterStop = true;
         }
@@ -601,6 +620,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
             _lastAzimuth = null;
             _lastElevation = null;
             _parked = false;
+            _parkUnwindPending = false;
             _manualParkActive = false;
             _standbyManualActive = false;
             _trackingHoldAfterStop = false;
@@ -653,6 +673,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
         _stillSlewing = false;
         _passTrackingActive = false;
         _parkAfterPassStreak = 0;
+        _parkUnwindPending = false;
         _displayAzimuth = null;
         _displayElevation = null;
         _displayCommandedAzimuth = null;
@@ -807,6 +828,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
         // so the antenna is already looking at the AOS azimuth.
         _isPrePositioning = true;
         var skyFloor = KeyholePrePositionElevationDeg(settings);
+        CancelParkUnwind();
         TryTrack(
             settings,
             _keyholePlan.FlippedStartAzimuthDeg.Value,
@@ -1004,24 +1026,139 @@ public sealed class RotatorController : IRotatorController, IDisposable
         if (_rotator is null)
             return;
 
-        var az = settings.ParkAzimuthDeg;
+        if (_parkUnwindPending)
+        {
+            if (force)
+                SendParkAim(_parkUnwindWaypointAz, _parkUnwindFinalEl, settings, parked: false);
+            return;
+        }
+
         var el = settings.IsAzimuthOnly ? 0 : settings.ParkElevationDeg;
-        if (_parked && !force && !HasOutstandingArrivalError(settings, az, el))
+        var plan = RotatorAzimuthPlanner.ResolveParkAzimuth(
+            MechanicalAzimuthForPark(),
+            settings.ParkAzimuthDeg,
+            settings.MaxAzimuthDeg);
+        if (_parked && !force && !HasOutstandingArrivalError(settings, plan.FinalAzimuthDeg, el))
+            return;
+
+        if (plan.NeedsUnwindFollowUp)
+        {
+            _parkUnwindPending = true;
+            _parkUnwindWaypointAz = plan.AzimuthDeg;
+            _parkUnwindFinalAz = plan.FinalAzimuthDeg;
+            _parkUnwindFinalEl = el;
+            _parkUnwindStartAz = MechanicalAzimuthForPark() ?? plan.AzimuthDeg;
+            _parkUnwindCommandedUtc = UtcNow();
+            if (RotatorTrace.IsActive)
+            {
+                RotatorTrace.Event(
+                    $"Park unwind to az {plan.AzimuthDeg:0} before park az {plan.FinalAzimuthDeg:0} (overlap)");
+            }
+
+            SendParkAim(plan.AzimuthDeg, el, settings, parked: false);
+            return;
+        }
+
+        if (RotatorTrace.IsActive)
+            RotatorTrace.Event($"Park to az {plan.AzimuthDeg:0} el {el:0}{(afterPass ? " after the pass" : "")}");
+        SendParkAim(plan.AzimuthDeg, el, settings, parked: true);
+    }
+
+    /// <summary>
+    /// Continues an overlap unwind. Returns true when this tick is spent on that slew
+    /// (waypoint not yet reached, or the park heading was just sent).
+    /// </summary>
+    private bool AdvanceParkUnwind(RotatorSettings settings)
+    {
+        if (!_parkUnwindPending || _rotator is null)
+            return false;
+
+        if (!UnwindWaypointReached(settings))
+        {
+            if (HasOutstandingArrivalError(settings, _parkUnwindWaypointAz, _parkUnwindFinalEl))
+                SendParkAim(_parkUnwindWaypointAz, _parkUnwindFinalEl, settings, parked: false);
+            return true;
+        }
+
+        var finalAz = _parkUnwindFinalAz;
+        var finalEl = _parkUnwindFinalEl;
+        _parkUnwindPending = false;
+        if (RotatorTrace.IsActive)
+            RotatorTrace.Event($"Park unwind complete, continuing to az {finalAz:0} el {finalEl:0}");
+        SendParkAim(finalAz, finalEl, settings, parked: true);
+        return true;
+    }
+
+    /// <summary>
+    /// With position feedback, wait until the rotator has stopped on the waypoint.
+    /// Without it, wait out the slew from the overlap angle so a following park
+    /// command of 0° is not applied while the mechanism is still in the overlap.
+    /// </summary>
+    private bool UnwindWaypointReached(RotatorSettings settings)
+    {
+        if (_displayAzimuth is { } az)
+        {
+            return !_stillSlewing
+                && Math.Abs(az - _parkUnwindWaypointAz) < settings.MovementThresholdDeg;
+        }
+
+        var rate = Math.Max(settings.SlewRateDegPerSec, 0.1);
+        var distance = Math.Abs(_parkUnwindStartAz - _parkUnwindWaypointAz);
+        var seconds = distance / rate * 1.25 + 2;
+        return UtcNow() >= _parkUnwindCommandedUtc.AddSeconds(seconds);
+    }
+
+    /// <summary>
+    /// Last commanded or reported angle, preferring one that is still in the overlap.
+    /// A compass-normalised poll (for example 20°) must not hide a commanded 380°.
+    /// </summary>
+    private double? MechanicalAzimuthForPark()
+    {
+        if (_lastAzimuth is >= 360)
+            return _lastAzimuth;
+        if (_displayAzimuth is >= 360)
+            return _displayAzimuth;
+        return _displayAzimuth ?? _lastAzimuth;
+    }
+
+    private void CancelParkUnwind()
+    {
+        if (!_parkUnwindPending)
+            return;
+
+        _parkUnwindPending = false;
+        if (_displayAzimuth is { } az)
+            _lastAzimuth = az;
+        else if (_parkUnwindStartAz >= 360)
+            _lastAzimuth = _parkUnwindStartAz;
+    }
+
+    private void SendParkAim(double azimuthDeg, double elevationDeg, RotatorSettings settings, bool parked)
+    {
+        if (_rotator is null)
             return;
 
         try
         {
-            if (RotatorTrace.IsActive)
-                RotatorTrace.Event($"Park to az {az:0} el {el:0}{(afterPass ? " after the pass" : "")}");
-            _rotator.SetPosition(az, el, settings);
-            _lastAzimuth = az;
-            _lastElevation = el;
+            _rotator.SetPosition(azimuthDeg, elevationDeg, settings);
+            _lastAzimuth = azimuthDeg;
+            _lastElevation = elevationDeg;
             _retryUntilArrived = true;
-            _parked = true;
-            ClearTrackingAzimuthDisplay();
+            _parked = parked;
+            if (parked)
+            {
+                _parkUnwindPending = false;
+                ClearTrackingAzimuthDisplay();
+                return;
+            }
+
+            _displayCommandedAzimuth = (int)Math.Round(azimuthDeg);
+            _displayCommandedElevation = settings.IsAzimuthOnly ? null : (int)Math.Round(elevationDeg);
+            _displayCompassAzimuth = (int)Math.Round(RotatorAzimuthPlanner.Normalize360(azimuthDeg));
         }
         catch (Exception ex)
         {
+            _parkUnwindPending = false;
             RotatorTrace.Event($"Park failed: {ex.GetType().Name}: {ex.Message}");
             Log.Warning(ex, "Rotator park failed");
             TearDownRotator();

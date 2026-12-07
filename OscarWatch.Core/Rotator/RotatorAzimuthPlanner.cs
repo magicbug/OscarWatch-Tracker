@@ -214,4 +214,52 @@ public static class RotatorAzimuthPlanner
 
         return CompassSeparationDeg(firstDeg, secondDeg) < thresholdDeg;
     }
+
+    /// <summary>
+    /// Next azimuth to send when parking.
+    /// On a 450° rotator, compass 0° is also 360° inside the overlap. A controller
+    /// already sitting there treats a park command of 0° as arrived and leaves the
+    /// overlap set. When the mechanism is in the overlap and the park heading has
+    /// that twin, <see cref="ParkAzimuthCommand.AzimuthDeg"/> is a primary-band
+    /// angle with no twin. Command the park heading only after that angle is reached.
+    /// </summary>
+    public static ParkAzimuthCommand ResolveParkAzimuth(
+        double? mechanicalAzimuthDeg,
+        double parkAzimuthDeg,
+        double maxAzimuthDeg)
+    {
+        var park = Math.Clamp(parkAzimuthDeg, 0, Math.Max(0, maxAzimuthDeg));
+        if (maxAzimuthDeg <= 360
+            || park >= 360
+            || mechanicalAzimuthDeg is not { } mechanical
+            || mechanical < 360
+            || park + 360 > maxAzimuthDeg)
+        {
+            return new ParkAzimuthCommand(park, park, false);
+        }
+
+        return new ParkAzimuthCommand(UnwindWaypointDeg(park, maxAzimuthDeg), park, true);
+    }
+
+    /// <summary>
+    /// Primary-band heading with no overlap twin, and closer to the park heading
+    /// than to park+360°, so the following park command cannot stop back in the overlap.
+    /// </summary>
+    internal static double UnwindWaypointDeg(double parkAzimuthDeg, double maxAzimuthDeg)
+    {
+        var overlapWidth = maxAzimuthDeg - 360.0;
+        const double marginDeg = 15.0;
+        var low = overlapWidth + marginDeg;
+        var high = Math.Min(360.0 - marginDeg, 180.0 + parkAzimuthDeg - marginDeg);
+        if (high <= low)
+            return Math.Min(360.0 - marginDeg, low);
+
+        return (low + high) / 2.0;
+    }
 }
+
+/// <summary>Azimuth to command for one step of a park, and whether a later step must follow.</summary>
+public readonly record struct ParkAzimuthCommand(
+    double AzimuthDeg,
+    double FinalAzimuthDeg,
+    bool NeedsUnwindFollowUp);

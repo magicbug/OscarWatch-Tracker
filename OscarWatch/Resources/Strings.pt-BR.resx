@@ -3677,7 +3677,7 @@ Continuar?</value>
     <value>Estacionar rotor após a passagem</value>
   </data>
   <data name="Settings.Rotator.ParkNote">
-    <value>A posição de estacionamento é usada quando nenhum satélite está acima do limiar de rastreamento. A passagem focada ou o satélite ao vivo é rastreado automaticamente. Estacionamento manual na janela principal e modo standby não são afetados. O SPID Rot2Prog (serial ou MD-01 / MD-02) pode estacionar até -10°. Os outros controladores ficam em 0° ou acima.</value>
+    <value>A posição de estacionamento é usada quando nenhum satélite está acima do limiar de rastreamento. A passagem focada ou o satélite ao vivo é rastreado automaticamente. Estacionamento manual na janela principal e modo standby não são afetados. O SPID Rot2Prog (serial ou MD-01 / MD-02) pode estacionar até -10°. Os outros controladores ficam em 0° ou acima. Num rotor de 450°, estacionar com a antena na sobreposição (cerca de 360° a 450°) gira primeiro pela faixa principal, para a antena parar no azimute de estacionamento com a sobreposição livre.</value>
   </data>
   <data name="Settings.Rotator.CalibrationOffsets">
     <value>Offsets de calibração (°)</value>
