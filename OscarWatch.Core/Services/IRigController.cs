@@ -12,6 +12,13 @@ public interface IRigController
     /// <param name="catPausedOverride">When non-null, overrides <see cref="RigSettings.CatUpdatesPaused"/> without cloning the settings object.</param>
     void PublishContext(RigSettings settings, RigTrackingContext? context, bool reinitializePass = false, bool? catPausedOverride = null);
 
+    /// <summary>
+    /// Track Moon only: publish the Moon context and move a manual passband trim (in kHz) into the band frequency
+    /// on the rig thread. Implementations without trim tracking publish the context unchanged.
+    /// </summary>
+    void PublishMoonContextAbsorbingTrim(RigSettings settings, RigTrackingContext? context, double absorbReceiveKHz, double absorbTransmitKHz, bool? catPausedOverride = null) =>
+        PublishContext(settings, context, false, catPausedOverride);
+
     /// <summary>Synchronous publish + doppler tick on the rig thread (unit tests).</summary>
     void Update(RigSettings settings, RigTrackingContext? context);
 

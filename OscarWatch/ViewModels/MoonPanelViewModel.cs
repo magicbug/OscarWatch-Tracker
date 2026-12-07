@@ -304,6 +304,32 @@ public sealed partial class MoonPanelViewModel : ViewModelBase, IDisposable
         }
     }
 
+    /// <summary>
+    /// Moves the selected band's working frequency by <paramref name="deltaKHz"/>. Used when the operator tunes the
+    /// radio across the band in Moon mode. It writes the setting directly so the rig is not re-published from here.
+    /// </summary>
+    public void ShiftWorkingFrequencyKHz(double deltaKHz)
+    {
+        var eme = _settings.Current.Eme;
+        var next = Math.Round(eme.FrequencyMHzFor(SelectedBand.Id) + deltaKHz / 1000.0, 6);
+        if (!EmeLinkMath.IsValidFrequency(next))
+            return;
+
+        eme.FrequencyMHzByBand[SelectedBand.Id] = next;
+        _settings.RequestSave();
+        _loading = true;
+        try
+        {
+            FrequencyText = next.ToString("0.######", CultureInfo.CurrentCulture);
+            FrequencyError = "";
+        }
+        finally
+        {
+            _loading = false;
+        }
+        Refresh();
+    }
+
     private void LoadBandFields(EmeSettings eme)
     {
         FrequencyText = eme.FrequencyMHzFor(SelectedBand.Id).ToString("0.######", CultureInfo.CurrentCulture);

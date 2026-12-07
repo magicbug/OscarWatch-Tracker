@@ -405,6 +405,18 @@ public sealed class EmeViewModelTests
     }
 
     [Fact]
+    public void Shifting_the_working_frequency_moves_the_selected_band_setting()
+    {
+        var h = new Harness();
+        var band = h.Vm.SelectedBand.Id;
+        var before = h.Settings.Current.Eme.FrequencyMHzFor(band);
+
+        h.Vm.ShiftWorkingFrequencyKHz(5.25);
+
+        Assert.Equal(before + 0.00525, h.Settings.Current.Eme.FrequencyMHzFor(band), 6);
+    }
+
+    [Fact]
     public void Without_a_radio_or_rotator_nothing_else_is_touched()
     {
         // The Moon panel view model needs only settings, tracking snapshot time, localisation, and optional solar flux. It has no rig or rotator input.

@@ -587,15 +587,17 @@ public class WorldMapControl : ThemeAwareControl
             return;
         }
 
-        if (HitTestMoon(vp, vw, vh))
+        // A satellite under the Moon keeps its click, so the Moon only takes clicks that no satellite claims.
+        var hit = HitTestSatellite(vp, vw, vh);
+        if (hit is not null)
+        {
+            FocusedNoradId = hit;
+        }
+        else if (HitTestMoon(vp, vw, vh))
         {
             MoonMarkerClicked?.Invoke(this, EventArgs.Empty);
             return;
         }
-
-        var hit = HitTestSatellite(vp, vw, vh);
-        if (hit is not null)
-            FocusedNoradId = hit;
 
         if (IsZoomEnabled && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {

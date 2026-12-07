@@ -214,6 +214,18 @@ public sealed class RigController : IRigController, IDisposable
             return _status;
     }
 
+    /// <summary>
+    /// Moon only: publishes the Moon context and moves the operator's manual passband trim into the band frequency
+    /// in one rig-thread step, so Doppler never sees the new frequency and the old trim together.
+    /// </summary>
+    public void PublishMoonContextAbsorbingTrim(
+        RigSettings settings, RigTrackingContext? context, double absorbReceiveKHz, double absorbTransmitKHz, bool? catPausedOverride = null) =>
+        Enqueue(new RigCommand(RigCommandKind.PublishMoonContextAbsorbingTrim, settings, context, false, catPausedOverride)
+        {
+            AbsorbReceiveKHz = absorbReceiveKHz,
+            AbsorbTransmitKHz = absorbTransmitKHz
+        });
+
     /// <summary>Enqueue latest pass/settings for the rig thread (~1–4 Hz from UI).</summary>
     public void PublishContext(RigSettings settings, RigTrackingContext? context, bool reinitializePass = false, bool? catPausedOverride = null) =>
         Enqueue(new RigCommand(RigCommandKind.PublishContext, settings, context, reinitializePass, catPausedOverride));
@@ -560,6 +572,14 @@ public sealed class RigController : IRigController, IDisposable
                     ApplyPublishState(_cachedSettings, command.Context, command.ReinitializePass, command.CatPausedOverride);
                     if (!command.ReinitializePass && _forceFrequencyApply)
                         RunLoopIteration(ignoreDopplerSuspend: true);
+                    break;
+
+                case RigCommandKind.PublishMoonContextAbsorbingTrim:
+                    _cachedSettings = command.Settings;
+                    _cachedCatPausedOverride = command.CatPausedOverride;
+                    _passbandDownlinkAdjustKHz = ClampPassbandTrimKHz(_passbandDownlinkAdjustKHz - command.AbsorbReceiveKHz);
+                    _passbandUplinkAdjustKHz = ClampPassbandTrimKHz(_passbandUplinkAdjustKHz - command.AbsorbTransmitKHz);
+                    ApplyPublishState(_cachedSettings, command.Context, catPausedOverride: command.CatPausedOverride);
                     break;
 
                 case RigCommandKind.UpdateSynchronously:
@@ -3922,6 +3942,7 @@ public sealed class RigController : IRigController, IDisposable
     private enum RigCommandKind
     {
         PublishContext,
+        PublishMoonContextAbsorbingTrim,
         UpdateSynchronously,
         RunTrackingLoopOnce,
         ApplySelectedCtcss,
@@ -3968,6 +3989,8 @@ public sealed class RigController : IRigController, IDisposable
         }
 
         public RigCommandKind Kind { get; }
+        public double AbsorbReceiveKHz { get; init; }
+        public double AbsorbTransmitKHz { get; init; }
         public RigSettings Settings { get; }
         public RigTrackingContext? Context { get; }
         public bool ReinitializePass { get; }

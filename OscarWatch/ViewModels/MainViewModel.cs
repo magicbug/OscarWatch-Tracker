@@ -1014,9 +1014,51 @@ public partial class MainViewModel : ViewModelBase
         await RefreshHamsAtRovesAsync(bypassCache: true).ConfigureAwait(false);
     }
 
+    private const double MoonTrimAbsorbThresholdKHz = 0.5;
+    private double? _moonTrimInFlightKHz;
+    private DateTime _moonTrimInFlightUntilUtc = DateTime.MinValue;
+
+    /// <summary>
+    /// Track Moon only: when the operator tunes the radio across the band, the rig keeps that move as a manual trim.
+    /// Move the trim into the band's working frequency so the Moon panel shows it and Doppler continues from there.
+    /// Satellite tracking is not touched.
+    /// </summary>
+    private void TryAbsorbMoonPassbandTrim(RigConnectionStatus status)
+    {
+        if (!IsTrackingMoon || ShowComPortConflict || !status.IsTracking)
+            return;
+
+        var rx = status.ManualReceiveAdjustKHz;
+        var tx = status.ManualTransmitAdjustKHz;
+
+        // Wait until the rig has applied the last move, so the same trim is never counted twice.
+        if (_moonTrimInFlightKHz is { } inFlight)
+        {
+            if (Math.Abs(rx - inFlight) > 1e-6 || DateTime.UtcNow >= _moonTrimInFlightUntilUtc)
+                _moonTrimInFlightKHz = null;
+            else
+                return;
+        }
+
+        if (Math.Abs(rx) < MoonTrimAbsorbThresholdKHz)
+            return;
+
+        Frequencies.Moon.ShiftWorkingFrequencyKHz(rx);
+        _moonSolutionAtUtc = DateTime.MinValue;
+        _rig.PublishMoonContextAbsorbingTrim(
+            GetRigSettingsForController(),
+            BuildRigContext(null),
+            rx,
+            tx,
+            GetCatPausedOverride());
+        _moonTrimInFlightKHz = rx;
+        _moonTrimInFlightUntilUtc = DateTime.UtcNow.AddSeconds(2);
+    }
+
     private void RefreshRigUi(SatelliteTrackState? focused)
     {
         var rigStatus = _rig.GetStatus();
+        TryAbsorbMoonPassbandTrim(rigStatus);
         SyncOverlayPassbandFromRig();
         UpdateRigDisplay(rigStatus);
         PushCloudlogRadio(focused);
