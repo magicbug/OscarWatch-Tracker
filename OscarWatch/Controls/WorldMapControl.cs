@@ -737,7 +737,7 @@ public class WorldMapControl : ThemeAwareControl
         foreach (var m in markers)
         {
             var (mx, my) = EquirectangularProjection.GeoToPixel(m.Latitude, m.Longitude, w, h, EffectiveCentreLongitude);
-            foreach (var xOffset in GetSubpointWrapOffsets(mx, w).AsSpan())
+            foreach (var xOffset in GetSubpointWrapOffsets(mx, w))
             {
                 var dx = pos.X - (mx + xOffset);
                 var dy = pos.Y - my;
@@ -764,7 +764,7 @@ public class WorldMapControl : ThemeAwareControl
         {
             var m = markers[i];
             var (mx, my) = EquirectangularProjection.GeoToPixel(m.Latitude, m.Longitude, w, h, centreLon);
-            foreach (var xOffset in GetSubpointWrapOffsets(mx, w).AsSpan())
+            foreach (var xOffset in GetSubpointWrapOffsets(mx, w))
             {
                 var x = mx + xOffset;
                 var drewSymbol = m.SymbolTable is { } table && m.SymbolCode is { } code
@@ -788,7 +788,7 @@ public class WorldMapControl : ThemeAwareControl
             var m = markers[i];
             var text = _stationLabelCache.Get(m.Call, StationLabelFontSize, palette);
             var (mx, my) = EquirectangularProjection.GeoToPixel(m.Latitude, m.Longitude, w, h, centreLon);
-            foreach (var xOffset in GetSubpointWrapOffsets(mx, w).AsSpan())
+            foreach (var xOffset in GetSubpointWrapOffsets(mx, w))
             {
                 var labelGap = m.SymbolTable is not null && m.SymbolCode is not null ? 16 : 8;
                 var bg = new Rect(mx + xOffset + labelGap, my - text.Height / 2 - 2, text.Width + 8, text.Height + 4);
@@ -891,7 +891,7 @@ public class WorldMapControl : ThemeAwareControl
         {
             var (rx, ry) = EquirectangularProjection.GeoToPixel(
                 remote.LatitudeDeg, remote.LongitudeDeg, w, h, centreLon);
-            foreach (var xOffset in GetSubpointWrapOffsets(rx, w).AsSpan())
+            foreach (var xOffset in GetSubpointWrapOffsets(rx, w))
                 PlotMarkerDrawing.DrawRemoteStationMarker(context, rx + xOffset, ry, _renderCache);
         }
 
@@ -899,7 +899,7 @@ public class WorldMapControl : ThemeAwareControl
         {
             var (dxX, dxY) = EquirectangularProjection.GeoToPixel(
                 moonDx.LatitudeDeg, moonDx.LongitudeDeg, w, h, centreLon);
-            foreach (var xOffset in GetSubpointWrapOffsets(dxX, w).AsSpan())
+            foreach (var xOffset in GetSubpointWrapOffsets(dxX, w))
                 PlotMarkerDrawing.DrawRemoteStationMarker(context, dxX + xOffset, dxY, _renderCache);
         }
 
@@ -1064,7 +1064,7 @@ public class WorldMapControl : ThemeAwareControl
                     var heading = MotionArrowHeadingDeg(state);
                     if (heading is { } headingDeg)
                     {
-                        foreach (var xOffset in GetSubpointWrapOffsets(sx, w).AsSpan())
+                        foreach (var xOffset in GetSubpointWrapOffsets(sx, w))
                         {
                             PlotMarkerDrawing.DrawFootprintMotionArrow(
                                 context,
@@ -1083,7 +1083,7 @@ public class WorldMapControl : ThemeAwareControl
                     }
                 }
 
-                foreach (var xOffset in GetSubpointWrapOffsets(sx, w).AsSpan())
+                foreach (var xOffset in GetSubpointWrapOffsets(sx, w))
                 {
                     PlotMarkerDrawing.DrawSatelliteMarker(
                         context, sx + xOffset, sy, color, isFocused, _renderCache);
@@ -1126,7 +1126,7 @@ public class WorldMapControl : ThemeAwareControl
                     state.Subpoint.LatitudeDeg, state.Subpoint.LongitudeDeg, w, h, centreLon);
                 var labelBelow = IsNorthboundHeadingDeg(MotionArrowHeadingDeg(state));
 
-                foreach (var xOffset in GetSubpointWrapOffsets(sx, w).AsSpan())
+                foreach (var xOffset in GetSubpointWrapOffsets(sx, w))
                 {
                     DrawSatelliteLabel(
                         context,
@@ -1247,7 +1247,7 @@ public class WorldMapControl : ThemeAwareControl
                 state.Subpoint.LatitudeDeg, state.Subpoint.LongitudeDeg, w, h, centreLon);
             var labelBelow = IsNorthboundHeadingDeg(MotionArrowHeadingDeg(state));
 
-            foreach (var xOffset in GetSubpointWrapOffsets(sx, w).AsSpan())
+            foreach (var xOffset in GetSubpointWrapOffsets(sx, w))
             {
                 var bounds = SatelliteLabelBounds(sx + xOffset, sy, text.Width, text.Height, labelBelow);
                 if (!bounds.Contains(pos))
@@ -1285,7 +1285,7 @@ public class WorldMapControl : ThemeAwareControl
             var (sx, sy) = EquirectangularProjection.GeoToPixel(
                 state.Subpoint.LatitudeDeg, state.Subpoint.LongitudeDeg, w, h, centreLon);
 
-            foreach (var xOffset in GetSubpointWrapOffsets(sx, w).AsSpan())
+            foreach (var xOffset in GetSubpointWrapOffsets(sx, w))
             {
                 var dx = sx + xOffset;
                 if (dx < -WrapEdgeMarginPx || dx > w + WrapEdgeMarginPx)
@@ -1491,7 +1491,7 @@ public class WorldMapControl : ThemeAwareControl
 
         var (sx, _) = EquirectangularProjection.GeoToPixel(
             subpoint.LatitudeDeg, subpoint.LongitudeDeg, w, h, centerLongitudeDeg);
-        foreach (var offset in GetSubpointWrapOffsets(sx, w).AsSpan())
+        foreach (var offset in GetSubpointWrapOffsets(sx, w))
             offsets.AddUnique(offset);
 
         var allowPixelWrap = span < w * 0.85
@@ -1589,7 +1589,7 @@ public class WorldMapControl : ThemeAwareControl
         newEntry.CachedGeometries.Clear();
 
         foreach (var xOffset in GetFootprintWrapOffsets(
-                     subpoint, footprint, pixels, radiusDeg, w, h, centerLongitudeDeg).AsSpan())
+                     subpoint, footprint, pixels, radiusDeg, w, h, centerLongitudeDeg))
         {
             var geometry = BuildFootprintGeometry(pixels, xOffset);
             newEntry.CachedGeometries.Add((geometry, xOffset));
@@ -1968,31 +1968,60 @@ public class WorldMapControl : ThemeAwareControl
     }
 
     /// <summary>
+    /// Computes the inclusive range of integer world-width multiples <c>k</c> such that
+    /// <c>[minX + k*w, maxX + k*w]</c> overlaps <c>[-WrapEdgeMarginPx, w + WrapEdgeMarginPx]</c>.
+    /// Unwrapped ground tracks starting in <c>[180°, 360°)</c> can extend past <c>2*w</c> and
+    /// therefore require <c>k = -2</c> in addition to <c>-1</c>.
+    /// </summary>
+    internal static (int MinWrap, int MaxWrap) GetGroundTrackChainWrapRange(
+        IReadOnlyList<(double X, double Y)> chain,
+        double w)
+    {
+        if (chain.Count == 0 || w <= 0)
+            return (1, 0);
+
+        var minX = double.MaxValue;
+        var maxX = double.MinValue;
+        for (var i = 0; i < chain.Count; i++)
+        {
+            var x = chain[i].X;
+            if (!double.IsFinite(x))
+                continue;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+        }
+
+        if (minX > maxX)
+            return (1, 0);
+
+        var kMin = (int)Math.Floor((-WrapEdgeMarginPx - maxX) / w) + 1;
+        var kMax = (int)Math.Ceiling((w + WrapEdgeMarginPx - minX) / w) - 1;
+        return (kMin, kMax);
+    }
+
+    /// <summary>
     /// Returns the wrap offsets at which a ground-track chain has visible segments.
-    /// Since ProjectGroundTrackForDraw uses unwrapped longitude, the chain's X extent
-    /// may span well beyond [0, w]. We draw at each offset where the chain overlaps the viewport.
+    /// Since ProjectGroundTrackForDraw uses unwrapped longitude (and propagators may emit
+    /// longitudes in [0, 360)), the chain's X extent may span beyond [0, 2*w].
     /// </summary>
     internal static WrapOffsetBuffer GetGroundTrackChainWrapOffsets(
         IReadOnlyList<(double X, double Y)> chain,
         double w)
     {
         var offsets = new WrapOffsetBuffer();
-        var minX = double.MaxValue;
-        var maxX = double.MinValue;
-        for (var i = 0; i < chain.Count; i++)
-        {
-            var x = chain[i].X;
-            if (x < minX) minX = x;
-            if (x > maxX) maxX = x;
-        }
+        var (kMin, kMax) = GetGroundTrackChainWrapRange(chain, w);
+        if (kMin > kMax)
+            return offsets;
 
-        // Check each offset (0, +w, -w) to see if the chain's X range overlaps the viewport [0, w]
-        if (maxX > -WrapEdgeMarginPx && minX < w + WrapEdgeMarginPx)
+        // Emit 0 first when in range for stable ordering, then remaining wrap multiples.
+        if (kMin <= 0 && kMax >= 0)
             offsets.Add(0.0);
-        if (maxX + w > -WrapEdgeMarginPx && minX + w < w + WrapEdgeMarginPx)
-            offsets.Add(w);
-        if (maxX - w > -WrapEdgeMarginPx && minX - w < w + WrapEdgeMarginPx)
-            offsets.Add(-w);
+
+        for (var k = kMax; k >= kMin && offsets.Count < 3; k--)
+        {
+            if (k != 0)
+                offsets.Add(k * w);
+        }
 
         return offsets;
     }
@@ -2063,8 +2092,10 @@ public class WorldMapControl : ThemeAwareControl
                 if (chain.Count < 2)
                     continue;
 
-                foreach (var xOffset in GetGroundTrackChainWrapOffsets(chain, w).AsSpan())
+                var (kMin, kMax) = GetGroundTrackChainWrapRange(chain, w);
+                for (var k = kMin; k <= kMax; k++)
                 {
+                    var xOffset = k * w;
                     var inFigure = false;
                     for (var i = 0; i < chain.Count - 1; i++)
                     {
@@ -2199,7 +2230,7 @@ public class WorldMapControl : ThemeAwareControl
         var label = LocalizationService.Instance.Get("Body.Moon");
         var text = _moonLabelCache.Get(label, 11, palette);
 
-        foreach (var xOffset in GetSubpointWrapOffsets(mx, w).AsSpan())
+        foreach (var xOffset in GetSubpointWrapOffsets(mx, w))
         {
             var x = mx + xOffset;
             var dx = pos.X - x;
@@ -2269,7 +2300,7 @@ public class WorldMapControl : ThemeAwareControl
         };
 
         foreach (var xOffset in GetFootprintWrapOffsets(
-                     moon.Subpoint, moon.Footprint, pixels, moon.HorizonRadiusDeg, w, h, centerLongitudeDeg).AsSpan())
+                     moon.Subpoint, moon.Footprint, pixels, moon.HorizonRadiusDeg, w, h, centerLongitudeDeg))
         {
             var fillGeometry = BuildFootprintGeometry(pixels, xOffset);
             var outlineGeometry = isPolarCap
@@ -2320,7 +2351,7 @@ public class WorldMapControl : ThemeAwareControl
         var (mx, my) = EquirectangularProjection.GeoToPixel(
             moon.Subpoint.LatitudeDeg, moon.Subpoint.LongitudeDeg, w, h, centreLon);
         var focused = IsMoonFocused;
-        foreach (var xOffset in GetSubpointWrapOffsets(mx, w).AsSpan())
+        foreach (var xOffset in GetSubpointWrapOffsets(mx, w))
             PlotMarkerDrawing.DrawMoonMarker(context, mx + xOffset, my, palette, _renderCache, focused);
     }
 
@@ -2337,7 +2368,7 @@ public class WorldMapControl : ThemeAwareControl
         var (mx, my) = EquirectangularProjection.GeoToPixel(
             moon.Subpoint.LatitudeDeg, moon.Subpoint.LongitudeDeg, w, h, centreLon);
         var bgBrush = _moonLabelCache.GetBackgroundBrush(palette);
-        foreach (var xOffset in GetSubpointWrapOffsets(mx, w).AsSpan())
+        foreach (var xOffset in GetSubpointWrapOffsets(mx, w))
         {
             var bg = SatelliteLabelBounds(mx + xOffset, my, text.Width, text.Height, below: false);
             context.FillRectangle(bgBrush, bg);
@@ -2361,7 +2392,7 @@ public class WorldMapControl : ThemeAwareControl
         var (dxX, dxY) = EquirectangularProjection.GeoToPixel(
             dx.LatitudeDeg, dx.LongitudeDeg, w, h, centreLon);
         var bgBrush = _moonLabelCache.GetBackgroundBrush(palette);
-        foreach (var xOffset in GetSubpointWrapOffsets(dxX, w).AsSpan())
+        foreach (var xOffset in GetSubpointWrapOffsets(dxX, w))
         {
             var bg = SatelliteLabelBounds(dxX + xOffset, dxY, text.Width, text.Height, below: true);
             context.FillRectangle(bgBrush, bg);

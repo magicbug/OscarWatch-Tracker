@@ -118,32 +118,58 @@ public sealed class UiRenderingOptimizationTests
         buffer.AddUnique(-800);
         buffer.AddUnique(0);
 
-        var span = buffer.AsSpan();
-        Assert.Equal(3, span.Length);
-        Assert.Equal(0, span[0]);
-        Assert.Equal(800, span[1]);
-        Assert.Equal(-800, span[2]);
+        Assert.Equal(new[] { 0.0, 800.0, -800.0 }, buffer.ToArray());
+    }
+
+    [Fact]
+    public void WrapOffsetBuffer_foreach_preserves_all_offsets_across_stack_heavy_loop_body()
+    {
+        var wrapsRightChain = new (double X, double Y)[] { (200, 100), (600, 150), (1050, 200) };
+        var seen = new List<double>();
+
+        foreach (var xOffset in WorldMapControl.GetGroundTrackChainWrapOffsets(wrapsRightChain, 800))
+        {
+            var acc = 0.0;
+            for (var i = 0; i < wrapsRightChain.Length - 1; i++)
+            {
+                var p0 = new Point(wrapsRightChain[i].X + xOffset, wrapsRightChain[i].Y);
+                var p1 = new Point(wrapsRightChain[i + 1].X + xOffset, wrapsRightChain[i + 1].Y);
+                acc += p0.X + p1.X;
+            }
+
+            Assert.True(double.IsFinite(acc));
+            seen.Add(xOffset);
+        }
+
+        Assert.Equal(new[] { 0.0, -800.0 }, seen);
     }
 
     [Fact]
     public void GetSubpointWrapOffsets_matches_edge_margin_rules()
     {
-        Assert.Equal(new[] { 0.0 }, WorldMapControl.GetSubpointWrapOffsets(400, 800).AsSpan().ToArray());
-        Assert.Equal(new[] { 0.0, 800.0 }, WorldMapControl.GetSubpointWrapOffsets(20, 800).AsSpan().ToArray());
-        Assert.Equal(new[] { 0.0, -800.0 }, WorldMapControl.GetSubpointWrapOffsets(780, 800).AsSpan().ToArray());
+        Assert.Equal(new[] { 0.0 }, WorldMapControl.GetSubpointWrapOffsets(400, 800).ToArray());
+        Assert.Equal(new[] { 0.0, 800.0 }, WorldMapControl.GetSubpointWrapOffsets(20, 800).ToArray());
+        Assert.Equal(new[] { 0.0, -800.0 }, WorldMapControl.GetSubpointWrapOffsets(780, 800).ToArray());
     }
 
     [Fact]
     public void GetGroundTrackChainWrapOffsets_returns_only_overlapping_offsets()
     {
         var centreChain = new (double X, double Y)[] { (200, 100), (600, 150) };
-        Assert.Equal(new[] { 0.0 }, WorldMapControl.GetGroundTrackChainWrapOffsets(centreChain, 800).AsSpan().ToArray());
+        Assert.Equal(new[] { 0.0 }, WorldMapControl.GetGroundTrackChainWrapOffsets(centreChain, 800).ToArray());
 
         var wrapsRightChain = new (double X, double Y)[] { (600, 100), (1050, 150) };
-        Assert.Equal(new[] { 0.0, -800.0 }, WorldMapControl.GetGroundTrackChainWrapOffsets(wrapsRightChain, 800).AsSpan().ToArray());
+        Assert.Equal(new[] { 0.0, -800.0 }, WorldMapControl.GetGroundTrackChainWrapOffsets(wrapsRightChain, 800).ToArray());
 
         var wrapsLeftChain = new (double X, double Y)[] { (-250, 100), (200, 150) };
-        Assert.Equal(new[] { 0.0, 800.0 }, WorldMapControl.GetGroundTrackChainWrapOffsets(wrapsLeftChain, 800).AsSpan().ToArray());
+        Assert.Equal(new[] { 0.0, 800.0 }, WorldMapControl.GetGroundTrackChainWrapOffsets(wrapsLeftChain, 800).ToArray());
+
+        // Propagators returning longitudes in [0, 360) produce chains spanning [1.28*w, 2.20*w]
+        // (e.g. RS-44), which require both -w and -2*w to draw the wrapped left-edge segment.
+        var rs44RangeChain = new (double X, double Y)[] { (1279.0, 372.2), (1720.0, 200.0), (2199.6, 367.1) };
+        var (kMin, kMax) = WorldMapControl.GetGroundTrackChainWrapRange(rs44RangeChain, 1000.0);
+        Assert.Equal((-2, -1), (kMin, kMax));
+        Assert.Equal(new[] { -1000.0, -2000.0 }, WorldMapControl.GetGroundTrackChainWrapOffsets(rs44RangeChain, 1000.0).ToArray());
     }
 
     private static List<GeoCoordinate> BuildRing(GeoCoordinate subpoint, double radiusDeg, int steps = 36)
@@ -168,13 +194,13 @@ public sealed class UiRenderingOptimizationTests
         Assert.Equal(
             new[] { 0.0 },
             WorldMapControl.GetFootprintWrapOffsets(polarSubpoint, polarRing, polarPixels, 25, 800, 400, 0)
-                .AsSpan().ToArray());
+                .ToArray());
 
         var edgeSubpoint = new GeoCoordinate(0, -175);
         var edgeRing = BuildRing(edgeSubpoint, 15);
         var edgePixels = FootprintGeometry.ProjectRingToMap(edgeSubpoint, edgeRing, 15, 800, 400, 0);
         var edgeOffsets = WorldMapControl.GetFootprintWrapOffsets(edgeSubpoint, edgeRing, edgePixels, 15, 800, 400, 0)
-            .AsSpan().ToArray();
+            .ToArray();
         Assert.Contains(0.0, edgeOffsets);
         Assert.Contains(800.0, edgeOffsets);
     }
