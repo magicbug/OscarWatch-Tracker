@@ -236,6 +236,8 @@ public class WorldMapControl : ThemeAwareControl
 
     private Bitmap? _mapBitmap;
     private bool _mapLoadFailed;
+    private FormattedText? _missingMapText;
+    private Color _missingMapTextColor;
     private INotifyCollectionChanged? _trackStatesSource;
     private Size _lastLayoutInvalidationSize;
     private readonly Dictionary<string, (double X, double Y)> _lastRenderedSubpoints = new();
@@ -486,6 +488,7 @@ public class WorldMapControl : ThemeAwareControl
         _labelCache.Clear();
         _stationLabelCache.Clear();
         _moonLabelCache.Clear();
+        _missingMapText = null;
         _lastRenderedSubpoints.Clear();
         _lastGreylineUtcMinuteTicks = long.MinValue;
         _lastMoonUtcMinuteTicks = long.MinValue;
@@ -854,8 +857,19 @@ public class WorldMapControl : ThemeAwareControl
         else
         {
             context.FillRectangle(_renderCache.GetBrush(palette.MapFallbackBackground), new Rect(0, 0, w, h));
-            var noMap = _labelCache.Get("world_map.jpg not found in Assets/Maps", 14, palette);
-            context.DrawText(noMap, new Point(12, 12));
+            if (_missingMapText is null || _missingMapTextColor != palette.MapLabelForeground)
+            {
+                _missingMapTextColor = palette.MapLabelForeground;
+                _missingMapText = new FormattedText(
+                    "world_map.jpg not found in Assets/Maps",
+                    System.Globalization.CultureInfo.CurrentCulture,
+                    FlowDirection.LeftToRight,
+                    new Typeface("Inter"),
+                    14,
+                    _renderCache.GetBrush(palette.MapLabelForeground));
+            }
+
+            context.DrawText(_missingMapText, new Point(12, 12));
         }
 
         // Layer order: base map → greyline → Moon footprint → tracks/footprints/markers → labels.
