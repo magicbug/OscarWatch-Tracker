@@ -45,7 +45,9 @@ public sealed class MoonStringsTests
     private static readonly string[] MarkupKeys =
     [
         "Menu.Window.Moon", "Moon.Band", "Moon.Frequency", "Moon.Beamwidth", "Moon.Circular", "Moon.LargeDigits", "Moon.Copy",
-        "Settings.Tracking.ShowMoonOnMap", "Map.Moon.ToggleName", "Map.Moon.ToggleToolTip", "Map.Moon.MarkerToolTip"
+        "Settings.Tracking.ShowMoonOnMap", "Map.Moon.ToggleName", "Map.Moon.ToggleToolTip", "Map.Moon.MarkerToolTip",
+        "Moon.DxLocator", "Moon.RadioMode", "Moon.Track", "Moon.Track.ToolTip", "Settings.Tracking.TrackMoon",
+        "Moon.Help", "Moon.Help.Tip"
     ];
 
     /// <summary>Strings that really are the same in every language: units, symbols and "{0} UTC".</summary>
@@ -54,7 +56,8 @@ public sealed class MoonStringsTests
         EmeTextBuilder.KeyValueDegrees, EmeTextBuilder.KeyValuePosition, EmeTextBuilder.KeyValueHertz,
         EmeTextBuilder.KeyValueDecibels, EmeTextBuilder.KeyValueExtraLoss, EmeTextBuilder.KeyValueDiameter,
         EmeTextBuilder.KeyValueApsis, EmeTextBuilder.KeyValueSeparation, EmeTextBuilder.KeyValueSeparationFlag,
-        EmeTextBuilder.KeyValueTimeUtc
+        EmeTextBuilder.KeyValueTimeUtc, EmeTextBuilder.KeyValueSkyNoise, EmeTextBuilder.KeyValueGalacticPosition,
+        EmeTextBuilder.KeyValueLibration, EmeTextBuilder.KeyValueDxPosition, EmeTextBuilder.KeyValueSpatialOffset
     ];
 
     /// <summary>Units written the same way in a language (km and s in Latin script languages).</summary>
@@ -183,9 +186,34 @@ public sealed class MoonStringsTests
                     texts.Add(EmeTextBuilder.NextText(l, frame with { Next = null }, Time));
                     texts.Add(EmeTextBuilder.AccessibleSummary(l, frame));
                     texts.Add(EmeTextBuilder.PlainText(l, frame, Time));
+
+                    foreach (var circular in new[] { false, true })
+                    {
+                        var dxFrame = EmeFrameBuilder.Build(
+                            t, new StationPosition(51.5074, -0.1278, 11),
+                            new EmeSettings
+                            {
+                                SelectedBandId = band,
+                                CircularByBand = new Dictionary<string, bool> { [band] = circular }
+                            }, null,
+                            new MoonNextEvent(true, t.AddHours(4)), usable,
+                            dx: EmeDxStation.TryParse("PM95UQ"), dxNext: new MoonNextEvent(false, t.AddHours(6)))!;
+                        foreach (var sec in EmeTextBuilder.Sections(l, dxFrame, Time, trackMoon: true))
+                        {
+                            texts.Add(sec.Heading);
+                            foreach (var row in sec.Rows)
+                            {
+                                texts.Add(row.Value);
+                                if (row.Label is not null)
+                                    texts.Add(row.Label);
+                            }
+                        }
+                        texts.Add(EmeTextBuilder.PlainText(l, dxFrame, Time, trackMoon: true));
+                    }
                 }
             }
         }
+        texts.Add(l.Get(EmeTextBuilder.KeyDxLocatorInvalid));
         texts.Add(EmeTextBuilder.AccessibleName(l));
         texts.Add(l.Get(EmeTextBuilder.KeyEmptyNoPosition));
         texts.Add(l.Get(EmeTextBuilder.KeyFrequencyInvalid));

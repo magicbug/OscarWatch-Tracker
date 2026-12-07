@@ -77,6 +77,16 @@ public static class EmeLinkMath
         return 10.0 * Math.Log10(Math.Pow(4.0 * Math.PI, 3) * Math.Pow(d, 4) / (sigma * wavelength * wavelength));
     }
 
+    /// <summary>
+    /// The width of the echo in hertz from the Moon turning as seen from the station, limb to limb: the two limbs
+    /// move at plus and minus omega R along the line of sight, and the path is two way, so the spread is
+    /// 4 f omega R / c. The echo power is concentrated near the middle, so most of the energy is narrower.
+    /// </summary>
+    /// <param name="frequencyHz">The operating frequency.</param>
+    /// <param name="angularRateRadPerS">How fast the Moon appears to turn, from <see cref="MoonLibration"/>.</param>
+    public static double LibrationSpreadHz(double frequencyHz, double angularRateRadPerS) =>
+        4.0 * frequencyHz * angularRateRadPerS * MoonRadiusKm / SpeedOfLightKmPerS;
+
     /// <summary>Good under 2 dB, fair 2 to 4, poor 4 to 6, bad over 6.</summary>
     public static PathLossClass ClassOf(double extraLossDb) => extraLossDb switch
     {

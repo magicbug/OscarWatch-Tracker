@@ -7760,7 +7760,7 @@ Mais recente: {1} ({2})</value>
     <value>Mostrar ou ocultar a posição da Lua e sua área de visibilidade no mapa</value>
   </data>
   <data name="Map.Moon.MarkerToolTip">
-    <value>Lua — clique para abrir a janela da Lua (EME)</value>
+    <value>Lua: clique para abrir a janela da Lua (EME)</value>
   </data>
   <data name="Moon.Status.AboveMax">
     <value>Acima do máximo de {0:F1}°</value>
@@ -7773,5 +7773,92 @@ Mais recente: {1} ({2})</value>
   </data>
   <data name="Moon.Accessible.Summary.HorizonMask">
     <value>Lua atrás da máscara de horizonte. Azimute {0:F1} graus, elevação {1:F1} graus. Perda de percurso adicional {2:F1} dB, {3}.</value>
+  </data>
+  <data name="Moon.DxLocatorInvalid">
+    <value>Informe um localizador de 4, 6 ou 8 caracteres, por exemplo GG87JL. Os valores de DX não são mostrados até lá.</value>
+  </data>
+  <data name="Moon.Section.Dx">
+    <value>Estação DX</value>
+  </data>
+  <data name="Moon.Label.ApparentElevation">
+    <value>Elevação aparente</value>
+  </data>
+  <data name="Moon.Label.SkyNoise">
+    <value>Ruído do céu</value>
+  </data>
+  <data name="Moon.Label.GalacticPosition">
+    <value>Posição galáctica</value>
+  </data>
+  <data name="Moon.Label.Libration">
+    <value>Dispersão por libração</value>
+  </data>
+  <data name="Moon.Label.Tracking">
+    <value>Rastreamento</value>
+  </data>
+  <data name="Moon.Label.DxStation">
+    <value>Localizador</value>
+  </data>
+  <data name="Moon.Label.DxPosition">
+    <value>Azimute, elevação</value>
+  </data>
+  <data name="Moon.Label.DxMutual">
+    <value>Doppler mútuo</value>
+  </data>
+  <data name="Moon.Label.DxNext">
+    <value>Nascer ou pôr da Lua no DX</value>
+  </data>
+  <data name="Moon.Label.SpatialOffset">
+    <value>Polarização espacial</value>
+  </data>
+  <data name="Moon.Value.SkyNoise">
+    <value>{0:F0} K, {1:+0.0;-0.0;0.0} dB</value>
+  </data>
+  <data name="Moon.Value.GalacticPosition">
+    <value>l {0:F0}°, b {1:+0;-0;0}°</value>
+  </data>
+  <data name="Moon.Value.Libration">
+    <value>{0:F0} Hz</value>
+  </data>
+  <data name="Moon.Value.Tracking">
+    <value>Ativo: rotor e rádio seguem a Lua</value>
+  </data>
+  <data name="Moon.Value.DxPosition">
+    <value>{0:F1}°, {1:F1}°</value>
+  </data>
+  <data name="Moon.Value.SpatialOffset">
+    <value>{0:F0}°</value>
+  </data>
+  <data name="Moon.Value.SpatialCircular">
+    <value>Desnecessária (circular)</value>
+  </data>
+  <data name="Moon.Value.SpatialNone">
+    <value>Indisponível</value>
+  </data>
+  <data name="Moon.Note.Elevation">
+    <value>A elevação aparente inclui a refração atmosférica. É para onde o rotor aponta.</value>
+  </data>
+  <data name="Moon.Note.SkyNoise">
+    <value>Limite superior do mapa do céu em 408 MHz escalado para esta banda. O ruído do receptor, o spillover e o calor da própria Lua também contam.</value>
+  </data>
+  <data name="Moon.DxLocator">
+    <value>Localizador DX</value>
+  </data>
+  <data name="Moon.RadioMode">
+    <value>Modo do rádio</value>
+  </data>
+  <data name="Moon.Track">
+    <value>Rastrear a Lua</value>
+  </data>
+  <data name="Moon.Track.ToolTip">
+    <value>Aponta o rotor para a Lua e sintoniza o rádio no Doppler dela, em tempo real. Mudar a hora do mapa nunca move o hardware.</value>
+  </data>
+  <data name="Settings.Tracking.TrackMoon">
+    <value>Rastrear a Lua com rotor e rádio (desativado por padrão)</value>
+  </data>
+  <data name="Moon.Help">
+    <value>Ajuda</value>
+  </data>
+  <data name="Moon.Help.Tip">
+    <value>Abre o guia da Lua e do EME em oscarwatch.org.</value>
   </data>
 </root>

@@ -550,7 +550,7 @@ public partial class MainViewModel : ViewModelBase
             return;
 
         var focused = GetFocusedTrackState(_liveTracking.GetSnapshot(), FocusedNoradId);
-        var context = Frequencies.TryBuildRigTrackingContext(focused);
+        var context = BuildRigContext(focused);
         var rigSettings = GetRigSettingsForController();
         _rig.ApplySelectedCtcss(rigSettings, context);
         _rig.PublishContext(rigSettings, context, catPausedOverride: GetCatPausedOverride());
@@ -563,7 +563,7 @@ public partial class MainViewModel : ViewModelBase
             return;
 
         var focused = GetFocusedTrackState(_liveTracking.GetSnapshot(), FocusedNoradId);
-        var context = Frequencies.TryBuildRigTrackingContext(focused);
+        var context = BuildRigContext(focused);
         _rig.PublishContext(GetRigSettingsForController(), context, reinitializePass, catPausedOverride: GetCatPausedOverride());
         RefreshRigUi(focused);
     }
@@ -1207,8 +1207,13 @@ public partial class MainViewModel : ViewModelBase
             UpdateGpsStatusDisplay();
             // Publish active pass before target so keyhole plans can build from the pass
             // NORAD id before the first track command.
-            PublishActivePassForRotator(focusedForOps);
-            _rotator.Update(_settings.Current.Rotator, EnrichRotatorTarget(focusedForOps));
+            // Track Moon takes the rotator at live time. The satellite focus and the pass-based keyhole
+            // planning are left alone, and the rotator holds when the Moon is outside the operator's limits.
+            var trackingMoon = IsTrackingMoon;
+            PublishActivePassForRotator(trackingMoon ? null : focusedForOps, trackingMoon);
+            _rotator.Update(
+                _settings.Current.Rotator,
+                trackingMoon ? GetMoonTrackingSolution()?.RotatorTarget : EnrichRotatorTarget(focusedForOps));
             UpdateRotatorDisplay();
 
             if (ShowComPortConflict)
@@ -1460,7 +1465,53 @@ public partial class MainViewModel : ViewModelBase
             return;
 
         focused ??= GetFocusedTrackState(_liveTracking.GetSnapshot(), FocusedNoradId);
-        _rig.PublishContext(GetRigSettingsForController(), Frequencies.TryBuildRigTrackingContext(focused), catPausedOverride: GetCatPausedOverride());
+        _rig.PublishContext(GetRigSettingsForController(), BuildRigContext(focused), catPausedOverride: GetCatPausedOverride());
+    }
+
+    private bool IsTrackingMoon => _settings.Current.Eme?.TrackMoon == true;
+
+    /// <summary>The radio's context: the Moon's Doppler while Track Moon is on, otherwise the focused satellite's.</summary>
+    private RigTrackingContext? BuildRigContext(SatelliteTrackState? focused) =>
+        IsTrackingMoon ? GetMoonTrackingSolution()?.RigContext : Frequencies.TryBuildRigTrackingContext(focused);
+
+    private MoonTrackingSolution? _moonSolution;
+    private DateTime _moonSolutionAtUtc = DateTime.MinValue;
+    private static readonly TimeSpan MoonSolutionMaxAge = TimeSpan.FromMilliseconds(200);
+
+    /// <summary>
+    /// The Moon at the real time (never the map time, so scrubbing the map cannot move hardware), or null when
+    /// Track Moon is off or the Moon is outside the limits. Cached briefly because the rotator, the radio and the
+    /// UI all ask within the same tick.
+    /// </summary>
+    private MoonTrackingSolution? GetMoonTrackingSolution()
+    {
+        var settings = _settings.Current;
+        var eme = settings.Eme;
+        if (eme is null || !eme.TrackMoon)
+        {
+            _moonSolution = null;
+            _moonSolutionAtUtc = DateTime.MinValue;
+            return null;
+        }
+
+        var now = DateTime.UtcNow;
+        if (_moonSolutionAtUtc != DateTime.MinValue && now - _moonSolutionAtUtc < MoonSolutionMaxAge
+            && now >= _moonSolutionAtUtc)
+            return _moonSolution;
+
+        var site = settings.GroundStation;
+        var rig = settings.Rig;
+        var leadSeconds = rig.DopplerCatLeadEnabled
+            ? Math.Clamp(rig.DopplerCatLeadMs, 0, DopplerCatLead.UserLeadMsMax) / 1000.0
+            : 0.0;
+        _moonSolution = MoonTracking.Build(
+            now,
+            new StationPosition(site.LatitudeDeg, site.LongitudeDeg, site.AltitudeMetersAsl),
+            eme,
+            site.HorizonMask,
+            leadSeconds);
+        _moonSolutionAtUtc = now;
+        return _moonSolution;
     }
 
     private RigSettings GetRigSettingsForController() => _settings.Current.Rig;
@@ -1473,12 +1524,15 @@ public partial class MainViewModel : ViewModelBase
 
     private void PushCloudlogRadio(SatelliteTrackState? focused)
     {
-        var update = Frequencies.TryBuildCloudlogUpdate(focused);
+        // The radio is on the Moon while Track Moon is on, so the satellite's frequencies would be wrong.
+        var update = Frequencies.TryBuildCloudlogUpdate(IsTrackingMoon ? null : focused);
         _cloudlog.Publish(_settings.Current.Cloudlog, update);
     }
 
     private void PushSatelliteLink(SatelliteTrackState? focused, bool force = false)
     {
+        if (IsTrackingMoon)
+            focused = null;
         var context = Frequencies.TryBuildRigTrackingContext(focused);
         _satelliteLink.Publish(focused, context, force);
     }
@@ -2152,9 +2206,9 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    private void PublishActivePassForRotator(SatelliteTrackState? focused)
+    private void PublishActivePassForRotator(SatelliteTrackState? focused, bool suppress = false)
     {
-        if (!_settings.Current.Rotator.Enabled)
+        if (!_settings.Current.Rotator.Enabled || suppress)
         {
             if (_rotatorActivePassKey is not null)
             {

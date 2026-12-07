@@ -7760,7 +7760,7 @@ Latest: {1} ({2})</value>
     <value>Show or hide the Moon position and visibility footprint on the map</value>
   </data>
   <data name="Map.Moon.MarkerToolTip">
-    <value>Moon — click to open the Moon (EME) window</value>
+    <value>Moon: click to open the Moon (EME) window</value>
   </data>
   <data name="Moon.Status.AboveMax">
     <value>Above the maximum of {0:F1}°</value>
@@ -7773,5 +7773,92 @@ Latest: {1} ({2})</value>
   </data>
   <data name="Moon.Accessible.Summary.HorizonMask">
     <value>Moon behind the horizon mask. Azimuth {0:F1} degrees, elevation {1:F1} degrees. Extra path loss {2:F1} dB, {3}.</value>
+  </data>
+  <data name="Moon.DxLocatorInvalid">
+    <value>Enter a 4, 6 or 8 character grid locator, for example IO91WM. DX figures are not shown until then.</value>
+  </data>
+  <data name="Moon.Section.Dx">
+    <value>DX station</value>
+  </data>
+  <data name="Moon.Label.ApparentElevation">
+    <value>Apparent elevation</value>
+  </data>
+  <data name="Moon.Label.SkyNoise">
+    <value>Sky noise</value>
+  </data>
+  <data name="Moon.Label.GalacticPosition">
+    <value>Galactic position</value>
+  </data>
+  <data name="Moon.Label.Libration">
+    <value>Libration spread</value>
+  </data>
+  <data name="Moon.Label.Tracking">
+    <value>Tracking</value>
+  </data>
+  <data name="Moon.Label.DxStation">
+    <value>Grid locator</value>
+  </data>
+  <data name="Moon.Label.DxPosition">
+    <value>Azimuth, elevation</value>
+  </data>
+  <data name="Moon.Label.DxMutual">
+    <value>Mutual Doppler</value>
+  </data>
+  <data name="Moon.Label.DxNext">
+    <value>DX Moon rise or set</value>
+  </data>
+  <data name="Moon.Label.SpatialOffset">
+    <value>Spatial polarisation</value>
+  </data>
+  <data name="Moon.Value.SkyNoise">
+    <value>{0:F0} K, {1:+0.0;-0.0;0.0} dB</value>
+  </data>
+  <data name="Moon.Value.GalacticPosition">
+    <value>l {0:F0}°, b {1:+0;-0;0}°</value>
+  </data>
+  <data name="Moon.Value.Libration">
+    <value>{0:F0} Hz</value>
+  </data>
+  <data name="Moon.Value.Tracking">
+    <value>On: rotator and radio follow the Moon</value>
+  </data>
+  <data name="Moon.Value.DxPosition">
+    <value>{0:F1}°, {1:F1}°</value>
+  </data>
+  <data name="Moon.Value.SpatialOffset">
+    <value>{0:F0}°</value>
+  </data>
+  <data name="Moon.Value.SpatialCircular">
+    <value>Not needed (circular)</value>
+  </data>
+  <data name="Moon.Value.SpatialNone">
+    <value>Not available</value>
+  </data>
+  <data name="Moon.Note.Elevation">
+    <value>Apparent elevation includes atmospheric refraction. It is what the rotator is pointed at.</value>
+  </data>
+  <data name="Moon.Note.SkyNoise">
+    <value>Upper bound from the 408 MHz sky map scaled to this band. Receiver noise, spillover and the Moon's own warmth also count.</value>
+  </data>
+  <data name="Moon.DxLocator">
+    <value>DX grid locator</value>
+  </data>
+  <data name="Moon.RadioMode">
+    <value>Radio mode</value>
+  </data>
+  <data name="Moon.Track">
+    <value>Track Moon</value>
+  </data>
+  <data name="Moon.Track.ToolTip">
+    <value>Points the rotator at the Moon and tunes the radio for its Doppler, in real time. Changing the map time never moves hardware.</value>
+  </data>
+  <data name="Settings.Tracking.TrackMoon">
+    <value>Track the Moon with the rotator and radio (off by default)</value>
+  </data>
+  <data name="Moon.Help">
+    <value>Help</value>
+  </data>
+  <data name="Moon.Help.Tip">
+    <value>Open the Moon and EME guide on oscarwatch.org.</value>
   </data>
 </root>

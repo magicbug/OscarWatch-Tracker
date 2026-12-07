@@ -9,11 +9,13 @@ public static class EmeFrameBuilder
     /// The frame at <paramref name="utc"/>, or null when the Moon's position cannot be worked out (a station that
     /// is not a number, for example). <paramref name="mask"/> is applied only when the settings ask for it.
     /// When <paramref name="frequencyIsUsable"/> is false (the operator's entry is not a valid frequency) no
-    /// Doppler or absolute path loss is worked out.
+    /// Doppler or absolute path loss is worked out. With <paramref name="dx"/> the frame also holds the other
+    /// station's view, and <paramref name="dxNext"/> is that station's next rise or set.
     /// </summary>
     public static EmeFrame? Build(
         DateTime utc, StationPosition station, EmeSettings eme, HorizonMask? mask, MoonNextEvent? next,
-        bool frequencyIsUsable = true, bool isNextEventPending = false)
+        bool frequencyIsUsable = true, bool isNextEventPending = false,
+        EmeDxStation? dx = null, MoonNextEvent? dxNext = null)
     {
         var sample = MoonEphemeris.At(utc, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
         if (sample is null)
@@ -29,6 +31,11 @@ public static class EmeFrameBuilder
         var visibilityStatus = rule.Evaluate(sample);
         var effectiveFloor = rule.Floor(sample.AzimuthDeg);
         var extra = EmeLinkMath.ExtraPathLossDb(sample.DistanceKm);
+        var skyFrequency = frequency ?? mhz;
+
+        double? librationSpread = null;
+        if (frequency is { } fLib && MoonLibration.AngularRateRadPerS(utc, station) is { } omega)
+            librationSpread = EmeLinkMath.LibrationSpreadHz(fLib * 1e6, omega);
 
         return new EmeFrame(
             sample.TimeUtc,
@@ -44,11 +51,35 @@ public static class EmeFrameBuilder
             frequency is { } g ? EmeLinkMath.AbsolutePathLossDb(g * 1e6, sample.DistanceKm) : null,
             eme.IsCircular(band),
             beamwidth,
-            MoonSkyContext.At(utc, station, frequency ?? mhz, beamwidth, sample.DistanceKm),
+            MoonSkyContext.At(utc, station, skyFrequency, beamwidth, sample.DistanceKm),
             next,
             visibilityStatus,
             eme.MaximumElevationDeg,
             effectiveFloor,
-            isNextEventPending);
+            isNextEventPending,
+            AtmosphericRefraction.ApparentElevationDeg(sample.ElevationDeg),
+            GalacticSkyNoise.At(utc, station, skyFrequency),
+            librationSpread,
+            dx is null ? null : BuildDx(utc, station, sample, eme, frequency, dx, dxNext, isNextEventPending));
+    }
+
+    private static EmeDxFrame? BuildDx(
+        DateTime utc, StationPosition station, MoonSample home, EmeSettings eme, double? frequencyMHz,
+        EmeDxStation dx, MoonNextEvent? dxNext, bool isNextEventPending)
+    {
+        var p = dx.Position;
+        var sample = MoonEphemeris.At(utc, p.LatitudeDeg, p.LongitudeDeg, p.HeightMetres);
+        if (sample is null)
+            return null;
+
+        var dxRule = new MoonVisibilityRule(eme.ElevationLimitDeg, eme.MaximumElevationDeg, null);
+        var up = dxRule.IsUp(sample);
+        double? mutual = frequencyMHz is { } f
+            ? EmeLinkMath.DxShiftHz(f * 1e6, home.RangeRateKmPerS, sample.RangeRateKmPerS)
+            : null;
+        double? offset = home.ElevationDeg >= 0 && sample.ElevationDeg >= 0
+            ? PolarisationGeometry.SpatialOffsetDeg(home, station.LatitudeDeg, sample, p.LatitudeDeg)
+            : null;
+        return new EmeDxFrame(dx.Locator, sample, up, mutual, dxNext, isNextEventPending, offset);
     }
 }

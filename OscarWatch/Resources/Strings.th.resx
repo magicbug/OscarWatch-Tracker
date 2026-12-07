@@ -7760,7 +7760,7 @@ LOS: {2}
     <value>แสดงหรือซ่อนตำแหน่งดวงจันทร์และพื้นที่มองเห็นบนแผนที่</value>
   </data>
   <data name="Map.Moon.MarkerToolTip">
-    <value>ดวงจันทร์ — คลิกเพื่อเปิดหน้าต่างดวงจันทร์ (EME)</value>
+    <value>ดวงจันทร์: คลิกเพื่อเปิดหน้าต่างดวงจันทร์ (EME)</value>
   </data>
   <data name="Moon.Status.AboveMax">
     <value>สูงกว่าขีดจำกัดสูงสุด {0:F1}°</value>
@@ -7773,5 +7773,92 @@ LOS: {2}
   </data>
   <data name="Moon.Accessible.Summary.HorizonMask">
     <value>ดวงจันทร์อยู่หลังหน้ากากขอบฟ้า มุมทิศ {0:F1} องศา มุมเงย {1:F1} องศา การสูญเสียเส้นทางเพิ่มเติม {2:F1} dB {3}</value>
+  </data>
+  <data name="Moon.DxLocatorInvalid">
+    <value>ป้อนโลเคเตอร์ 4, 6 หรือ 8 ตัวอักษร เช่น OK03AA ค่า DX จะไม่แสดงจนกว่าจะป้อน</value>
+  </data>
+  <data name="Moon.Section.Dx">
+    <value>สถานี DX</value>
+  </data>
+  <data name="Moon.Label.ApparentElevation">
+    <value>มุมเงยปรากฏ</value>
+  </data>
+  <data name="Moon.Label.SkyNoise">
+    <value>สัญญาณรบกวนท้องฟ้า</value>
+  </data>
+  <data name="Moon.Label.GalacticPosition">
+    <value>ตำแหน่งกาแลกติก</value>
+  </data>
+  <data name="Moon.Label.Libration">
+    <value>การกระจายจากลิเบรชัน</value>
+  </data>
+  <data name="Moon.Label.Tracking">
+    <value>การติดตาม</value>
+  </data>
+  <data name="Moon.Label.DxStation">
+    <value>โลเคเตอร์กริด</value>
+  </data>
+  <data name="Moon.Label.DxPosition">
+    <value>มุมทิศ, มุมเงย</value>
+  </data>
+  <data name="Moon.Label.DxMutual">
+    <value>ดอปเปลอร์ร่วม</value>
+  </data>
+  <data name="Moon.Label.DxNext">
+    <value>ดวงจันทร์ขึ้นหรือตกที่ DX</value>
+  </data>
+  <data name="Moon.Label.SpatialOffset">
+    <value>โพลาไรเซชันเชิงพื้นที่</value>
+  </data>
+  <data name="Moon.Value.SkyNoise">
+    <value>{0:F0} K, {1:+0.0;-0.0;0.0} dB</value>
+  </data>
+  <data name="Moon.Value.GalacticPosition">
+    <value>l {0:F0}°, b {1:+0;-0;0}°</value>
+  </data>
+  <data name="Moon.Value.Libration">
+    <value>{0:F0} Hz</value>
+  </data>
+  <data name="Moon.Value.Tracking">
+    <value>เปิด: โรเตเตอร์และวิทยุติดตามดวงจันทร์</value>
+  </data>
+  <data name="Moon.Value.DxPosition">
+    <value>{0:F1}°, {1:F1}°</value>
+  </data>
+  <data name="Moon.Value.SpatialOffset">
+    <value>{0:F0}°</value>
+  </data>
+  <data name="Moon.Value.SpatialCircular">
+    <value>ไม่จำเป็น (วงกลม)</value>
+  </data>
+  <data name="Moon.Value.SpatialNone">
+    <value>ไม่พร้อมใช้งาน</value>
+  </data>
+  <data name="Moon.Note.Elevation">
+    <value>มุมเงยปรากฏรวมการหักเหของบรรยากาศ โรเตเตอร์จะหันไปที่มุมนี้</value>
+  </data>
+  <data name="Moon.Note.SkyNoise">
+    <value>ค่าขอบบนจากแผนที่ท้องฟ้า 408 MHz ปรับสเกลเป็นย่านนี้ สัญญาณรบกวนของเครื่องรับ สปิลโอเวอร์ และความร้อนของดวงจันทร์เองก็มีผล</value>
+  </data>
+  <data name="Moon.DxLocator">
+    <value>โลเคเตอร์กริด DX</value>
+  </data>
+  <data name="Moon.RadioMode">
+    <value>โหมดวิทยุ</value>
+  </data>
+  <data name="Moon.Track">
+    <value>ติดตามดวงจันทร์</value>
+  </data>
+  <data name="Moon.Track.ToolTip">
+    <value>หันโรเตเตอร์ไปที่ดวงจันทร์และปรับวิทยุตามดอปเปลอร์แบบเรียลไทม์ การเปลี่ยนเวลาแผนที่จะไม่ขยับฮาร์ดแวร์</value>
+  </data>
+  <data name="Settings.Tracking.TrackMoon">
+    <value>ติดตามดวงจันทร์ด้วยโรเตเตอร์และวิทยุ (ปิดเป็นค่าเริ่มต้น)</value>
+  </data>
+  <data name="Moon.Help">
+    <value>ช่วยเหลือ</value>
+  </data>
+  <data name="Moon.Help.Tip">
+    <value>เปิดคู่มือดวงจันทร์และ EME บน oscarwatch.org</value>
   </data>
 </root>

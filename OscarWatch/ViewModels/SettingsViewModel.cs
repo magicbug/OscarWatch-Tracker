@@ -90,6 +90,8 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     private double _moonMaximumElevationDeg = 90;
     [ObservableProperty]
     private bool _moonUseHorizonMask;
+    [ObservableProperty]
+    private bool _trackMoon;
 
     [ObservableProperty]
     private int _upcomingPassesMinDurationMinutes;
@@ -1385,6 +1387,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         _settings.Current.Eme.ElevationLimitDeg = MoonElevationLimitDeg;
         _settings.Current.Eme.MaximumElevationDeg = MoonMaximumElevationDeg;
         _settings.Current.Eme.UseHorizonMask = MoonUseHorizonMask;
+        _settings.Current.Eme.TrackMoon = TrackMoon;
         _settings.Current.Eme.Normalise();
         _settings.Current.Theme = ThemePreference;
         _settings.Current.UiLanguage = newLanguage;
@@ -1638,6 +1641,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             MoonElevationLimitDeg = _settings.Current.Eme.ElevationLimitDeg;
             MoonMaximumElevationDeg = _settings.Current.Eme.MaximumElevationDeg;
             MoonUseHorizonMask = _settings.Current.Eme.UseHorizonMask;
+            TrackMoon = _settings.Current.Eme.TrackMoon;
             ThemePreference = _settings.Current.Theme;
             SelectedThemeOption = ThemeOptions.FirstOrDefault(o => o.Value == ThemePreference)
                 ?? ThemeOptions[0];

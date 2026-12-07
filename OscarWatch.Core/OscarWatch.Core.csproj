@@ -5,6 +5,10 @@
     <RootNamespace>OscarWatch.Core</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <!-- 2 degree grid of the Haslam 408 MHz sky map, built by tools/build_haslam_grid.py. See CREDITS.md. -->
+    <EmbeddedResource Include="Eme\Data\Haslam408Grid.bin" LogicalName="OscarWatch.Core.Eme.Haslam408Grid.bin" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="CosineKitty.AstronomyEngine" Version="2.1.19" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.9" />
     <!-- Override Microsoft.Data.Sqlite's 2.1.x bundle (GHSA-2m69-gcr7-jv3q) with SQLite 3.50+ natives. -->

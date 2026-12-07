@@ -394,6 +394,62 @@ public sealed class EmeViewModelTests
         Assert.False(h.Vm.HasFrame);
     }
 
+    [Fact]
+    public void A_typed_dx_locator_is_saved_in_upper_case_and_adds_the_dx_section()
+    {
+        var h = new Harness();
+        h.Vm.Refresh();
+        Assert.DoesNotContain(h.Vm.StatusSections, s => s.Heading == EmeTextBuilder.KeySectionDx);
+
+        h.Vm.DxLocatorText = "jo01";
+        Assert.Equal("JO01", h.Settings.Current.Eme.DxLocator);
+        Assert.Equal("", h.Vm.DxLocatorError);
+        Assert.NotNull(h.Vm.Frame!.Dx);
+        Assert.Contains(h.Vm.StatusSections, s => s.Heading == EmeTextBuilder.KeySectionDx);
+        Assert.Contains(EmeTextBuilder.KeyLabelDxMutual, h.Vm.PlainText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_bad_dx_locator_is_reported_and_leaves_the_saved_one_alone()
+    {
+        var h = new Harness();
+        h.Vm.DxLocatorText = "JO01";
+        h.Vm.DxLocatorText = "ZZ";
+        Assert.Equal(EmeTextBuilder.KeyDxLocatorInvalid, h.Vm.DxLocatorError);
+        Assert.Equal("JO01", h.Settings.Current.Eme.DxLocator);
+        h.Vm.Refresh();
+        Assert.Null(h.Vm.Frame!.Dx);
+
+        h.Vm.DxLocatorText = "";
+        Assert.Equal("", h.Vm.DxLocatorError);
+        Assert.Equal("", h.Settings.Current.Eme.DxLocator);
+    }
+
+    [Fact]
+    public void Track_moon_from_the_window_is_saved_and_shows_a_tracking_row()
+    {
+        var h = new Harness();
+        h.Vm.Refresh();
+        Assert.DoesNotContain(h.Vm.StatusSections.SelectMany(s => s.Rows), r => r.Label == EmeTextBuilder.KeyLabelTracking);
+
+        h.Vm.TrackMoon = true;
+        Assert.True(h.Settings.Current.Eme.TrackMoon);
+        Assert.Contains(h.Vm.StatusSections.SelectMany(s => s.Rows), r => r.Label == EmeTextBuilder.KeyLabelTracking);
+
+        h.Vm.TrackMoon = false;
+        Assert.False(h.Settings.Current.Eme.TrackMoon);
+    }
+
+    [Fact]
+    public void The_radio_mode_choice_is_saved_and_an_unknown_mode_is_ignored()
+    {
+        var h = new Harness();
+        h.Vm.SelectedRadioMode = "CW";
+        Assert.Equal("CW", h.Settings.Current.Eme.RadioMode);
+        h.Vm.SelectedRadioMode = "FM";
+        Assert.Equal("CW", h.Settings.Current.Eme.RadioMode);
+    }
+
     private sealed class EchoLocalizer : ILocalizationService
     {
         public string Get(string key) => key;

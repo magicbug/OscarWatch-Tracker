@@ -27,6 +27,24 @@ public sealed class EmeSettings
     /// <summary>Also apply the station's horizon mask to the Moon. Off by default.</summary>
     public bool UseHorizonMask { get; set; }
 
+    /// <summary>The radio modes Track Moon can set: upper sideband for digital modes, or CW.</summary>
+    public static readonly IReadOnlyList<string> RadioModes = ["USB", "CW"];
+
+    /// <summary>
+    /// Point the rotator at the Moon and tune the radio for the Moon's Doppler, at the real time (map time scrubbing
+    /// never moves hardware). Off by default. While on, it replaces the focused satellite as the target.
+    /// </summary>
+    public bool TrackMoon { get; set; }
+
+    /// <summary>
+    /// The other station's Maidenhead locator (4, 6 or 8 characters), or empty. With a locator the radio is tuned
+    /// for the mutual Doppler of the two stations. Empty means your own echo.
+    /// </summary>
+    public string DxLocator { get; set; } = "";
+
+    /// <summary>The mode Track Moon sets on the radio: one of <see cref="RadioModes"/>.</summary>
+    public string RadioMode { get; set; } = RadioModes[0];
+
     /// <summary>The band shown in the Moon window. One of the ids in <see cref="EmeBands"/>.</summary>
     public string SelectedBandId { get; set; } = EmeBands.Default.Id;
 
@@ -72,6 +90,10 @@ public sealed class EmeSettings
         MaximumElevationDeg = double.IsFinite(MaximumElevationDeg)
             ? Math.Clamp(MaximumElevationDeg, ElevationLimitDeg, MaximumLimitDeg)
             : MaximumLimitDeg;
+
+        DxLocator = EmeDxStation.IsValidLocator(DxLocator) ? DxLocator.Trim().ToUpperInvariant() : "";
+        RadioMode = RadioModes.FirstOrDefault(m => string.Equals(m, RadioMode, StringComparison.OrdinalIgnoreCase))
+            ?? RadioModes[0];
 
         if (EmeBands.Find(SelectedBandId) is null)
             SelectedBandId = EmeBands.Default.Id;

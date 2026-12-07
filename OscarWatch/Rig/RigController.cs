@@ -3272,6 +3272,10 @@ public sealed class RigController : IRigController, IDisposable
 
     private DopplerLeadRangeRates ResolveRangeRatesForDoppler(RigTrackingContext context)
     {
+        // The Moon brings its own range rates, and the satellite propagator does not know it.
+        if (context.FixedRangeRates is { } fixedRates)
+            return fixedRates;
+
         var site = _settingsService?.Current.GroundStation ?? new GroundStation();
         if (_ft4DopplerInstantUtc is { } at && _propagator is not null)
         {
@@ -3313,7 +3317,8 @@ public sealed class RigController : IRigController, IDisposable
 
     private double EstimateDopplerSlewHzPerSec(RigTrackingContext context)
     {
-        if (_propagator is null || context.TrackState.LookAngles is null)
+        // The Moon's range rate changes too slowly to need an adaptive threshold.
+        if (_propagator is null || context.TrackState.LookAngles is null || context.FixedRangeRates is not null)
             return 0;
 
         var site = _settingsService?.Current.GroundStation ?? new GroundStation();

@@ -36,9 +36,10 @@ public static class DopplerDiagnostics
         var rangeRate = look?.RangeRateKmPerSec ?? 0;
         var slope = 0.0;
         var slew = 0.0;
-        var lead = new DopplerLeadRangeRates(rangeRate, rangeRate, 0);
+        var lead = context.FixedRangeRates ?? new DopplerLeadRangeRates(rangeRate, rangeRate, 0);
 
-        if (propagator is not null && look is not null)
+        // A target with fixed range rates (the Moon) is not in the satellite propagator.
+        if (propagator is not null && look is not null && context.FixedRangeRates is null)
         {
             slope = DopplerCatLead.ComputeRangeRateSlopeKmPerSec2(
                 propagator,

@@ -23,6 +23,10 @@ namespace OscarWatch.Core.Eme;
 /// <param name="MaximumElevationDeg">The configured maximum elevation limit in degrees.</param>
 /// <param name="EffectiveFloorDeg">The effective lower elevation floor at the Moon's azimuth (including any horizon mask).</param>
 /// <param name="IsNextEventPending">True while the background rise/set search for the current inputs has not completed yet.</param>
+/// <param name="ApparentElevationDeg">Elevation of the Moon's centre after refraction, the angle a narrow beam must be set to.</param>
+/// <param name="SkyNoise">The galactic sky noise behind the Moon, or null when it could not be worked out.</param>
+/// <param name="LibrationSpreadHz">How far libration spreads the echo, limb to limb, or null with no valid frequency.</param>
+/// <param name="Dx">The other station, or null when no locator is set.</param>
 public sealed record EmeFrame(
     DateTime TimeUtc,
     MoonSample Sample,
@@ -42,7 +46,11 @@ public sealed record EmeFrame(
     MoonVisibilityStatus VisibilityStatus = MoonVisibilityStatus.Up,
     double MaximumElevationDeg = 90.0,
     double EffectiveFloorDeg = 0.0,
-    bool IsNextEventPending = false)
+    bool IsNextEventPending = false,
+    double ApparentElevationDeg = double.NaN,
+    SkyNoise? SkyNoise = null,
+    double? LibrationSpreadHz = null,
+    EmeDxFrame? Dx = null)
 {
     /// <summary>
     /// True when a screen reader should be told about a change: the Moon going up or down, its visibility
@@ -54,6 +62,7 @@ public sealed record EmeFrame(
         || previous.VisibilityStatus != VisibilityStatus
         || previous.LossClass != LossClass
         || previous.BandId != BandId
+        || previous.Dx?.IsUp != Dx?.IsUp
         || previous.Sky?.SunTooClose != Sky?.SunTooClose
         || previous.Sky?.GalacticCentreTooClose != Sky?.GalacticCentreTooClose;
 }

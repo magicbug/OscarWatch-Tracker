@@ -19,6 +19,8 @@ The default `OscarWatch/Assets/Maps/world_map.jpg` is an equirectangular Blue Ma
 
 ## Moon
 - [Astronomy Engine](https://github.com/cosinekitty/astronomy) by Don Cross (MIT, via the `CosineKitty.AstronomyEngine` NuGet package): the Moon's position, rise and set
+- [Haslam 408 MHz all-sky map](https://lambda.gsfc.nasa.gov/data/foregrounds/haslam_2014/haslam408_dsds_Remazeilles2014.fits), 2014 reprocessed version by Remazeilles, Dickinson, Banday, Bigot-Sazy and Ghosh (2015, MNRAS 451, 4311), from NASA's LAMBDA archive (public data): the galactic sky noise behind the Moon. The shipped grid is a 2 degree average built by `tools/build_haslam_grid.py`.
+
 ## TLE data
 
 - Amateur satellite TLEs from [tle.oscarwatch.org](https://tle.oscarwatch.org/)

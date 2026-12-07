@@ -7774,4 +7774,91 @@ Aktuell: {1} ({2})</value>
   <data name="Moon.Accessible.Summary.HorizonMask">
     <value>Mond hinter der Horizontmaske. Azimut {0:F1} Grad, Elevation {1:F1} Grad. Zusätzliche Streckendämpfung {2:F1} dB, {3}.</value>
   </data>
+  <data name="Moon.DxLocatorInvalid">
+    <value>Geben Sie einen Locator mit 4, 6 oder 8 Zeichen ein, zum Beispiel JO62QM. DX-Werte werden erst danach angezeigt.</value>
+  </data>
+  <data name="Moon.Section.Dx">
+    <value>DX-Station</value>
+  </data>
+  <data name="Moon.Label.ApparentElevation">
+    <value>Scheinbare Elevation</value>
+  </data>
+  <data name="Moon.Label.SkyNoise">
+    <value>Himmelsrauschen</value>
+  </data>
+  <data name="Moon.Label.GalacticPosition">
+    <value>Galaktische Position</value>
+  </data>
+  <data name="Moon.Label.Libration">
+    <value>Librationsbreite</value>
+  </data>
+  <data name="Moon.Label.Tracking">
+    <value>Nachführung</value>
+  </data>
+  <data name="Moon.Label.DxStation">
+    <value>Gitterfeld-Locator</value>
+  </data>
+  <data name="Moon.Label.DxPosition">
+    <value>Azimut, Elevation</value>
+  </data>
+  <data name="Moon.Label.DxMutual">
+    <value>Gegenseitiger Doppler</value>
+  </data>
+  <data name="Moon.Label.DxNext">
+    <value>Auf- oder Untergang des Mondes beim DX</value>
+  </data>
+  <data name="Moon.Label.SpatialOffset">
+    <value>Räumliche Polarisation</value>
+  </data>
+  <data name="Moon.Value.SkyNoise">
+    <value>{0:F0} K, {1:+0.0;-0.0;0.0} dB</value>
+  </data>
+  <data name="Moon.Value.GalacticPosition">
+    <value>l {0:F0}°, b {1:+0;-0;0}°</value>
+  </data>
+  <data name="Moon.Value.Libration">
+    <value>{0:F0} Hz</value>
+  </data>
+  <data name="Moon.Value.Tracking">
+    <value>Ein: Rotor und Funkgerät folgen dem Mond</value>
+  </data>
+  <data name="Moon.Value.DxPosition">
+    <value>{0:F1}°, {1:F1}°</value>
+  </data>
+  <data name="Moon.Value.SpatialOffset">
+    <value>{0:F0}°</value>
+  </data>
+  <data name="Moon.Value.SpatialCircular">
+    <value>Nicht nötig (zirkular)</value>
+  </data>
+  <data name="Moon.Value.SpatialNone">
+    <value>Nicht verfügbar</value>
+  </data>
+  <data name="Moon.Note.Elevation">
+    <value>Die scheinbare Elevation enthält die atmosphärische Refraktion. Darauf wird der Rotor ausgerichtet.</value>
+  </data>
+  <data name="Moon.Note.SkyNoise">
+    <value>Obergrenze aus der 408-MHz-Himmelskarte, auf dieses Band skaliert. Empfängerrauschen, Spillover und die Eigenwärme des Mondes kommen hinzu.</value>
+  </data>
+  <data name="Moon.DxLocator">
+    <value>DX-Locator</value>
+  </data>
+  <data name="Moon.RadioMode">
+    <value>Betriebsart</value>
+  </data>
+  <data name="Moon.Track">
+    <value>Mond verfolgen</value>
+  </data>
+  <data name="Moon.Track.ToolTip">
+    <value>Richtet den Rotor auf den Mond und stellt das Funkgerät auf dessen Doppler ein, in Echtzeit. Das Ändern der Kartenzeit bewegt nie die Hardware.</value>
+  </data>
+  <data name="Settings.Tracking.TrackMoon">
+    <value>Mond mit Rotor und Funkgerät verfolgen (standardmäßig aus)</value>
+  </data>
+  <data name="Moon.Help">
+    <value>Hilfe</value>
+  </data>
+  <data name="Moon.Help.Tip">
+    <value>Öffnet die Anleitung zu Mond und EME auf oscarwatch.org.</value>
+  </data>
 </root>

@@ -14,11 +14,13 @@ internal static class EmeTextBuilder
     public const string KeyWindowTitle = "Window.Moon.Title";
     public const string KeyEmptyNoPosition = "Moon.Empty.NoPosition";
     public const string KeyFrequencyInvalid = "Moon.FrequencyInvalid";
+    public const string KeyDxLocatorInvalid = "Moon.DxLocatorInvalid";
 
     public const string KeySectionPosition = "Moon.Section.Position";
     public const string KeySectionEcho = "Moon.Section.Echo";
     public const string KeySectionMoon = "Moon.Section.Moon";
     public const string KeySectionVisibility = "Moon.Section.Visibility";
+    public const string KeySectionDx = "Moon.Section.Dx";
 
     public const string KeyLabelAzimuth = "Moon.Label.Azimuth";
     public const string KeyLabelElevation = "Moon.Label.Elevation";
@@ -42,6 +44,16 @@ internal static class EmeTextBuilder
     public const string KeyLabelStatus = "Moon.Label.Status";
     public const string KeyLabelNext = "Moon.Label.Next";
     public const string KeyLabelTime = "Moon.Label.Time";
+    public const string KeyLabelApparentElevation = "Moon.Label.ApparentElevation";
+    public const string KeyLabelSkyNoise = "Moon.Label.SkyNoise";
+    public const string KeyLabelGalacticPosition = "Moon.Label.GalacticPosition";
+    public const string KeyLabelLibration = "Moon.Label.Libration";
+    public const string KeyLabelTracking = "Moon.Label.Tracking";
+    public const string KeyLabelDxStation = "Moon.Label.DxStation";
+    public const string KeyLabelDxPosition = "Moon.Label.DxPosition";
+    public const string KeyLabelDxMutual = "Moon.Label.DxMutual";
+    public const string KeyLabelDxNext = "Moon.Label.DxNext";
+    public const string KeyLabelSpatialOffset = "Moon.Label.SpatialOffset";
 
     public const string KeyValueDegrees = "Moon.Value.Degrees";
     public const string KeyValuePosition = "Moon.Value.Position";
@@ -58,11 +70,21 @@ internal static class EmeTextBuilder
     public const string KeyValueSeparation = "Moon.Value.Separation";
     public const string KeyValueSeparationFlag = "Moon.Value.SeparationFlag";
     public const string KeyValueTimeUtc = "Moon.Value.TimeUtc";
+    public const string KeyValueSkyNoise = "Moon.Value.SkyNoise";
+    public const string KeyValueGalacticPosition = "Moon.Value.GalacticPosition";
+    public const string KeyValueLibration = "Moon.Value.Libration";
+    public const string KeyValueTracking = "Moon.Value.Tracking";
+    public const string KeyValueDxPosition = "Moon.Value.DxPosition";
+    public const string KeyValueSpatialOffset = "Moon.Value.SpatialOffset";
+    public const string KeyValueSpatialCircular = "Moon.Value.SpatialCircular";
+    public const string KeyValueSpatialNone = "Moon.Value.SpatialNone";
 
     public const string KeyFlagSun = "Moon.Flag.Sun";
     public const string KeyFlagGalactic = "Moon.Flag.Galactic";
     public const string KeyNoteNewMoon = "Moon.Note.NewMoon";
     public const string KeyNoteFreeSpace = "Moon.Note.FreeSpace";
+    public const string KeyNoteElevation = "Moon.Note.Elevation";
+    public const string KeyNoteSkyNoise = "Moon.Note.SkyNoise";
 
     public const string KeyStatusUp = "Moon.Status.Up";
     public const string KeyStatusDown = "Moon.Status.Down";
@@ -135,7 +157,7 @@ internal static class EmeTextBuilder
 
     /// <summary>The facts in sections: where the Moon is, the echo and the path, the Moon today, and rise and set.</summary>
     public static IReadOnlyList<EarthViewStatusSection> Sections(
-        ILocalizationService l, EmeFrame f, Func<DateTime, string> formatTime)
+        ILocalizationService l, EmeFrame f, Func<DateTime, string> formatTime, bool trackMoon = false)
     {
         var s = f.Sample;
         string Deg(double v) => l.Get(KeyValueDegrees, v);
@@ -143,12 +165,15 @@ internal static class EmeTextBuilder
         var position = new List<EarthViewStatusRow>
         {
             new(l.Get(KeyLabelAzimuth), Deg(s.AzimuthDeg)),
-            new(l.Get(KeyLabelElevation), Deg(s.ElevationDeg)),
-            new(l.Get(KeyLabelHourAngle), Deg(s.LocalHourAngleDeg)),
-            new(l.Get(KeyLabelGreenwichHourAngle), Deg(s.GreenwichHourAngleDeg)),
-            new(l.Get(KeyLabelDeclination), Deg(s.DeclinationDeg)),
-            new(l.Get(KeyLabelSublunar), l.Get(KeyValuePosition, s.SublunarLatitudeDeg, s.SublunarLongitudeDeg))
+            new(l.Get(KeyLabelElevation), Deg(s.ElevationDeg))
         };
+        if (double.IsFinite(f.ApparentElevationDeg))
+            position.Add(new(l.Get(KeyLabelApparentElevation), Deg(f.ApparentElevationDeg)));
+        position.Add(new(l.Get(KeyLabelHourAngle), Deg(s.LocalHourAngleDeg)));
+        position.Add(new(l.Get(KeyLabelGreenwichHourAngle), Deg(s.GreenwichHourAngleDeg)));
+        position.Add(new(l.Get(KeyLabelDeclination), Deg(s.DeclinationDeg)));
+        position.Add(new(l.Get(KeyLabelSublunar), l.Get(KeyValuePosition, s.SublunarLatitudeDeg, s.SublunarLongitudeDeg)));
+        position.Add(new(null, l.Get(KeyNoteElevation)));
 
         var echo = new List<EarthViewStatusRow>
         {
@@ -161,6 +186,8 @@ internal static class EmeTextBuilder
         echo.Add(new(l.Get(KeyLabelExtraLoss), l.Get(KeyValueExtraLoss, f.ExtraPathLossDb, ClassWord(l, f.LossClass))));
         if (f.AbsolutePathLossDb is { } absolute)
             echo.Add(new(l.Get(KeyLabelAbsoluteLoss), l.Get(KeyValueDecibels, absolute)));
+        if (f.LibrationSpreadHz is { } spread)
+            echo.Add(new(l.Get(KeyLabelLibration), l.Get(KeyValueLibration, spread)));
         echo.Add(new(null, l.Get(KeyNoteFreeSpace)));
 
         var sections = new List<EarthViewStatusSection>
@@ -188,21 +215,58 @@ internal static class EmeTextBuilder
                 moon.Add(new(l.Get(KeyLabelGalacticSeparation), sky.GalacticCentreTooClose
                     ? l.Get(KeyValueSeparationFlag, galactic, l.Get(KeyFlagGalactic))
                     : l.Get(KeyValueSeparation, galactic)));
+            if (f.SkyNoise is { } noise)
+            {
+                moon.Add(new(l.Get(KeyLabelGalacticPosition),
+                    l.Get(KeyValueGalacticPosition, noise.GalacticLongitudeDeg, noise.GalacticLatitudeDeg)));
+                moon.Add(new(l.Get(KeyLabelSkyNoise),
+                    l.Get(KeyValueSkyNoise, noise.SkyTemperatureK, noise.ExtraNoiseDb)));
+                moon.Add(new(null, l.Get(KeyNoteSkyNoise)));
+            }
             if (sky.Phase == MoonPhaseName.New)
                 moon.Add(new(null, l.Get(KeyNoteNewMoon)));
             sections.Add(new(l.Get(KeySectionMoon), moon));
         }
 
-        var visibility = new List<EarthViewStatusRow>(3)
+        var visibility = new List<EarthViewStatusRow>(4)
         {
             new(l.Get(KeyLabelStatus), StatusText(l, f))
         };
         if (!f.IsNextEventPending)
             visibility.Add(new(l.Get(KeyLabelNext), NextText(l, f, formatTime)));
         visibility.Add(new(l.Get(KeyLabelTime), formatTime(f.TimeUtc)));
+        if (trackMoon)
+            visibility.Add(new(l.Get(KeyLabelTracking), l.Get(KeyValueTracking)));
 
+        if (f.Dx is { } dx)
+            sections.Add(new(l.Get(KeySectionDx), DxRows(l, f, dx, formatTime)));
         sections.Add(new(l.Get(KeySectionVisibility), visibility));
         return sections;
+    }
+
+    private static List<EarthViewStatusRow> DxRows(
+        ILocalizationService l, EmeFrame f, EmeDxFrame dx, Func<DateTime, string> formatTime)
+    {
+        var rows = new List<EarthViewStatusRow>
+        {
+            new(l.Get(KeyLabelDxStation), dx.Locator),
+            new(l.Get(KeyLabelDxPosition), l.Get(KeyValueDxPosition, dx.Sample.AzimuthDeg, dx.Sample.ElevationDeg)),
+            new(l.Get(KeyLabelStatus), l.Get(dx.IsUp ? KeyShortUp : KeyShortDown))
+        };
+        if (dx.MutualShiftHz is { } mutual)
+            rows.Add(new(l.Get(KeyLabelDxMutual), l.Get(KeyValueHertz, mutual)));
+        if (!dx.IsNextEventPending)
+        {
+            rows.Add(new(l.Get(KeyLabelDxNext), dx.Next is null
+                ? l.Get(KeyNextNone)
+                : l.Get(dx.Next.IsSet ? KeyNextSet : KeyNextRise, formatTime(dx.Next.TimeUtc))));
+        }
+        rows.Add(new(l.Get(KeyLabelSpatialOffset), f.Circular
+            ? l.Get(KeyValueSpatialCircular)
+            : dx.SpatialOffsetDeg is { } offset
+                ? l.Get(KeyValueSpatialOffset, offset)
+                : l.Get(KeyValueSpatialNone)));
+        return rows;
     }
 
     public static string AccessibleName(ILocalizationService l) => l.Get(KeyAccessibleName);
@@ -231,11 +295,12 @@ internal static class EmeTextBuilder
     }
 
     /// <summary>The window as plain text, one line per fact, for pasting into a message to another operator.</summary>
-    public static string PlainText(ILocalizationService l, EmeFrame f, Func<DateTime, string> formatTime)
+    public static string PlainText(
+        ILocalizationService l, EmeFrame f, Func<DateTime, string> formatTime, bool trackMoon = false)
     {
         var sb = new StringBuilder();
         sb.AppendLine(l.Get(KeyCopyHeader, formatTime(f.TimeUtc)));
-        foreach (var section in Sections(l, f, formatTime))
+        foreach (var section in Sections(l, f, formatTime, trackMoon))
         {
             sb.AppendLine();
             sb.AppendLine(section.Heading);

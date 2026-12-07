@@ -7760,7 +7760,7 @@ Terbaru: {1} ({2})</value>
     <value>Tampilkan atau sembunyikan posisi Bulan dan area visibilitas di peta</value>
   </data>
   <data name="Map.Moon.MarkerToolTip">
-    <value>Bulan — klik untuk membuka jendela Bulan (EME)</value>
+    <value>Bulan: klik untuk membuka jendela Bulan (EME)</value>
   </data>
   <data name="Moon.Status.AboveMax">
     <value>Di atas batas maksimum {0:F1}°</value>
@@ -7773,5 +7773,92 @@ Terbaru: {1} ({2})</value>
   </data>
   <data name="Moon.Accessible.Summary.HorizonMask">
     <value>Bulan di balik masker cakrawala. Azimut {0:F1} derajat, elevasi {1:F1} derajat. Rugi lintasan tambahan {2:F1} dB, {3}.</value>
+  </data>
+  <data name="Moon.DxLocatorInvalid">
+    <value>Masukkan locator grid 4, 6 atau 8 karakter, misalnya OI33MM. Angka DX tidak ditampilkan sebelum itu.</value>
+  </data>
+  <data name="Moon.Section.Dx">
+    <value>Stasiun DX</value>
+  </data>
+  <data name="Moon.Label.ApparentElevation">
+    <value>Elevasi tampak</value>
+  </data>
+  <data name="Moon.Label.SkyNoise">
+    <value>Derau langit</value>
+  </data>
+  <data name="Moon.Label.GalacticPosition">
+    <value>Posisi galaktik</value>
+  </data>
+  <data name="Moon.Label.Libration">
+    <value>Sebaran libasi</value>
+  </data>
+  <data name="Moon.Label.Tracking">
+    <value>Pelacakan</value>
+  </data>
+  <data name="Moon.Label.DxStation">
+    <value>Kotak grid</value>
+  </data>
+  <data name="Moon.Label.DxPosition">
+    <value>Azimut, elevasi</value>
+  </data>
+  <data name="Moon.Label.DxMutual">
+    <value>Doppler timbal balik</value>
+  </data>
+  <data name="Moon.Label.DxNext">
+    <value>Terbit atau terbenam Bulan di DX</value>
+  </data>
+  <data name="Moon.Label.SpatialOffset">
+    <value>Polarisasi spasial</value>
+  </data>
+  <data name="Moon.Value.SkyNoise">
+    <value>{0:F0} K, {1:+0.0;-0.0;0.0} dB</value>
+  </data>
+  <data name="Moon.Value.GalacticPosition">
+    <value>l {0:F0}°, b {1:+0;-0;0}°</value>
+  </data>
+  <data name="Moon.Value.Libration">
+    <value>{0:F0} Hz</value>
+  </data>
+  <data name="Moon.Value.Tracking">
+    <value>Aktif: rotator dan radio mengikuti Bulan</value>
+  </data>
+  <data name="Moon.Value.DxPosition">
+    <value>{0:F1}°, {1:F1}°</value>
+  </data>
+  <data name="Moon.Value.SpatialOffset">
+    <value>{0:F0}°</value>
+  </data>
+  <data name="Moon.Value.SpatialCircular">
+    <value>Tidak perlu (sirkular)</value>
+  </data>
+  <data name="Moon.Value.SpatialNone">
+    <value>Tidak tersedia</value>
+  </data>
+  <data name="Moon.Note.Elevation">
+    <value>Elevasi tampak sudah termasuk refraksi atmosfer. Rotator diarahkan ke nilai ini.</value>
+  </data>
+  <data name="Moon.Note.SkyNoise">
+    <value>Batas atas dari peta langit 408 MHz yang diskalakan ke band ini. Derau penerima, spillover, dan panas Bulan sendiri juga berpengaruh.</value>
+  </data>
+  <data name="Moon.DxLocator">
+    <value>Locator grid DX</value>
+  </data>
+  <data name="Moon.RadioMode">
+    <value>Mode radio</value>
+  </data>
+  <data name="Moon.Track">
+    <value>Lacak Bulan</value>
+  </data>
+  <data name="Moon.Track.ToolTip">
+    <value>Mengarahkan rotator ke Bulan dan menyetel radio sesuai Doppler-nya, secara waktu nyata. Mengubah waktu peta tidak pernah menggerakkan perangkat keras.</value>
+  </data>
+  <data name="Settings.Tracking.TrackMoon">
+    <value>Lacak Bulan dengan rotator dan radio (nonaktif secara default)</value>
+  </data>
+  <data name="Moon.Help">
+    <value>Bantuan</value>
+  </data>
+  <data name="Moon.Help.Tip">
+    <value>Buka panduan Bulan dan EME di oscarwatch.org.</value>
   </data>
 </root>

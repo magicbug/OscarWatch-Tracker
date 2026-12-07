@@ -18,6 +18,12 @@ public sealed class RigTrackingContext
 
     public DopplerStrategy DopplerStrategy { get; init; } = DopplerStrategy.Full;
 
+    /// <summary>
+    /// Range rates already worked out for this context (the Moon). When set, the rig controller uses them as they
+    /// are and does not ask the satellite propagator, which does not know the target.
+    /// </summary>
+    public DopplerLeadRangeRates? FixedRangeRates { get; init; }
+
     public string EffectiveUplinkMode =>
         TransponderOperatingModes.GetEffectiveUplinkMode(Mode, CwUplink);
 

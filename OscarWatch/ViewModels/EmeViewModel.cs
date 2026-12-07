@@ -3,6 +3,7 @@ using System.Text;
 using Avalonia;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using OscarWatch.Core.Display;
 using OscarWatch.Core.Eme;
 using OscarWatch.Core.Models;
@@ -31,6 +32,7 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
 
     private readonly object _nextEventLock = new();
     private MoonNextEvent? _nextEvent;
+    private MoonNextEvent? _dxNextEvent;
     private bool _hasNextEventCache;
     private DateTime _nextEventComputedFor = DateTime.MinValue;
     private string _nextEventKey = "";
@@ -88,6 +90,21 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private bool _isCircular;
     [ObservableProperty] private bool _largeDigits;
 
+    /// <summary>Point the rotator at the Moon and tune the radio for its Doppler, at real time.</summary>
+    [ObservableProperty] private bool _trackMoon;
+
+    /// <summary>The other station's Maidenhead locator as typed. Empty for your own echo.</summary>
+    [ObservableProperty] private string _dxLocatorText = "";
+
+    /// <summary>Says why the locator is not used. Empty while it is valid or empty.</summary>
+    [ObservableProperty] private string _dxLocatorError = "";
+
+    /// <summary>The radio mode Track Moon sets: USB or CW.</summary>
+    [ObservableProperty] private string _selectedRadioMode = EmeSettings.RadioModes[0];
+
+    /// <summary>The radio modes offered.</summary>
+    public IReadOnlyList<string> RadioModes => EmeSettings.RadioModes;
+
     /// <summary>What to show. Null when the Moon's position cannot be worked out.</summary>
     [ObservableProperty] private EmeFrame? _frame;
     [ObservableProperty] private bool _hasFrame;
@@ -123,6 +140,9 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
         _timer.Start();
     }
 
+    [RelayCommand]
+    private void OpenHelp() => OscarWatch.Help.HelpLauncher.TryOpenHelp("eme");
+
     /// <summary>Stops the clock. Call when the window is closed or minimised.</summary>
     public void Stop() => _timer?.Stop();
 
@@ -142,6 +162,10 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
             SelectedBand = EmeBands.Find(eme.SelectedBandId) ?? EmeBands.Default;
             LoadBandFields(eme);
             LargeDigits = eme.LargeDigits;
+            TrackMoon = eme.TrackMoon;
+            DxLocatorText = eme.DxLocator;
+            DxLocatorError = "";
+            SelectedRadioMode = eme.RadioMode;
         }
         finally
         {
@@ -219,6 +243,48 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
         _settings.RequestSave();
     }
 
+    partial void OnTrackMoonChanged(bool value)
+    {
+        if (_loading)
+            return;
+        _settings.Current.Eme.TrackMoon = value;
+        _settings.RequestSave();
+        Refresh();
+    }
+
+    partial void OnSelectedRadioModeChanged(string value)
+    {
+        if (_loading || !EmeSettings.RadioModes.Contains(value))
+            return;
+        _settings.Current.Eme.RadioMode = value;
+        _settings.RequestSave();
+    }
+
+    partial void OnDxLocatorTextChanged(string value)
+    {
+        if (_loading)
+            return;
+        var text = value?.Trim() ?? "";
+        if (text.Length == 0)
+        {
+            DxLocatorError = "";
+            _settings.Current.Eme.DxLocator = "";
+        }
+        else if (EmeDxStation.IsValidLocator(text))
+        {
+            DxLocatorError = "";
+            _settings.Current.Eme.DxLocator = text.ToUpperInvariant();
+        }
+        else
+        {
+            // Not a locator: the saved one stays as it was, but the window shows no other-station figures.
+            DxLocatorError = _l.Get(EmeTextBuilder.KeyDxLocatorInvalid);
+            return;
+        }
+        _settings.RequestSave();
+        Refresh();
+    }
+
     private static bool TryParse(string text, out double value) =>
         double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out value)
         || double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
@@ -239,7 +305,8 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
             var snapshotUtc = _tracking.SnapshotUtc;
             var displayUtc = snapshotUtc > DateTime.MinValue ? snapshotUtc : _utcNow() + _tracking.MapTimeOffset;
 
-            var (next, nextPending, startSearchKey) = PrepareNextEventFor(settings, station, displayUtc);
+            var dx = DxLocatorError.Length == 0 ? EmeDxStation.TryParse(settings.Eme.DxLocator) : null;
+            var (next, dxNext, nextPending, startSearchKey) = PrepareNextEventFor(settings, station, displayUtc, dx);
             var frame = EmeFrameBuilder.Build(
                 displayUtc,
                 station,
@@ -247,7 +314,9 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
                 site.HorizonMask,
                 next,
                 frequencyIsUsable: FrequencyError.Length == 0,
-                isNextEventPending: nextPending);
+                isNextEventPending: nextPending,
+                dx: dx,
+                dxNext: dxNext);
             if (frame is null)
             {
                 ShowNothing();
@@ -262,7 +331,7 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
                 lock (_nextEventLock)
                 {
                     if (!_disposed)
-                        StartNextEventSearchLocked(startSearchKey, station, settings.Eme, mask, displayUtc);
+                        StartNextEventSearchLocked(startSearchKey, station, settings.Eme, mask, displayUtc, dx);
                 }
             }
         }
@@ -272,8 +341,8 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
         }
     }
 
-    private (MoonNextEvent? Next, bool Pending, string? StartSearchKey) PrepareNextEventFor(
-        AppSettings settings, StationPosition station, DateTime displayUtc)
+    private (MoonNextEvent? Next, MoonNextEvent? DxNext, bool Pending, string? StartSearchKey) PrepareNextEventFor(
+        AppSettings settings, StationPosition station, DateTime displayUtc, EmeDxStation? dx)
     {
         if (!double.IsFinite(station.LatitudeDeg)
             || !double.IsFinite(station.LongitudeDeg)
@@ -284,22 +353,25 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
                 _nextEventCts?.Cancel();
                 _hasNextEventCache = false;
                 _nextEvent = null;
+                _dxNextEvent = null;
             }
-            return (null, false, null);
+            return (null, null, false, null);
         }
 
         var eme = settings.Eme;
         var mask = eme.UseHorizonMask ? settings.GroundStation.HorizonMask : null;
-        var key = BuildNextEventKey(station, eme, mask);
+        var key = BuildNextEventKey(station, eme, mask, dx);
 
         lock (_nextEventLock)
         {
-            if (_hasNextEventCache && IsNextEventWindowValid(key, displayUtc, _nextEventKey, _nextEventComputedFor, _nextEvent))
-                return (_nextEvent, false, null);
+            if (_hasNextEventCache
+                && IsNextEventWindowValid(key, displayUtc, _nextEventKey, _nextEventComputedFor, _nextEvent, _dxNextEvent))
+                return (_nextEvent, _dxNextEvent, false, null);
 
             // Cache is stale: clear it immediately so old station/mask/time events are not shown.
             _hasNextEventCache = false;
             _nextEvent = null;
+            _dxNextEvent = null;
 
             // Keep an already running search when it still covers the current key and time window.
             if (!_pendingNextEventTask.IsCompleted
@@ -307,10 +379,10 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
                 && displayUtc >= _inFlightNextEventComputedFor
                 && displayUtc - _inFlightNextEventComputedFor <= NextEventLifetime)
             {
-                return (null, true, null);
+                return (null, null, true, null);
             }
 
-            return (null, true, key);
+            return (null, null, true, key);
         }
     }
 
@@ -319,7 +391,8 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
         StationPosition station,
         EmeSettings eme,
         HorizonMask? mask,
-        DateTime displayUtc)
+        DateTime displayUtc,
+        EmeDxStation? dx)
     {
         _nextEventCts?.Cancel();
         _nextEventCts?.Dispose();
@@ -341,15 +414,21 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
         }
 
         var rule = new MoonVisibilityRule(eme.ElevationLimitDeg, eme.MaximumElevationDeg, maskSnapshot);
+
+        // The other station's horizon mask is not known, so only the elevation limits apply there.
+        var dxRule = new MoonVisibilityRule(eme.ElevationLimitDeg, eme.MaximumElevationDeg, null);
         var finder = NextEventFinder;
         var ct = cts.Token;
 
         _pendingNextEventTask = Task.Run(() =>
         {
             MoonNextEvent? found;
+            MoonNextEvent? dxFound = null;
             try
             {
                 found = finder(rule, station, displayUtc, ct);
+                if (dx is not null)
+                    dxFound = finder(dxRule, dx.Position, displayUtc, ct);
             }
             catch (OperationCanceledException)
             {
@@ -364,11 +443,12 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
             if (ct.IsCancellationRequested)
                 return;
 
-            PostToUi(() => ApplyNextEventResult(requestId, key, displayUtc, found));
+            PostToUi(() => ApplyNextEventResult(requestId, key, displayUtc, found, dxFound));
         }, ct);
     }
 
-    private void ApplyNextEventResult(int requestId, string requestKey, DateTime requestUtc, MoonNextEvent? result)
+    private void ApplyNextEventResult(
+        int requestId, string requestKey, DateTime requestUtc, MoonNextEvent? result, MoonNextEvent? dxResult)
     {
         if (_disposed)
             return;
@@ -379,24 +459,27 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
         var snapshotUtc = _tracking.SnapshotUtc;
         var currentUtc = snapshotUtc > DateTime.MinValue ? snapshotUtc : _utcNow() + _tracking.MapTimeOffset;
         var currentMask = settings.Eme.UseHorizonMask ? site.HorizonMask : null;
-        var currentKey = BuildNextEventKey(station, settings.Eme, currentMask);
+        var dx = DxLocatorError.Length == 0 ? EmeDxStation.TryParse(settings.Eme.DxLocator) : null;
+        var currentKey = BuildNextEventKey(station, settings.Eme, currentMask, dx);
 
         lock (_nextEventLock)
         {
             if (_disposed || requestId != _nextEventRequestId)
                 return;
 
-            if (!IsNextEventWindowValid(currentKey, currentUtc, requestKey, requestUtc, result))
+            if (!IsNextEventWindowValid(currentKey, currentUtc, requestKey, requestUtc, result, dxResult))
                 return;
 
             _nextEvent = result;
+            _dxNextEvent = dxResult;
             _nextEventComputedFor = requestUtc;
             _nextEventKey = requestKey;
             _hasNextEventCache = true;
         }
 
         var frame = EmeFrameBuilder.Build(
-            currentUtc, station, settings.Eme, site.HorizonMask, result, frequencyIsUsable: FrequencyError.Length == 0);
+            currentUtc, station, settings.Eme, site.HorizonMask, result, frequencyIsUsable: FrequencyError.Length == 0,
+            dx: dx, dxNext: dxResult);
         if (frame is not null)
             Publish(frame);
     }
@@ -406,17 +489,22 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
         DateTime currentUtc,
         string cachedKey,
         DateTime computedForUtc,
-        MoonNextEvent? cachedEvent) =>
+        MoonNextEvent? cachedEvent,
+        MoonNextEvent? cachedDxEvent = null) =>
         string.Equals(currentKey, cachedKey, StringComparison.Ordinal)
         && currentUtc >= computedForUtc
         && currentUtc - computedForUtc <= NextEventLifetime
-        && (cachedEvent is null || cachedEvent.TimeUtc > currentUtc);
+        && (cachedEvent is null || cachedEvent.TimeUtc > currentUtc)
+        && (cachedDxEvent is null || cachedDxEvent.TimeUtc > currentUtc);
 
-    internal static string BuildNextEventKey(StationPosition station, EmeSettings eme, HorizonMask? mask)
+    internal static string BuildNextEventKey(
+        StationPosition station, EmeSettings eme, HorizonMask? mask, EmeDxStation? dx = null)
     {
         var sb = new StringBuilder(128);
         sb.Append(CultureInfo.InvariantCulture,
             $"{station.LatitudeDeg:R}|{station.LongitudeDeg:R}|{station.HeightMetres:R}|{eme.ElevationLimitDeg:R}|{eme.MaximumElevationDeg:R}|{eme.UseHorizonMask}");
+        if (dx is not null)
+            sb.Append(CultureInfo.InvariantCulture, $"|dx:{dx.Locator}");
         if (eme.UseHorizonMask && mask is { HasPoints: true })
         {
             sb.Append('|').Append(mask.Points.Count);
@@ -443,12 +531,12 @@ public sealed partial class EmeViewModel : ViewModelBase, IDisposable
         Frame = frame;
         HasFrame = true;
         EmptyMessage = "";
-        StatusSections = EmeTextBuilder.Sections(_l, frame, FormatTime);
+        StatusSections = EmeTextBuilder.Sections(_l, frame, FormatTime, TrackMoon);
         StatusText = EmeTextBuilder.StatusText(_l, frame);
         ShortStatus = _l.Get(frame.IsUp ? EmeTextBuilder.KeyShortUp : EmeTextBuilder.KeyShortDown);
         LargeAzimuth = frame.Sample.AzimuthDeg.ToString("0.0", CultureInfo.CurrentCulture);
         LargeElevation = frame.Sample.ElevationDeg.ToString("0.0", CultureInfo.CurrentCulture);
-        PlainText = EmeTextBuilder.PlainText(_l, frame, FormatTime);
+        PlainText = EmeTextBuilder.PlainText(_l, frame, FormatTime, TrackMoon);
         OnPropertyChanged(nameof(IsUp));
         if (frame.IsMaterialChange(_summaryFrame))
         {

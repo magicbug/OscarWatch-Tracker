@@ -38,10 +38,28 @@
       </StackPanel>
       <TextBlock Text="{Binding FrequencyError}" IsVisible="{Binding FrequencyError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                  TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource ThemeForegroundBrush}" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <StackPanel Spacing="2">
+          <TextBlock Text="{loc:Localize Key=Moon.DxLocator}" FontSize="12" Opacity="0.75" />
+          <TextBox Text="{Binding DxLocatorText, Mode=TwoWay}" MinWidth="120" MaxLength="8"
+                   AutomationProperties.Name="{loc:Localize Key=Moon.DxLocator}" />
+        </StackPanel>
+        <StackPanel Spacing="2">
+          <TextBlock Text="{loc:Localize Key=Moon.RadioMode}" FontSize="12" Opacity="0.75" />
+          <ComboBox ItemsSource="{Binding RadioModes}" SelectedItem="{Binding SelectedRadioMode, Mode=TwoWay}" MinWidth="90"
+                    AutomationProperties.Name="{loc:Localize Key=Moon.RadioMode}" />
+        </StackPanel>
+      </StackPanel>
+      <TextBlock Text="{Binding DxLocatorError}" IsVisible="{Binding DxLocatorError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                 TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource ThemeForegroundBrush}" />
       <WrapPanel Orientation="Horizontal">
+        <CheckBox Content="{loc:Localize Key=Moon.Track}" IsChecked="{Binding TrackMoon, Mode=TwoWay}" Margin="0,0,16,0"
+                  ToolTip.Tip="{loc:Localize Key=Moon.Track.ToolTip}" />
         <CheckBox Content="{loc:Localize Key=Moon.Circular}" IsChecked="{Binding IsCircular, Mode=TwoWay}" Margin="0,0,16,0" />
         <CheckBox Content="{loc:Localize Key=Moon.LargeDigits}" IsChecked="{Binding LargeDigits, Mode=TwoWay}" Margin="0,0,16,0" />
-        <Button Content="{loc:Localize Key=Moon.Copy}" Click="OnCopyClick" IsEnabled="{Binding HasFrame}" />
+        <Button Content="{loc:Localize Key=Moon.Copy}" Click="OnCopyClick" IsEnabled="{Binding HasFrame}" Margin="0,0,8,0" />
+        <Button Content="{loc:Localize Key=Moon.Help}" Command="{Binding OpenHelpCommand}"
+                ToolTip.Tip="{loc:Localize Key=Moon.Help.Tip}" />
       </WrapPanel>
     </StackPanel>
 
