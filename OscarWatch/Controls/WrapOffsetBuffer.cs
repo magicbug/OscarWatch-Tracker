@@ -27,6 +27,18 @@ internal ref struct WrapOffsetBuffer
         _count++;
     }
 
+    public void AddUnique(double value)
+    {
+        for (var i = 0; i < _count; i++)
+        {
+            var existing = i switch { 0 => _v0, 1 => _v1, _ => _v2 };
+            if (existing == value)
+                return;
+        }
+
+        Add(value);
+    }
+
     public readonly int Count => _count;
 
     public readonly ReadOnlySpan<double> AsSpan()

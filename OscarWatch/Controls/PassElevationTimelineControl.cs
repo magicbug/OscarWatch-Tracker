@@ -31,10 +31,8 @@ public sealed class PassElevationTimelineControl : ThemeAwareControl
 
     private const double LiveWindowAlignmentMinutes = 0.5;
     private const double ElevationLabelMinSpacing = 11;
-
-    // --- Object pools for memory optimization ---
-    private static readonly ThreadLocal<List<ElevationSample>> _profileBuffer = 
-        new(() => new List<ElevationSample>(capacity: 64));
+    private const int OpacityQuantizationSteps = 8;
+    private const int MaxLabelCacheEntries = 128;
 
     // --- Styled Properties ---
 
@@ -89,19 +87,36 @@ public sealed class PassElevationTimelineControl : ThemeAwareControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        _refreshTimer.Start();
+        _isAttachedToVisualTree = true;
+        UpdateRefreshTimerState();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        _isAttachedToVisualTree = false;
         _refreshTimer.Stop();
         base.OnDetachedFromVisualTree(e);
+    }
+
+    private void UpdateRefreshTimerState()
+    {
+        if (_isAttachedToVisualTree && IsVisible)
+        {
+            if (!_refreshTimer.IsEnabled)
+                _refreshTimer.Start();
+        }
+        else if (_refreshTimer.IsEnabled)
+        {
+            _refreshTimer.Stop();
+        }
     }
 
     protected override void OnThemeChanged()
     {
         _renderCache.Clear();
         _labelCache.Clear();
+        _timeAxisLabelCache.Clear();
+        _lastTimeAxisMinuteTicks = long.MinValue;
         _tooltipCacheDirty = true;
         _lastRenderedWindowStartUtc = DateTime.MinValue;
         _lastRenderedLiveUtc = DateTime.MinValue;
@@ -120,7 +135,11 @@ public sealed class PassElevationTimelineControl : ThemeAwareControl
 
     private readonly RenderResourceCache _renderCache = new();
     private readonly FormattedTextCache _labelCache = new();
+    private readonly FormattedTextCache _timeAxisLabelCache = new();
+    private long _lastTimeAxisMinuteTicks = long.MinValue;
     private readonly DispatcherTimer _refreshTimer;
+    private bool _isAttachedToVisualTree;
+    private int _recomputeGeneration;
     private DateTime _lastRenderedWindowStartUtc = DateTime.MinValue;
     private DateTime _lastRenderedLiveUtc = DateTime.MinValue;
 
@@ -226,23 +245,38 @@ public sealed class PassElevationTimelineControl : ThemeAwareControl
         }
         else if (change.Property == TimeWindowMinutesProperty)
         {
+            InvalidateGeometryCache();
             _lastRenderedWindowStartUtc = DateTime.MinValue;
             _lastRenderedLiveUtc = DateTime.MinValue;
+        }
+        else if (change.Property == IsVisibleProperty)
+        {
+            UpdateRefreshTimerState();
+            if (IsVisible)
+            {
+                _lastRenderedWindowStartUtc = DateTime.MinValue;
+                _lastRenderedLiveUtc = DateTime.MinValue;
+            }
         }
         else if (change.Property == DisplayTimesInUtcProperty || 
                  change.Property == Use24HourClockProperty)
         {
             _tooltipCacheDirty = true;
+            _timeAxisLabelCache.Clear();
+            _lastTimeAxisMinuteTicks = long.MinValue;
         }
     }
 
     /// <summary>
-    /// True when the map window start or live-now position has drifted by ≥ 1 pixel
-    /// since the last paint (typical 2 h window: several seconds between redraws).
+    /// True when the control is visible and laid out, and the map window start or live-now
+    /// position has drifted by ≥ 1 pixel since the last paint.
     /// </summary>
     internal bool ShouldInvalidateForTimeAdvance()
     {
-        var plotWidth = Bounds.Width - ElevationScaleLeftPadding;
+        if (!IsEffectivelyVisible || Bounds.Width <= 0 || Bounds.Height <= 0)
+            return false;
+
+        var (_, _, _, plotWidth, _) = GetPlotLayout(Bounds.Width, Bounds.Height);
         return HasTimeAdvancedBeyondThreshold(
             MapDisplayUtc,
             DateTime.UtcNow,
@@ -283,6 +317,7 @@ public sealed class PassElevationTimelineControl : ThemeAwareControl
     /// </summary>
     private void RecomputeProfiles()
     {
+        var generation = Interlocked.Increment(ref _recomputeGeneration);
         var passes = Passes;
         var propagator = _propagator;
         var site = _site ?? GroundStation;
@@ -301,9 +336,12 @@ public sealed class PassElevationTimelineControl : ThemeAwareControl
         // Compute profiles on background thread
         _ = Task.Run(() =>
         {
-            var entries = new Dictionary<string, TimelinePassEntry>();
+            var entries = new Dictionary<string, TimelinePassEntry>(passes.Count);
             for (var i = 0; i < passes.Count; i++)
             {
+                if (Volatile.Read(ref _recomputeGeneration) != generation)
+                    return;
+
                 var pass = passes[i];
                 var key = $"{pass.NoradId}_{pass.AosUtc.Ticks}";
 
@@ -331,8 +369,14 @@ public sealed class PassElevationTimelineControl : ThemeAwareControl
                 };
             }
 
+            if (Volatile.Read(ref _recomputeGeneration) != generation)
+                return;
+
             Dispatcher.UIThread.Post(() =>
             {
+                if (Volatile.Read(ref _recomputeGeneration) != generation)
+                    return;
+
                 _passEntries = entries;
                 InvalidateCaches();
                 InvalidateGeometryCache();
@@ -395,16 +439,8 @@ public sealed class PassElevationTimelineControl : ThemeAwareControl
     {
         _sortedPassesDirty = true;
         _tooltipCacheDirty = true;
-    }
-
-    /// <summary>
-    /// Gets a reusable List<ElevationSample> buffer from thread-local pool.
-    /// </summary>
-    private static List<ElevationSample> GetProfileBuffer()
-    {
-        var buffer = _profileBuffer.Value!;
-        buffer.Clear();
-        return buffer;
+        if (_labelCache.Count > MaxLabelCacheEntries)
+            _labelCache.Clear();
     }
 
     /// <summary>
@@ -428,18 +464,23 @@ public sealed class PassElevationTimelineControl : ThemeAwareControl
     }
 
     /// <summary>
-    /// Builds or returns the cached StreamGeometry for a pass entry.
+    /// Builds or returns the cached AOS-relative <see cref="StreamGeometry"/> for a pass entry.
+    /// Vertices are laid out with X = 0 at AOS so live time scrolling only translates the geometry
+    /// via <see cref="DrawingContext.PushTransform"/> without allocating per frame.
     /// </summary>
-    internal static StreamGeometry BuildGeometry(
+    internal static StreamGeometry BuildRelativeGeometry(
         TimelinePassEntry entry,
-        double width,
-        double height,
-        double windowMinutes,
-        DateTime now)
+        double plotWidth,
+        double plotTop,
+        double plotBottom,
+        double plotHeight,
+        int windowMinutes)
     {
         if (entry.Geometry is not null
-            && Math.Abs(entry.GeometryWidth - width) < 0.5
-            && Math.Abs(entry.GeometryHeight - height) < 0.5)
+            && Math.Abs(entry.GeometryPlotWidth - plotWidth) < 0.5
+            && Math.Abs(entry.GeometryPlotTop - plotTop) < 0.5
+            && Math.Abs(entry.GeometryPlotHeight - plotHeight) < 0.5
+            && entry.GeometryWindowMinutes == windowMinutes)
         {
             return entry.Geometry;
         }
@@ -451,37 +492,59 @@ public sealed class PassElevationTimelineControl : ThemeAwareControl
             if (profile.Count == 0)
             {
                 entry.Geometry = geometry;
-                entry.GeometryWidth = width;
-                entry.GeometryHeight = height;
+                entry.GeometryPlotWidth = plotWidth;
+                entry.GeometryPlotTop = plotTop;
+                entry.GeometryPlotHeight = plotHeight;
+                entry.GeometryWindowMinutes = windowMinutes;
                 return geometry;
             }
 
-            var (plotLeft, plotTop, plotBottom, plotWidth, plotHeight) = GetPlotLayout(width, height);
-            var baselineY = plotBottom;
+            var baseMinutes = profile[0].MinutesFromNow;
+            var peakRelMinutes = 0.0;
+            var peakElev = profile[0].ElevationDeg;
 
-            // Start at baseline at first sample X
-            var x0 = TimeToX(profile[0].MinutesFromNow, width, windowMinutes);
-            ctx.BeginFigure(new Point(x0, baselineY), true);
+            ctx.BeginFigure(new Point(0, plotBottom), true);
 
-            // Follow elevation samples
             for (var i = 0; i < profile.Count; i++)
             {
                 var sample = profile[i];
-                var x = TimeToX(sample.MinutesFromNow, width, windowMinutes);
+                var relMinutes = sample.MinutesFromNow - baseMinutes;
+                if (sample.ElevationDeg > peakElev)
+                {
+                    peakElev = sample.ElevationDeg;
+                    peakRelMinutes = relMinutes;
+                }
+
+                var x = TimeToX(relMinutes, plotWidth, windowMinutes);
                 var y = ElevToYInPlot(sample.ElevationDeg, plotHeight, plotTop);
                 ctx.LineTo(new Point(x, y));
             }
 
-            // Close back to baseline at last sample X
-            var xN = TimeToX(profile[^1].MinutesFromNow, width, windowMinutes);
-            ctx.LineTo(new Point(xN, baselineY));
+            var xN = TimeToX(profile[^1].MinutesFromNow - baseMinutes, plotWidth, windowMinutes);
+            ctx.LineTo(new Point(xN, plotBottom));
             ctx.EndFigure(true);
+
+            entry.PeakRelMinutes = peakRelMinutes;
+            entry.PeakElevationDeg = peakElev;
+            entry.PeakComputed = true;
         }
 
         entry.Geometry = geometry;
-        entry.GeometryWidth = width;
-        entry.GeometryHeight = height;
+        entry.GeometryPlotWidth = plotWidth;
+        entry.GeometryPlotTop = plotTop;
+        entry.GeometryPlotHeight = plotHeight;
+        entry.GeometryWindowMinutes = windowMinutes;
         return geometry;
+    }
+
+    internal static byte QuantizePassFillOpacity(double passAosMinutes, int windowMinutes, bool isFocused)
+    {
+        if (isFocused)
+            return 220;
+
+        var distanceFraction = Math.Clamp(Math.Max(0, passAosMinutes) / Math.Max(1, windowMinutes), 0, 1);
+        var step = (int)Math.Round(distanceFraction * OpacityQuantizationSteps, MidpointRounding.AwayFromZero);
+        return (byte)(128 - step * (64 / OpacityQuantizationSteps));
     }
 
     // --- Coordinate mapping (exposed as internal static for testing) ---
@@ -710,10 +773,17 @@ public sealed class PassElevationTimelineControl : ThemeAwareControl
         bool useUtc,
         UiPalette palette)
     {
+        var windowMinuteTicks = windowStartUtc.Ticks / TimeSpan.TicksPerMinute;
+        if (windowMinuteTicks != _lastTimeAxisMinuteTicks)
+        {
+            _timeAxisLabelCache.Clear();
+            _lastTimeAxisMinuteTicks = windowMinuteTicks;
+        }
+
         var leftLabel = IsWindowAlignedToLiveUtc(windowStartUtc, liveUtc)
             ? LocalizationService.Instance.Get("Common.Now")
             : FormatTimeAxisClockLabel(windowStartUtc, 0, clockFormat, useUtc);
-        var leftText = _labelCache.Get(leftLabel, 9, palette);
+        var leftText = _timeAxisLabelCache.Get(leftLabel, 9, palette);
         var axisLabelY = plotBottom + Math.Max(0, (totalHeight - plotBottom - leftText.Height) / 2);
         context.DrawText(leftText, new Point(plotLeft + 2, axisLabelY));
 
@@ -722,7 +792,7 @@ public sealed class PassElevationTimelineControl : ThemeAwareControl
         {
             var x = plotLeft + (double)mins / windowMinutes * plotWidth;
             var timeLabel = FormatTimeAxisClockLabel(windowStartUtc, mins, clockFormat, useUtc);
-            var text = _labelCache.Get(timeLabel, 9, palette);
+            var text = _timeAxisLabelCache.Get(timeLabel, 9, palette);
             var labelX = Math.Clamp(x - text.Width / 2, plotLeft, Math.Max(plotLeft, width - text.Width));
             context.DrawText(text, new Point(labelX, axisLabelY));
         }
@@ -803,21 +873,10 @@ public sealed class PassElevationTimelineControl : ThemeAwareControl
         if (isFocused && !IsFocusedPass(entry.Pass, FocusedNoradId))
             return;
 
-        var currentProfile = GetProfileBuffer();
-        foreach (var sample in profile)
-        {
-            var sampleUtc = entry.Pass.AosUtc + TimeSpan.FromMinutes(
-                (sample.MinutesFromNow - profile[0].MinutesFromNow));
-            var minutesFromWindowStart = GetMinutesFromWindowStart(sampleUtc, windowStartUtc);
-            currentProfile.Add(new ElevationSample(minutesFromWindowStart, sample.ElevationDeg));
-        }
+        var geo = BuildRelativeGeometry(entry, plotWidth, plotTop, plotBottom, plotHeight, windowMinutes);
+        var passAosX = TimeToX(passAosMinutes, plotWidth, windowMinutes);
 
-        var geo = BuildInlineGeometry(currentProfile, plotWidth, plotTop, plotBottom, plotHeight, windowMinutes);
-
-        var distanceFraction = Math.Clamp(Math.Max(0, passAosMinutes) / windowMinutes, 0, 1);
-        var fillOpacity = isFocused
-            ? (byte)220
-            : (byte)(128 - (int)(64 * distanceFraction));
+        var fillOpacity = QuantizePassFillOpacity(passAosMinutes, windowMinutes, isFocused);
         var strokeWidth = isFocused ? 2.0 : 1.0;
 
         var satColor = PlotColors.ForIndex(entry.Pass.PaletteIndex);
@@ -827,18 +886,22 @@ public sealed class PassElevationTimelineControl : ThemeAwareControl
         var fillBrush = _renderCache.GetBrush(fillColor);
         var strokePen = _renderCache.GetPen(strokeColor, strokeWidth);
 
-        using (context.PushTransform(new Matrix(1, 0, 0, 1, plotLeft, 0)))
+        using (context.PushTransform(Matrix.CreateTranslation(plotLeft, 0)))
         using (context.PushClip(new Rect(0, 0, plotWidth, h)))
         {
-            context.DrawGeometry(fillBrush, strokePen, geo);
+            using (context.PushTransform(Matrix.CreateTranslation(passAosX, 0)))
+            {
+                context.DrawGeometry(fillBrush, strokePen, geo);
+            }
+
             DrawInProgressHighlight(
                 context,
                 entry.Pass,
                 geo,
+                passAosX,
                 plotTop,
                 plotBottom,
                 plotWidth,
-                plotHeight,
                 windowMinutes,
                 windowStartUtc,
                 activeUtc,
@@ -846,17 +909,17 @@ public sealed class PassElevationTimelineControl : ThemeAwareControl
                 strokePen);
         }
 
-        DrawPeakLabel(context, entry, currentProfile, plotLeft, plotWidth, plotTop, plotHeight, windowMinutes, palette, isFocused);
+        DrawPeakLabel(context, entry, passAosMinutes, plotLeft, plotWidth, plotTop, plotHeight, windowMinutes, palette, isFocused);
     }
 
     private void DrawInProgressHighlight(
         DrawingContext context,
         PassInfo pass,
         StreamGeometry geometry,
+        double passAosX,
         double plotTop,
         double plotBottom,
         double plotWidth,
-        double plotHeight,
         int windowMinutes,
         DateTime windowStartUtc,
         DateTime activeUtc,
@@ -866,15 +929,15 @@ public sealed class PassElevationTimelineControl : ThemeAwareControl
         if (!IsPassInProgress(pass, activeUtc))
             return;
 
-        var aosMinutes = GetMinutesFromWindowStart(pass.AosUtc, windowStartUtc);
         var activeMinutes = GetMinutesFromWindowStart(activeUtc, windowStartUtc);
-        var x0 = TimeToX(aosMinutes, plotWidth, windowMinutes);
+        var x0 = passAosX;
         var x1 = TimeToX(activeMinutes, plotWidth, windowMinutes);
         if (x1 <= x0)
             return;
 
         var highlightFill = _renderCache.GetBrush(Color.FromArgb(210, satColor.R, satColor.G, satColor.B));
         using (context.PushClip(new Rect(x0, plotTop, x1 - x0, plotBottom - plotTop)))
+        using (context.PushTransform(Matrix.CreateTranslation(passAosX, 0)))
         {
             context.DrawGeometry(highlightFill, strokePen, geometry);
         }
@@ -892,12 +955,15 @@ public sealed class PassElevationTimelineControl : ThemeAwareControl
         if (_passEntries.Count == 0)
             return false;
 
-        return !_passEntries.Values.Any(entry =>
+        foreach (var entry in _passEntries.Values)
         {
             var passAosMinutes = GetMinutesFromWindowStart(entry.Pass.AosUtc, windowStartUtc);
             var passLosMinutes = GetMinutesFromWindowStart(entry.Pass.LosUtc, windowStartUtc);
-            return passLosMinutes > 0 && passAosMinutes < windowMinutes;
-        });
+            if (passLosMinutes > 0 && passAosMinutes < windowMinutes)
+                return false;
+        }
+
+        return true;
     }
 
     private void DrawEmptyState(DrawingContext context, double width, double height, UiPalette palette)
@@ -909,44 +975,10 @@ public sealed class PassElevationTimelineControl : ThemeAwareControl
             new Point(Math.Max(0, (width - text.Width) / 2), Math.Max(0, (height - text.Height) / 2)));
     }
 
-    private static StreamGeometry BuildInlineGeometry(
-        List<ElevationSample> profile,
-        double width,
-        double plotTop,
-        double plotBottom,
-        double plotHeight,
-        double windowMinutes)
-    {
-        var geometry = new StreamGeometry();
-        using (var ctx = geometry.Open())
-        {
-            if (profile.Count == 0)
-                return geometry;
-
-            var baselineY = plotBottom;
-            var x0 = TimeToX(profile[0].MinutesFromNow, width, windowMinutes);
-            ctx.BeginFigure(new Point(x0, baselineY), true);
-
-            for (var i = 0; i < profile.Count; i++)
-            {
-                var sample = profile[i];
-                var x = TimeToX(sample.MinutesFromNow, width, windowMinutes);
-                var y = ElevToYInPlot(sample.ElevationDeg, plotHeight, plotTop);
-                ctx.LineTo(new Point(x, y));
-            }
-
-            var xN = TimeToX(profile[^1].MinutesFromNow, width, windowMinutes);
-            ctx.LineTo(new Point(xN, baselineY));
-            ctx.EndFigure(true);
-        }
-
-        return geometry;
-    }
-
     private void DrawPeakLabel(
         DrawingContext context,
         TimelinePassEntry entry,
-        List<ElevationSample> profile,
+        double passAosMinutes,
         double plotLeft,
         double plotWidth,
         double plotTop,
@@ -955,16 +987,8 @@ public sealed class PassElevationTimelineControl : ThemeAwareControl
         UiPalette palette,
         bool isFocused)
     {
-        // Find peak sample
-        var peakSample = profile[0];
-        for (var i = 1; i < profile.Count; i++)
-        {
-            if (profile[i].ElevationDeg > peakSample.ElevationDeg)
-                peakSample = profile[i];
-        }
-
-        var peakX = plotLeft + TimeToX(peakSample.MinutesFromNow, plotWidth, windowMinutes);
-        var peakY = ElevToYInPlot(peakSample.ElevationDeg, plotHeight, plotTop);
+        var peakX = plotLeft + TimeToX(passAosMinutes + entry.PeakRelMinutes, plotWidth, windowMinutes);
+        var peakY = ElevToYInPlot(entry.PeakElevationDeg, plotHeight, plotTop);
 
         // Only draw if peak is within visible area
         if (peakX < plotLeft || peakX > plotLeft + plotWidth)
@@ -1248,6 +1272,11 @@ internal sealed class TimelinePassEntry
     public required PassInfo Pass { get; init; }
     public IReadOnlyList<ElevationSample> Profile { get; set; } = [];
     public StreamGeometry? Geometry { get; set; }
-    public double GeometryWidth { get; set; }
-    public double GeometryHeight { get; set; }
+    public double GeometryPlotWidth { get; set; }
+    public double GeometryPlotTop { get; set; }
+    public double GeometryPlotHeight { get; set; }
+    public int GeometryWindowMinutes { get; set; }
+    public double PeakRelMinutes { get; set; }
+    public double PeakElevationDeg { get; set; }
+    public bool PeakComputed { get; set; }
 }

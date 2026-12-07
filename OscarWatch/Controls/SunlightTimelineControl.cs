@@ -24,10 +24,18 @@ public class SunlightTimelineControl : ThemeAwareControl
             RangeEndUtcProperty);
     }
 
+    private readonly RenderResourceCache _renderCache = new();
+
     public SunlightTimelineControl()
     {
         MinHeight = 14;
         Height = 14;
+    }
+
+    protected override void OnThemeChanged()
+    {
+        _renderCache.Clear();
+        base.OnThemeChanged();
     }
 
     public IReadOnlyList<IlluminationSegment>? Segments
@@ -66,7 +74,7 @@ public class SunlightTimelineControl : ThemeAwareControl
         if (segments is null || segments.Count == 0)
         {
             context.FillRectangle(
-                new SolidColorBrush(palette.EclipseTimeline),
+                _renderCache.GetBrush(palette.EclipseTimeline),
                 new Rect(0, 0, width, height));
             return;
         }
@@ -85,7 +93,7 @@ public class SunlightTimelineControl : ThemeAwareControl
 
             var color = segment.IsSunlit ? palette.SunlightTimeline : palette.EclipseTimeline;
             context.FillRectangle(
-                new SolidColorBrush(color),
+                _renderCache.GetBrush(color),
                 new Rect(x, 0, w, height));
         }
     }

@@ -18,6 +18,8 @@ internal sealed class FormattedTextCache
     private Color _cachedBackgroundColor;
     private bool _typefaceInitialized;
 
+    public int Count => _cache.Count;
+
     /// <summary>
     /// Returns a cached FormattedText for the given name and font size, creating one on first request.
     /// Recreates brushes and drops stale FormattedText entries if the palette colours have changed
@@ -40,13 +42,16 @@ internal sealed class FormattedTextCache
         var key = (name, fontSize, foreground);
         if (!_cache.TryGetValue(key, out var text))
         {
+            var brush = _labelBrush is not null && _cachedForegroundColor == foreground
+                ? _labelBrush
+                : new SolidColorBrush(foreground);
             text = new FormattedText(
                 name,
                 System.Globalization.CultureInfo.CurrentCulture,
                 FlowDirection.LeftToRight,
                 GetTypeface(),
                 fontSize,
-                new SolidColorBrush(foreground))
+                brush)
             {
                 MaxTextWidth = 120
             };
@@ -110,7 +115,7 @@ internal sealed class FormattedTextCache
         if (_cache.Count == 0)
             return;
 
-        var keysToRemove = new List<(string Name, double FontSize, Color Foreground)>();
+        List<(string Name, double FontSize, Color Foreground)>? keysToRemove = null;
 
         foreach (var key in _cache.Keys)
         {
@@ -125,11 +130,17 @@ internal sealed class FormattedTextCache
             }
 
             if (!found)
+            {
+                keysToRemove ??= new List<(string Name, double FontSize, Color Foreground)>();
                 keysToRemove.Add(key);
+            }
         }
 
-        foreach (var key in keysToRemove)
-            _cache.Remove(key);
+        if (keysToRemove is null)
+            return;
+
+        for (var i = 0; i < keysToRemove.Count; i++)
+            _cache.Remove(keysToRemove[i]);
     }
 
     /// <summary>

@@ -8,6 +8,56 @@ namespace OscarWatch.Controls;
 internal static class PlotMarkerDrawing
 {
     private static readonly Color OutlineDark = Color.Parse("#1a2028");
+    private static readonly Color RemoteStationFill = Color.Parse("#E69F00");
+    private static readonly Color HeardStationFill = Color.Parse("#56B4E9");
+    private static readonly Color HeardStationFadedFill = Color.FromArgb(150, 0x56, 0xB4, 0xE9);
+    private static readonly Color MoonBadgeFill = Color.FromArgb(215, 18, 24, 36);
+    private static readonly Color MoonFallbackFill = Color.Parse("#ECEFF4");
+    private static readonly Color MotionArrowOutline = Color.FromArgb(240, 26, 32, 40);
+    private static readonly Color MutualWindowStartFill = Color.Parse("#3DBB6D");
+
+    private const int MinMotionArrowHalfLenPx = 7;
+    private const int MaxMotionArrowHalfLenPx = 24;
+
+    private static readonly Lazy<StreamGeometry> DiamondMarkerGeometry = new(() => CreateDiamondGeometry(7));
+    private static readonly Lazy<StreamGeometry[]> MotionArrowGeometries = new(CreateMotionArrowGeometries);
+
+    private static StreamGeometry CreateDiamondGeometry(double radius)
+    {
+        var geometry = new StreamGeometry();
+        using (var ctx = geometry.Open())
+        {
+            ctx.BeginFigure(new Point(0, -radius), true);
+            ctx.LineTo(new Point(radius, 0));
+            ctx.LineTo(new Point(0, radius));
+            ctx.LineTo(new Point(-radius, 0));
+            ctx.EndFigure(true);
+        }
+
+        return geometry;
+    }
+
+    private static StreamGeometry[] CreateMotionArrowGeometries()
+    {
+        var table = new StreamGeometry[MaxMotionArrowHalfLenPx - MinMotionArrowHalfLenPx + 1];
+        for (var halfLen = MinMotionArrowHalfLenPx; halfLen <= MaxMotionArrowHalfLenPx; halfLen++)
+        {
+            var wing = halfLen * 0.55;
+            var geometry = new StreamGeometry();
+            using (var g = geometry.Open())
+            {
+                g.BeginFigure(new Point(halfLen, 0), true);
+                g.LineTo(new Point(halfLen - wing, -wing * 0.6));
+                g.LineTo(new Point(-halfLen * 0.45, 0));
+                g.LineTo(new Point(halfLen - wing, wing * 0.6));
+                g.EndFigure(true);
+            }
+
+            table[halfLen - MinMotionArrowHalfLenPx] = geometry;
+        }
+
+        return table;
+    }
 
     public static void DrawSatelliteMarker(
         DrawingContext context,
@@ -62,35 +112,25 @@ internal static class PlotMarkerDrawing
 
     public static void DrawRemoteStationMarker(DrawingContext context, double x, double y, RenderResourceCache cache)
     {
-        const double radius = 7;
-        var fill = Color.Parse("#E69F00");
-        var outline = Color.Parse("#1a2028");
-
-        var geometry = new StreamGeometry();
-        using (var ctx = geometry.Open())
+        var geometry = DiamondMarkerGeometry.Value;
+        using (context.PushTransform(Matrix.CreateTranslation(x, y)))
         {
-            ctx.BeginFigure(new Point(x, y - radius), true);
-            ctx.LineTo(new Point(x + radius, y));
-            ctx.LineTo(new Point(x, y + radius));
-            ctx.LineTo(new Point(x - radius, y));
-            ctx.EndFigure(true);
+            context.DrawGeometry(cache.GetBrush(RemoteStationFill), cache.GetPen(OutlineDark, 2.5), geometry);
+            context.DrawGeometry(null, cache.GetPen(Colors.White, 1.5), geometry);
         }
-
-        context.DrawGeometry(cache.GetBrush(fill), cache.GetPen(outline, 2.5), geometry);
-        context.DrawGeometry(null, cache.GetPen(Colors.White, 1.5), geometry);
     }
 
     /// <summary>Square marker for a heard Terminal station; faded stations get a translucent fill and dashed ring.</summary>
     public static void DrawHeardStationMarker(DrawingContext context, double x, double y, bool faded, RenderResourceCache cache)
     {
         const double half = 5;
-        var fill = faded ? Color.FromArgb(150, 0x56, 0xB4, 0xE9) : Color.Parse("#56B4E9");
+        var fill = faded ? HeardStationFadedFill : HeardStationFill;
         var rect = new Rect(x - half, y - half, half * 2, half * 2);
         context.DrawRectangle(cache.GetBrush(fill), cache.GetPen(OutlineDark, 2.5), rect);
         context.DrawRectangle(null, faded ? cache.GetDashedPen(Colors.White, 1.5) : cache.GetPen(Colors.White, 1.5), rect);
     }
 
-    private static readonly StreamGeometry MoonCrescentGeometry = CreateMoonCrescentGeometry();
+    private static readonly Lazy<StreamGeometry> MoonCrescentGeometry = new(CreateMoonCrescentGeometry);
 
     private static StreamGeometry CreateMoonCrescentGeometry()
     {
@@ -118,17 +158,16 @@ internal static class PlotMarkerDrawing
     {
         const double badgeRadius = 8.5;
         var badgeRect = new Rect(x - badgeRadius, y - badgeRadius, badgeRadius * 2, badgeRadius * 2);
-        var badgeFill = Color.FromArgb(215, 18, 24, 36);
         var rimColor = palette.MoonFootprintStroke.A > 0 ? palette.MoonFootprintStroke : Colors.Silver;
-        var moonFill = palette.MoonMarkerFill.A > 0 ? palette.MoonMarkerFill : Color.Parse("#ECEFF4");
+        var moonFill = palette.MoonMarkerFill.A > 0 ? palette.MoonMarkerFill : MoonFallbackFill;
         var outline = palette.MoonMarkerStroke.A > 0 ? palette.MoonMarkerStroke : OutlineDark;
 
-        context.DrawEllipse(cache.GetBrush(badgeFill), cache.GetPen(outline, isFocused ? 3.0 : 2.5), badgeRect);
+        context.DrawEllipse(cache.GetBrush(MoonBadgeFill), cache.GetPen(outline, isFocused ? 3.0 : 2.5), badgeRect);
         context.DrawEllipse(null, cache.GetPen(isFocused ? Colors.White : rimColor, isFocused ? 1.8 : 1.3), badgeRect);
 
         using (context.PushTransform(Matrix.CreateTranslation(x, y)))
         {
-            context.DrawGeometry(cache.GetBrush(moonFill), null, MoonCrescentGeometry);
+            context.DrawGeometry(cache.GetBrush(moonFill), null, MoonCrescentGeometry.Value);
         }
 
         if (isFocused)
@@ -185,52 +224,31 @@ internal static class PlotMarkerDrawing
         dy /= len;
 
         var radiusPx = footprintRadiusDeg / 180.0 * mapHeight;
-        var halfLen = Math.Clamp(radiusPx * 0.38, 7, isFocused ? 24 : 20);
-        var wing = halfLen * 0.55;
-
-        var tipX = centerX + dx * halfLen;
-        var tipY = centerY + dy * halfLen;
-        var baseX = centerX - dx * halfLen * 0.45;
-        var baseY = centerY - dy * halfLen * 0.45;
-        var leftX = tipX - dx * wing + dy * wing * 0.6;
-        var leftY = tipY - dy * wing - dx * wing * 0.6;
-        var rightX = tipX - dx * wing - dy * wing * 0.6;
-        var rightY = tipY - dy * wing + dx * wing * 0.6;
-
-        var geometry = new StreamGeometry();
-        using (var g = geometry.Open())
-        {
-            g.BeginFigure(new Point(tipX, tipY), true);
-            g.LineTo(new Point(leftX, leftY));
-            g.LineTo(new Point(baseX, baseY));
-            g.LineTo(new Point(rightX, rightY));
-            g.EndFigure(true);
-        }
+        var halfLen = (int)Math.Round(
+            Math.Clamp(radiusPx * 0.38, MinMotionArrowHalfLenPx, isFocused ? MaxMotionArrowHalfLenPx : 20),
+            MidpointRounding.AwayFromZero);
+        var geometry = MotionArrowGeometries.Value[halfLen - MinMotionArrowHalfLenPx];
 
         var fillColor = Color.FromArgb((byte)(isFocused ? 220 : 190), color.R, color.G, color.B);
-        context.DrawGeometry(
-            cache.GetBrush(fillColor),
-            cache.GetPen(Color.FromArgb(240, 26, 32, 40), isFocused ? 2 : 1.5),
-            geometry);
+        // Rigid orthonormal rotation + translation (scale = 1) keeps stroke thickness exact.
+        var transform = new Matrix(dx, dy, -dy, dx, centerX, centerY);
+        using (context.PushTransform(transform))
+        {
+            context.DrawGeometry(
+                cache.GetBrush(fillColor),
+                cache.GetPen(MotionArrowOutline, isFocused ? 2 : 1.5),
+                geometry);
+        }
     }
 
     public static void DrawMutualWindowStartMarker(DrawingContext context, double x, double y, RenderResourceCache cache)
     {
-        const double size = 7;
-        var fill = Color.Parse("#3DBB6D");
-        var outline = Color.Parse("#1a2028");
-        var geometry = new StreamGeometry();
-        using (var g = geometry.Open())
+        var geometry = DiamondMarkerGeometry.Value;
+        using (context.PushTransform(Matrix.CreateTranslation(x, y)))
         {
-            g.BeginFigure(new Point(x, y - size), true);
-            g.LineTo(new Point(x + size, y));
-            g.LineTo(new Point(x, y + size));
-            g.LineTo(new Point(x - size, y));
-            g.EndFigure(true);
+            context.DrawGeometry(cache.GetBrush(MutualWindowStartFill), cache.GetPen(OutlineDark, 2), geometry);
+            context.DrawGeometry(null, cache.GetPen(Colors.White, 1.5), geometry);
         }
-
-        context.DrawGeometry(cache.GetBrush(fill), cache.GetPen(outline, 2), geometry);
-        context.DrawGeometry(null, cache.GetPen(Colors.White, 1.5), geometry);
     }
 
     public static void DrawRotatorMarker(
@@ -296,13 +314,11 @@ internal static class PlotMarkerDrawing
     public static void DrawMutualWindowEndMarker(DrawingContext context, double x, double y, RenderResourceCache cache)
     {
         const double radius = 7;
-        var fill = Color.Parse("#E69F00");
-        var outline = Color.Parse("#1a2028");
         var rect = new Rect(x - radius, y - radius, radius * 2, radius * 2);
-        context.DrawEllipse(cache.GetBrush(fill), cache.GetPen(outline, 2), rect);
+        context.DrawEllipse(cache.GetBrush(RemoteStationFill), cache.GetPen(OutlineDark, 2), rect);
         context.DrawEllipse(null, cache.GetPen(Colors.White, 1.5), rect);
 
-        var pen = cache.GetPen(outline, 2.2);
+        var pen = cache.GetPen(OutlineDark, 2.2);
         context.DrawLine(pen, new Point(x - 4, y - 4), new Point(x + 4, y + 4));
         context.DrawLine(pen, new Point(x + 4, y - 4), new Point(x - 4, y + 4));
     }

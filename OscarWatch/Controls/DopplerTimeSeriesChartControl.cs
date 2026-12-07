@@ -95,6 +95,13 @@ public sealed class DopplerTimeSeriesChartControl : ThemeAwareControl
         InvalidateVisual();
     }
 
+    protected override void OnThemeChanged()
+    {
+        _renderCache.Clear();
+        _textCache.Clear();
+        base.OnThemeChanged();
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -194,7 +201,7 @@ public sealed class DopplerTimeSeriesChartControl : ThemeAwareControl
         if (maxElev > 0)
         {
             DrawElevationStrip(context, primary, elevStrip, viewStartSeconds, viewEndSeconds, maxElev, palette);
-            DrawTcaMarker(context, primary, plot, elevStrip, viewStartSeconds, viewEndSeconds, palette, _renderCache, _textCache);
+            DrawTcaMarker(context, primary, _cachedTcaIndex, plot, elevStrip, viewStartSeconds, viewEndSeconds, palette, _renderCache, _textCache);
         }
     }
 
@@ -452,6 +459,7 @@ public sealed class DopplerTimeSeriesChartControl : ThemeAwareControl
     private static void DrawTcaMarker(
         DrawingContext context,
         IReadOnlyList<DopplerInsightChartSample> samples,
+        int tcaIndex,
         Rect plot,
         Rect elevStrip,
         double viewStartSeconds,
@@ -460,10 +468,10 @@ public sealed class DopplerTimeSeriesChartControl : ThemeAwareControl
         RenderResourceCache renderCache,
         FormattedTextCache textCache)
     {
-        if (samples.Count == 0)
+        if ((uint)tcaIndex >= (uint)samples.Count)
             return;
 
-        var tca = samples.OrderByDescending(s => s.ElevationDeg).First();
+        var tca = samples[tcaIndex];
         if (tca.ElevationDeg <= 0 || tca.SecondsFromStart < viewStartSeconds || tca.SecondsFromStart > viewEndSeconds)
             return;
 
