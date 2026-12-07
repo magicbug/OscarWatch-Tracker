@@ -1,8 +1,10 @@
+using System.Collections.ObjectModel;
 using Avalonia;
 using Avalonia.Media;
 using OscarWatch.Controls;
 using OscarWatch.Core.Geo;
 using OscarWatch.Core.Models;
+using OscarWatch.ViewModels;
 using Xunit;
 
 namespace OscarWatch.Tests;
@@ -267,5 +269,33 @@ public sealed class UiRenderingOptimizationTests
         var control = new SunlightTimelineControl();
         Assert.Equal(14, control.Height);
         Assert.Equal(14, control.MinHeight);
+    }
+
+    [Fact]
+    public void DopplerChart_refreshes_cached_metrics_when_bound_collection_is_cleared_and_refilled()
+    {
+        var samples = new ObservableCollection<DopplerInsightChartSample>
+        {
+            new(0, 100, 50, 100, 100, 10, 5, false, false, true),
+            new(10, 200, 100, 100, 100, 45, 10, true, false, false),
+            new(20, 150, 75, 100, 100, 20, 5, false, false, true),
+            new(30, 120, 60, 100, 100, 5, 2, false, false, true),
+        };
+
+        var chart = new DopplerTimeSeriesChartControl { PrimarySamples = samples };
+        Assert.Equal(1, chart.CachedTcaIndex);
+        Assert.Equal(45, chart.CachedMaxElev, precision: 3);
+
+        // Simulate RebuildChartSamples() opening a shorter CSV with peak at index 0.
+        samples.Clear();
+        samples.Add(new(0, 500, 250, 100, 100, 80, 15, true, true, false));
+        samples.Add(new(5, 300, 150, 100, 100, 30, 8, false, false, true));
+
+        Assert.Equal(0, chart.CachedTcaIndex);
+        Assert.Equal(80, chart.CachedMaxElev, precision: 3);
+        Assert.Equal(5, chart.CachedMaxSeconds, precision: 3);
+
+        samples.Clear();
+        Assert.Equal(-1, chart.CachedTcaIndex);
     }
 }

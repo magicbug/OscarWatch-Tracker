@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -30,6 +31,9 @@ public sealed class DopplerTimeSeriesChartControl : ThemeAwareControl
     private double _cachedMaxHz;
     private double _cachedMaxElev;
     private int _cachedTcaIndex = -1;
+    private bool _metricsDirty = true;
+    private INotifyCollectionChanged? _primaryCollectionSource;
+    private INotifyCollectionChanged? _comparisonCollectionSource;
 
     // Cached visible-window filtered samples (recomputed on zoom/pan/sample change)
     private List<DopplerInsightChartSample>? _visiblePrimary;
@@ -95,6 +99,22 @@ public sealed class DopplerTimeSeriesChartControl : ThemeAwareControl
         InvalidateVisual();
     }
 
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        BindCollectionSource(ref _primaryCollectionSource, PrimarySamples);
+        BindCollectionSource(ref _comparisonCollectionSource, ComparisonSamples);
+        _metricsDirty = true;
+        InvalidateVisibleWindow();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        UnbindCollectionSource(ref _primaryCollectionSource);
+        UnbindCollectionSource(ref _comparisonCollectionSource);
+        base.OnDetachedFromVisualTree(e);
+    }
+
     protected override void OnThemeChanged()
     {
         _renderCache.Clear();
@@ -105,11 +125,53 @@ public sealed class DopplerTimeSeriesChartControl : ThemeAwareControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == PrimarySamplesProperty || change.Property == ComparisonSamplesProperty)
+        if (change.Property == PrimarySamplesProperty)
         {
+            BindCollectionSource(ref _primaryCollectionSource, change.NewValue);
             RecomputeCachedMetrics();
             InvalidateVisibleWindow();
         }
+        else if (change.Property == ComparisonSamplesProperty)
+        {
+            BindCollectionSource(ref _comparisonCollectionSource, change.NewValue);
+            RecomputeCachedMetrics();
+            InvalidateVisibleWindow();
+        }
+    }
+
+    private void BindCollectionSource(ref INotifyCollectionChanged? slot, object? value)
+    {
+        var next = value as INotifyCollectionChanged;
+        if (ReferenceEquals(slot, next))
+            return;
+
+        UnbindCollectionSource(ref slot);
+        slot = next;
+        if (slot is not null)
+            slot.CollectionChanged += OnSamplesCollectionChanged;
+    }
+
+    private void UnbindCollectionSource(ref INotifyCollectionChanged? slot)
+    {
+        if (slot is null)
+            return;
+
+        slot.CollectionChanged -= OnSamplesCollectionChanged;
+        slot = null;
+    }
+
+    private void OnSamplesCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        // Mark dirty in O(1) so bulk Clear()+Add() loops only recompute once on the next render/read.
+        _metricsDirty = true;
+        InvalidateVisibleWindow();
+        InvalidateVisual();
+    }
+
+    private void EnsureCachedMetrics()
+    {
+        if (_metricsDirty)
+            RecomputeCachedMetrics();
     }
 
     private void OnPointerWheelChanged(object? sender, PointerWheelEventArgs e)
@@ -133,6 +195,7 @@ public sealed class DopplerTimeSeriesChartControl : ThemeAwareControl
         _cachedMaxHz = ComputeMaxY(primary, compare);
         _cachedMaxElev = ComputeMaxElevation(primary, compare);
         _cachedTcaIndex = ComputeTcaIndex(primary);
+        _metricsDirty = false;
     }
 
     /// <summary>
@@ -166,6 +229,7 @@ public sealed class DopplerTimeSeriesChartControl : ThemeAwareControl
         var plot = new Rect(54, 18, Math.Max(20, w - 66), Math.Max(20, h - elevStripHeight - 48));
         var elevStrip = new Rect(plot.X, plot.Bottom + 10, plot.Width, elevStripHeight);
 
+        EnsureCachedMetrics();
         var maxSeconds = _cachedMaxSeconds;
         var maxHz = _cachedMaxHz;
         var maxElev = _cachedMaxElev;
@@ -524,8 +588,39 @@ public sealed class DopplerTimeSeriesChartControl : ThemeAwareControl
     }
 
     // Expose cached metrics for testing
-    internal double CachedMaxSeconds => _cachedMaxSeconds;
-    internal double CachedMaxHz => _cachedMaxHz;
-    internal double CachedMaxElev => _cachedMaxElev;
-    internal int CachedTcaIndex => _cachedTcaIndex;
+    internal double CachedMaxSeconds
+    {
+        get
+        {
+            EnsureCachedMetrics();
+            return _cachedMaxSeconds;
+        }
+    }
+
+    internal double CachedMaxHz
+    {
+        get
+        {
+            EnsureCachedMetrics();
+            return _cachedMaxHz;
+        }
+    }
+
+    internal double CachedMaxElev
+    {
+        get
+        {
+            EnsureCachedMetrics();
+            return _cachedMaxElev;
+        }
+    }
+
+    internal int CachedTcaIndex
+    {
+        get
+        {
+            EnsureCachedMetrics();
+            return _cachedTcaIndex;
+        }
+    }
 }

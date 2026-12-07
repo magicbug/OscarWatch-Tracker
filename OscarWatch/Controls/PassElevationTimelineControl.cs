@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using OscarWatch.Core.Display;
 using OscarWatch.Core.Models;
 using OscarWatch.Core.Orbit;
@@ -88,19 +89,55 @@ public sealed class PassElevationTimelineControl : ThemeAwareControl
     {
         base.OnAttachedToVisualTree(e);
         _isAttachedToVisualTree = true;
+        SubscribeAncestorVisibility();
         UpdateRefreshTimerState();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         _isAttachedToVisualTree = false;
+        UnsubscribeAncestorVisibility();
         _refreshTimer.Stop();
         base.OnDetachedFromVisualTree(e);
     }
 
+    private void SubscribeAncestorVisibility()
+    {
+        UnsubscribeAncestorVisibility();
+        for (var ancestor = this.GetVisualParent(); ancestor is not null; ancestor = ancestor.GetVisualParent())
+        {
+            ancestor.PropertyChanged += OnAncestorPropertyChanged;
+            _observedAncestors.Add(ancestor);
+        }
+    }
+
+    private void UnsubscribeAncestorVisibility()
+    {
+        for (var i = 0; i < _observedAncestors.Count; i++)
+            _observedAncestors[i].PropertyChanged -= OnAncestorPropertyChanged;
+
+        _observedAncestors.Clear();
+    }
+
+    private void OnAncestorPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property != IsVisibleProperty)
+            return;
+
+        UpdateRefreshTimerState();
+        if (IsEffectivelyVisible)
+        {
+            _lastRenderedWindowStartUtc = DateTime.MinValue;
+            _lastRenderedLiveUtc = DateTime.MinValue;
+            InvalidateVisual();
+        }
+    }
+
+    internal bool IsRefreshTimerRunning => _refreshTimer.IsEnabled;
+
     private void UpdateRefreshTimerState()
     {
-        if (_isAttachedToVisualTree && IsVisible)
+        if (_isAttachedToVisualTree && IsEffectivelyVisible)
         {
             if (!_refreshTimer.IsEnabled)
                 _refreshTimer.Start();
@@ -138,6 +175,7 @@ public sealed class PassElevationTimelineControl : ThemeAwareControl
     private readonly FormattedTextCache _timeAxisLabelCache = new();
     private long _lastTimeAxisMinuteTicks = long.MinValue;
     private readonly DispatcherTimer _refreshTimer;
+    private readonly List<Visual> _observedAncestors = new();
     private bool _isAttachedToVisualTree;
     private int _recomputeGeneration;
     private DateTime _lastRenderedWindowStartUtc = DateTime.MinValue;
@@ -252,7 +290,7 @@ public sealed class PassElevationTimelineControl : ThemeAwareControl
         else if (change.Property == IsVisibleProperty)
         {
             UpdateRefreshTimerState();
-            if (IsVisible)
+            if (IsEffectivelyVisible)
             {
                 _lastRenderedWindowStartUtc = DateTime.MinValue;
                 _lastRenderedLiveUtc = DateTime.MinValue;
