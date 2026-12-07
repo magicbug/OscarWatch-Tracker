@@ -572,6 +572,7 @@ public partial class MainViewModel : ViewModelBase
                 ExitMoonModeToPreviousSatellite();
         };
         Frequencies.Moon.TuningChanged += (_, _) => UpdateMoonDxMarker();
+        Frequencies.Moon.OpenPlannerRequested += (_, _) => OpenEmePlanner();
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _timer.Tick += (_, _) => Tick();
@@ -2383,7 +2384,9 @@ public partial class MainViewModel : ViewModelBase
             return;
 
         var upcoming = Passes.OfType<PassRowViewModel>().Select(p => p.Source).ToList();
-        if (upcoming.Count == 0)
+        var hasMoonReminders = scheduled.Any(e =>
+            string.Equals(e.NoradId, MoonWindows.MoonId, StringComparison.OrdinalIgnoreCase) && e.LosUtc is not null);
+        if (upcoming.Count == 0 && !hasMoonReminders)
             return;
 
         var now = DateTime.UtcNow;
@@ -2982,6 +2985,32 @@ public partial class MainViewModel : ViewModelBase
         await RefreshPassesAsync();
         if (appliedActive)
             Tick();
+    }
+
+    private static EmePlannerWindow? _openEmePlannerWindow;
+
+    private void OpenEmePlanner()
+    {
+        if (App.MainWindow is null)
+            return;
+
+        if (_openEmePlannerWindow is { IsVisible: true })
+        {
+            _openEmePlannerWindow.Activate();
+            return;
+        }
+
+        var vm = App.Services.GetRequiredService<EmePlannerViewModel>();
+        vm.InitializeFromMoonPanel(Frequencies.Moon.SelectedBand, Frequencies.Moon.DxLocatorText);
+        var window = new EmePlannerWindow { DataContext = vm };
+        window.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_openEmePlannerWindow, window))
+                _openEmePlannerWindow = null;
+            vm.Dispose();
+        };
+        _openEmePlannerWindow = window;
+        window.Show(App.MainWindow);
     }
 
     [RelayCommand]

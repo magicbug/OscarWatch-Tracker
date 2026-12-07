@@ -1,4 +1,5 @@
 using OscarWatch.Core.Display;
+using OscarWatch.Core.Eme;
 using OscarWatch.Core.Models;
 
 namespace OscarWatch.Core.Services;
@@ -18,7 +19,12 @@ public sealed class ScheduledPassReminder
         IReadOnlyList<PassInfo> upcomingPasses,
         int leadMinutesBeforeAos)
     {
-        if (scheduled.Count == 0 || upcomingPasses.Count == 0)
+        if (scheduled.Count == 0)
+            return [];
+
+        var hasMoonOnly = scheduled.Any(e =>
+            string.Equals(e.NoradId, MoonWindows.MoonId, StringComparison.OrdinalIgnoreCase) && e.LosUtc is not null);
+        if (upcomingPasses.Count == 0 && !hasMoonOnly)
             return [];
 
         var now = PassUtc.Normalize(utcNow);
@@ -46,10 +52,18 @@ public sealed class ScheduledPassReminder
             if (string.IsNullOrWhiteSpace(entry.NoradId))
                 continue;
 
-            if (!passesByNoradId.TryGetValue(entry.NoradId, out var candidatePasses))
-                continue;
+            PassInfo? pass = null;
+            if (passesByNoradId.TryGetValue(entry.NoradId, out var candidatePasses))
+                pass = FindBestMatchFromCandidates(candidatePasses, entry.AosUtc);
 
-            var pass = FindBestMatchFromCandidates(candidatePasses, entry.AosUtc);
+            if (pass is null
+                && string.Equals(entry.NoradId, MoonWindows.MoonId, StringComparison.OrdinalIgnoreCase)
+                && entry.LosUtc is DateTime losUtc
+                && losUtc > entry.AosUtc)
+            {
+                pass = BuildSyntheticMoonPass(entry, losUtc);
+            }
+
             if (pass is null)
                 continue;
 
@@ -337,6 +351,83 @@ public sealed class ScheduledPassReminder
         });
         return list;
     }
+
+    /// <summary>Schedules an EME planner Moon window for pre-AOS reminders.</summary>
+    public static List<ScheduledPassEntry> EnsureEmeWindowScheduled(
+        IReadOnlyList<ScheduledPassEntry> scheduled,
+        DateTime aosUtc,
+        DateTime losUtc,
+        string displayName)
+    {
+        if (losUtc <= aosUtc)
+            return scheduled.Count == 0 ? [] : new List<ScheduledPassEntry>(scheduled);
+
+        var aos = PassUtc.Normalize(aosUtc);
+        if (IsScheduled(scheduled, MoonWindows.MoonId, aos))
+            return scheduled.Count == 0 ? [] : new List<ScheduledPassEntry>(scheduled);
+
+        var list = new List<ScheduledPassEntry>(scheduled.Count + 1);
+        foreach (var entry in scheduled)
+            list.Add(entry);
+
+        list.Add(new ScheduledPassEntry
+        {
+            NoradId = MoonWindows.MoonId,
+            AosUtc = aos,
+            LosUtc = PassUtc.Normalize(losUtc),
+            DisplayName = displayName
+        });
+        return list;
+    }
+
+    public static List<ScheduledPassEntry> ToggleEmeWindow(
+        IReadOnlyList<ScheduledPassEntry> scheduled,
+        DateTime aosUtc,
+        DateTime? losUtc = null,
+        string? displayName = null)
+    {
+        var aos = PassUtc.Normalize(aosUtc);
+        var list = new List<ScheduledPassEntry>(scheduled.Count + 1);
+        var removed = false;
+        foreach (var entry in scheduled)
+        {
+            if (!removed
+                && string.Equals(entry.NoradId, MoonWindows.MoonId, StringComparison.OrdinalIgnoreCase)
+                && Abs(PassUtc.Normalize(entry.AosUtc) - aos) <= AosMatchTolerance)
+            {
+                removed = true;
+                continue;
+            }
+
+            list.Add(entry);
+        }
+
+        if (!removed && losUtc is DateTime los && los > aos)
+        {
+            list.Add(new ScheduledPassEntry
+            {
+                NoradId = MoonWindows.MoonId,
+                AosUtc = aos,
+                LosUtc = PassUtc.Normalize(los),
+                DisplayName = displayName
+            });
+        }
+
+        return list;
+    }
+
+    private static PassInfo BuildSyntheticMoonPass(ScheduledPassEntry entry, DateTime losUtc) =>
+        new()
+        {
+            SatelliteName = string.IsNullOrWhiteSpace(entry.DisplayName)
+                ? "Moon (EME)"
+                : entry.DisplayName!,
+            NoradId = MoonWindows.MoonId,
+            AosUtc = PassUtc.Normalize(entry.AosUtc),
+            LosUtc = PassUtc.Normalize(losUtc),
+            MaxElevationUtc = PassUtc.Normalize(entry.AosUtc),
+            Body = CelestialBodyKind.Moon
+        };
 
     private static DateTime RoundToMinute(DateTime utc) =>
         new(utc.Year, utc.Month, utc.Day, utc.Hour, utc.Minute, 0, DateTimeKind.Utc);

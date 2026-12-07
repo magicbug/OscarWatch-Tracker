@@ -70,6 +70,7 @@ Plain-language help is on the website at [oscarwatch.org/docs/tracker](https://o
 - **Satellite picker**: choose which spacecraft to track
 - **Pass predictions**: upcoming passes with TCA (time of closest approach / max elevation), min-elevation and min-duration filters; sidebar **View pass plot** for a single-station polar chart
 - **Pass planner**: multi-station profiles (home / portable), pass quality filters, satellite filter, **pass radar gallery** (polar plots for all upcoming passes of one satellite), `.ics` calendar export, and **Add this pass to Google Calendar**
+- **Moon (EME)**: Earth-Moon-Earth path loss, sky noise, polarisation, and Doppler in Moon mode; 48-hour Plan tab in the frequency panel; **EME Planner** window (14/30/90 day outlook, mutual windows, sked export, pass alerts) from **Open planner** on the Plan tab ([docs](https://oscarwatch.org/docs/eme))
 - **Mutual pass finder**: find passes visible from two stations at once (Passes → Mutual pass finder)
 - **DX station monitor**: enter a remote Maidenhead grid on the map; see where that station is and live azimuth/elevation for the focused satellite from their QTH (compact draggable overlay)
 - **Live telemetry**: azimuth, elevation, range, and altitude updated every second (UTC)

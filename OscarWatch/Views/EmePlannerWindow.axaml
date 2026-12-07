@@ -1,0 +1,153 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:OscarWatch.ViewModels"
+        xmlns:controls="using:OscarWatch.Controls"
+        xmlns:loc="using:OscarWatch.Localization"
+        xmlns:eme="using:OscarWatch.Core.Eme"
+        x:Class="OscarWatch.Views.EmePlannerWindow"
+        x:Name="RootWindow"
+        x:DataType="vm:EmePlannerViewModel"
+        Title="{loc:Localize Key=Window.EmePlanner.Title}"
+        Width="1120" Height="720"
+        MinWidth="900" MinHeight="560"
+        WindowStartupLocation="CenterOwner">
+  <Grid Margin="12" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
+    <StackPanel Grid.Row="0" Spacing="8">
+      <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="8">
+        <StackPanel Grid.Column="0" Spacing="2">
+          <TextBlock Text="{loc:Localize Key=EmePlanner.Header.Home}" FontSize="12"
+                     Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+          <TextBlock Text="{Binding HomeLocatorText}" FontSize="13" TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Spacing="2">
+          <TextBlock Text="{loc:Localize Key=EmePlanner.Header.Dx}" FontSize="12"
+                     Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+          <TextBox Text="{Binding DxLocatorText, Mode=TwoWay}" Watermark="{loc:Localize Key=Moon.DxLocator}" />
+          <TextBlock Text="{Binding DxLocatorError}" Foreground="#FFC94C4C" FontSize="11" />
+        </StackPanel>
+        <StackPanel Grid.Column="2" Spacing="2" MinWidth="120">
+          <TextBlock Text="{loc:Localize Key=Moon.Band}" FontSize="12"
+                     Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+          <ComboBox ItemsSource="{Binding Bands}" SelectedItem="{Binding SelectedBand, Mode=TwoWay}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="eme:EmeBand">
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+        <StackPanel Grid.Column="3" Spacing="2" MinWidth="88">
+          <TextBlock Text="{loc:Localize Key=EmePlanner.Header.Range}" FontSize="12"
+                     Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+          <ComboBox ItemsSource="{Binding RangeOptions}" SelectedItem="{Binding SelectedRangeDays, Mode=TwoWay}" />
+        </StackPanel>
+      </Grid>
+      <controls:EmePlannerHeatmapControl Height="64"
+                                         Days="{Binding DayOutlooks}"
+                                         SelectedDay="{Binding SelectedDayUtc, Mode=TwoWay}" />
+    </StackPanel>
+
+    <Grid Grid.Row="1" ColumnDefinitions="*,260" ColumnSpacing="10">
+      <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="6">
+        <TextBlock Grid.Row="0" Text="{loc:Localize Key=EmePlanner.SkyView.Title}"
+                   FontWeight="SemiBold" FontSize="12" />
+        <controls:EmePlannerSkyViewControl Grid.Row="1" Data="{Binding SkyViewData}" />
+        <ItemsControl Grid.Row="2" ItemsSource="{Binding StationTableRows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:EmePlannerStationRow">
+              <Grid ColumnDefinitions="80,50,50,50" ColumnSpacing="4" Margin="0,1">
+                <TextBlock Grid.Column="0" Text="{Binding Station}" FontSize="11" />
+                <TextBlock Grid.Column="1" Text="{Binding Rise}" FontSize="11" />
+                <TextBlock Grid.Column="2" Text="{Binding MaxEl}" FontSize="11" />
+                <TextBlock Grid.Column="3" Text="{Binding Set}" FontSize="11" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Grid.Row="3" Spacing="4">
+          <TextBlock Text="{loc:Localize Key=EmePlanner.Elevation.Title}" FontWeight="SemiBold" FontSize="12" />
+          <controls:EmePlannerElevationChartControl Height="160"
+                                                    DayStartUtc="{Binding SelectedDayUtc}"
+                                                    Samples="{Binding ElevationSamples}"
+                                                    MutualWindows="{Binding SelectedDayMutual}"
+                                                    HasDx="{Binding HasDx}"
+                                                    SampleHovered="OnChartSampleHovered" />
+          <TextBlock Text="{Binding ChartTooltipText}" FontSize="11"
+                     Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                     TextWrapping="Wrap" />
+        </StackPanel>
+      </Grid>
+
+      <DockPanel Grid.Column="1">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,6">
+          <TextBlock Text="{loc:Localize Key=EmePlanner.Windows.Title}" FontWeight="SemiBold" FontSize="12" />
+          <Button Content="{loc:Localize Key=EmePlanner.Export.All}"
+                  Click="OnExportAllClick" />
+        </StackPanel>
+        <ListBox ItemsSource="{Binding RankedWindowRows}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:EmePlannerWindowRow">
+              <Border BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                      BorderThickness="0,0,0,1"
+                      Padding="0,6">
+                <StackPanel Spacing="3">
+                  <TextBlock Text="{Binding DateText}" FontWeight="SemiBold" FontSize="12" />
+                  <TextBlock Text="{Binding TimeRangeText}" FontSize="11" />
+                  <TextBlock FontSize="11">
+                    <Run Text="{Binding ScoreText}" />
+                    <Run Text=" · " />
+                    <Run Text="{Binding DegradationText}" />
+                    <Run Text=" · " />
+                    <Run Text="{Binding MaxElText}" />
+                  </TextBlock>
+                  <TextBlock Text="{Binding CountdownText}" FontSize="11"
+                             Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Button Content="{Binding AlertLabel}" Click="OnAlertClick" Tag="{Binding}" />
+                    <Button Content="{loc:Localize Key=EmePlanner.Export.Sked}" Click="OnExportSkedClick" Tag="{Binding}" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Grid>
+
+    <Grid Grid.Row="2" ColumnDefinitions="*,200" ColumnSpacing="10">
+      <Border Grid.Column="0"
+              BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+              BorderThickness="1"
+              CornerRadius="4"
+              Height="110">
+        <controls:WorldMapControl ShowMoonOverlay="{Binding ShowMoonOnMap}"
+                                  MapDisplayUtc="{Binding MapDisplayUtc}" />
+      </Border>
+      <StackPanel Grid.Column="1" Spacing="2">
+        <TextBlock Text="{loc:Localize Key=EmePlanner.Facts.Title}" FontWeight="SemiBold" FontSize="12" />
+        <ItemsControl ItemsSource="{Binding FactRows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:EmePlannerFactRow">
+              <Grid ColumnDefinitions="100,*" Margin="0,1">
+                <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="11"
+                           Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="11" TextWrapping="Wrap" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Grid>
+
+    <Grid Grid.Row="3" ColumnDefinitions="*,Auto">
+      <TextBlock Grid.Column="0"
+                 Text="{Binding StatusText}"
+                 VerticalAlignment="Center"
+                 Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+      <Button Grid.Column="1"
+              Content="{loc:Localize Key=Common.Close}"
+              Click="OnCloseClick"
+              MinWidth="80" />
+    </Grid>
+  </Grid>
+</Window>
