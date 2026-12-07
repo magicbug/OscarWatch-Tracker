@@ -18,6 +18,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
 {
     private static readonly ILogger Log = Serilog.Log.ForContext<QsoLogbookViewModel>();
     private readonly IQsoLogbookRepository _repository;
+    private readonly IActiveLogbookService _activeLogbook;
     private readonly ILiveTrackerSnapshotProvider _tracker;
     private readonly ISettingsService _settings;
     private readonly ICloudlogQsoUploadService _cloudlogUpload;
@@ -49,6 +50,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
 
     public QsoLogbookViewModel(
         IQsoLogbookRepository repository,
+        IActiveLogbookService activeLogbook,
         ILiveTrackerSnapshotProvider tracker,
         ISettingsService settings,
         ICloudlogQsoUploadService cloudlogUpload,
@@ -69,6 +71,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         _sotaSuggestions = new ActivationReferenceSuggestions(_activationDirectories, ActivationProgramme.Sota);
         _wwffSuggestions = new ActivationReferenceSuggestions(_activationDirectories, ActivationProgramme.Wwff);
         _repository = repository;
+        _activeLogbook = activeLogbook;
         _tracker = tracker;
         _settings = settings;
         _cloudlogUpload = cloudlogUpload;
@@ -469,7 +472,6 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
 
         var name = SelectedLogbook.Name;
         await _repository.DeleteLogbookAsync(SelectedLogbook.Id).ConfigureAwait(true);
-        SelectedLogbook = null;
         await ReloadLogbooksAsync().ConfigureAwait(true);
         StatusText = _l.Get("Logbook.Status.Deleted", name);
     }
@@ -1043,6 +1045,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
 
     partial void OnSelectedLogbookChanged(QsoLogbook? value)
     {
+        _activeLogbook.SetActiveLogbookId(value?.Id);
         _selectedQsos = [];
         NotifySelectionDependentState();
         _ = ApplySelectedLogbookChangeAsync();
@@ -1521,10 +1524,13 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         foreach (var item in items)
             Logbooks.Add(item);
 
-        if (SelectedLogbook is null && Logbooks.Count > 0)
-            SelectedLogbook = Logbooks[0];
-        else if (SelectedLogbook is not null)
-            SelectedLogbook = Logbooks.FirstOrDefault(l => l.Id == SelectedLogbook.Id);
+        if (SelectedLogbook is not null)
+        {
+            var refreshed = Logbooks.FirstOrDefault(l => l.Id == SelectedLogbook.Id);
+            SelectedLogbook = refreshed ?? _activeLogbook.ResolveSelection(Logbooks);
+        }
+        else
+            SelectedLogbook = _activeLogbook.ResolveSelection(Logbooks);
 
         RefreshLogbookSwitchItems();
         OnPropertyChanged(nameof(CurrentLogbookDisplayName));

@@ -164,6 +164,7 @@ public sealed class TerminalUhmHorizonTests : IDisposable
         var frequencies = new FrequencyOverlayViewModel(settings, database, LocalizationService.Instance);
         var qsoLogger = new LiveQsoLogger(
             settings,
+            new ActiveLogbookService(_repository, settings),
             _repository,
             new NoOpCloudlogUpload(),
             new NoOpSatelliteLink(),
