@@ -58,6 +58,9 @@ public sealed partial class MoonPanelViewModel : ViewModelBase, IDisposable
     /// <summary>Raised when the one-line collapsed summary text changes.</summary>
     public event EventHandler? CollapsedSummaryChanged;
 
+    /// <summary>Raised when the operator opens the multi-day EME planner window.</summary>
+    public event EventHandler? OpenPlannerRequested;
+
     /// <summary>Test seam for substituting or synchronizing background next-event searches.</summary>
     internal Func<MoonVisibilityRule, StationPosition, DateTime, CancellationToken, MoonNextEvent?> NextEventFinder { get; set; } =
         MoonNextEvent.Find;
@@ -244,6 +247,9 @@ public sealed partial class MoonPanelViewModel : ViewModelBase, IDisposable
 
     [RelayCommand]
     private void OpenHelp() => Help.HelpLauncher.TryOpenHelp("eme");
+
+    [RelayCommand]
+    private void OpenPlanner() => OpenPlannerRequested?.Invoke(this, EventArgs.Empty);
 
     [RelayCommand]
     private void SelectTab(string? tabId)

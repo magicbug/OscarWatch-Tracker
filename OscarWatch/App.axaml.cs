@@ -123,6 +123,7 @@ public partial class App : Application
         services.AddTransient<SettingsViewModel>();
         services.AddTransient<SatellitePickerViewModel>();
         services.AddTransient<PassPlanningViewModel>();
+        services.AddTransient<EmePlannerViewModel>();
         services.AddTransient<MutualPassViewModel>();
         services.AddTransient<MutualPassVisualizerViewModel>();
         services.AddTransient<PassVisualizerViewModel>();
