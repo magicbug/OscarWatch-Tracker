@@ -239,6 +239,7 @@ public partial class App : Application
     {
         try
         {
+            SstvViewModel.ReleaseActiveBitmapsOnUiThread();
             OscarWatchHttpClients.DisposeSharedHandler();
             DisposeServices();
         }

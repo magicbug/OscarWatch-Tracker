@@ -22,6 +22,9 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
     private static readonly ILogger Log = Serilog.Log.ForContext<SstvViewModel>();
     private const int MaxGalleryItems = 60;
 
+    private static readonly object ActiveInstanceLock = new();
+    private static WeakReference<SstvViewModel>? _activeInstance;
+
     private readonly ISettingsService _settings;
     private readonly ISatelliteDatabaseService _satelliteDatabase;
     private (string? Name, string? Norad, SstvModeId[]? Modes, long CheckedMs) _expectedModes;
@@ -120,6 +123,9 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
 
         _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         _uiTimer.Tick += (_, _) => RefreshUiTick();
+
+        lock (ActiveInstanceLock)
+            _activeInstance = new WeakReference<SstvViewModel>(this);
     }
 
     public ObservableCollection<Ft4AudioDeviceOption> InputDeviceOptions { get; } = [];
@@ -1117,20 +1123,23 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
             _fileName = null;
         });
 
-    public void Dispose()
+    /// <summary>
+    /// Detaches bound UI image/gallery collections and disposes native bitmaps on the UI thread
+    /// before background DI container disposal runs. No-op when SSTV was never opened.
+    /// </summary>
+    internal static void ReleaseActiveBitmapsOnUiThread()
     {
-        if (_disposed)
-            return;
-        _disposed = true;
-        _uiTimer.Stop();
-        _receiver.PictureReceived -= OnPictureReceived;
-        _receiver.PictureStarted -= OnPictureStarted;
-        _receiver.Faulted -= OnReceiverFaulted;
-        _receiver.Stopped -= OnReceiverStopped;
-        _shareQueue.StatusChanged -= OnShareStatusChanged;
-        _receiver.Stop();
+        SstvViewModel? instance;
+        lock (ActiveInstanceLock)
+            instance = _activeInstance is not null && _activeInstance.TryGetTarget(out var vm) ? vm : null;
 
-        // Detach bound image references before disposing native Skia bitmaps.
+        instance?.ReleaseBitmapsForShutdown();
+    }
+
+    internal void ReleaseBitmapsForShutdown()
+    {
+        // Detach bound image and gallery references on the UI thread before disposing native Skia bitmaps.
+        _uiTimer.Stop();
         SelectedGalleryItem = null;
         DisplayedPicture = null;
         for (var i = 0; i < Gallery.Count; i++)
@@ -1140,8 +1149,53 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
         _liveA = null;
         _liveB?.Dispose();
         _liveB = null;
+    }
 
-        _keepAwake.Dispose();
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+        _disposed = true;
+        try
+        {
+            _uiTimer.Stop();
+            _receiver.PictureReceived -= OnPictureReceived;
+            _receiver.PictureStarted -= OnPictureStarted;
+            _receiver.Faulted -= OnReceiverFaulted;
+            _receiver.Stopped -= OnReceiverStopped;
+            _shareQueue.StatusChanged -= OnShareStatusChanged;
+            _receiver.Stop();
+
+            if (Dispatcher.UIThread.CheckAccess())
+            {
+                ReleaseBitmapsForShutdown();
+            }
+            else
+            {
+                // Avoid cross-thread ObservableCollection/INotifyPropertyChanged notifications when
+                // App.DisposeServices() runs on a worker thread while the UI thread is blocked.
+                for (var i = 0; i < Gallery.Count; i++)
+                    Gallery[i].Bitmap.Dispose();
+                _liveA?.Dispose();
+                _liveA = null;
+                _liveB?.Dispose();
+                _liveB = null;
+            }
+        }
+        finally
+        {
+            lock (ActiveInstanceLock)
+            {
+                if (_activeInstance is not null
+                    && _activeInstance.TryGetTarget(out var active)
+                    && ReferenceEquals(active, this))
+                {
+                    _activeInstance = null;
+                }
+            }
+
+            _keepAwake.Dispose();
+        }
     }
 }
 

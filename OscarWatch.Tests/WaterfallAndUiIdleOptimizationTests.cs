@@ -220,4 +220,10 @@ public sealed class WaterfallAndUiIdleOptimizationTests
     {
         Assert.Equal(expected, CwViewModel.ShouldRunWaterfallTimer(windowOpen, isRunning, disposed));
     }
+
+    [Fact]
+    public void SstvViewModel_ReleaseActiveBitmapsOnUiThread_is_safe_when_no_instance_exists()
+    {
+        SstvViewModel.ReleaseActiveBitmapsOnUiThread();
+    }
 }
