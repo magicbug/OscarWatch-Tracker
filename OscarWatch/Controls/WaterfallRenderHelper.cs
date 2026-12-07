@@ -58,7 +58,7 @@ internal static class WaterfallRenderHelper
 
     /// <summary>
     /// Computes the 1 or 2 (source, destination) image slices needed to draw a circular ring-buffer
-    /// waterfall newest-at-top into <paramref name="dest"/> with a pixel-aligned seam.
+    /// waterfall newest-at-top into <paramref name="dest"/> with proportional slice heights.
     /// </summary>
     public static (Rect TopSrc, Rect TopDest, Rect? BottomSrc, Rect? BottomDest) ComputeRingSlices(
         int columns,
@@ -84,10 +84,9 @@ internal static class WaterfallRenderHelper
                 null);
         }
 
-        var rawTopHeight = dest.Height * firstCount / historyRows;
-        var splitY = Math.Clamp(Math.Round(dest.Y + rawTopHeight), dest.Y, dest.Y + totalFilledHeight);
-        var topHeight = splitY - dest.Y;
-        var bottomHeight = dest.Y + totalFilledHeight - splitY;
+        var topHeight = dest.Height * firstCount / historyRows;
+        var splitY = dest.Y + topHeight;
+        var bottomHeight = totalFilledHeight - topHeight;
 
         return (
             new Rect(0, headRow, columns, firstCount),

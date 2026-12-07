@@ -124,12 +124,13 @@ public sealed class WaterfallAndUiIdleOptimizationTests
         }
     }
 
-    [Fact]
-    public void ComputeRingSlices_covers_exact_filled_height_with_zero_seam_for_all_states()
+    [Theory]
+    [InlineData(400, 120, 14, 185)]
+    [InlineData(400, 250, 14, 94)]
+    public void ComputeRingSlices_covers_exact_filled_height_with_zero_seam_for_all_states(
+        int cols, int history, double destY, double destHeight)
     {
-        const int cols = 400;
-        const int history = 120;
-        var dest = new Rect(0, 14, 800, 185);
+        var dest = new Rect(0, destY, 800, destHeight);
         var head = 0;
         var filled = 0;
 
@@ -145,6 +146,7 @@ public sealed class WaterfallAndUiIdleOptimizationTests
             Assert.Equal(dest.Width, topDest.Width);
             Assert.Equal(cols, topSrc.Width);
             Assert.Equal(head, topSrc.Y);
+            Assert.True(topDest.Height > 0);
 
             if (bottomSrc is null)
             {
@@ -161,6 +163,9 @@ public sealed class WaterfallAndUiIdleOptimizationTests
                 Assert.Equal(0, bSrc.Y);
                 Assert.Equal(cols, bSrc.Width);
                 Assert.Equal(filled, topSrc.Height + bSrc.Height);
+                Assert.True(bDest.Height > 0);
+                Assert.Equal(dest.Height * topSrc.Height / history, topDest.Height, precision: 6);
+                Assert.Equal(dest.Height * bSrc.Height / history, bDest.Height, precision: 6);
                 Assert.Equal(topDest.Bottom, bDest.Top, precision: 6);
                 Assert.Equal(expectedHeight, topDest.Height + bDest.Height, precision: 6);
             }
