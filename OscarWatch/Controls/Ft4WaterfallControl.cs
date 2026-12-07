@@ -20,9 +20,41 @@ public sealed class Ft4WaterfallControl : Control
     public const int HistoryRows = 120;
     public const int SpectrumColumns = 400;
 
+    private static readonly double[] FrequencyTicks = [500.0, 1000.0, 1500.0, 2000.0, 2500.0];
+    private static readonly Typeface MonoTypeface = new("Consolas");
+    private static readonly Typeface StatusTypeface = new("Segoe UI");
+    private static readonly IBrush BackgroundBrush = new SolidColorBrush(Color.FromRgb(8, 10, 18));
+    private static readonly IPen GreenBracketPen = new Pen(new SolidColorBrush(Color.FromRgb(80, 220, 100)), 1.5);
+    private static readonly IPen RedBracketPen = new Pen(new SolidColorBrush(Color.FromRgb(255, 80, 80)), 1.5);
+    private static readonly IPen ToneMarkerPen = new Pen(new SolidColorBrush(Color.FromArgb(170, 255, 200, 80)), 1, new DashStyle([4, 3], 0));
+    private static readonly IBrush ToneMarkerBrush = new SolidColorBrush(Color.FromRgb(255, 210, 110));
+    private static readonly IBrush TickLabelBrush = new SolidColorBrush(Color.FromArgb(200, 220, 220, 220));
+    private static readonly IPen TickLinePen = new Pen(new SolidColorBrush(Color.FromArgb(60, 255, 255, 255)), 1);
+    private static readonly IPen SlotLinePen = new Pen(new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)), 1);
+    private static readonly IBrush SlotLabelBrush = new SolidColorBrush(Color.FromArgb(220, 230, 230, 230));
+    private static readonly IPen HoverLinePen = new Pen(new SolidColorBrush(Color.FromArgb(150, 255, 255, 255)), 1, new DashStyle([3, 3], 0));
+    private static readonly IBrush HoverBgBrush = new SolidColorBrush(Color.FromArgb(170, 8, 10, 18));
+    private static readonly Lazy<FormattedText[]> FrequencyTickLabels = new(() =>
+    {
+        var labels = new FormattedText[FrequencyTicks.Length];
+        for (var i = 0; i < FrequencyTicks.Length; i++)
+        {
+            labels[i] = new FormattedText(
+                $"{FrequencyTicks[i]:0}",
+                CultureInfo.InvariantCulture,
+                FlowDirection.LeftToRight,
+                MonoTypeface,
+                10,
+                TickLabelBrush);
+        }
+
+        return labels;
+    });
+
     private WriteableBitmap? _bitmap;
     private readonly float[] _latest = new float[SpectrumColumns];
     private readonly float[] _rows = new float[HistoryRows * SpectrumColumns];
+    private int _headRow;
     private int _filledRows;
     private bool _hasSpectrum;
     private bool _levelsPrimed;
@@ -30,10 +62,17 @@ public sealed class Ft4WaterfallControl : Control
     private readonly double[] _segmentFloors = new double[Ft4SpectrumAnalyzer.FlattenSegments];
     private readonly double[] _rowSegmentFloors = new double[Ft4SpectrumAnalyzer.FlattenSegments];
     private readonly float[] _baseline = new float[SpectrumColumns];
-    // Per history row (0 = newest): the slot start when that row is the first of a new slot.
+    // Per physical ring row: the slot start when that row is the first of a new slot.
     private readonly DateTime?[] _rowSlotStarts = new DateTime?[HistoryRows];
     private DateTime _lastRowSlotStart = DateTime.MinValue;
     private double? _hoverHz;
+
+    private string? _cachedStatusText;
+    private FormattedText? _cachedStatusFormattedText;
+    private double _cachedHoverLabelHz = double.NaN;
+    private FormattedText? _cachedHoverFormattedText;
+    private readonly Dictionary<double, FormattedText> _toneMarkerLabelCache = new();
+    private readonly Dictionary<long, FormattedText> _slotLabelCache = new();
 
     /// <summary>Slot length in seconds for the period lines and UTC labels (WSJT-X style). 0 draws none.</summary>
     public static readonly StyledProperty<double> SlotSecondsProperty =
@@ -210,17 +249,26 @@ public sealed class Ft4WaterfallControl : Control
         set => SetValue(DisplayRangeDbProperty, value);
     }
 
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        _bitmap?.Dispose();
+        _bitmap = null;
+        base.OnDetachedFromVisualTree(e);
+    }
+
     private void SetSpectrum(float[]? value)
     {
         SetAndRaise(SpectrumProperty, ref _spectrum, value);
         if (value is null)
         {
+            _headRow = 0;
             _filledRows = 0;
             _hasSpectrum = false;
             _bitmap?.Dispose();
             _bitmap = null;
             _levelsPrimed = false;
             Array.Clear(_rowSlotStarts);
+            _slotLabelCache.Clear();
             _lastRowSlotStart = DateTime.MinValue;
             InvalidateVisual();
             return;
@@ -231,8 +279,9 @@ public sealed class Ft4WaterfallControl : Control
 
         var n = Math.Min(SpectrumColumns, value.Length);
         Array.Copy(value, _latest, n);
+        var fill = _latest[Math.Max(0, n - 1)];
         for (var i = n; i < SpectrumColumns; i++)
-            _latest[i] = _latest[Math.Max(0, n - 1)];
+            _latest[i] = fill;
 
         UpdateLevels(_latest);
         PushRow(_latest);
@@ -293,19 +342,18 @@ public sealed class Ft4WaterfallControl : Control
 
     private void PushRow(ReadOnlySpan<float> bins)
     {
-        var occupied = Math.Min(_filledRows, HistoryRows - 1);
-        if (occupied > 0)
-        {
-            Array.Copy(_rows, 0, _rows, SpectrumColumns, occupied * SpectrumColumns);
-            Array.Copy(_rowSlotStarts, 0, _rowSlotStarts, 1, occupied);
-        }
+        var wasDetached = _bitmap is null && _filledRows > 0;
+        WaterfallRenderHelper.AdvanceRingHead(ref _headRow, ref _filledRows, HistoryRows);
 
-        _rowSlotStarts[0] = null;
+        if (_rowSlotStarts[_headRow] is { } evictedSlot)
+            _slotLabelCache.Remove(evictedSlot.Ticks);
+
+        _rowSlotStarts[_headRow] = null;
         if (SlotSeconds > 0)
         {
             var slotStart = Ft4SlotClock.SlotStartUtc(Ft4Clock.UtcNow, SlotSeconds);
             if (_lastRowSlotStart != DateTime.MinValue && slotStart != _lastRowSlotStart)
-                _rowSlotStarts[0] = slotStart;
+                _rowSlotStarts[_headRow] = slotStart;
             _lastRowSlotStart = slotStart;
         }
         else
@@ -313,16 +361,15 @@ public sealed class Ft4WaterfallControl : Control
             _lastRowSlotStart = DateTime.MinValue;
         }
 
-        for (var x = 0; x < SpectrumColumns; x++)
-            _rows[x] = bins[x];
+        bins.CopyTo(_rows.AsSpan(_headRow * SpectrumColumns, SpectrumColumns));
 
-        if (_filledRows < HistoryRows)
-            _filledRows++;
-
-        ScrollAndPaintNewest(bins);
+        if (wasDetached)
+            RepaintSpectrum(invalidate: false);
+        else
+            PaintNewestRow(bins);
     }
 
-    private void ScrollAndPaintNewest(ReadOnlySpan<float> bins)
+    private void PaintNewestRow(ReadOnlySpan<float> bins)
     {
         EnsureBitmap();
         var range = Ft4Settings.ClampWaterfallRangeDb(DisplayRangeDb);
@@ -331,87 +378,45 @@ public sealed class Ft4WaterfallControl : Control
         {
             var ptr = (byte*)fb.Address.ToPointer();
             var stride = fb.RowBytes;
-            Buffer.MemoryCopy(ptr, ptr + stride, stride * (HistoryRows - 1), stride * (HistoryRows - 1));
-            PaintSamples(ptr, bins, range);
+            WaterfallRenderHelper.WriteRowWithBaseline(
+                new Span<byte>(ptr + (_headRow * stride), SpectrumColumns * 4),
+                SpectrumColumns,
+                WaterfallRenderHelper.Ft4BgraLut,
+                bins,
+                _baseline,
+                1.0 / range);
         }
-
-        InvalidateVisual();
     }
 
-    /// <summary>Recolour stored rows when the operator changes the range. Not used for live updates.</summary>
-    private void RepaintSpectrum()
+    /// <summary>Recolour stored rows when the operator changes the range or after re-attach. Not used for live updates.</summary>
+    private void RepaintSpectrum(bool invalidate = true)
     {
         if (_filledRows == 0)
             return;
 
         EnsureBitmap();
         var range = Ft4Settings.ClampWaterfallRangeDb(DisplayRangeDb);
+        var invRange = 1.0 / range;
         using var fb = _bitmap!.Lock();
         unsafe
         {
             var ptr = (byte*)fb.Address.ToPointer();
             var stride = fb.RowBytes;
-            for (var y = 0; y < HistoryRows; y++)
+            for (var age = 0; age < _filledRows; age++)
             {
-                var row = ptr + (y * stride);
-                if (y >= _filledRows)
-                {
-                    new Span<byte>(row, SpectrumColumns * 4).Clear();
-                    continue;
-                }
-
-                PaintSamples(row, _rows.AsSpan(y * SpectrumColumns, SpectrumColumns), range);
+                var phys = WaterfallRenderHelper.PhysicalRow(_headRow, age, HistoryRows);
+                WaterfallRenderHelper.WriteRowWithBaseline(
+                    new Span<byte>(ptr + (phys * stride), SpectrumColumns * 4),
+                    SpectrumColumns,
+                    WaterfallRenderHelper.Ft4BgraLut,
+                    _rows.AsSpan(phys * SpectrumColumns, SpectrumColumns),
+                    _baseline,
+                    invRange);
             }
         }
 
-        InvalidateVisual();
-    }
-
-    private unsafe void PaintSamples(byte* row, ReadOnlySpan<float> bins, double range)
-    {
-        for (var x = 0; x < SpectrumColumns; x++)
-        {
-            var color = MapColor(bins[x] - _baseline[x], range);
-            var pixel = row + (x * 4);
-            pixel[0] = color.B;
-            pixel[1] = color.G;
-            pixel[2] = color.R;
-            pixel[3] = 255;
-        }
-    }
-
-    private static Color MapColor(float dbAboveFloor, double rangeDb)
-    {
-        // Map noise floor → +range into 0…1. Strong tones clip at white without
-        // dragging the whole passband up (the previous peak-tracker caused that).
-        var t = dbAboveFloor / rangeDb;
-        t = Math.Clamp(t, 0, 1);
-        // Mild gamma so mid-level noise stays blue/cyan rather than yellow.
-        t = Math.Pow(t, 1.15);
-
-        // Dark → blue → cyan → yellow → white
-        if (t < 0.25)
-        {
-            var u = t / 0.25;
-            return Color.FromRgb(0, 0, (byte)(20 + 100 * u));
-        }
-
-        if (t < 0.5)
-        {
-            var u = (t - 0.25) / 0.25;
-            return Color.FromRgb(0, (byte)(160 * u), (byte)(120 + 80 * u));
-        }
-
-        if (t < 0.75)
-        {
-            var u = (t - 0.5) / 0.25;
-            return Color.FromRgb((byte)(200 * u), (byte)(160 + 60 * u), (byte)(180 * (1 - u)));
-        }
-
-        {
-            var u = (t - 0.75) / 0.25;
-            return Color.FromRgb((byte)(200 + 55 * u), (byte)(220 + 35 * u), (byte)(40 + 215 * u));
-        }
+        if (invalidate)
+            InvalidateVisual();
     }
 
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
@@ -464,94 +469,95 @@ public sealed class Ft4WaterfallControl : Control
     public override void Render(DrawingContext context)
     {
         var bounds = new Rect(Bounds.Size);
-        context.FillRectangle(new SolidColorBrush(Color.FromRgb(8, 10, 18)), bounds);
+        context.FillRectangle(BackgroundBrush, bounds);
 
-        if (_bitmap is not null && _hasSpectrum)
+        if (_hasSpectrum && _filledRows > 0)
         {
-            context.DrawImage(_bitmap, new Rect(0, 0, SpectrumColumns, HistoryRows), bounds);
+            if (_bitmap is null)
+                RepaintSpectrum(invalidate: false);
+
+            if (_bitmap is not null)
+            {
+                WaterfallRenderHelper.DrawRingBitmap(
+                    context, _bitmap, SpectrumColumns, HistoryRows, _headRow, _filledRows, bounds);
+            }
+
             if (SlotSeconds > 0)
                 DrawSlotLines(context, bounds);
         }
         else
         {
             var text = StatusText ?? " ";
-            var ft = new FormattedText(
-                text,
-                System.Globalization.CultureInfo.CurrentUICulture,
-                FlowDirection.LeftToRight,
-                new Typeface("Segoe UI"),
-                12,
-                Brushes.Gray);
-            context.DrawText(ft, new Point(10, Math.Max(8, (bounds.Height - ft.Height) / 2)));
+            if (_cachedStatusFormattedText is null || !string.Equals(_cachedStatusText, text, StringComparison.Ordinal))
+            {
+                _cachedStatusText = text;
+                _cachedStatusFormattedText = new FormattedText(
+                    text,
+                    CultureInfo.CurrentUICulture,
+                    FlowDirection.LeftToRight,
+                    StatusTypeface,
+                    12,
+                    Brushes.Gray);
+            }
+
+            context.DrawText(
+                _cachedStatusFormattedText,
+                new Point(10, Math.Max(8, (bounds.Height - _cachedStatusFormattedText.Height) / 2)));
         }
 
         // WSJT-X-style FT4 filter brackets: green around RX, red around TX.
         // Each pair is two vertical legs joined by a horizontal line at the top.
         // TX is always drawn. A centre outside the passband is pulled in so both legs
         // stay on the waterfall (a border-pixel bracket is clipped and looks gone).
-        var rxHz = RxAudioHz > 0 ? RxAudioHz : TxAudioHz;
-        var txHz = TxAudioHz;
-        var half = Ft4SpectrumAnalyzer.Ft4FilterHalfWidthHz;
-        var green = new SolidColorBrush(Color.FromRgb(80, 220, 100));
-        var red = new SolidColorBrush(Color.FromRgb(255, 80, 80));
-        var greenPen = new Pen(green, 1.5);
-        var redPen = new Pen(red, 1.5);
-
-        void DrawBracket(Pen pen, double centreHz)
-        {
-            var centre = Ft4SpectrumAnalyzer.VisibleBracketCentreHz(centreHz, half, MinHz, MaxHz);
-            var left = Ft4SpectrumAnalyzer.HzToPixel(centre - half, bounds.Width, MinHz, MaxHz);
-            var right = Ft4SpectrumAnalyzer.HzToPixel(centre + half, bounds.Width, MinHz, MaxHz);
-            context.DrawLine(pen, new Point(left, 0), new Point(left, bounds.Height));
-            context.DrawLine(pen, new Point(right, 0), new Point(right, bounds.Height));
-            context.DrawLine(pen, new Point(left, 0), new Point(right, 0));
-        }
-
         if (ShowTuningBrackets)
         {
-            DrawBracket(greenPen, rxHz);
-            DrawBracket(redPen, txHz);
+            var rxHz = RxAudioHz > 0 ? RxAudioHz : TxAudioHz;
+            var txHz = TxAudioHz;
+            var half = Ft4SpectrumAnalyzer.Ft4FilterHalfWidthHz;
+            DrawBracket(context, bounds, GreenBracketPen, rxHz, half);
+            DrawBracket(context, bounds, RedBracketPen, txHz, half);
         }
 
         if (ToneMarkersHz is { } markers)
         {
-            var markerPen = new Pen(new SolidColorBrush(Color.FromArgb(170, 255, 200, 80)), 1, new DashStyle([4, 3], 0));
-            var markerBrush = new SolidColorBrush(Color.FromRgb(255, 210, 110));
-            foreach (var hz in markers)
+            for (var i = 0; i < markers.Count; i++)
             {
+                var hz = markers[i];
                 if (hz < MinHz || hz > MaxHz)
                     continue;
                 var x = Ft4SpectrumAnalyzer.HzToPixel(hz, bounds.Width, MinHz, MaxHz);
-                context.DrawLine(markerPen, new Point(x, 0), new Point(x, bounds.Height - 16));
-                var label = new FormattedText(
-                    $"{hz:0}",
-                    System.Globalization.CultureInfo.InvariantCulture,
-                    FlowDirection.LeftToRight,
-                    new Typeface("Consolas"),
-                    12,
-                    markerBrush);
+                context.DrawLine(ToneMarkerPen, new Point(x, 0), new Point(x, bounds.Height - 16));
+                if (!_toneMarkerLabelCache.TryGetValue(hz, out var label))
+                {
+                    if (_toneMarkerLabelCache.Count >= 32)
+                        _toneMarkerLabelCache.Clear();
+                    label = new FormattedText(
+                        $"{hz:0}",
+                        CultureInfo.InvariantCulture,
+                        FlowDirection.LeftToRight,
+                        MonoTypeface,
+                        12,
+                        ToneMarkerBrush);
+                    _toneMarkerLabelCache[hz] = label;
+                }
+
                 context.DrawText(label, new Point(x + 3, 2));
             }
         }
 
         // Frequency ticks
-        var labelBrush = new SolidColorBrush(Color.FromArgb(200, 220, 220, 220));
-        foreach (var hz in new[] { 500.0, 1000.0, 1500.0, 2000.0, 2500.0 })
+        var tickLabels = FrequencyTickLabels.Value;
+        for (var i = 0; i < FrequencyTicks.Length; i++)
         {
+            var hz = FrequencyTicks[i];
             if (hz < MinHz || hz > MaxHz)
                 continue;
             var tickX = Ft4SpectrumAnalyzer.HzToPixel(hz, bounds.Width, MinHz, MaxHz);
             context.DrawLine(
-                new Pen(new SolidColorBrush(Color.FromArgb(60, 255, 255, 255)), 1),
+                TickLinePen,
                 new Point(tickX, bounds.Height - 14),
                 new Point(tickX, bounds.Height));
-            var ft = new FormattedText(
-                $"{hz:0}",
-                System.Globalization.CultureInfo.InvariantCulture,
-                FlowDirection.LeftToRight,
-                new Typeface("Consolas"),
-                10,
-                labelBrush);
+            var ft = tickLabels[i];
             context.DrawText(ft, new Point(tickX + 2, bounds.Height - ft.Height - 1));
         }
 
@@ -559,26 +565,42 @@ public sealed class Ft4WaterfallControl : Control
             DrawHoverReadout(context, bounds, hoverHz);
     }
 
+    private void DrawBracket(DrawingContext context, Rect bounds, IPen pen, double centreHz, double half)
+    {
+        var centre = Ft4SpectrumAnalyzer.VisibleBracketCentreHz(centreHz, half, MinHz, MaxHz);
+        var left = Ft4SpectrumAnalyzer.HzToPixel(centre - half, bounds.Width, MinHz, MaxHz);
+        var right = Ft4SpectrumAnalyzer.HzToPixel(centre + half, bounds.Width, MinHz, MaxHz);
+        context.DrawLine(pen, new Point(left, 0), new Point(left, bounds.Height));
+        context.DrawLine(pen, new Point(right, 0), new Point(right, bounds.Height));
+        context.DrawLine(pen, new Point(left, 0), new Point(right, 0));
+    }
+
     /// <summary>A line under the first row of each slot, labelled with that slot's UTC start.</summary>
     private void DrawSlotLines(DrawingContext context, Rect bounds)
     {
         var rowHeight = bounds.Height / HistoryRows;
-        var pen = new Pen(new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)), 1);
-        var brush = new SolidColorBrush(Color.FromArgb(220, 230, 230, 230));
         var rows = Math.Min(_filledRows, HistoryRows);
-        for (var row = 0; row < rows; row++)
+        for (var age = 0; age < rows; age++)
         {
-            if (_rowSlotStarts[row] is not { } start)
+            var phys = WaterfallRenderHelper.PhysicalRow(_headRow, age, HistoryRows);
+            if (_rowSlotStarts[phys] is not { } start)
                 continue;
-            var y = Math.Round((row + 1) * rowHeight) + 0.5;
-            context.DrawLine(pen, new Point(0, y), new Point(bounds.Width, y));
-            var label = new FormattedText(
-                start.ToString("HH:mm:ss.f", CultureInfo.InvariantCulture),
-                CultureInfo.InvariantCulture,
-                FlowDirection.LeftToRight,
-                new Typeface("Consolas"),
-                10,
-                brush);
+            var y = Math.Round((age + 1) * rowHeight) + 0.5;
+            context.DrawLine(SlotLinePen, new Point(0, y), new Point(bounds.Width, y));
+            if (!_slotLabelCache.TryGetValue(start.Ticks, out var label))
+            {
+                if (_slotLabelCache.Count >= 64)
+                    _slotLabelCache.Clear();
+                label = new FormattedText(
+                    start.ToString("HH:mm:ss.f", CultureInfo.InvariantCulture),
+                    CultureInfo.InvariantCulture,
+                    FlowDirection.LeftToRight,
+                    MonoTypeface,
+                    10,
+                    SlotLabelBrush);
+                _slotLabelCache[start.Ticks] = label;
+            }
+
             context.DrawText(label, new Point(4, Math.Max(0, y - label.Height - 1)));
         }
     }
@@ -587,19 +609,24 @@ public sealed class Ft4WaterfallControl : Control
     private void DrawHoverReadout(DrawingContext context, Rect bounds, double hz)
     {
         var x = Ft4SpectrumAnalyzer.HzToPixel(hz, bounds.Width, MinHz, MaxHz);
-        var pen = new Pen(new SolidColorBrush(Color.FromArgb(150, 255, 255, 255)), 1, new DashStyle([3, 3], 0));
-        context.DrawLine(pen, new Point(x, 0), new Point(x, bounds.Height));
-        var label = new FormattedText(
-            $"{hz:0} Hz",
-            CultureInfo.InvariantCulture,
-            FlowDirection.LeftToRight,
-            new Typeface("Consolas"),
-            11,
-            Brushes.White);
+        context.DrawLine(HoverLinePen, new Point(x, 0), new Point(x, bounds.Height));
+        if (_cachedHoverFormattedText is null || _cachedHoverLabelHz != hz)
+        {
+            _cachedHoverLabelHz = hz;
+            _cachedHoverFormattedText = new FormattedText(
+                $"{hz:0} Hz",
+                CultureInfo.InvariantCulture,
+                FlowDirection.LeftToRight,
+                MonoTypeface,
+                11,
+                Brushes.White);
+        }
+
+        var label = _cachedHoverFormattedText;
         var labelX = x + 4 + label.Width > bounds.Width ? x - 4 - label.Width : x + 4;
         var origin = new Point(labelX, 4);
         context.FillRectangle(
-            new SolidColorBrush(Color.FromArgb(170, 8, 10, 18)),
+            HoverBgBrush,
             new Rect(origin.X - 2, origin.Y - 1, label.Width + 4, label.Height + 2));
         context.DrawText(label, origin);
     }

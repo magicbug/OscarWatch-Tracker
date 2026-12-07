@@ -29,11 +29,6 @@
                   Click="OnPostHamsAtActivationClick" />
       </ContextMenu>
     </ListBox.ContextMenu>
-    <ListBox.ItemsPanel>
-      <ItemsPanelTemplate>
-        <StackPanel />
-      </ItemsPanelTemplate>
-    </ListBox.ItemsPanel>
     <ListBox.Styles>
       <Style Selector="ListBoxItem">
         <Setter Property="Padding" Value="0" />

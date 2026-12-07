@@ -30,7 +30,12 @@ public partial class UpcomingPassesListControl : UserControl
         PassesListBox.AddHandler(PointerPressedEvent, OnPassesListRightClickTunnel, RoutingStrategies.Tunnel);
         PassesListBox.ContainerPrepared += OnPassListContainerPrepared;
         PassesListBox.ContainerClearing += OnPassListContainerClearing;
-        PassesListBox.AttachedToVisualTree += (_, _) => TryAttachPassListScrollViewer();
+        PassesListBox.AttachedToVisualTree += (_, _) =>
+        {
+            TryAttachPassListScrollViewer();
+            if (_passListScrollResetTimer is { IsEnabled: false })
+                _passListScrollResetTimer.Start();
+        };
         DetachedFromVisualTree += OnDetachedFromVisualTree;
 
         _passListScrollResetTimer = new DispatcherTimer { Interval = PassListScrollResetCheckInterval };
@@ -101,7 +106,11 @@ public partial class UpcomingPassesListControl : UserControl
     private static void OnPassListContainerClearing(object? sender, ContainerClearingEventArgs e)
     {
         if (e.Container is ListBoxItem item)
+        {
             item.Classes.Remove("pass-day-header");
+            item.IsEnabled = true;
+            item.Focusable = true;
+        }
     }
 
     private void OnPassesListRightClickTunnel(object? sender, PointerPressedEventArgs e)

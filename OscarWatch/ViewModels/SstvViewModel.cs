@@ -529,6 +529,7 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
         _keepSlantPrompt = true;
         SelectedGalleryItem = fixedItem;
         _keepSlantPrompt = false;
+        item.Bitmap.Dispose();
     }
 
     /// <summary>Decode a WAV or MP3 recording (called by the window after the file picker).</summary>
@@ -1011,7 +1012,16 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
         // Two bitmaps in turn, so the Image control sees a new source and redraws.
         ref var target = ref _useA ? ref _liveA : ref _liveB;
         if (target is null || target.PixelSize.Width != image.Width || target.PixelSize.Height != image.Height)
+        {
+            var old = target;
             target = SstvBitmap.Create(image);
+            if (old is not null)
+            {
+                if (ReferenceEquals(DisplayedPicture, old))
+                    DisplayedPicture = SelectedGalleryItem?.Bitmap ?? target;
+                old.Dispose();
+            }
+        }
         else
             SstvBitmap.CopyInto(target, image);
         _useA = !_useA;
@@ -1029,6 +1039,8 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
     private void OnPictureStarted(object? sender, SstvImageStartedEventArgs e) =>
         Dispatcher.UIThread.Post(() =>
         {
+            if (_disposed)
+                return;
             SelectedGalleryItem = null;
             _previewVersion = -1;
         });
@@ -1043,7 +1055,15 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
             var item = new SstvGalleryItem(picture, SstvBitmap.Create(picture.Decoded.Image), Caption(picture));
             Gallery.Insert(0, item);
             while (Gallery.Count > MaxGalleryItems)
+            {
+                var evicted = Gallery[^1];
                 Gallery.RemoveAt(Gallery.Count - 1);
+                if (ReferenceEquals(SelectedGalleryItem, evicted))
+                    SelectedGalleryItem = null;
+                if (ReferenceEquals(DisplayedPicture, evicted.Bitmap))
+                    ShowLivePicture();
+                evicted.Bitmap.Dispose();
+            }
 
             if (picture.SavedPath is { } path)
                 StatusText = _l.Get("Sstv.Picture.Saved", path);
@@ -1109,6 +1129,18 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
         _receiver.Stopped -= OnReceiverStopped;
         _shareQueue.StatusChanged -= OnShareStatusChanged;
         _receiver.Stop();
+
+        // Detach bound image references before disposing native Skia bitmaps.
+        SelectedGalleryItem = null;
+        DisplayedPicture = null;
+        for (var i = 0; i < Gallery.Count; i++)
+            Gallery[i].Bitmap.Dispose();
+        Gallery.Clear();
+        _liveA?.Dispose();
+        _liveA = null;
+        _liveB?.Dispose();
+        _liveB = null;
+
         _keepAwake.Dispose();
     }
 }
