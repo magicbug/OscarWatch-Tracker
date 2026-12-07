@@ -234,9 +234,9 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
                 ? _l.Get("Freq.DopplerLeadActive")
                 : _l.Get("Freq.DopplerLeadEnabled");
 
-    public double OverlayMinWidth => IsCollapsed ? 220 : 380;
+    public double OverlayMinWidth => IsCollapsed ? 220 : (IsMoonMode ? 430 : 380);
 
-    public double OverlayMaxWidth => IsCollapsed ? 720 : 520;
+    public double OverlayMaxWidth => IsCollapsed ? 720 : (IsMoonMode ? 540 : 520);
 
     public string CollapseToggleGlyph => IsCollapsed ? "▶" : "▼";
 
@@ -244,7 +244,21 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         ? _l.Get("Freq.CollapseExpand")
         : _l.Get("Freq.CollapseCompact");
 
-    public bool ShowHeaderOperatingStyle => ShowOperatingStyleRow && !IsCollapsed;
+    public bool ShowHeaderOperatingStyle => !IsMoonMode && ShowOperatingStyleRow && !IsCollapsed;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSatelliteMode))]
+    [NotifyPropertyChangedFor(nameof(OverlayMinWidth))]
+    [NotifyPropertyChangedFor(nameof(OverlayMaxWidth))]
+    [NotifyPropertyChangedFor(nameof(ShowHeaderOperatingStyle))]
+    private bool _isMoonMode;
+
+    public bool IsSatelliteMode => !IsMoonMode;
+
+    public MoonPanelViewModel Moon { get; }
+
+    /// <summary>Raised when the operator switches between Satellite and Moon mode in the panel header.</summary>
+    public event EventHandler<bool>? MoonModeRequested;
 
     public bool IsVoiceOperatingStyleSelected => ShowOperatingStyleRow && !IsCwUplink;
 
@@ -322,18 +336,72 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         ISettingsService settings,
         ISatelliteDatabaseService database,
         ILocalizationService localization,
-        IOrbitPropagator? propagator = null)
+        IOrbitPropagator? propagator = null,
+        MoonPanelViewModel? moonPanel = null)
     {
         _settings = settings;
         _database = database;
         _l = localization;
         _propagator = propagator;
+        Moon = moonPanel ?? new MoonPanelViewModel(settings, tracking: null, localization);
+        Moon.TuningChanged += (_, _) =>
+        {
+            if (IsMoonMode)
+                OffsetsChanged?.Invoke(this, true);
+        };
+        Moon.CollapsedSummaryChanged += (_, _) =>
+        {
+            if (IsMoonMode)
+                CollapsedSummaryText = Moon.CollapsedSummaryText;
+        };
         OverlayX = settings.Current.FrequencyOverlayX;
         OverlayY = settings.Current.FrequencyOverlayY;
         IsCollapsed = settings.Current.FrequencyOverlayCollapsed;
         ShowPassbandVisual = settings.Current.ShowFrequencyPassband;
         EmptyStateMessage = _l.Get("Freq.SelectSatelliteHint");
         CollapsedSummaryText = _l.Get("Freq.SelectSatellite");
+        if (settings.Current.Eme.TrackMoon)
+            SetMoonMode(true);
+    }
+
+    [RelayCommand]
+    private void SelectSatelliteTarget()
+    {
+        if (!IsMoonMode)
+            return;
+
+        if (MoonModeRequested is { } handler)
+            handler.Invoke(this, false);
+        else
+            SetMoonMode(false);
+    }
+
+    public void SetMoonMode(bool moonMode)
+    {
+        if (IsMoonMode == moonMode)
+        {
+            if (moonMode)
+            {
+                Moon.ReloadFromSettings();
+                Moon.Refresh();
+                CollapsedSummaryText = Moon.CollapsedSummaryText;
+            }
+            return;
+        }
+
+        IsMoonMode = moonMode;
+        if (moonMode)
+        {
+            Moon.Start();
+            CollapsedSummaryText = Moon.CollapsedSummaryText;
+        }
+        else
+        {
+            Moon.Stop();
+            Update(_lastTrackState, _displayUtc);
+            UpdateCollapsedSummaryText();
+        }
+        RequestOverlayReclamp();
     }
 
     [RelayCommand]
@@ -510,6 +578,7 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         OverlayY = _settings.Current.FrequencyOverlayY;
         IsCollapsed = _settings.Current.FrequencyOverlayCollapsed;
         ShowPassbandVisual = _settings.Current.ShowFrequencyPassband;
+        SetMoonMode(_settings.Current.Eme.TrackMoon);
         OnPropertyChanged(nameof(OverlayMargin));
         RequestOverlayReclamp();
     }
@@ -1199,6 +1268,12 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
 
     private void UpdateCollapsedSummaryText(CorrectedFrequencies? corrected = null)
     {
+        if (IsMoonMode)
+        {
+            CollapsedSummaryText = Moon.CollapsedSummaryText;
+            return;
+        }
+
         if (!HasTransponderData || SelectedMode is null)
         {
             CollapsedSummaryText = _currentNoradId is null

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">text/microsoft-resx</resheader>
   <resheader name="version">2.0</resheader>
@@ -7528,6 +7528,9 @@ Aktuell: {1} ({2})</value>
   <data name="Moon.Band">
     <value>Band</value>
   </data>
+  <data name="Moon.Radio.Held" xml:space="preserve">
+    <value>Funk gehalten: Mond unter Ihrer Grenze</value>
+  </data>
   <data name="Moon.Frequency">
     <value>Frequenz (MHz)</value>
   </data>
@@ -7760,7 +7763,7 @@ Aktuell: {1} ({2})</value>
     <value>Mondposition und Sichtbarkeitsbereich auf der Karte ein- oder ausblenden</value>
   </data>
   <data name="Map.Moon.MarkerToolTip">
-    <value>Mond – klicken, um das Mond-Fenster (EME) zu öffnen</value>
+    <value>Mond: klicken, um für EME zu verfolgen</value>
   </data>
   <data name="Moon.Status.AboveMax">
     <value>Über dem Maximum von {0:F1}°</value>
@@ -7860,5 +7863,161 @@ Aktuell: {1} ({2})</value>
   </data>
   <data name="Moon.Help.Tip">
     <value>Öffnet die Anleitung zu Mond und EME auf oscarwatch.org.</value>
+  </data>
+  <data name="Freq.TargetSat">
+    <value>Sat</value>
+  </data>
+  <data name="Freq.TargetSatToolTip">
+    <value>Zur Satellitenverfolgung wechseln</value>
+  </data>
+  <data name="Moon.Tab.Now">
+    <value>Jetzt</value>
+  </data>
+  <data name="Moon.Tab.Path">
+    <value>Pfad</value>
+  </data>
+  <data name="Moon.Tab.Polar">
+    <value>Polar</value>
+  </data>
+  <data name="Moon.Tab.Moon">
+    <value>Mond</value>
+  </data>
+  <data name="Moon.Tab.Plan">
+    <value>Plan</value>
+  </data>
+  <data name="Moon.Tab.Setup">
+    <value>Konfig</value>
+  </data>
+  <data name="Moon.Section.Polarisation">
+    <value>Polarisation</value>
+  </data>
+  <data name="Moon.Label.FaradayHome">
+    <value>Faraday, einfach (Sie)</value>
+  </data>
+  <data name="Moon.Label.FaradayDx">
+    <value>Faraday, einfach (DX)</value>
+  </data>
+  <data name="Moon.Label.SolarFlux">
+    <value>10,7-cm-Solarflux</value>
+  </data>
+  <data name="Moon.Label.TheyHearYou">
+    <value>Gegenstation hört Sie</value>
+  </data>
+  <data name="Moon.Label.YouHearThem">
+    <value>Sie hören Gegenstation</value>
+  </data>
+  <data name="Moon.Label.OwnEchoPolar">
+    <value>Eigenes Echo</value>
+  </data>
+  <data name="Moon.Value.FaradayRange">
+    <value>{0:F0}° ({1:F0}° bis {2:F0}°)</value>
+  </data>
+  <data name="Moon.Value.PolarLeg">
+    <value>Versatz {0:F0}°, Verlust {1:F1} dB</value>
+  </data>
+  <data name="Moon.Value.PolarUnpredictable">
+    <value>auf diesem Band unvorhersehbar</value>
+  </data>
+  <data name="Moon.Value.PolarCircularNote">
+    <value>Zirkulare Polarisation ist gewählt: Weder Faraday-Rotation noch räumlicher Versatz verursachen Polarisationsverluste.</value>
+  </data>
+  <data name="Moon.Value.SolarFluxNoaa">
+    <value>{0:F0} SFU (NOAA, {1})</value>
+  </data>
+  <data name="Moon.Value.SolarFluxManual">
+    <value>{0:F0} SFU (manuell gesetzt)</value>
+  </data>
+  <data name="Moon.Value.SolarFluxDefault">
+    <value>{0:F0} SFU (Standardwert, offline)</value>
+  </data>
+  <data name="Moon.Value.DurationHoursMinutes">
+    <value>{0} Std {1} Min</value>
+  </data>
+  <data name="Moon.Value.DurationMinutes">
+    <value>{0} Min</value>
+  </data>
+  <data name="Moon.Note.OneWayTheyHearYou">
+    <value>Einseitiger Pfad wahrscheinlich: Die Gegenstation hört Sie derzeit kaum.</value>
+  </data>
+  <data name="Moon.Note.OneWayYouHearThem">
+    <value>Einseitiger Pfad wahrscheinlich: Sie hören die Gegenstation derzeit kaum.</value>
+  </data>
+  <data name="Moon.Now.AzEl">
+    <value>Az {0:F1}°  El {1:F1}° (scheinbar {2:F1}°)</value>
+  </data>
+  <data name="Moon.Now.OwnEcho">
+    <value>Eigenes Echo {0:+0;-0;0} Hz</value>
+  </data>
+  <data name="Moon.Now.DxSignal">
+    <value>DX-Signal {0:+0;-0;0} Hz</value>
+  </data>
+  <data name="Moon.Now.SetsIn">
+    <value>Untergang {0} (in {1})</value>
+  </data>
+  <data name="Moon.Now.RisesIn">
+    <value>Aufgang {0} (in {1})</value>
+  </data>
+  <data name="Moon.Now.WarningSun">
+    <value>Sonne {0:F1}° vom Mond entfernt: erhöhtes Rauschen zu erwarten.</value>
+  </data>
+  <data name="Moon.Now.WarningGalactic">
+    <value>Galaktisches Zentrum {0:F1}° vom Mond entfernt: erhöhtes Himmelsrauschen zu erwarten.</value>
+  </data>
+  <data name="Moon.Collapsed.Summary">
+    <value>Az {0:F1}° El {1:F1}°  RX {2}</value>
+  </data>
+  <data name="Moon.Collapsed.SummaryEcho">
+    <value>Az {0:F1}° El {1:F1}°  RX {2}  Echo {3:+0;-0;0} Hz</value>
+  </data>
+  <data name="Moon.Plan.Heading48h">
+    <value>Nächste 48 Stunden</value>
+  </data>
+  <data name="Moon.Plan.RowYou">
+    <value>Sie</value>
+  </data>
+  <data name="Moon.Plan.RowDx">
+    <value>DX</value>
+  </data>
+  <data name="Moon.Plan.RowBoth">
+    <value>Beide</value>
+  </data>
+  <data name="Moon.Plan.NextShared">
+    <value>Nächstes gemeinsames Fenster: {0} bis {1} ({2})</value>
+  </data>
+  <data name="Moon.Plan.NoShared">
+    <value>Kein gemeinsames Mondfenster in den nächsten 48 Stunden.</value>
+  </data>
+  <data name="Moon.Plan.NextHome">
+    <value>Nächstes Fenster: {0} bis {1} ({2})</value>
+  </data>
+  <data name="Moon.Plan.NoHome">
+    <value>Kein Mondfenster über Ihren Grenzen in den nächsten 48 Stunden.</value>
+  </data>
+  <data name="Moon.SkyPlot.BelowHorizon">
+    <value>Mond unter dem Horizont</value>
+  </data>
+  <data name="Settings.Tab.Moon">
+    <value>Mond (EME)</value>
+  </data>
+  <data name="Settings.Moon.Section.MapAndPasses">
+    <value>Karte und Überflugliste</value>
+  </data>
+  <data name="Settings.Moon.Section.Elevation">
+    <value>Elevation und Horizont</value>
+  </data>
+  <data name="Settings.Moon.ElevationLimitNote">
+    <value>0,0° ist üblich für VHF- und UHF-EME, damit Bodengewinn bei Mondaufgang und Monduntergang genutzt wird. Für Mikrowellenspiegel oder lauten Horizont erhöhen (z. B. 5° bis 10°).</value>
+  </data>
+  <data name="Settings.Moon.Section.Ionosphere">
+    <value>Ionosphäre (Faraday-Schätzung)</value>
+  </data>
+  <data name="Settings.Moon.SolarFluxNote">
+    <value>Der tägliche 10,7-cm-Solarflux vom NOAA SWPC skaliert die ionosphärische TEC-Schätzung für die Faraday-Rotation.</value>
+  </data>
+  <data name="Settings.Moon.RefreshSolarFlux">
+    <value>Jetzt aktualisieren</value>
+  </data>
+  <data name="Settings.Moon.UseManualSolarFlux">
+    <value>Solarflux manuell vorgeben (SFU)</value>
   </data>
 </root>

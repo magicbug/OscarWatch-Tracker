@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">text/microsoft-resx</resheader>
   <resheader name="version">2.0</resheader>
@@ -7528,6 +7528,9 @@
   <data name="Moon.Band">
     <value>频段</value>
   </data>
+  <data name="Moon.Radio.Held" xml:space="preserve">
+    <value>电台保持: 月亮低于您的限制</value>
+  </data>
   <data name="Moon.Frequency">
     <value>频率 (MHz)</value>
   </data>
@@ -7760,7 +7763,7 @@
     <value>在地图上显示或隐藏月球位置及可见范围</value>
   </data>
   <data name="Map.Moon.MarkerToolTip">
-    <value>月球：点击打开月球 (EME) 窗口</value>
+    <value>月球：点击以进行 EME 跟踪</value>
   </data>
   <data name="Moon.Status.AboveMax">
     <value>高于最大仰角 {0:F1}°</value>
@@ -7860,5 +7863,161 @@
   </data>
   <data name="Moon.Help.Tip">
     <value>在 oscarwatch.org 上打开月球与 EME 指南。</value>
+  </data>
+  <data name="Freq.TargetSat">
+    <value>卫星</value>
+  </data>
+  <data name="Freq.TargetSatToolTip">
+    <value>切换到卫星跟踪</value>
+  </data>
+  <data name="Moon.Tab.Now">
+    <value>实时</value>
+  </data>
+  <data name="Moon.Tab.Path">
+    <value>路径</value>
+  </data>
+  <data name="Moon.Tab.Polar">
+    <value>极化</value>
+  </data>
+  <data name="Moon.Tab.Moon">
+    <value>月球</value>
+  </data>
+  <data name="Moon.Tab.Plan">
+    <value>计划</value>
+  </data>
+  <data name="Moon.Tab.Setup">
+    <value>设置</value>
+  </data>
+  <data name="Moon.Section.Polarisation">
+    <value>极化</value>
+  </data>
+  <data name="Moon.Label.FaradayHome">
+    <value>法拉第单程（本台）</value>
+  </data>
+  <data name="Moon.Label.FaradayDx">
+    <value>法拉第单程（DX）</value>
+  </data>
+  <data name="Moon.Label.SolarFlux">
+    <value>10.7 cm 太阳辐射通量</value>
+  </data>
+  <data name="Moon.Label.TheyHearYou">
+    <value>对方收你</value>
+  </data>
+  <data name="Moon.Label.YouHearThem">
+    <value>你收对方</value>
+  </data>
+  <data name="Moon.Label.OwnEchoPolar">
+    <value>本台回波</value>
+  </data>
+  <data name="Moon.Value.FaradayRange">
+    <value>{0:F0}°（{1:F0}° 至 {2:F0}°）</value>
+  </data>
+  <data name="Moon.Value.PolarLeg">
+    <value>偏角 {0:F0}°，损耗 {1:F1} dB</value>
+  </data>
+  <data name="Moon.Value.PolarUnpredictable">
+    <value>此波段难以预测</value>
+  </data>
+  <data name="Moon.Value.PolarCircularNote">
+    <value>已选择圆极化：法拉第旋转与空间极化偏角均不会造成极化损耗。</value>
+  </data>
+  <data name="Moon.Value.SolarFluxNoaa">
+    <value>{0:F0} SFU（NOAA，{1}）</value>
+  </data>
+  <data name="Moon.Value.SolarFluxManual">
+    <value>{0:F0} SFU（手动设定）</value>
+  </data>
+  <data name="Moon.Value.SolarFluxDefault">
+    <value>{0:F0} SFU（默认值，离线）</value>
+  </data>
+  <data name="Moon.Value.DurationHoursMinutes">
+    <value>{0} 小时 {1} 分钟</value>
+  </data>
+  <data name="Moon.Value.DurationMinutes">
+    <value>{0} 分钟</value>
+  </data>
+  <data name="Moon.Note.OneWayTheyHearYou">
+    <value>可能出现单向传播：对方目前很可能听不到你。</value>
+  </data>
+  <data name="Moon.Note.OneWayYouHearThem">
+    <value>可能出现单向传播：你目前很可能听不到对方。</value>
+  </data>
+  <data name="Moon.Now.AzEl">
+    <value>方位 {0:F1}°  仰角 {1:F1}°（视仰角 {2:F1}°）</value>
+  </data>
+  <data name="Moon.Now.OwnEcho">
+    <value>本台回波 {0:+0;-0;0} Hz</value>
+  </data>
+  <data name="Moon.Now.DxSignal">
+    <value>DX 信号 {0:+0;-0;0} Hz</value>
+  </data>
+  <data name="Moon.Now.SetsIn">
+    <value>月落 {0}（{1}后）</value>
+  </data>
+  <data name="Moon.Now.RisesIn">
+    <value>月出 {0}（{1}后）</value>
+  </data>
+  <data name="Moon.Now.WarningSun">
+    <value>太阳距月球 {0:F1}°：预计噪声增大。</value>
+  </data>
+  <data name="Moon.Now.WarningGalactic">
+    <value>银心距月球 {0:F1}°：预计天空噪声增大。</value>
+  </data>
+  <data name="Moon.Collapsed.Summary">
+    <value>方位 {0:F1}° 仰角 {1:F1}°  RX {2}</value>
+  </data>
+  <data name="Moon.Collapsed.SummaryEcho">
+    <value>方位 {0:F1}° 仰角 {1:F1}°  RX {2}  回波 {3:+0;-0;0} Hz</value>
+  </data>
+  <data name="Moon.Plan.Heading48h">
+    <value>未来 48 小时</value>
+  </data>
+  <data name="Moon.Plan.RowYou">
+    <value>本台</value>
+  </data>
+  <data name="Moon.Plan.RowDx">
+    <value>DX</value>
+  </data>
+  <data name="Moon.Plan.RowBoth">
+    <value>共同</value>
+  </data>
+  <data name="Moon.Plan.NextShared">
+    <value>下一共同窗口：{0} 至 {1}（{2}）</value>
+  </data>
+  <data name="Moon.Plan.NoShared">
+    <value>未来 48 小时内没有共同月球窗口。</value>
+  </data>
+  <data name="Moon.Plan.NextHome">
+    <value>下一窗口：{0} 至 {1}（{2}）</value>
+  </data>
+  <data name="Moon.Plan.NoHome">
+    <value>未来 48 小时内没有高于限制仰角的月球窗口。</value>
+  </data>
+  <data name="Moon.SkyPlot.BelowHorizon">
+    <value>月球在地平线下</value>
+  </data>
+  <data name="Settings.Tab.Moon">
+    <value>月球 (EME)</value>
+  </data>
+  <data name="Settings.Moon.Section.MapAndPasses">
+    <value>地图与过境列表</value>
+  </data>
+  <data name="Settings.Moon.Section.Elevation">
+    <value>仰角与地平线遮挡</value>
+  </data>
+  <data name="Settings.Moon.ElevationLimitNote">
+    <value>VHF 与 UHF EME 通常使用 0.0°，以包含月出和月落时的地面增益窗口。使用微波抛物面天线或地平线噪声较大时可适当调高（例如 5° 至 10°）。</value>
+  </data>
+  <data name="Settings.Moon.Section.Ionosphere">
+    <value>电离层（法拉第估算）</value>
+  </data>
+  <data name="Settings.Moon.SolarFluxNote">
+    <value>来自 NOAA SWPC 的每日 10.7 cm 太阳辐射通量用于缩放法拉第旋转估算中的电离层 TEC。</value>
+  </data>
+  <data name="Settings.Moon.RefreshSolarFlux">
+    <value>立即刷新</value>
+  </data>
+  <data name="Settings.Moon.UseManualSolarFlux">
+    <value>手动指定太阳辐射通量 (SFU)</value>
   </data>
 </root>

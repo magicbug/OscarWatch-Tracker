@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
@@ -41,13 +41,20 @@ public sealed class MoonStringsTests
         }
     }
 
-    /// <summary>Keys used only in the window's markup and the menu, so the builder does not name them.</summary>
+    /// <summary>Keys used only in the panel's markup, controls, and Settings, so the builder does not name them.</summary>
     private static readonly string[] MarkupKeys =
     [
-        "Menu.Window.Moon", "Moon.Band", "Moon.Frequency", "Moon.Beamwidth", "Moon.Circular", "Moon.LargeDigits", "Moon.Copy",
+        "Menu.Window.Moon", "Moon.Band", "Moon.Frequency", "Moon.Beamwidth", "Moon.Circular", "Moon.LargeDigits", "Moon.Copy", "Moon.Radio.Held",
         "Settings.Tracking.ShowMoonOnMap", "Map.Moon.ToggleName", "Map.Moon.ToggleToolTip", "Map.Moon.MarkerToolTip",
         "Moon.DxLocator", "Moon.RadioMode", "Moon.Track", "Moon.Track.ToolTip", "Settings.Tracking.TrackMoon",
-        "Moon.Help", "Moon.Help.Tip"
+        "Moon.Help", "Moon.Help.Tip",
+        "Freq.TargetSat", "Freq.TargetSatToolTip",
+        "Moon.Tab.Now", "Moon.Tab.Path", "Moon.Tab.Polar", "Moon.Tab.Moon", "Moon.Tab.Plan", "Moon.Tab.Setup",
+        "Moon.Plan.Heading48h", "Moon.Plan.RowYou", "Moon.Plan.RowDx", "Moon.Plan.RowBoth",
+        "Moon.SkyPlot.BelowHorizon", "Settings.Tab.Moon",
+        "Settings.Moon.Section.MapAndPasses", "Settings.Moon.Section.Elevation", "Settings.Moon.ElevationLimitNote",
+        "Settings.Moon.Section.Ionosphere", "Settings.Moon.SolarFluxNote",
+        "Settings.Moon.RefreshSolarFlux", "Settings.Moon.UseManualSolarFlux"
     ];
 
     /// <summary>Strings that really are the same in every language: units, symbols and "{0} UTC".</summary>
@@ -57,7 +64,8 @@ public sealed class MoonStringsTests
         EmeTextBuilder.KeyValueDecibels, EmeTextBuilder.KeyValueExtraLoss, EmeTextBuilder.KeyValueDiameter,
         EmeTextBuilder.KeyValueApsis, EmeTextBuilder.KeyValueSeparation, EmeTextBuilder.KeyValueSeparationFlag,
         EmeTextBuilder.KeyValueTimeUtc, EmeTextBuilder.KeyValueSkyNoise, EmeTextBuilder.KeyValueGalacticPosition,
-        EmeTextBuilder.KeyValueLibration, EmeTextBuilder.KeyValueDxPosition, EmeTextBuilder.KeyValueSpatialOffset
+        EmeTextBuilder.KeyValueLibration, EmeTextBuilder.KeyValueDxPosition, EmeTextBuilder.KeyValueSpatialOffset,
+        "Moon.Plan.RowDx"
     ];
 
     /// <summary>Units written the same way in a language (km and s in Latin script languages).</summary>
@@ -70,14 +78,44 @@ public sealed class MoonStringsTests
     private static readonly HashSet<(string File, string Key)> SameInThisLanguage =
     [
         ("Strings.de.resx", EmeTextBuilder.KeySectionPosition),
+        ("Strings.de.resx", EmeTextBuilder.KeySectionPolarisation),
         ("Strings.de.resx", EmeTextBuilder.KeyLabelElevation),
         ("Strings.de.resx", EmeTextBuilder.KeyLabelPhase),
         ("Strings.de.resx", EmeTextBuilder.KeyLabelStatus),
         ("Strings.de.resx", "Moon.Band"),
+        ("Strings.de.resx", "Freq.TargetSat"),
+        ("Strings.de.resx", "Moon.Tab.Polar"),
+        ("Strings.de.resx", "Moon.Tab.Plan"),
+        ("Strings.de.resx", EmeTextBuilder.KeyCollapsedSummary),
+        ("Strings.de.resx", EmeTextBuilder.KeyValueSolarFluxNoaa),
+        ("Strings.es.resx", "Freq.TargetSat"),
+        ("Strings.es.resx", "Moon.Tab.Polar"),
+        ("Strings.es.resx", "Moon.Tab.Plan"),
+        ("Strings.es.resx", EmeTextBuilder.KeyCollapsedSummary),
+        ("Strings.es.resx", EmeTextBuilder.KeyValueSolarFluxNoaa),
+        ("Strings.es.resx", EmeTextBuilder.KeyValueDurationHoursMinutes),
+        ("Strings.es.resx", EmeTextBuilder.KeyValueDurationMinutes),
         ("Strings.id.resx", EmeTextBuilder.KeyLabelDiameter),
         ("Strings.id.resx", EmeTextBuilder.KeyLabelStatus),
         ("Strings.id.resx", EmeTextBuilder.KeyApsisPerigee),
-        ("Strings.id.resx", EmeTextBuilder.KeyApsisApogee)
+        ("Strings.id.resx", EmeTextBuilder.KeyApsisApogee),
+        ("Strings.id.resx", "Freq.TargetSat"),
+        ("Strings.id.resx", "Moon.Tab.Polar"),
+        ("Strings.id.resx", EmeTextBuilder.KeyCollapsedSummary),
+        ("Strings.id.resx", EmeTextBuilder.KeyValueSolarFluxNoaa),
+        ("Strings.it.resx", "Freq.TargetSat"),
+        ("Strings.it.resx", EmeTextBuilder.KeyCollapsedSummary),
+        ("Strings.it.resx", EmeTextBuilder.KeyValueSolarFluxNoaa),
+        ("Strings.it.resx", EmeTextBuilder.KeyValueDurationHoursMinutes),
+        ("Strings.it.resx", EmeTextBuilder.KeyValueDurationMinutes),
+        ("Strings.pt-BR.resx", "Freq.TargetSat"),
+        ("Strings.pt-BR.resx", "Moon.Tab.Polar"),
+        ("Strings.pt-BR.resx", EmeTextBuilder.KeyCollapsedSummary),
+        ("Strings.pt-BR.resx", EmeTextBuilder.KeyValueSolarFluxNoaa),
+        ("Strings.pt-BR.resx", EmeTextBuilder.KeyValueDurationHoursMinutes),
+        ("Strings.pt-BR.resx", EmeTextBuilder.KeyValueDurationMinutes),
+        ("Strings.ru.resx", EmeTextBuilder.KeyValueSolarFluxNoaa),
+        ("Strings.th.resx", EmeTextBuilder.KeyValueSolarFluxNoaa)
     ];
 
     private static readonly Regex Placeholder = new(@"\{(\d+)(?::[^}]*)?\}", RegexOptions.Compiled);
@@ -186,6 +224,20 @@ public sealed class MoonStringsTests
                     texts.Add(EmeTextBuilder.NextText(l, frame with { Next = null }, Time));
                     texts.Add(EmeTextBuilder.AccessibleSummary(l, frame));
                     texts.Add(EmeTextBuilder.PlainText(l, frame, Time));
+                    texts.Add(EmeTextBuilder.LiveBannerText(l, frame, Time));
+                    texts.Add(EmeTextBuilder.LiveBannerText(l, frame with { IsUp = false, Next = new MoonNextEvent(false, t.AddMinutes(45)) }, Time));
+                    texts.Add(EmeTextBuilder.CollapsedSummary(l, frame, "144.000000"));
+                    texts.Add(EmeTextBuilder.PlanWindowSummary(l, t, false, [], [], Time));
+                    texts.Add(EmeTextBuilder.PlanWindowSummary(l, t, true, [], [(t.AddHours(1), t.AddHours(4))], Time));
+                    texts.Add(EmeTextBuilder.PlanWindowSummary(l, t, true, [], [], Time));
+                    if (EmeTextBuilder.WarningBannerText(l, frame) is { } warn)
+                        texts.Add(warn);
+                    foreach (var row in EmeTextBuilder.PathRows(l, frame).Concat(EmeTextBuilder.MoonTabRows(l, frame, Time)))
+                    {
+                        texts.Add(row.Value);
+                        if (row.Label is not null)
+                            texts.Add(row.Label);
+                    }
 
                     foreach (var circular in new[] { false, true })
                     {

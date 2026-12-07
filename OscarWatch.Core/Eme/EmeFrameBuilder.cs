@@ -15,7 +15,8 @@ public static class EmeFrameBuilder
     public static EmeFrame? Build(
         DateTime utc, StationPosition station, EmeSettings eme, HorizonMask? mask, MoonNextEvent? next,
         bool frequencyIsUsable = true, bool isNextEventPending = false,
-        EmeDxStation? dx = null, MoonNextEvent? dxNext = null)
+        EmeDxStation? dx = null, MoonNextEvent? dxNext = null,
+        SolarFluxInfo? solarFlux = null)
     {
         var sample = MoonEphemeris.At(utc, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
         if (sample is null)
@@ -25,6 +26,8 @@ public static class EmeFrameBuilder
         var mhz = eme.FrequencyMHzFor(band);
         double? frequency = frequencyIsUsable && EmeLinkMath.IsValidFrequency(mhz) ? mhz : null;
         var beamwidth = eme.BeamwidthFor(band);
+        var circular = eme.IsCircular(band);
+        var flux = solarFlux ?? eme.EffectiveSolarFlux();
 
         var rule = new MoonVisibilityRule(
             eme.ElevationLimitDeg, eme.MaximumElevationDeg, eme.UseHorizonMask ? mask : null);
@@ -36,6 +39,21 @@ public static class EmeFrameBuilder
         double? librationSpread = null;
         if (frequency is { } fLib && MoonLibration.AngularRateRadPerS(utc, station) is { } omega)
             librationSpread = EmeLinkMath.LibrationSpreadHz(fLib * 1e6, omega);
+
+        var homeFaraday = frequency is { } fFaraday
+            ? FaradayRotation.At(utc, station, sample, fFaraday, flux.FluxSfu)
+            : null;
+
+        var dxFrame = dx is null ? null : BuildDx(utc, station, sample, eme, frequency, flux.FluxSfu, dx, dxNext, isNextEventPending);
+        var polarisation = PolarisationGeometry.BuildSummary(
+            circular,
+            flux,
+            sample,
+            station.LatitudeDeg,
+            homeFaraday,
+            dxFrame?.Sample,
+            dx?.Position.LatitudeDeg,
+            dxFrame?.Faraday);
 
         return new EmeFrame(
             sample.TimeUtc,
@@ -49,7 +67,7 @@ public static class EmeFrameBuilder
             extra,
             EmeLinkMath.ClassOf(extra),
             frequency is { } g ? EmeLinkMath.AbsolutePathLossDb(g * 1e6, sample.DistanceKm) : null,
-            eme.IsCircular(band),
+            circular,
             beamwidth,
             MoonSkyContext.At(utc, station, skyFrequency, beamwidth, sample.DistanceKm),
             next,
@@ -60,12 +78,13 @@ public static class EmeFrameBuilder
             AtmosphericRefraction.ApparentElevationDeg(sample.ElevationDeg),
             GalacticSkyNoise.At(utc, station, skyFrequency),
             librationSpread,
-            dx is null ? null : BuildDx(utc, station, sample, eme, frequency, dx, dxNext, isNextEventPending));
+            dxFrame,
+            polarisation);
     }
 
     private static EmeDxFrame? BuildDx(
         DateTime utc, StationPosition station, MoonSample home, EmeSettings eme, double? frequencyMHz,
-        EmeDxStation dx, MoonNextEvent? dxNext, bool isNextEventPending)
+        double solarFluxSfu, EmeDxStation dx, MoonNextEvent? dxNext, bool isNextEventPending)
     {
         var p = dx.Position;
         var sample = MoonEphemeris.At(utc, p.LatitudeDeg, p.LongitudeDeg, p.HeightMetres);
@@ -80,6 +99,9 @@ public static class EmeFrameBuilder
         double? offset = home.ElevationDeg >= 0 && sample.ElevationDeg >= 0
             ? PolarisationGeometry.SpatialOffsetDeg(home, station.LatitudeDeg, sample, p.LatitudeDeg)
             : null;
-        return new EmeDxFrame(dx.Locator, sample, up, mutual, dxNext, isNextEventPending, offset);
+        var dxFaraday = frequencyMHz is { } fDx
+            ? FaradayRotation.At(utc, p, sample, fDx, solarFluxSfu)
+            : null;
+        return new EmeDxFrame(dx.Locator, sample, up, mutual, dxNext, isNextEventPending, offset, dxFaraday);
     }
 }

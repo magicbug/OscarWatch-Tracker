@@ -47,6 +47,18 @@ public class SkyPlotControl : ThemeAwareControl
     public static readonly StyledProperty<HorizonMask?> HorizonMaskProperty =
         AvaloniaProperty.Register<SkyPlotControl, HorizonMask?>(nameof(HorizonMask));
 
+    public static readonly StyledProperty<bool> IsMoonModeProperty =
+        AvaloniaProperty.Register<SkyPlotControl, bool>(nameof(IsMoonMode));
+
+    public static readonly StyledProperty<double?> MoonAzimuthDegProperty =
+        AvaloniaProperty.Register<SkyPlotControl, double?>(nameof(MoonAzimuthDeg));
+
+    public static readonly StyledProperty<double?> MoonElevationDegProperty =
+        AvaloniaProperty.Register<SkyPlotControl, double?>(nameof(MoonElevationDeg));
+
+    public static readonly StyledProperty<IReadOnlyList<SkyPlotPathPoint>?> MoonArcPathProperty =
+        AvaloniaProperty.Register<SkyPlotControl, IReadOnlyList<SkyPlotPathPoint>?>(nameof(MoonArcPath));
+
     static SkyPlotControl()
     {
         AffectsRender<SkyPlotControl>(
@@ -56,7 +68,11 @@ public class SkyPlotControl : ThemeAwareControl
             PassPathProperty,
             RotatorAzimuthDegProperty,
             RotatorElevationDegProperty,
-            HorizonMaskProperty);
+            HorizonMaskProperty,
+            IsMoonModeProperty,
+            MoonAzimuthDegProperty,
+            MoonElevationDegProperty,
+            MoonArcPathProperty);
     }
 
     public SkyPlotControl()
@@ -115,6 +131,30 @@ public class SkyPlotControl : ThemeAwareControl
     {
         get => GetValue(HorizonMaskProperty);
         set => SetValue(HorizonMaskProperty, value);
+    }
+
+    public bool IsMoonMode
+    {
+        get => GetValue(IsMoonModeProperty);
+        set => SetValue(IsMoonModeProperty, value);
+    }
+
+    public double? MoonAzimuthDeg
+    {
+        get => GetValue(MoonAzimuthDegProperty);
+        set => SetValue(MoonAzimuthDegProperty, value);
+    }
+
+    public double? MoonElevationDeg
+    {
+        get => GetValue(MoonElevationDegProperty);
+        set => SetValue(MoonElevationDegProperty, value);
+    }
+
+    public IReadOnlyList<SkyPlotPathPoint>? MoonArcPath
+    {
+        get => GetValue(MoonArcPathProperty);
+        set => SetValue(MoonArcPathProperty, value);
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -282,7 +322,9 @@ public class SkyPlotControl : ThemeAwareControl
         base.OnPointerPressed(e);
         Focus();
         var pos = e.GetPosition(this);
-        FocusedNoradId = HitTestSatellite(pos);
+        var hit = HitTestSatellite(pos);
+        if (hit is not null || !IsMoonMode)
+            FocusedNoradId = hit;
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
@@ -340,46 +382,67 @@ public class SkyPlotControl : ThemeAwareControl
         DrawCardinalLabels(context, cx, cy, plotRadius, palette);
 
         var states = TrackStates;
-        if (states is null)
+        if (states is null && !IsMoonMode)
             return;
 
-        DrawFocusedPassPath(context, cx, cy, plotRadius, states);
+        if (IsMoonMode)
+            DrawMoonArc(context, cx, cy, plotRadius, palette);
+        else if (states is not null)
+            DrawFocusedPassPath(context, cx, cy, plotRadius, states);
+
         DrawRotatorPosition(context, cx, cy, plotRadius, palette);
 
         var visibleCount = 0;
-        for (var i = 0; i < states.Count; i++)
+        if (states is not null)
         {
-            if (!TrackingPlotAccessibility.IsPlotSatelliteVisible(SoloFocusedSatellite, FocusedNoradId, states[i].NoradId))
-                continue;
+            for (var i = 0; i < states.Count; i++)
+            {
+                if (!TrackingPlotAccessibility.IsPlotSatelliteVisible(SoloFocusedSatellite, FocusedNoradId, states[i].NoradId))
+                    continue;
 
-            if (states[i].LookAngles is not { } la)
-                continue;
+                if (states[i].LookAngles is not { } la)
+                    continue;
 
-            if (!TryAzElToPoint(cx, cy, plotRadius, la.AzimuthDeg, la.ElevationDeg, out var point))
-                continue;
+                if (!TryAzElToPoint(cx, cy, plotRadius, la.AzimuthDeg, la.ElevationDeg, out var point))
+                    continue;
 
+                visibleCount++;
+                var color = PlotColors.ForIndex(states[i].PaletteIndex);
+                var isFocused = states[i].NoradId == FocusedNoradId;
+                PlotMarkerDrawing.DrawSatelliteMarker(
+                    context,
+                    point.X,
+                    point.Y,
+                    color,
+                    isFocused,
+                    _renderCache,
+                    la.ElevationDeg < (HorizonMask?.EffectiveFloor(la.AzimuthDeg, MinimumElevationDeg) ?? MinimumElevationDeg));
+            }
+        }
+
+        if (IsMoonMode
+            && MoonAzimuthDeg is { } moonAz
+            && MoonElevationDeg is { } moonEl
+            && TryAzElToPoint(cx, cy, plotRadius, moonAz, moonEl, out var moonPoint))
+        {
             visibleCount++;
-            var color = PlotColors.ForIndex(states[i].PaletteIndex);
-            var isFocused = states[i].NoradId == FocusedNoradId;
-            PlotMarkerDrawing.DrawSatelliteMarker(
-                context,
-                point.X,
-                point.Y,
-                color,
-                isFocused,
-                _renderCache,
-                la.ElevationDeg < (HorizonMask?.EffectiveFloor(la.AzimuthDeg, MinimumElevationDeg) ?? MinimumElevationDeg));
+            PlotMarkerDrawing.DrawMoonMarker(context, moonPoint.X, moonPoint.Y, palette, _renderCache, isFocused: true);
+            var moonLabel = _labelCache.Get(LocalizationService.Instance.Get("Body.Moon"), 11, palette);
+            context.DrawText(moonLabel, new Point(moonPoint.X + 12, moonPoint.Y - moonLabel.Height / 2));
         }
 
         // Update position cache after rendering all satellites
         _lastRenderedPositions.Clear();
-        for (var i = 0; i < states.Count; i++)
+        if (states is not null)
         {
-            if (states[i].LookAngles is not { } la2)
-                continue;
-            if (!TryAzElToPoint(cx, cy, plotRadius, la2.AzimuthDeg, la2.ElevationDeg, out var cachedPoint))
-                continue;
-            _lastRenderedPositions[states[i].NoradId] = (cachedPoint.X, cachedPoint.Y);
+            for (var i = 0; i < states.Count; i++)
+            {
+                if (states[i].LookAngles is not { } la2)
+                    continue;
+                if (!TryAzElToPoint(cx, cy, plotRadius, la2.AzimuthDeg, la2.ElevationDeg, out var cachedPoint))
+                    continue;
+                _lastRenderedPositions[states[i].NoradId] = (cachedPoint.X, cachedPoint.Y);
+            }
         }
 
         if (visibleCount == 0)
@@ -387,7 +450,7 @@ public class SkyPlotControl : ThemeAwareControl
                 context,
                 cx,
                 cy,
-                LocalizationService.Instance.Get("A11y.SkyPlot.AllBelowHorizon"),
+                LocalizationService.Instance.Get(IsMoonMode ? "Moon.SkyPlot.BelowHorizon" : "A11y.SkyPlot.AllBelowHorizon"),
                 palette);
     }
 
@@ -594,6 +657,72 @@ public class SkyPlotControl : ThemeAwareControl
         }
 
         var chevronColor = Color.FromArgb(210, pathColor.Value.R, pathColor.Value.G, pathColor.Value.B);
+        foreach (var pose in SkyPlotPathArrows.Place(projected, avoid))
+        {
+            PlotMarkerDrawing.DrawPathChevron(
+                context,
+                pose.X,
+                pose.Y,
+                pose.Dx,
+                pose.Dy,
+                chevronColor,
+                _renderCache);
+        }
+    }
+
+    private void DrawMoonArc(
+        DrawingContext context,
+        double cx,
+        double cy,
+        double plotRadius,
+        UiPalette palette)
+    {
+        var path = MoonArcPath;
+        if (path is null || path.Count < 2)
+            return;
+
+        var projected = new (double X, double Y)?[path.Count];
+        for (var i = 0; i < path.Count; i++)
+        {
+            if (TryAzElToPoint(cx, cy, plotRadius, path[i].AzimuthDeg, path[i].ElevationDeg, out var pt))
+                projected[i] = pt;
+        }
+
+        var baseColor = palette.MoonFootprintStroke.A > 0 ? palette.MoonFootprintStroke : Colors.Gold;
+        var strokeColor = Color.FromArgb(195, baseColor.R, baseColor.G, baseColor.B);
+        var pen = _renderCache.GetPen(strokeColor, 2.3);
+
+        (double X, double Y)? prev = null;
+        for (var i = 0; i < projected.Length; i++)
+        {
+            if (projected[i] is not { } next)
+            {
+                prev = null;
+                continue;
+            }
+
+            if (prev is { } p)
+                context.DrawLine(pen, new Point(p.X, p.Y), new Point(next.X, next.Y));
+
+            prev = next;
+        }
+
+        var avoid = new List<(double X, double Y)>(2);
+        if (MoonAzimuthDeg is { } moonAz
+            && MoonElevationDeg is { } moonEl
+            && TryAzElToPoint(cx, cy, plotRadius, moonAz, moonEl, out var moonPt))
+        {
+            avoid.Add(moonPt);
+        }
+
+        if (RotatorAzimuthDeg is { } rotAz
+            && RotatorElevationDeg is { } rotEl
+            && TryAzElToPoint(cx, cy, plotRadius, rotAz, rotEl, out var rotPt))
+        {
+            avoid.Add(rotPt);
+        }
+
+        var chevronColor = Color.FromArgb(225, baseColor.R, baseColor.G, baseColor.B);
         foreach (var pose in SkyPlotPathArrows.Place(projected, avoid))
         {
             PlotMarkerDrawing.DrawPathChevron(

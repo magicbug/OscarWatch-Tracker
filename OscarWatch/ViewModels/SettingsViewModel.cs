@@ -35,6 +35,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     private readonly IGpsService _gps;
     private readonly ISatelliteLinkBroadcastService _satelliteLink;
     private readonly ISatelliteStatusReportService _satelliteStatus;
+    private readonly ISolarFluxService? _solarFluxService;
     private readonly FlexDiscoveryService _flexDiscovery = new();
     private readonly GroundStation _draft = new();
     private bool _isSynchronizing;
@@ -83,7 +84,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private bool _showMoonInPasses;
     [ObservableProperty]
-    private bool _showMoonOnMap;
+    private bool _showMoonOnMap = true;
     [ObservableProperty]
     private double _moonElevationLimitDeg;
     [ObservableProperty]
@@ -91,7 +92,14 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private bool _moonUseHorizonMask;
     [ObservableProperty]
-    private bool _trackMoon;
+    private bool _useManualSolarFlux;
+    [ObservableProperty]
+    private double _manualSolarFluxSfu = OscarWatch.Core.Eme.SolarFluxInfo.DefaultFluxSfu;
+    [ObservableProperty]
+    private string _solarFluxStatusText = "";
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RefreshSolarFluxCommand))]
+    private bool _isRefreshingSolarFlux;
 
     [ObservableProperty]
     private int _upcomingPassesMinDurationMinutes;
@@ -947,7 +955,8 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         IGpsService gps,
         ISatelliteLinkBroadcastService satelliteLink,
         ISatelliteStatusReportService satelliteStatus,
-        OscarWatch.Core.Recording.FfmpegLocator? ffmpegLocator = null)
+        OscarWatch.Core.Recording.FfmpegLocator? ffmpegLocator = null,
+        ISolarFluxService? solarFluxService = null)
     {
         _l = localization;
         DownlinkKenwood = new KenwoodHfLegSettingsViewModel(localization, () => DualRadioEnabled);
@@ -1005,6 +1014,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         _gps = gps;
         _satelliteLink = satelliteLink;
         _satelliteStatus = satelliteStatus;
+        _solarFluxService = solarFluxService;
         _ffmpegLocator = ffmpegLocator ?? new OscarWatch.Core.Recording.FfmpegLocator();
         LanguageOptions =
         [
@@ -1387,7 +1397,8 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         _settings.Current.Eme.ElevationLimitDeg = MoonElevationLimitDeg;
         _settings.Current.Eme.MaximumElevationDeg = MoonMaximumElevationDeg;
         _settings.Current.Eme.UseHorizonMask = MoonUseHorizonMask;
-        _settings.Current.Eme.TrackMoon = TrackMoon;
+        _settings.Current.Eme.UseManualSolarFlux = UseManualSolarFlux;
+        _settings.Current.Eme.ManualSolarFluxSfu = ManualSolarFluxSfu;
         _settings.Current.Eme.Normalise();
         _settings.Current.Theme = ThemePreference;
         _settings.Current.UiLanguage = newLanguage;
@@ -1618,6 +1629,59 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void TestPassScheduleSound() => _alertSound.PlayAlert();
 
+    partial void OnUseManualSolarFluxChanged(bool value)
+    {
+        if (!_isSynchronizing)
+            RefreshSolarFluxStatus();
+    }
+
+    partial void OnManualSolarFluxSfuChanged(double value)
+    {
+        if (!_isSynchronizing)
+            RefreshSolarFluxStatus();
+    }
+
+    private bool CanRefreshSolarFlux() => !IsRefreshingSolarFlux && _solarFluxService is not null;
+
+    [RelayCommand(CanExecute = nameof(CanRefreshSolarFlux))]
+    private async Task RefreshSolarFluxAsync()
+    {
+        if (_solarFluxService is null)
+            return;
+
+        IsRefreshingSolarFlux = true;
+        try
+        {
+            await _solarFluxService.RefreshAsync().ConfigureAwait(true);
+            RefreshSolarFluxStatus();
+        }
+        finally
+        {
+            IsRefreshingSolarFlux = false;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenMoonSettingsHelp() => OscarWatch.Help.HelpLauncher.TryOpenHelp("eme#limits");
+
+    private void RefreshSolarFluxStatus()
+    {
+        var current = _settings.Current.Eme;
+        var preview = new EmeSettings
+        {
+            CachedSolarFluxSfu = current.CachedSolarFluxSfu,
+            CachedSolarFluxObservedUtc = current.CachedSolarFluxObservedUtc,
+            CachedSolarFluxFetchedUtc = current.CachedSolarFluxFetchedUtc,
+            UseManualSolarFlux = UseManualSolarFlux,
+            ManualSolarFluxSfu = ManualSolarFluxSfu
+        };
+        preview.Normalise();
+        SolarFluxStatusText = EmeTextBuilder.FormatSolarFlux(
+            _l,
+            preview.EffectiveSolarFlux(),
+            utc => utc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
     private void LoadFromDraft()
     {
         _isSynchronizing = true;
@@ -1641,7 +1705,9 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             MoonElevationLimitDeg = _settings.Current.Eme.ElevationLimitDeg;
             MoonMaximumElevationDeg = _settings.Current.Eme.MaximumElevationDeg;
             MoonUseHorizonMask = _settings.Current.Eme.UseHorizonMask;
-            TrackMoon = _settings.Current.Eme.TrackMoon;
+            UseManualSolarFlux = _settings.Current.Eme.UseManualSolarFlux;
+            ManualSolarFluxSfu = _settings.Current.Eme.ManualSolarFluxSfu;
+            RefreshSolarFluxStatus();
             ThemePreference = _settings.Current.Theme;
             SelectedThemeOption = ThemeOptions.FirstOrDefault(o => o.Value == ThemePreference)
                 ?? ThemeOptions[0];

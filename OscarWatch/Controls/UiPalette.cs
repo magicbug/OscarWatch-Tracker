@@ -35,7 +35,13 @@ internal readonly record struct UiPalette(
     Color MoonFootprintFill = default,
     Color MoonFootprintStroke = default,
     Color MoonMarkerFill = default,
-    Color MoonMarkerStroke = default);
+    Color MoonMarkerStroke = default,
+    // Moon panel controls (Okabe-Ito safe).
+    Color MoonDialHomePlane = default,
+    Color MoonDialDxPlane = default,
+    Color MoonDialFaradayWedgeFill = default,
+    Color MoonDialFaradayStroke = default,
+    Color MoonTimelineSharedBar = default);
 
 internal static class UiPaletteResolver
 {
@@ -70,7 +76,12 @@ internal static class UiPaletteResolver
         MoonFootprintFill: Color.FromArgb(30, 148, 178, 214),
         MoonFootprintStroke: Color.FromArgb(195, 72, 108, 152),
         MoonMarkerFill: Color.Parse("#E8EEF5"),
-        MoonMarkerStroke: Color.Parse("#1a2028"));
+        MoonMarkerStroke: Color.Parse("#1a2028"),
+        MoonDialHomePlane: Color.Parse("#0072B2"),
+        MoonDialDxPlane: Color.Parse("#D55E00"),
+        MoonDialFaradayWedgeFill: Color.FromArgb(56, 0, 158, 115),
+        MoonDialFaradayStroke: Color.Parse("#009E73"),
+        MoonTimelineSharedBar: Color.Parse("#009E73"));
 
     private static readonly UiPalette Dark = new(
         SkyPlotBackground: Color.Parse("#1c2530"),
@@ -100,7 +111,12 @@ internal static class UiPaletteResolver
         MoonFootprintFill: Color.FromArgb(34, 176, 204, 236),
         MoonFootprintStroke: Color.FromArgb(205, 198, 216, 238),
         MoonMarkerFill: Color.Parse("#ECEFF4"),
-        MoonMarkerStroke: Color.Parse("#0d1117"));
+        MoonMarkerStroke: Color.Parse("#0d1117"),
+        MoonDialHomePlane: Color.Parse("#56B4E9"),
+        MoonDialDxPlane: Color.Parse("#E69F00"),
+        MoonDialFaradayWedgeFill: Color.FromArgb(68, 0, 158, 115),
+        MoonDialFaradayStroke: Color.Parse("#009E73"),
+        MoonTimelineSharedBar: Color.Parse("#009E73"));
 
     public static UiPalette Current => For(Application.Current?.ActualThemeVariant);
 

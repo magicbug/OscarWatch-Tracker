@@ -14,6 +14,16 @@ public static class FrequencyDisplayFormat
         return $"{mhz.ToString("F4", CultureInfo.InvariantCulture),10} MHz";
     }
 
+    /// <summary>Single-hertz MHz string for EME where lunar Doppler is tens to hundreds of hertz.</summary>
+    public static string FormatEmeMHz(double kHz)
+    {
+        if (kHz <= 0 || !double.IsFinite(kHz))
+            return "---";
+
+        var mhz = kHz / 1000.0;
+        return $"{mhz.ToString("F6", CultureInfo.InvariantCulture)} MHz";
+    }
+
     public static string FormatDopplerKHz(double shiftKHz) =>
         $"Δ {shiftKHz,8:F3} kHz";
 

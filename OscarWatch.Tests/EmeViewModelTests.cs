@@ -16,7 +16,7 @@ public sealed class EmeViewModelTests
     {
         public FakeTracking Tracking { get; } = new();
         public TestSettingsService Settings { get; } = new();
-        public EmeViewModel Vm { get; }
+        public MoonPanelViewModel Vm { get; }
 
         public Harness()
         {
@@ -25,7 +25,7 @@ public sealed class EmeViewModelTests
             Settings.Current.GroundStation.AltitudeMetersAsl = 11;
             Settings.Current.DisplayTimesInUtc = true;
             Settings.Current.Use24HourClock = true;
-            Vm = new EmeViewModel(Settings, Tracking, new EchoLocalizer(), () => Now)
+            Vm = new MoonPanelViewModel(Settings, Tracking, new EchoLocalizer(), null, () => Now)
             {
                 PostToUiOverride = static action => action()
             };
@@ -158,7 +158,7 @@ public sealed class EmeViewModelTests
         h.Vm.LargeDigits = true;
         Assert.True(h.Settings.Current.Eme.IsCircular("144"));
         Assert.True(h.Settings.Current.Eme.LargeDigits);
-        var again = new EmeViewModel(h.Settings, h.Tracking, new EchoLocalizer(), () => Now);
+        var again = new MoonPanelViewModel(h.Settings, h.Tracking, new EchoLocalizer(), null, () => Now);
         Assert.True(again.IsCircular);
         Assert.True(again.LargeDigits);
     }
@@ -367,22 +367,49 @@ public sealed class EmeViewModelTests
     [Fact]
     public void Times_follow_the_choice_of_utc_or_local_and_12_or_24_hours()
     {
-        var h = new Harness();
-        var t = new DateTime(2026, 3, 20, 15, 5, 0, DateTimeKind.Utc);
-        Assert.Equal("Moon.Value.TimeUtc|2026-03-20 15:05", h.Vm.FormatTime(t));
-        h.Settings.Current.Use24HourClock = false;
-        Assert.Contains("3:05", h.Vm.FormatTime(t));
-        Assert.Contains("PM", h.Vm.FormatTime(t).ToUpperInvariant());
-        h.Settings.Current.DisplayTimesInUtc = false;
-        Assert.DoesNotContain("TimeUtc", h.Vm.FormatTime(t));
+        var previous = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = new CultureInfo("en-GB");
+        try
+        {
+            var h = new Harness();
+            var t = new DateTime(2026, 3, 20, 15, 5, 0, DateTimeKind.Utc);
+            Assert.Equal("Moon.Value.TimeUtc|20/03/2026 15:05", h.Vm.FormatTime(t));
+            h.Settings.Current.Use24HourClock = false;
+            Assert.Contains("3:05", h.Vm.FormatTime(t));
+            Assert.Contains("PM", h.Vm.FormatTime(t).ToUpperInvariant());
+            h.Settings.Current.DisplayTimesInUtc = false;
+            Assert.DoesNotContain("TimeUtc", h.Vm.FormatTime(t));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    [Fact]
+    public void Dates_use_the_regional_order_of_the_operating_system()
+    {
+        var previous = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = new CultureInfo("en-US");
+        try
+        {
+            var h = new Harness();
+            h.Settings.Current.DisplayTimesInUtc = false;
+            var t = new DateTime(2026, 3, 20, 15, 5, 0, DateTimeKind.Utc);
+            Assert.StartsWith("3/20/2026", h.Vm.FormatTime(t), StringComparison.Ordinal);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
     }
 
     [Fact]
     public void Without_a_radio_or_rotator_nothing_else_is_touched()
     {
-        // The window needs only settings, the tracking snapshot time and text. It has no rig or rotator input.
-        var ctor = typeof(EmeViewModel).GetConstructors().Single().GetParameters().Select(p => p.ParameterType.Name).ToList();
-        Assert.Equal(["ISettingsService", "ILiveTrackingService", "ILocalizationService", "Func`1"], ctor);
+        // The Moon panel view model needs only settings, tracking snapshot time, localisation, and optional solar flux. It has no rig or rotator input.
+        var ctor = typeof(MoonPanelViewModel).GetConstructors().Single().GetParameters().Select(p => p.ParameterType.Name).ToList();
+        Assert.Equal(["ISettingsService", "ILiveTrackingService", "ILocalizationService", "ISolarFluxService", "Func`1"], ctor);
     }
 
     [Fact]
@@ -448,6 +475,24 @@ public sealed class EmeViewModelTests
         Assert.Equal("CW", h.Settings.Current.Eme.RadioMode);
         h.Vm.SelectedRadioMode = "FM";
         Assert.Equal("CW", h.Settings.Current.Eme.RadioMode);
+    }
+
+    [Fact]
+    public void Tab_selection_and_band_tuning_offsets_persist_and_shift_radio_readouts()
+    {
+        var h = new Harness();
+        h.Vm.Refresh();
+        Assert.Equal("Now", h.Vm.SelectedTab);
+        h.Vm.SelectTabCommand.Execute("polar");
+        Assert.Equal("Polar", h.Vm.SelectedTab);
+        Assert.Equal("Polar", h.Settings.Current.Eme.SelectedTab);
+        Assert.True(h.Vm.IsPolarTab);
+
+        var baseRx = double.Parse(h.Vm.RadioReceiveText.Replace(" MHz", "", StringComparison.Ordinal), CultureInfo.InvariantCulture);
+        h.Vm.StepOffsetCommand.Execute("1000"); // +1000 Hz = +0.001 MHz
+        var shiftedRx = double.Parse(h.Vm.RadioReceiveText.Replace(" MHz", "", StringComparison.Ordinal), CultureInfo.InvariantCulture);
+        Assert.Equal(baseRx + 0.001, shiftedRx, 1e-6);
+        Assert.Equal(1.0, h.Settings.Current.Eme.ReceiveOffsetKHzFor("144"), 1e-6);
     }
 
     private sealed class EchoLocalizer : ILocalizationService

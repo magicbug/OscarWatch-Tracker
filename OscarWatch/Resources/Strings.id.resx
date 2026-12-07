@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">text/microsoft-resx</resheader>
   <resheader name="version">2.0</resheader>
@@ -7528,6 +7528,9 @@ Terbaru: {1} ({2})</value>
   <data name="Moon.Band">
     <value>Pita</value>
   </data>
+  <data name="Moon.Radio.Held" xml:space="preserve">
+    <value>Radio ditahan: Bulan di bawah batas Anda</value>
+  </data>
   <data name="Moon.Frequency">
     <value>Frekuensi (MHz)</value>
   </data>
@@ -7760,7 +7763,7 @@ Terbaru: {1} ({2})</value>
     <value>Tampilkan atau sembunyikan posisi Bulan dan area visibilitas di peta</value>
   </data>
   <data name="Map.Moon.MarkerToolTip">
-    <value>Bulan: klik untuk membuka jendela Bulan (EME)</value>
+    <value>Bulan: klik untuk melacak EME</value>
   </data>
   <data name="Moon.Status.AboveMax">
     <value>Di atas batas maksimum {0:F1}°</value>
@@ -7860,5 +7863,161 @@ Terbaru: {1} ({2})</value>
   </data>
   <data name="Moon.Help.Tip">
     <value>Buka panduan Bulan dan EME di oscarwatch.org.</value>
+  </data>
+  <data name="Freq.TargetSat">
+    <value>Sat</value>
+  </data>
+  <data name="Freq.TargetSatToolTip">
+    <value>Beralih ke pelacakan satelit</value>
+  </data>
+  <data name="Moon.Tab.Now">
+    <value>Kini</value>
+  </data>
+  <data name="Moon.Tab.Path">
+    <value>Jalur</value>
+  </data>
+  <data name="Moon.Tab.Polar">
+    <value>Polar</value>
+  </data>
+  <data name="Moon.Tab.Moon">
+    <value>Bulan</value>
+  </data>
+  <data name="Moon.Tab.Plan">
+    <value>Jadwal</value>
+  </data>
+  <data name="Moon.Tab.Setup">
+    <value>Atur</value>
+  </data>
+  <data name="Moon.Section.Polarisation">
+    <value>Polarisasi</value>
+  </data>
+  <data name="Moon.Label.FaradayHome">
+    <value>Faraday, satu arah (Anda)</value>
+  </data>
+  <data name="Moon.Label.FaradayDx">
+    <value>Faraday, satu arah (DX)</value>
+  </data>
+  <data name="Moon.Label.SolarFlux">
+    <value>Fluks surya 10,7 cm</value>
+  </data>
+  <data name="Moon.Label.TheyHearYou">
+    <value>Mereka mendengar Anda</value>
+  </data>
+  <data name="Moon.Label.YouHearThem">
+    <value>Anda mendengar mereka</value>
+  </data>
+  <data name="Moon.Label.OwnEchoPolar">
+    <value>Gema sendiri</value>
+  </data>
+  <data name="Moon.Value.FaradayRange">
+    <value>{0:F0}° ({1:F0}° hingga {2:F0}°)</value>
+  </data>
+  <data name="Moon.Value.PolarLeg">
+    <value>selisih {0:F0}°, rugi {1:F1} dB</value>
+  </data>
+  <data name="Moon.Value.PolarUnpredictable">
+    <value>tidak dapat diprediksi pada band ini</value>
+  </data>
+  <data name="Moon.Value.PolarCircularNote">
+    <value>Polarisasi melingkar dipilih: baik rotasi Faraday maupun pergeseran spasial tidak menimbulkan rugi polarisasi.</value>
+  </data>
+  <data name="Moon.Value.SolarFluxNoaa">
+    <value>{0:F0} SFU (NOAA, {1})</value>
+  </data>
+  <data name="Moon.Value.SolarFluxManual">
+    <value>{0:F0} SFU (aturan manual)</value>
+  </data>
+  <data name="Moon.Value.SolarFluxDefault">
+    <value>{0:F0} SFU (bawaan, luring)</value>
+  </data>
+  <data name="Moon.Value.DurationHoursMinutes">
+    <value>{0} j {1} mnt</value>
+  </data>
+  <data name="Moon.Value.DurationMinutes">
+    <value>{0} mnt</value>
+  </data>
+  <data name="Moon.Note.OneWayTheyHearYou">
+    <value>Jalur satu arah mungkin terjadi: mereka kecil kemungkinannya mendengar Anda saat ini.</value>
+  </data>
+  <data name="Moon.Note.OneWayYouHearThem">
+    <value>Jalur satu arah mungkin terjadi: Anda kecil kemungkinannya mendengar mereka saat ini.</value>
+  </data>
+  <data name="Moon.Now.AzEl">
+    <value>Az {0:F1}°  El {1:F1}° (tampak {2:F1}°)</value>
+  </data>
+  <data name="Moon.Now.OwnEcho">
+    <value>Gema sendiri {0:+0;-0;0} Hz</value>
+  </data>
+  <data name="Moon.Now.DxSignal">
+    <value>Sinyal DX {0:+0;-0;0} Hz</value>
+  </data>
+  <data name="Moon.Now.SetsIn">
+    <value>Terbenam {0} (dalam {1})</value>
+  </data>
+  <data name="Moon.Now.RisesIn">
+    <value>Terbit {0} (dalam {1})</value>
+  </data>
+  <data name="Moon.Now.WarningSun">
+    <value>Matahari {0:F1}° dari Bulan: perkirakan derau tambahan.</value>
+  </data>
+  <data name="Moon.Now.WarningGalactic">
+    <value>Pusat galaksi {0:F1}° dari Bulan: perkirakan derau langit tambahan.</value>
+  </data>
+  <data name="Moon.Collapsed.Summary">
+    <value>Az {0:F1}° El {1:F1}°  RX {2}</value>
+  </data>
+  <data name="Moon.Collapsed.SummaryEcho">
+    <value>Az {0:F1}° El {1:F1}°  RX {2}  gema {3:+0;-0;0} Hz</value>
+  </data>
+  <data name="Moon.Plan.Heading48h">
+    <value>48 jam berikutnya</value>
+  </data>
+  <data name="Moon.Plan.RowYou">
+    <value>Anda</value>
+  </data>
+  <data name="Moon.Plan.RowDx">
+    <value>DX</value>
+  </data>
+  <data name="Moon.Plan.RowBoth">
+    <value>Keduanya</value>
+  </data>
+  <data name="Moon.Plan.NextShared">
+    <value>Jendela bersama berikutnya: {0} hingga {1} ({2})</value>
+  </data>
+  <data name="Moon.Plan.NoShared">
+    <value>Tidak ada jendela Bulan bersama dalam 48 jam ke depan.</value>
+  </data>
+  <data name="Moon.Plan.NextHome">
+    <value>Jendela berikutnya: {0} hingga {1} ({2})</value>
+  </data>
+  <data name="Moon.Plan.NoHome">
+    <value>Tidak ada jendela Bulan di atas batas Anda dalam 48 jam ke depan.</value>
+  </data>
+  <data name="Moon.SkyPlot.BelowHorizon">
+    <value>Bulan di bawah cakrawala</value>
+  </data>
+  <data name="Settings.Tab.Moon">
+    <value>Bulan (EME)</value>
+  </data>
+  <data name="Settings.Moon.Section.MapAndPasses">
+    <value>Peta dan Daftar Lintasan</value>
+  </data>
+  <data name="Settings.Moon.Section.Elevation">
+    <value>Elevasi dan Cakrawala</value>
+  </data>
+  <data name="Settings.Moon.ElevationLimitNote">
+    <value>0,0° adalah standar untuk EME VHF dan UHF agar jendela penguatan tanah saat Bulan terbit dan terbenam ikut dihitung. Naikkan nilai ini (misalnya 5° hingga 10°) untuk parabola gelombang mikro atau cakrawala bising.</value>
+  </data>
+  <data name="Settings.Moon.Section.Ionosphere">
+    <value>Ionosfer (perkiraan Faraday)</value>
+  </data>
+  <data name="Settings.Moon.SolarFluxNote">
+    <value>Fluks surya harian 10,7 cm dari NOAA SWPC menyesuaikan perkiraan TEC ionosfer yang digunakan untuk rotasi Faraday.</value>
+  </data>
+  <data name="Settings.Moon.RefreshSolarFlux">
+    <value>Segarkan sekarang</value>
+  </data>
+  <data name="Settings.Moon.UseManualSolarFlux">
+    <value>Atur fluks surya secara manual (SFU)</value>
   </data>
 </root>

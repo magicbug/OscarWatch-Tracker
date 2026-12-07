@@ -106,14 +106,26 @@ public static class MoonTracking
 
         var rates = RangeRates(homeRate, dxRate);
         var mode = Mode(eme);
+        var band = EmeBands.Find(eme.SelectedBandId) ?? EmeBands.Default;
+        var rxOffsetKHz = eme.ReceiveOffsetKHzFor(band.Id);
+        var txOffsetKHz = eme.TransmitOffsetKHzFor(band.Id);
         var corrected = DopplerFrequencyCalculator.Compute(
-            mode, rates.RxRangeRateKmPerSec, 0, 0, 0, 0, DopplerStrategy.Full, rates.TxRangeRateKmPerSec);
+            mode,
+            rates.RxRangeRateKmPerSec,
+            rxOffsetKHz,
+            txOffsetKHz,
+            0,
+            0,
+            DopplerStrategy.Full,
+            rates.TxRangeRateKmPerSec);
 
         return new RigTrackingContext
         {
             TrackState = target,
             Mode = mode,
             Corrected = corrected,
+            ReceiveOffsetKHz = rxOffsetKHz,
+            TransmitOffsetKHz = txOffsetKHz,
             DopplerStrategy = DopplerStrategy.Full,
             FixedRangeRates = rates
         };

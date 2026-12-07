@@ -57,7 +57,7 @@ public partial class MainWindow : Window
     private void OnMapMoonMarkerClicked(object? sender, EventArgs e)
     {
         if (DataContext is MainViewModel vm)
-            vm.OpenMoonCommand.Execute(null);
+            vm.ToggleMoonModeCommand.Execute(null);
     }
 
     private async void OnClosing(object? sender, WindowClosingEventArgs e)

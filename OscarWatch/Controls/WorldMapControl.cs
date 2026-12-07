@@ -48,6 +48,15 @@ public class WorldMapControl : ThemeAwareControl
     public static readonly StyledProperty<bool> ShowMoonOverlayProperty =
         AvaloniaProperty.Register<WorldMapControl, bool>(nameof(ShowMoonOverlay));
 
+    public static readonly StyledProperty<bool> IsMoonFocusedProperty =
+        AvaloniaProperty.Register<WorldMapControl, bool>(nameof(IsMoonFocused));
+
+    public static readonly StyledProperty<GeoCoordinate?> MoonDxStationProperty =
+        AvaloniaProperty.Register<WorldMapControl, GeoCoordinate?>(nameof(MoonDxStation));
+
+    public static readonly StyledProperty<string?> MoonDxLabelProperty =
+        AvaloniaProperty.Register<WorldMapControl, string?>(nameof(MoonDxLabel));
+
     public static readonly StyledProperty<bool> ShowMultiTrackOverlayProperty =
         AvaloniaProperty.Register<WorldMapControl, bool>(nameof(ShowMultiTrackOverlay), true);
 
@@ -266,6 +275,9 @@ public class WorldMapControl : ThemeAwareControl
             SoloFocusedSatelliteProperty,
             ShowGreylineOverlayProperty,
             ShowMoonOverlayProperty,
+            IsMoonFocusedProperty,
+            MoonDxStationProperty,
+            MoonDxLabelProperty,
             ShowMultiTrackOverlayProperty,
             MapCentreLongitudeProperty,
             StationMarkersProperty);
@@ -326,6 +338,24 @@ public class WorldMapControl : ThemeAwareControl
     {
         get => GetValue(ShowMoonOverlayProperty);
         set => SetValue(ShowMoonOverlayProperty, value);
+    }
+
+    public bool IsMoonFocused
+    {
+        get => GetValue(IsMoonFocusedProperty);
+        set => SetValue(IsMoonFocusedProperty, value);
+    }
+
+    public GeoCoordinate? MoonDxStation
+    {
+        get => GetValue(MoonDxStationProperty);
+        set => SetValue(MoonDxStationProperty, value);
+    }
+
+    public string? MoonDxLabel
+    {
+        get => GetValue(MoonDxLabelProperty);
+        set => SetValue(MoonDxLabelProperty, value);
     }
 
     public bool ShowMultiTrackOverlay
@@ -844,6 +874,14 @@ public class WorldMapControl : ThemeAwareControl
                 PlotMarkerDrawing.DrawRemoteStationMarker(context, rx + xOffset, ry, _renderCache);
         }
 
+        if (ShowMoonOverlay && MoonDxStation is { HasFinitePosition: true } moonDx)
+        {
+            var (dxX, dxY) = EquirectangularProjection.GeoToPixel(
+                moonDx.LatitudeDeg, moonDx.LongitudeDeg, w, h, centreLon);
+            foreach (var xOffset in GetSubpointWrapOffsets(dxX, w))
+                PlotMarkerDrawing.DrawRemoteStationMarker(context, dxX + xOffset, dxY, _renderCache);
+        }
+
         var states = TrackStates;
         if (states is null)
         {
@@ -852,6 +890,9 @@ public class WorldMapControl : ThemeAwareControl
                 DrawMoonMarker(context, moonGeometry, w, h, centreLon, palette);
                 DrawMoonLabel(context, moonGeometry, w, h, centreLon, palette);
             }
+
+            if (ShowMoonOverlay && MoonDxStation is { HasFinitePosition: true } moonDxOnly)
+                DrawMoonDxLabel(context, moonDxOnly, w, h, centreLon, palette);
 
             DrawStationMarkers(context, w, h, centreLon, palette);
             _lastRenderedSubpoints.Clear();
@@ -1042,6 +1083,9 @@ public class WorldMapControl : ThemeAwareControl
         // Use the same subpoint projection and map-wrap copies as the markers in pass 1.
         if (moonGeometry is not null)
             DrawMoonLabel(context, moonGeometry, w, h, centreLon, palette);
+
+        if (ShowMoonOverlay && MoonDxStation is { HasFinitePosition: true } moonDxPass2)
+            DrawMoonDxLabel(context, moonDxPass2, w, h, centreLon, palette);
 
         _labelOrderBuffer.Build(states, FocusedNoradId, SoloFocusedSatellite);
 
@@ -2208,8 +2252,9 @@ public class WorldMapControl : ThemeAwareControl
     {
         var (mx, my) = EquirectangularProjection.GeoToPixel(
             moon.Subpoint.LatitudeDeg, moon.Subpoint.LongitudeDeg, w, h, centreLon);
+        var focused = IsMoonFocused;
         foreach (var xOffset in GetSubpointWrapOffsets(mx, w))
-            PlotMarkerDrawing.DrawMoonMarker(context, mx + xOffset, my, palette, _renderCache);
+            PlotMarkerDrawing.DrawMoonMarker(context, mx + xOffset, my, palette, _renderCache, focused);
     }
 
     private void DrawMoonLabel(
@@ -2221,13 +2266,37 @@ public class WorldMapControl : ThemeAwareControl
         UiPalette palette)
     {
         var label = LocalizationService.Instance.Get("Body.Moon");
-        var text = _moonLabelCache.Get(label, 11, palette);
+        var text = _moonLabelCache.Get(label, IsMoonFocused ? 12 : 11, palette);
         var (mx, my) = EquirectangularProjection.GeoToPixel(
             moon.Subpoint.LatitudeDeg, moon.Subpoint.LongitudeDeg, w, h, centreLon);
         var bgBrush = _moonLabelCache.GetBackgroundBrush(palette);
         foreach (var xOffset in GetSubpointWrapOffsets(mx, w))
         {
             var bg = SatelliteLabelBounds(mx + xOffset, my, text.Width, text.Height, below: false);
+            context.FillRectangle(bgBrush, bg);
+            context.DrawText(text, new Point(bg.X + 4, bg.Y + 2));
+        }
+    }
+
+    private void DrawMoonDxLabel(
+        DrawingContext context,
+        GeoCoordinate dx,
+        double w,
+        double h,
+        double centreLon,
+        UiPalette palette)
+    {
+        var label = MoonDxLabel;
+        if (string.IsNullOrWhiteSpace(label))
+            return;
+
+        var text = _moonLabelCache.Get(label, 11, palette);
+        var (dxX, dxY) = EquirectangularProjection.GeoToPixel(
+            dx.LatitudeDeg, dx.LongitudeDeg, w, h, centreLon);
+        var bgBrush = _moonLabelCache.GetBackgroundBrush(palette);
+        foreach (var xOffset in GetSubpointWrapOffsets(dxX, w))
+        {
+            var bg = SatelliteLabelBounds(dxX + xOffset, dxY, text.Width, text.Height, below: true);
             context.FillRectangle(bgBrush, bg);
             context.DrawText(text, new Point(bg.X + 4, bg.Y + 2));
         }

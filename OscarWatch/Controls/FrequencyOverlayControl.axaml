@@ -3,6 +3,7 @@
              xmlns:vm="using:OscarWatch.ViewModels"
              xmlns:controls="using:OscarWatch.Controls"
              xmlns:models="using:OscarWatch.Core.Models"
+             xmlns:eme="using:OscarWatch.Core.Eme"
              xmlns:loc="using:OscarWatch.Localization"
              x:Class="OscarWatch.Controls.FrequencyOverlayControl"
              x:DataType="vm:FrequencyOverlayViewModel"
@@ -425,13 +426,37 @@
                      Tapped="OnCollapseToggleTapped" />
           <TextBlock Grid.Column="1"
                      Text="{Binding SatelliteName}"
-                     IsVisible="{Binding !IsCollapsed}"
                      FontWeight="Bold"
                      FontSize="16"
                      Foreground="#FFFFFFFF"
                      VerticalAlignment="Center"
                      MaxWidth="120"
-                     TextTrimming="CharacterEllipsis" />
+                     TextTrimming="CharacterEllipsis">
+            <TextBlock.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="!IsCollapsed" />
+                <Binding Path="IsSatelliteMode" />
+              </MultiBinding>
+            </TextBlock.IsVisible>
+          </TextBlock>
+          <StackPanel Grid.Column="1"
+                      Orientation="Horizontal"
+                      Spacing="6"
+                      VerticalAlignment="Center">
+            <StackPanel.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="!IsCollapsed" />
+                <Binding Path="IsMoonMode" />
+              </MultiBinding>
+            </StackPanel.IsVisible>
+            <PathIcon Width="13" Height="13" Foreground="#FFF0F4FA" VerticalAlignment="Center"
+                      Data="M 9,1 A 7.07,7.07 0 1 0 9,15 A 8,8 0 0 1 9,1 Z" />
+            <TextBlock Text="{loc:Localize Key=Body.Moon}"
+                       FontWeight="Bold"
+                       FontSize="16"
+                       Foreground="#FFFFFFFF"
+                       VerticalAlignment="Center" />
+          </StackPanel>
           <StackPanel Grid.Column="1"
                       Grid.ColumnSpan="2"
                       Orientation="Horizontal"
@@ -459,54 +484,117 @@
                        VerticalAlignment="Center"
                        TextTrimming="CharacterEllipsis" />
           </StackPanel>
-          <StackPanel Grid.Column="2"
+          <StackPanel x:Name="HeaderRightControls"
+                      Grid.Column="2"
                       Orientation="Horizontal"
                       Spacing="6"
                       HorizontalAlignment="Right"
                       VerticalAlignment="Center">
-            <Border Classes="community-status-chip"
-                    Classes.stale="{Binding IsCommunityStatusStale}"
-                    Classes.on="{Binding CommunityStatusIsOn}"
-                    Classes.off="{Binding CommunityStatusIsOff}"
-                    Classes.telem="{Binding CommunityStatusIsTelem}"
-                    Classes.unknown="{Binding CommunityStatusIsUnknown}"
-                    IsVisible="{Binding ShowCommunityStatus}"
-                    ToolTip.Tip="{Binding CommunityStatusToolTip}"
-                    VerticalAlignment="Center"
-                    Margin="0,0,2,0">
-              <StackPanel Orientation="Horizontal" Spacing="5">
-                <Ellipse Width="8" Height="8" Classes="community-status-dot" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding CommunityStatusText}"
-                           Classes="community-status-label"
-                           VerticalAlignment="Center" />
-              </StackPanel>
-            </Border>
+            <StackPanel Orientation="Horizontal"
+                        Spacing="6"
+                        VerticalAlignment="Center"
+                        IsVisible="{Binding IsSatelliteMode}">
+              <Border Classes="community-status-chip"
+                      Classes.stale="{Binding IsCommunityStatusStale}"
+                      Classes.on="{Binding CommunityStatusIsOn}"
+                      Classes.off="{Binding CommunityStatusIsOff}"
+                      Classes.telem="{Binding CommunityStatusIsTelem}"
+                      Classes.unknown="{Binding CommunityStatusIsUnknown}"
+                      IsVisible="{Binding ShowCommunityStatus}"
+                      ToolTip.Tip="{Binding CommunityStatusToolTip}"
+                      VerticalAlignment="Center"
+                      Margin="0,0,2,0">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <Ellipse Width="8" Height="8" Classes="community-status-dot" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding CommunityStatusText}"
+                             Classes="community-status-label"
+                             VerticalAlignment="Center" />
+                </StackPanel>
+              </Border>
+              <Button Classes="operating-style-header"
+                      Content="{loc:Localize Key=Freq.ReportStatus}"
+                      ToolTip.Tip="{loc:Localize Key=Freq.ReportStatusToolTip}"
+                      Command="{Binding ReportSatelliteStatusCommand}"
+                      IsVisible="{Binding CanReportSatelliteStatus}"
+                      Margin="0,0,2,0" />
+              <UniformGrid x:Name="OperatingStyleHeader"
+                           Columns="2"
+                           Rows="1"
+                           Width="108"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           IsVisible="{Binding ShowHeaderOperatingStyle}">
+                <Button Classes="operating-style-header"
+                        Classes.operating-style-active="{Binding IsVoiceOperatingStyleSelected}"
+                        Content="{loc:Localize Key=Freq.Voice}"
+                        ToolTip.Tip="{Binding OperatingStyleHint}"
+                        Command="{Binding SelectVoiceOperatingStyleCommand}"
+                        Margin="0,0,3,0" />
+                <Button Classes="operating-style-header"
+                        Classes.operating-style-active="{Binding IsCwOperatingStyleSelected}"
+                        Content="CW"
+                        ToolTip.Tip="{Binding OperatingStyleHint}"
+                        Command="{Binding SelectCwOperatingStyleCommand}"
+                        Margin="3,0,0,0" />
+              </UniformGrid>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal"
+                        Spacing="6"
+                        VerticalAlignment="Center">
+              <StackPanel.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="!IsCollapsed" />
+                  <Binding Path="IsMoonMode" />
+                </MultiBinding>
+              </StackPanel.IsVisible>
+              <ComboBox ItemsSource="{Binding Moon.Bands}"
+                        SelectedItem="{Binding Moon.SelectedBand, Mode=TwoWay}"
+                        MinHeight="26"
+                        Height="26"
+                        Padding="6,0"
+                        FontSize="11"
+                        Background="#FF1E1E1E"
+                        BorderBrush="#FF505050"
+                        Foreground="#FFFFFFFF"
+                        AutomationProperties.Name="{loc:Localize Key=Moon.Band}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="eme:EmeBand">
+                    <TextBlock Text="{Binding Label}" FontSize="11" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <UniformGrid Columns="2" Rows="1" Width="88">
+                <Button Classes="operating-style-header"
+                        MinWidth="40"
+                        Padding="6,0"
+                        Classes.operating-style-active="{Binding Moon.IsUsbRadioMode}"
+                        Content="USB"
+                        Command="{Binding Moon.SelectUsbRadioModeCommand}"
+                        Margin="0,0,2,0" />
+                <Button Classes="operating-style-header"
+                        MinWidth="40"
+                        Padding="6,0"
+                        Classes.operating-style-active="{Binding Moon.IsCwRadioMode}"
+                        Content="CW"
+                        Command="{Binding Moon.SelectCwRadioModeCommand}"
+                        Margin="2,0,0,0" />
+              </UniformGrid>
+            </StackPanel>
+
             <Button Classes="operating-style-header"
-                    Content="{loc:Localize Key=Freq.ReportStatus}"
-                    ToolTip.Tip="{loc:Localize Key=Freq.ReportStatusToolTip}"
-                    Command="{Binding ReportSatelliteStatusCommand}"
-                    IsVisible="{Binding CanReportSatelliteStatus}"
-                    Margin="0,0,2,0" />
-            <UniformGrid x:Name="OperatingStyleHeader"
-                         Columns="2"
-                         Rows="1"
-                         Width="108"
-                         HorizontalAlignment="Center"
-                         VerticalAlignment="Center"
-                         IsVisible="{Binding ShowHeaderOperatingStyle}">
-              <Button Classes="operating-style-header"
-                      Classes.operating-style-active="{Binding IsVoiceOperatingStyleSelected}"
-                      Content="{loc:Localize Key=Freq.Voice}"
-                      ToolTip.Tip="{Binding OperatingStyleHint}"
-                      Command="{Binding SelectVoiceOperatingStyleCommand}"
-                      Margin="0,0,3,0" />
-              <Button Classes="operating-style-header"
-                      Classes.operating-style-active="{Binding IsCwOperatingStyleSelected}"
-                      Content="CW"
-                      ToolTip.Tip="{Binding OperatingStyleHint}"
-                      Command="{Binding SelectCwOperatingStyleCommand}"
-                      Margin="3,0,0,0" />
-            </UniformGrid>
+                    MinWidth="40"
+                    Padding="8,0"
+                    Content="{loc:Localize Key=Freq.TargetSat}"
+                    ToolTip.Tip="{loc:Localize Key=Freq.TargetSatToolTip}"
+                    Command="{Binding SelectSatelliteTargetCommand}">
+              <Button.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="!IsCollapsed" />
+                  <Binding Path="IsMoonMode" />
+                </MultiBinding>
+              </Button.IsVisible>
+            </Button>
           </StackPanel>
           <TextBlock Grid.Column="3"
                      Text="⠿"
@@ -520,6 +608,10 @@
                   Spacing="12"
                   Margin="14,12,14,14"
                   IsVisible="{Binding !IsCollapsed}">
+        <controls:MoonPanelView DataContext="{Binding Moon}"
+                                IsVisible="{Binding $parent[UserControl].((vm:FrequencyOverlayViewModel)DataContext).IsMoonMode}" />
+        <StackPanel Spacing="12"
+                    IsVisible="{Binding IsSatelliteMode}">
         <TextBlock Text="{Binding EmptyStateMessage}"
                    IsVisible="{Binding !HasTransponderData}"
                    FontSize="13"
@@ -889,6 +981,7 @@
                      FontSize="11"
                      TextWrapping="Wrap"
                      Foreground="#FF90C090" />
+        </StackPanel>
         </StackPanel>
       </StackPanel>
     </StackPanel>

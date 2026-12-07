@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">text/microsoft-resx</resheader>
   <resheader name="version">2.0</resheader>
@@ -7528,6 +7528,9 @@ LOS: {2}
   <data name="Moon.Band">
     <value>ย่านความถี่</value>
   </data>
+  <data name="Moon.Radio.Held" xml:space="preserve">
+    <value>วิทยุหยุดรอ: ดวงจันทร์ต่ำกว่าขีดจำกัดของคุณ</value>
+  </data>
   <data name="Moon.Frequency">
     <value>ความถี่ (MHz)</value>
   </data>
@@ -7760,7 +7763,7 @@ LOS: {2}
     <value>แสดงหรือซ่อนตำแหน่งดวงจันทร์และพื้นที่มองเห็นบนแผนที่</value>
   </data>
   <data name="Map.Moon.MarkerToolTip">
-    <value>ดวงจันทร์: คลิกเพื่อเปิดหน้าต่างดวงจันทร์ (EME)</value>
+    <value>ดวงจันทร์: คลิกเพื่อติดตามสำหรับ EME</value>
   </data>
   <data name="Moon.Status.AboveMax">
     <value>สูงกว่าขีดจำกัดสูงสุด {0:F1}°</value>
@@ -7860,5 +7863,161 @@ LOS: {2}
   </data>
   <data name="Moon.Help.Tip">
     <value>เปิดคู่มือดวงจันทร์และ EME บน oscarwatch.org</value>
+  </data>
+  <data name="Freq.TargetSat">
+    <value>ดาวเทียม</value>
+  </data>
+  <data name="Freq.TargetSatToolTip">
+    <value>สลับไปติดตามดาวเทียม</value>
+  </data>
+  <data name="Moon.Tab.Now">
+    <value>ขณะนี้</value>
+  </data>
+  <data name="Moon.Tab.Path">
+    <value>เส้นทาง</value>
+  </data>
+  <data name="Moon.Tab.Polar">
+    <value>โพลาไรซ์</value>
+  </data>
+  <data name="Moon.Tab.Moon">
+    <value>ดวงจันทร์</value>
+  </data>
+  <data name="Moon.Tab.Plan">
+    <value>แผน</value>
+  </data>
+  <data name="Moon.Tab.Setup">
+    <value>ตั้งค่า</value>
+  </data>
+  <data name="Moon.Section.Polarisation">
+    <value>โพลาไรเซชัน</value>
+  </data>
+  <data name="Moon.Label.FaradayHome">
+    <value>ฟาราเดย์ ขาเดียว (คุณ)</value>
+  </data>
+  <data name="Moon.Label.FaradayDx">
+    <value>ฟาราเดย์ ขาเดียว (DX)</value>
+  </data>
+  <data name="Moon.Label.SolarFlux">
+    <value>ฟลักซ์สุริยะ 10.7 ซม.</value>
+  </data>
+  <data name="Moon.Label.TheyHearYou">
+    <value>ฝั่งโน้นรับคุณ</value>
+  </data>
+  <data name="Moon.Label.YouHearThem">
+    <value>คุณรับฝั่งโน้น</value>
+  </data>
+  <data name="Moon.Label.OwnEchoPolar">
+    <value>เสียงสะท้อนตัวเอง</value>
+  </data>
+  <data name="Moon.Value.FaradayRange">
+    <value>{0:F0}° ({1:F0}° ถึง {2:F0}°)</value>
+  </data>
+  <data name="Moon.Value.PolarLeg">
+    <value>มุมต่าง {0:F0}°, สูญเสีย {1:F1} dB</value>
+  </data>
+  <data name="Moon.Value.PolarUnpredictable">
+    <value>คาดการณ์ไม่ได้ในย่านความถี่นี้</value>
+  </data>
+  <data name="Moon.Value.PolarCircularNote">
+    <value>เลือกโพลาไรเซชันแบบวงกลมไว้ ทั้งการหมุนฟาราเดย์และมุมต่างเชิงพื้นที่จึงไม่ทำให้เกิดการสูญเสียโพลาไรเซชัน</value>
+  </data>
+  <data name="Moon.Value.SolarFluxNoaa">
+    <value>{0:F0} SFU (NOAA, {1})</value>
+  </data>
+  <data name="Moon.Value.SolarFluxManual">
+    <value>{0:F0} SFU (กำหนดเอง)</value>
+  </data>
+  <data name="Moon.Value.SolarFluxDefault">
+    <value>{0:F0} SFU (ค่าเริ่มต้น ออฟไลน์)</value>
+  </data>
+  <data name="Moon.Value.DurationHoursMinutes">
+    <value>{0} ชม. {1} นาที</value>
+  </data>
+  <data name="Moon.Value.DurationMinutes">
+    <value>{0} นาที</value>
+  </data>
+  <data name="Moon.Note.OneWayTheyHearYou">
+    <value>อาจเป็นเส้นทางขาเดียว: ขณะนี้ฝั่งโน้นไม่น่าจะรับสัญญาณคุณได้</value>
+  </data>
+  <data name="Moon.Note.OneWayYouHearThem">
+    <value>อาจเป็นเส้นทางขาเดียว: ขณะนี้คุณไม่น่าจะรับสัญญาณฝั่งโน้นได้</value>
+  </data>
+  <data name="Moon.Now.AzEl">
+    <value>มุมทิศ {0:F1}°  มุมเงย {1:F1}° (ปรากฏ {2:F1}°)</value>
+  </data>
+  <data name="Moon.Now.OwnEcho">
+    <value>สะท้อนตัวเอง {0:+0;-0;0} Hz</value>
+  </data>
+  <data name="Moon.Now.DxSignal">
+    <value>สัญญาณ DX {0:+0;-0;0} Hz</value>
+  </data>
+  <data name="Moon.Now.SetsIn">
+    <value>ตก {0} (อีก {1})</value>
+  </data>
+  <data name="Moon.Now.RisesIn">
+    <value>ขึ้น {0} (อีก {1})</value>
+  </data>
+  <data name="Moon.Now.WarningSun">
+    <value>ดวงอาทิตย์ห่างจากดวงจันทร์ {0:F1}°: คาดว่าจะมีสัญญาณรบกวนเพิ่ม</value>
+  </data>
+  <data name="Moon.Now.WarningGalactic">
+    <value>ใจกลางกาแล็กซีห่างจากดวงจันทร์ {0:F1}°: คาดว่าจะมีสัญญาณรบกวนท้องฟ้าเพิ่ม</value>
+  </data>
+  <data name="Moon.Collapsed.Summary">
+    <value>ทิศ {0:F1}° เงย {1:F1}°  RX {2}</value>
+  </data>
+  <data name="Moon.Collapsed.SummaryEcho">
+    <value>ทิศ {0:F1}° เงย {1:F1}°  RX {2}  สะท้อน {3:+0;-0;0} Hz</value>
+  </data>
+  <data name="Moon.Plan.Heading48h">
+    <value>48 ชั่วโมงถัดไป</value>
+  </data>
+  <data name="Moon.Plan.RowYou">
+    <value>คุณ</value>
+  </data>
+  <data name="Moon.Plan.RowDx">
+    <value>DX</value>
+  </data>
+  <data name="Moon.Plan.RowBoth">
+    <value>ทั้งคู่</value>
+  </data>
+  <data name="Moon.Plan.NextShared">
+    <value>ช่วงเวลาร่วมถัดไป: {0} ถึง {1} ({2})</value>
+  </data>
+  <data name="Moon.Plan.NoShared">
+    <value>ไม่มีช่วงเวลาดวงจันทร์ร่วมกันใน 48 ชั่วโมงถัดไป</value>
+  </data>
+  <data name="Moon.Plan.NextHome">
+    <value>ช่วงเวลาถัดไป: {0} ถึง {1} ({2})</value>
+  </data>
+  <data name="Moon.Plan.NoHome">
+    <value>ไม่มีช่วงเวลาดวงจันทร์เหนือขีดจำกัดของคุณใน 48 ชั่วโมงถัดไป</value>
+  </data>
+  <data name="Moon.SkyPlot.BelowHorizon">
+    <value>ดวงจันทร์อยู่ใต้ขอบฟ้า</value>
+  </data>
+  <data name="Settings.Tab.Moon">
+    <value>ดวงจันทร์ (EME)</value>
+  </data>
+  <data name="Settings.Moon.Section.MapAndPasses">
+    <value>แผนที่และรายการวงโคจร</value>
+  </data>
+  <data name="Settings.Moon.Section.Elevation">
+    <value>มุมเงยและขอบฟ้า</value>
+  </data>
+  <data name="Settings.Moon.ElevationLimitNote">
+    <value>0.0° เป็นค่ามาตรฐานสำหรับ EME ย่าน VHF และ UHF เพื่อรวมช่วงกราวด์เกนตอนดวงจันทร์ขึ้นและตก ปรับเพิ่ม (เช่น 5° ถึง 10°) สำหรับจานไมโครเวฟหรือขอบฟ้าที่มีสัญญาณรบกวนสูง</value>
+  </data>
+  <data name="Settings.Moon.Section.Ionosphere">
+    <value>ไอโอโนสเฟียร์ (ประมาณค่าฟาราเดย์)</value>
+  </data>
+  <data name="Settings.Moon.SolarFluxNote">
+    <value>ฟลักซ์สุริยะ 10.7 ซม. รายวันจาก NOAA SWPC ใช้ปรับค่าประมาณ TEC ในชั้นไอโอโนสเฟียร์สำหรับการหมุนฟาราเดย์</value>
+  </data>
+  <data name="Settings.Moon.RefreshSolarFlux">
+    <value>อัปเดตตอนนี้</value>
+  </data>
+  <data name="Settings.Moon.UseManualSolarFlux">
+    <value>กำหนดฟลักซ์สุริยะเอง (SFU)</value>
   </data>
 </root>

@@ -337,6 +337,34 @@ public partial class MainViewModel : ViewModelBase
     private bool _showMoonOnMap;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LiveTargetCardLabel))]
+    private bool _isMoonMode;
+
+    [ObservableProperty]
+    private string _moonPhaseSummaryText = "";
+
+    [ObservableProperty]
+    private GeoCoordinate? _moonDxCoordinate;
+
+    [ObservableProperty]
+    private string _moonDxLocatorLabel = "";
+
+    [ObservableProperty]
+    private double? _moonSkyAzimuthDeg;
+
+    [ObservableProperty]
+    private double? _moonSkyElevationDeg;
+
+    [ObservableProperty]
+    private IReadOnlyList<SkyPlotPathPoint> _moonSkyArcPoints = [];
+
+    private DateTime _moonSkyArcComputedUtc = DateTime.MinValue;
+    private string _moonSkyArcKey = "";
+    private bool _suppressMoonFocusExit;
+
+    public string LiveTargetCardLabel => IsMoonMode ? _l.Get("Body.Moon") : _l.Get("Main.Satellite");
+
+    [ObservableProperty]
     private bool _showMultiTrackOverlay = true;
 
     [ObservableProperty]
@@ -536,6 +564,14 @@ public partial class MainViewModel : ViewModelBase
         Frequencies.CtcssChanged += (_, _) => OnCtcssSelectorChanged();
         Frequencies.LeadTuningChanged += (_, _) => RefreshRigFromOverlay(reinitializePass: false);
         Frequencies.ReportSatelliteStatusRequested += (_, _) => _ = OpenSatelliteStatusReportAsync();
+        Frequencies.MoonModeRequested += (_, enterMoon) =>
+        {
+            if (enterMoon)
+                EnterMoonMode();
+            else
+                ExitMoonModeToPreviousSatellite();
+        };
+        Frequencies.Moon.TuningChanged += (_, _) => UpdateMoonDxMarker();
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _timer.Tick += (_, _) => Tick();
@@ -1017,6 +1053,8 @@ public partial class MainViewModel : ViewModelBase
             ShowFootprintMotionArrows = _settings.Current.ShowFootprintMotionArrows;
             ShowGreylineOverlay = _settings.Current.ShowGreylineOverlay;
             ShowMoonOnMap = _settings.Current.Eme.ShowMoonOnMap;
+            IsMoonMode = _settings.Current.Eme.TrackMoon;
+            UpdateMoonDxMarker();
             ShowMultiTrackOverlay = _settings.Current.ShowMultiTrackOverlay;
             ApplyMapCentreFromSettings();
             IsSkyPlotExpanded = _settings.Current.SkyPlotExpanded;
@@ -2641,6 +2679,12 @@ public partial class MainViewModel : ViewModelBase
 
     private void UpdateLiveTelemetry(IReadOnlyList<SatelliteTrackState> states)
     {
+        if (IsTrackingMoon)
+        {
+            UpdateMoonLiveTelemetry();
+            return;
+        }
+
         var target = GetFocusedTrackState(states, FocusedNoradId);
 
         if (target is null)
@@ -2650,6 +2694,7 @@ public partial class MainViewModel : ViewModelBase
             ElevationText = "—";
             RangeText = "—";
             AltitudeText = "—";
+            MoonPhaseSummaryText = "";
             ShowSunlightStatus = false;
             ClearSatelliteNotice();
             return;
@@ -2657,6 +2702,7 @@ public partial class MainViewModel : ViewModelBase
 
         SelectedSatelliteName = target.Name;
         AltitudeText = $"{target.Subpoint.AltitudeKm:F0} km";
+        MoonPhaseSummaryText = "";
         ShowSunlightStatus = true;
         IsSatelliteSunlit = target.IsSunlit;
         UpdateSatelliteNotice(target.Name, target.NoradId);
@@ -2674,10 +2720,91 @@ public partial class MainViewModel : ViewModelBase
         RangeText = $"{la.RangeKm:F0} km";
     }
 
+    private void UpdateMoonLiveTelemetry()
+    {
+        SelectedSatelliteName = _l.Get("Body.Moon");
+        ShowSunlightStatus = false;
+        ClearSatelliteNotice();
+
+        var frame = Frequencies.Moon.Frame;
+        if (frame is null)
+        {
+            Frequencies.Moon.Refresh();
+            frame = Frequencies.Moon.Frame;
+        }
+
+        if (frame is null)
+        {
+            AzimuthText = "—";
+            ElevationText = "—";
+            RangeText = "—";
+            AltitudeText = "—";
+            MoonPhaseSummaryText = "";
+            MoonSkyAzimuthDeg = null;
+            MoonSkyElevationDeg = null;
+            return;
+        }
+
+        AzimuthText = $"{frame.Sample.AzimuthDeg:F1}°";
+        ElevationText = $"{frame.Sample.ElevationDeg:F1}°";
+        RangeText = $"{frame.Sample.DistanceKm:N0} km";
+        AltitudeText = "";
+        MoonPhaseSummaryText = Frequencies.Moon.PhaseTitleText;
+        NextPassText = Frequencies.Moon.LiveBannerText;
+        MoonSkyAzimuthDeg = frame.Sample.AzimuthDeg;
+        MoonSkyElevationDeg = frame.Sample.ElevationDeg;
+        EnsureMoonSkyArc(frame.TimeUtc);
+    }
+
+    private void EnsureMoonSkyArc(DateTime utc)
+    {
+        var site = _settings.Current.GroundStation;
+        var eme = _settings.Current.Eme;
+        var key = $"{site.LatitudeDeg:F3}|{site.LongitudeDeg:F3}|{eme.ElevationLimitDeg:F1}|{eme.MaximumElevationDeg:F1}|{eme.UseHorizonMask}";
+        if (key == _moonSkyArcKey && Math.Abs((utc - _moonSkyArcComputedUtc).TotalMinutes) < 15.0)
+            return;
+
+        _moonSkyArcKey = key;
+        _moonSkyArcComputedUtc = utc;
+        var station = new StationPosition(site.LatitudeDeg, site.LongitudeDeg, site.AltitudeMetersAsl);
+        var rule = new MoonVisibilityRule(
+            eme.ElevationLimitDeg,
+            eme.MaximumElevationDeg,
+            eme.UseHorizonMask ? site.HorizonMask : null);
+        MoonSkyArcPoints = MoonSkyArcBuilder.Build(station, rule, utc);
+    }
+
+    private void UpdateMoonDxMarker()
+    {
+        if (EmeDxStation.TryParse(_settings.Current.Eme.DxLocator) is { } dx)
+        {
+            MoonDxCoordinate = new GeoCoordinate(dx.Position.LatitudeDeg, dx.Position.LongitudeDeg);
+            MoonDxLocatorLabel = dx.Locator;
+        }
+        else
+        {
+            MoonDxCoordinate = null;
+            MoonDxLocatorLabel = "";
+        }
+    }
+
     partial void OnSelectedListItemChanged(IPassListItem? value)
     {
-        if (value is not PassRowViewModel row || row.IsCelestialBody)
+        if (value is not PassRowViewModel row)
             return;
+
+        if (row.IsCelestialBody)
+        {
+            if (row.Source.Body == CelestialBodyKind.Moon)
+                EnterMoonMode();
+            return;
+        }
+
+        if (IsMoonMode)
+        {
+            ExitMoonModeToSatellite(row.NoradId);
+            return;
+        }
 
         if (string.Equals(FocusedNoradId, row.NoradId, StringComparison.Ordinal))
         {
@@ -2695,10 +2822,14 @@ public partial class MainViewModel : ViewModelBase
 
         if (string.IsNullOrEmpty(value))
         {
-            SoloFocusedSatellite = false;
+            if (!_suppressMoonFocusExit)
+                SoloFocusedSatellite = false;
             SkyPlotPassPath = [];
             return;
         }
+
+        if (IsMoonMode && !_suppressMoonFocusExit)
+            ClearMoonModeForSatelliteFocus(value);
 
         ApplySatelliteFocus(value);
         UpdateSkyPlotPassPath();
@@ -2740,6 +2871,12 @@ public partial class MainViewModel : ViewModelBase
 
     private void UpdateNextPassCountdown()
     {
+        if (IsTrackingMoon)
+        {
+            NextPassText = Frequencies.Moon.LiveBannerText;
+            return;
+        }
+
         var now = DateTime.UtcNow;
         var rows = Passes.OfType<PassRowViewModel>().Where(p => !p.IsCelestialBody);
         PassRowViewModel? next = null;
@@ -2890,7 +3027,6 @@ public partial class MainViewModel : ViewModelBase
     private static QsoLogbookWindow? _openLogbookWindow;
     private static Ft4Window? _openFt4Window;
     private static EarthViewWindow? _openEarthViewWindow;
-    private static EmeWindow? _openMoonWindow;
 
     [RelayCommand]
     private void OpenQsoLogbook()
@@ -2935,25 +3071,93 @@ public partial class MainViewModel : ViewModelBase
         window.Show(App.MainWindow);
     }
 
-    /// <summary>Opens the Moon (EME) window, or brings it to the front if it is already open.</summary>
+    /// <summary>Switches the frequency panel, rotator, and radio into Moon (EME) mode.</summary>
     [RelayCommand]
-    private void OpenMoon()
+    private void OpenMoon() => EnterMoonMode();
+
+    /// <summary>Toggles Moon mode when clicking the Moon marker on the map.</summary>
+    [RelayCommand]
+    private void ToggleMoonMode()
     {
-        if (_openMoonWindow is { IsVisible: true })
+        if (IsMoonMode)
+            ExitMoonModeToPreviousSatellite();
+        else
+            EnterMoonMode();
+    }
+
+    public void EnterMoonMode()
+    {
+        MoonModeTransition.Enter(_settings.Current.Eme, FocusedNoradId);
+        ShowMoonOnMap = true;
+        IsMoonMode = true;
+        _settings.RequestSave();
+
+        _suppressMoonFocusExit = true;
+        try
         {
-            _openMoonWindow.Activate();
-            return;
+            FocusedNoradId = null;
         }
-        if (App.MainWindow is null)
-            return;
-        var vm = new EmeViewModel(
-            App.Services.GetRequiredService<ISettingsService>(),
-            App.Services.GetRequiredService<ILiveTrackingService>(),
-            App.Services.GetRequiredService<ILocalizationService>());
-        var window = new EmeWindow { DataContext = vm };
-        window.Closed += (_, _) => _openMoonWindow = null;
-        _openMoonWindow = window;
-        window.Show(App.MainWindow);
+        finally
+        {
+            _suppressMoonFocusExit = false;
+        }
+
+        UpdateMoonDxMarker();
+        Frequencies.SetMoonMode(true);
+        UpdateMoonLiveTelemetry();
+        OpenFt4Command.NotifyCanExecuteChanged();
+        OpenFt8Command.NotifyCanExecuteChanged();
+        Tick();
+        RefreshRigFromOverlay(reinitializePass: true);
+    }
+
+    public void ExitMoonModeToPreviousSatellite() => ExitMoonModeToSatellite(explicitNoradId: null);
+
+    private void ExitMoonModeToSatellite(string? explicitNoradId)
+    {
+        var states = LiveStates.Count > 0 ? LiveStates : _liveTracking.GetSnapshot();
+        var available = states.Select(s => s.NoradId).ToList();
+        var targetNorad = MoonModeTransition.ExitToSatellite(_settings.Current.Eme, available, explicitNoradId);
+
+        IsMoonMode = false;
+        MoonSkyAzimuthDeg = null;
+        MoonSkyElevationDeg = null;
+        MoonSkyArcPoints = [];
+        _moonSkyArcKey = "";
+        _settings.RequestSave();
+
+        Frequencies.SetMoonMode(false);
+        OpenFt4Command.NotifyCanExecuteChanged();
+        OpenFt8Command.NotifyCanExecuteChanged();
+
+        if (!string.IsNullOrEmpty(targetNorad))
+        {
+            FocusedNoradId = targetNorad;
+            if (string.Equals(FocusedNoradId, targetNorad, StringComparison.Ordinal))
+                ApplySatelliteFocus(targetNorad);
+        }
+        else
+        {
+            UpdateLiveTelemetry(states);
+            UpdateNextPassCountdown();
+            Tick();
+            RefreshRigFromOverlay(reinitializePass: true);
+        }
+    }
+
+    private void ClearMoonModeForSatelliteFocus(string satelliteNoradId)
+    {
+        _settings.Current.Eme.TrackMoon = false;
+        _settings.Current.Eme.PreviousSatelliteNoradId = satelliteNoradId;
+        IsMoonMode = false;
+        MoonSkyAzimuthDeg = null;
+        MoonSkyElevationDeg = null;
+        MoonSkyArcPoints = [];
+        _moonSkyArcKey = "";
+        _settings.RequestSave();
+        Frequencies.SetMoonMode(false);
+        OpenFt4Command.NotifyCanExecuteChanged();
+        OpenFt8Command.NotifyCanExecuteChanged();
     }
 
     /// <summary>Toggles plotting the Moon and its 0° visibility footprint on the world map.</summary>
@@ -3067,16 +3271,18 @@ public partial class MainViewModel : ViewModelBase
     }
 
     private bool CanOpenFt4() =>
-        Ft4SatelliteEligibility.IsAllowed(
-            Frequencies.SatelliteName,
-            FocusedNoradId,
-            Frequencies.SelectedMode)
-        || Frequencies.AvailableModes.Any(mode =>
-            Ft4SlotGate.IsFt4Transponder(mode)
-            && Ft4SatelliteEligibility.IsAllowed(Frequencies.SatelliteName, FocusedNoradId, mode));
+        !IsTrackingMoon
+        && (Ft4SatelliteEligibility.IsAllowed(
+                Frequencies.SatelliteName,
+                FocusedNoradId,
+                Frequencies.SelectedMode)
+            || Frequencies.AvailableModes.Any(mode =>
+                Ft4SlotGate.IsFt4Transponder(mode)
+                && Ft4SatelliteEligibility.IsAllowed(Frequencies.SatelliteName, FocusedNoradId, mode)));
 
     private bool CanOpenFt8() =>
-        Frequencies.AvailableModes.Any(mode =>
+        !IsTrackingMoon
+        && Frequencies.AvailableModes.Any(mode =>
             Ft4SlotGate.IsFt8Transponder(mode)
             && Ft4SatelliteEligibility.IsAllowed(Frequencies.SatelliteName, FocusedNoradId, mode));
 
@@ -3531,6 +3737,10 @@ public partial class MainViewModel : ViewModelBase
         ShowFootprintMotionArrows = _settings.Current.ShowFootprintMotionArrows;
         ShowGreylineOverlay = _settings.Current.ShowGreylineOverlay;
         ShowMoonOnMap = _settings.Current.Eme.ShowMoonOnMap;
+        IsMoonMode = _settings.Current.Eme.TrackMoon;
+        _moonSkyArcKey = "";
+        UpdateMoonDxMarker();
+        Frequencies.SetMoonMode(IsMoonMode);
         ShowMultiTrackOverlay = _settings.Current.ShowMultiTrackOverlay;
         ApplyMapCentreFromSettings();
         if (IsStandby)
@@ -4112,9 +4322,10 @@ public partial class MainViewModel : ViewModelBase
                 var useUtc = _settings.Current.DisplayTimesInUtc;
                 var clockFormat = PassDisplayFormat.FromSettings(_settings.Current.Use24HourClock);
                 var scheduled = _settings.Current.ScheduledPasses ?? [];
-                var items = new List<IPassListItem>(Math.Min(merged.Count, 50) + 8);
+                var sidebarPasses = PassSidebarMerge.SelectForSidebar(merged);
+                var items = new List<IPassListItem>(sidebarPasses.Count + 8);
                 DateOnly? currentDay = null;
-                foreach (var p in merged.Take(50))
+                foreach (var p in sidebarPasses)
                 {
                     var day = PassDisplayFormat.GetDisplayDate(p.AosUtc, useUtc);
                     if (currentDay != day)

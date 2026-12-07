@@ -316,6 +316,9 @@
                                 ShowFootprintMotionArrows="{Binding ShowFootprintMotionArrows}"
                                 ShowGreylineOverlay="{Binding ShowGreylineOverlay}"
                                 ShowMoonOverlay="{Binding ShowMoonOnMap}"
+                                IsMoonFocused="{Binding IsMoonMode}"
+                                MoonDxStation="{Binding MoonDxCoordinate}"
+                                MoonDxLabel="{Binding MoonDxLocatorLabel}"
                                 ShowMultiTrackOverlay="{Binding ShowMultiTrackOverlay}"
                                 MapCentreLongitude="{Binding MapCentreLongitude}"
                                 MapDisplayUtc="{Binding MapDisplayUtc}"
@@ -387,7 +390,7 @@
                     Stretch="Uniform"
                     Classes="moon-map-icon"
                     Classes.active="{Binding ShowMoonOnMap}"
-                    Data="M 10.5,1 A 7,7 0 1 0 10.5,15 A 5.3,5.3 0 1 1 10.5,1 Z" />
+                    Data="M 9,1 A 7.07,7.07 0 1 0 9,15 A 8,8 0 0 1 9,1 Z" />
             </ToggleButton>
           </Border>
         </StackPanel>
@@ -588,7 +591,7 @@
 
             <Border Classes="live-panel">
               <StackPanel Spacing="6">
-                <TextBlock Classes="live-panel-label" Text="{loc:Localize Key=Main.Satellite}" />
+                <TextBlock Classes="live-panel-label" Text="{Binding LiveTargetCardLabel}" />
                 <Grid ColumnDefinitions="*,Auto">
                   <TextBlock Grid.Column="0"
                              Text="{Binding SelectedSatelliteName}"
@@ -617,10 +620,18 @@
                   <Run Text="{loc:Localize Key=Main.Az}" /><Run Text="{Binding AzimuthText}" FontWeight="SemiBold" />
                   <Run Text="{loc:Localize Key=Main.El}" /><Run Text="{Binding ElevationText}" FontWeight="SemiBold" />
                 </TextBlock>
-                <TextBlock FontSize="12" TextWrapping="Wrap">
+                <TextBlock FontSize="12" TextWrapping="Wrap" IsVisible="{Binding !IsMoonMode}">
                   <Run Text="{loc:Localize Key=Main.Range}" /><Run Text="{Binding RangeText}" />
                   <Run Text="{loc:Localize Key=Main.Alt}" /><Run Text="{Binding AltitudeText}" />
                 </TextBlock>
+                <TextBlock FontSize="12" TextWrapping="Wrap" IsVisible="{Binding IsMoonMode}">
+                  <Run Text="{loc:Localize Key=Main.Range}" /><Run Text="{Binding RangeText}" />
+                </TextBlock>
+                <TextBlock Text="{Binding MoonPhaseSummaryText}"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding IsMoonMode}"
+                           Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
                 <TextBlock Text="{Binding NextPassText}"
                            FontSize="13"
                            FontWeight="SemiBold"
@@ -835,6 +846,10 @@
                                  MinimumElevationDeg="{Binding MinimumElevationDeg}"
                                  HorizonMask="{Binding GroundStation.HorizonMask}"
                                  PassPath="{Binding SkyPlotPassPath}"
+                                 IsMoonMode="{Binding IsMoonMode}"
+                                 MoonAzimuthDeg="{Binding MoonSkyAzimuthDeg}"
+                                 MoonElevationDeg="{Binding MoonSkyElevationDeg}"
+                                 MoonArcPath="{Binding MoonSkyArcPoints}"
                                  RotatorAzimuthDeg="{Binding SkyPlotRotatorAzimuthDeg}"
                                  RotatorElevationDeg="{Binding SkyPlotRotatorElevationDeg}" />
           </Expander>

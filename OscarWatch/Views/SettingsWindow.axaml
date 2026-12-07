@@ -178,25 +178,6 @@
                        FontSize="11"
                        TextWrapping="Wrap"
                        Text="{loc:Localize Key=Settings.Tracking.UpcomingPassesMinDurationNote}" />
-            <CheckBox Content="{loc:Localize Key=Settings.Tracking.ShowMoonPasses}"
-                      IsChecked="{Binding ShowMoonInPasses, Mode=TwoWay}"
-                      Margin="0,8,0,0" />
-            <CheckBox Content="{loc:Localize Key=Settings.Tracking.ShowMoonOnMap}"
-                      IsChecked="{Binding ShowMoonOnMap, Mode=TwoWay}" />
-            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
-                       FontSize="11"
-                       TextWrapping="Wrap"
-                       Text="{loc:Localize Key=Settings.Tracking.CelestialPassesNote}" />
-            <TextBlock Text="{loc:Localize Key=Settings.Tracking.MoonElevationLimit}" />
-            <NumericUpDown Value="{Binding MoonElevationLimitDeg, Mode=TwoWay}"
-                           Minimum="-10" Maximum="90" FormatString="F1" />
-            <TextBlock Text="{loc:Localize Key=Settings.Tracking.MoonMaxElevation}" />
-            <NumericUpDown Value="{Binding MoonMaximumElevationDeg, Mode=TwoWay}"
-                           Minimum="-10" Maximum="90" FormatString="F1" />
-            <CheckBox Content="{loc:Localize Key=Settings.Tracking.MoonUseHorizonMask}"
-                      IsChecked="{Binding MoonUseHorizonMask, Mode=TwoWay}" />
-            <CheckBox Content="{loc:Localize Key=Settings.Tracking.TrackMoon}"
-                      IsChecked="{Binding TrackMoon, Mode=TwoWay}" />
             <CheckBox Content="{loc:Localize Key=Settings.Tracking.TransponderCheck}"
                       IsChecked="{Binding TransponderDatabaseCheckOnStartup, Mode=TwoWay}"
                       Margin="0,8,0,0" />
@@ -204,6 +185,78 @@
                        FontSize="11"
                        TextWrapping="Wrap"
                        Text="{loc:Localize Key=Settings.Tracking.TransponderCheckNote}" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="{loc:Localize Key=Settings.Tab.Moon}" Tag="Moon">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,8,4,0">
+          <StackPanel Spacing="10" MaxWidth="440">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Grid.Column="0"
+                         Text="{loc:Localize Key=Settings.Moon.Section.MapAndPasses}"
+                         FontWeight="SemiBold"
+                         FontSize="13"
+                         VerticalAlignment="Center" />
+              <Button Grid.Column="1"
+                      Content="{loc:Localize Key=Moon.Help}"
+                      Command="{Binding OpenMoonSettingsHelpCommand}"
+                      Padding="8,3"
+                      FontSize="11" />
+            </Grid>
+            <CheckBox Content="{loc:Localize Key=Settings.Tracking.ShowMoonOnMap}"
+                      IsChecked="{Binding ShowMoonOnMap, Mode=TwoWay}" />
+            <CheckBox Content="{loc:Localize Key=Settings.Tracking.ShowMoonPasses}"
+                      IsChecked="{Binding ShowMoonInPasses, Mode=TwoWay}" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Text="{loc:Localize Key=Settings.Tracking.CelestialPassesNote}" />
+
+            <TextBlock Text="{loc:Localize Key=Settings.Moon.Section.Elevation}"
+                       FontWeight="SemiBold"
+                       FontSize="13"
+                       Margin="0,6,0,0" />
+            <TextBlock Text="{loc:Localize Key=Settings.Tracking.MoonElevationLimit}" />
+            <NumericUpDown Value="{Binding MoonElevationLimitDeg, Mode=TwoWay}"
+                           Minimum="-10" Maximum="90" FormatString="F1" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Text="{loc:Localize Key=Settings.Moon.ElevationLimitNote}" />
+            <TextBlock Text="{loc:Localize Key=Settings.Tracking.MoonMaxElevation}" />
+            <NumericUpDown Value="{Binding MoonMaximumElevationDeg, Mode=TwoWay}"
+                           Minimum="-10" Maximum="90" FormatString="F1" />
+            <CheckBox Content="{loc:Localize Key=Settings.Tracking.MoonUseHorizonMask}"
+                      IsChecked="{Binding MoonUseHorizonMask, Mode=TwoWay}" />
+
+            <TextBlock Text="{loc:Localize Key=Settings.Moon.Section.Ionosphere}"
+                       FontWeight="SemiBold"
+                       FontSize="13"
+                       Margin="0,6,0,0" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Text="{loc:Localize Key=Settings.Moon.SolarFluxNote}" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="{loc:Localize Key=Moon.Label.SolarFlux}"
+                           FontSize="11"
+                           Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                <TextBlock Text="{Binding SolarFluxStatusText}"
+                           FontWeight="SemiBold"
+                           TextWrapping="Wrap" />
+              </StackPanel>
+              <Button Grid.Column="1"
+                      Content="{loc:Localize Key=Settings.Moon.RefreshSolarFlux}"
+                      Command="{Binding RefreshSolarFluxCommand}"
+                      VerticalAlignment="Center" />
+            </Grid>
+            <CheckBox Content="{loc:Localize Key=Settings.Moon.UseManualSolarFlux}"
+                      IsChecked="{Binding UseManualSolarFlux, Mode=TwoWay}" />
+            <NumericUpDown Value="{Binding ManualSolarFluxSfu, Mode=TwoWay}"
+                           IsEnabled="{Binding UseManualSolarFlux}"
+                           Minimum="50" Maximum="400" Increment="5" FormatString="F0" />
           </StackPanel>
         </ScrollViewer>
       </TabItem>

@@ -14,6 +14,7 @@ namespace OscarWatch.Core.Eme;
 /// Offset between the two stations' linear polarisation planes, minus 90 to plus 90 degrees. Null when the Moon is
 /// below the horizon at either station, because there is no common view. It is a number for linear antennas.
 /// </param>
+/// <param name="Faraday">Estimated one-way Faraday rotation at the other station, or null when below its horizon.</param>
 public sealed record EmeDxFrame(
     string Locator,
     MoonSample Sample,
@@ -21,4 +22,5 @@ public sealed record EmeDxFrame(
     double? MutualShiftHz,
     MoonNextEvent? Next,
     bool IsNextEventPending,
-    double? SpatialOffsetDeg);
+    double? SpatialOffsetDeg,
+    FaradayEstimate? Faraday = null);

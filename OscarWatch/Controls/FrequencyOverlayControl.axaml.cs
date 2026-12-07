@@ -247,6 +247,8 @@ public partial class FrequencyOverlayControl : UserControl
     {
       if (CollapseToggle is not null && IsDescendantOf(source, CollapseToggle))
         return;
+      if (HeaderRightControls is not null && IsDescendantOf(source, HeaderRightControls))
+        return;
       if (OperatingStyleHeader is not null && IsDescendantOf(source, OperatingStyleHeader))
         return;
       if (DopplerStrategyRow is not null && IsDescendantOf(source, DopplerStrategyRow))

@@ -1,0 +1,574 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:OscarWatch.ViewModels"
+             xmlns:controls="using:OscarWatch.Controls"
+             xmlns:eme="using:OscarWatch.Core.Eme"
+             xmlns:loc="using:OscarWatch.Localization"
+             x:Class="OscarWatch.Controls.MoonPanelView"
+             x:DataType="vm:MoonPanelViewModel"
+             AutomationProperties.Name="{Binding AccessibleName}"
+             AutomationProperties.HelpText="{Binding AccessibleSummary}">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.radio-held">
+      <Setter Property="Opacity" Value="0.4" />
+    </Style>
+    <Style Selector="Button.moon-tab">
+      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="MaxHeight" Value="26" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Padding" Value="4,0" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Background" Value="#FF1E1E1E" />
+      <Setter Property="BorderBrush" Value="#FF505050" />
+      <Setter Property="Foreground" Value="#FFE0E0E0" />
+    </Style>
+    <Style Selector="Button.moon-tab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#FF354535" />
+      <Setter Property="BorderBrush" Value="#FF609060" />
+      <Setter Property="Foreground" Value="#FFE0FFE0" />
+    </Style>
+    <Style Selector="Button.moon-tab.active /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#FF2A3A2A" />
+      <Setter Property="BorderBrush" Value="#FF609060" />
+      <Setter Property="Foreground" Value="#FFE0FFE0" />
+    </Style>
+    <Style Selector="TextBox.moon-input">
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Background" Value="#FF1E1E1E" />
+      <Setter Property="BorderBrush" Value="#FF505050" />
+      <Setter Property="Foreground" Value="#FFFFFFFF" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Spacing="10">
+    <TextBlock Text="{Binding EmptyMessage}"
+               IsVisible="{Binding !HasFrame}"
+               FontSize="13"
+               TextWrapping="Wrap"
+               Foreground="#FFE0E0E0" />
+
+    <StackPanel IsVisible="{Binding HasFrame}" Spacing="10">
+      <!-- Live Moon status and countdown -->
+      <Border Background="#FF1C2430"
+              BorderBrush="#FF455870"
+              BorderThickness="1"
+              CornerRadius="6"
+              Padding="8,6">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <TextBlock Grid.Column="0"
+                     Text="{Binding LiveBannerText}"
+                     FontSize="13"
+                     FontWeight="SemiBold"
+                     TextWrapping="Wrap"
+                     Foreground="#FFFFFFFF"
+                     VerticalAlignment="Center" />
+          <Border Grid.Column="1"
+                  Background="#FF2A3A2A"
+                  BorderBrush="#FF507050"
+                  BorderThickness="1"
+                  CornerRadius="4"
+                  Padding="6,2"
+                  VerticalAlignment="Center">
+            <TextBlock Text="{Binding ShortStatus}"
+                       FontSize="11"
+                       FontWeight="SemiBold"
+                       Foreground="#FFE0FFE0" />
+          </Border>
+        </Grid>
+      </Border>
+
+      <!-- Active Sun, Galactic Centre, or one-way polarisation warning -->
+      <Border IsVisible="{Binding ShowWarningBanner}"
+              Background="#FF3A2A12"
+              BorderBrush="#FFE09A20"
+              BorderThickness="1"
+              CornerRadius="6"
+              Padding="8,6">
+        <DockPanel LastChildFill="True">
+          <TextBlock DockPanel.Dock="Left"
+                     Text="⚠"
+                     FontSize="12"
+                     Margin="0,0,6,0"
+                     VerticalAlignment="Top"
+                     Foreground="#FFFFD27A" />
+          <TextBlock Text="{Binding WarningBannerText}"
+                     FontSize="12"
+                     FontWeight="SemiBold"
+                     TextWrapping="Wrap"
+                     Foreground="#FFFFD27A"
+                     AutomationProperties.Name="{Binding WarningBannerText}" />
+        </DockPanel>
+      </Border>
+
+      <!-- Large digits mode -->
+      <StackPanel IsVisible="{Binding LargeDigits}" Spacing="8">
+        <Viewbox Stretch="Uniform" MaxHeight="220">
+          <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto" Margin="8,4">
+            <TextBlock Grid.Row="0" Grid.Column="0"
+                       Text="{loc:Localize Key=Moon.Label.Azimuth}"
+                       FontSize="18"
+                       VerticalAlignment="Bottom"
+                       Margin="0,0,18,8"
+                       Foreground="#FFB0B0B0" />
+            <TextBlock Grid.Row="0" Grid.Column="1"
+                       Text="{Binding LargeAzimuth}"
+                       FontSize="64"
+                       FontWeight="Bold"
+                       FontFamily="Consolas,Courier New,monospace"
+                       HorizontalAlignment="Right"
+                       Foreground="#FFFFFFFF"
+                       AutomationProperties.Name="{loc:Localize Key=Moon.Label.Azimuth}" />
+            <TextBlock Grid.Row="1" Grid.Column="0"
+                       Text="{loc:Localize Key=Moon.Label.Elevation}"
+                       FontSize="18"
+                       VerticalAlignment="Bottom"
+                       Margin="0,0,18,8"
+                       Foreground="#FFB0B0B0" />
+            <TextBlock Grid.Row="1" Grid.Column="1"
+                       Text="{Binding LargeElevation}"
+                       FontSize="64"
+                       FontWeight="Bold"
+                       FontFamily="Consolas,Courier New,monospace"
+                       HorizontalAlignment="Right"
+                       Foreground="#FFFFFFFF"
+                       AutomationProperties.Name="{loc:Localize Key=Moon.Label.Elevation}" />
+          </Grid>
+        </Viewbox>
+        <CheckBox Content="{loc:Localize Key=Moon.LargeDigits}"
+                  IsChecked="{Binding LargeDigits, Mode=TwoWay}"
+                  Foreground="#FFE0E0E0" />
+      </StackPanel>
+
+      <!-- Standard tabbed Moon panel -->
+      <StackPanel IsVisible="{Binding !LargeDigits}" Spacing="10">
+        <!-- TX / RX grid -->
+        <Grid ColumnDefinitions="56,*,*"
+              RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+              ColumnSpacing="12"
+              RowSpacing="6">
+          <TextBlock Grid.Row="0" Grid.Column="1"
+                     Text="{loc:Localize Key=Freq.UplinkTx}"
+                     FontSize="12" FontWeight="SemiBold"
+                     Foreground="#FFB0B0B0" HorizontalAlignment="Right" />
+          <TextBlock Grid.Row="0" Grid.Column="2"
+                     Text="{loc:Localize Key=Freq.DownlinkRx}"
+                     FontSize="12" FontWeight="SemiBold"
+                     Foreground="#FFB0B0B0" HorizontalAlignment="Right" />
+
+          <TextBlock Grid.Row="1" Grid.Column="0"
+                     Text="{loc:Localize Key=Body.Moon}"
+                     FontSize="13" FontWeight="SemiBold"
+                     Foreground="#FFE0E0E0" VerticalAlignment="Center" />
+          <TextBlock Grid.Row="1" Grid.Column="1"
+                     Classes="freq-mono"
+                     Text="{Binding MoonTransmitText}"
+                     FontSize="15" FontWeight="SemiBold"
+                     Foreground="#FFFFFFFF" />
+          <TextBlock Grid.Row="1" Grid.Column="2"
+                     Classes="freq-mono"
+                     Text="{Binding MoonReceiveText}"
+                     FontSize="15" FontWeight="SemiBold"
+                     Foreground="#FFFFFFFF" />
+
+          <TextBlock Grid.Row="2" Grid.Column="0"
+                     Text="{loc:Localize Key=Freq.Radio}"
+                     FontSize="13"
+                     Foreground="#FFE0E0E0" VerticalAlignment="Center" />
+          <TextBlock Grid.Row="2" Grid.Column="1"
+                     Classes="freq-mono"
+                     Text="{Binding RadioTransmitText}"
+                     Classes.radio-held="{Binding RadioHeld}"
+                     FontSize="15" FontWeight="SemiBold"
+                     Foreground="#FF98A6B8" />
+          <TextBlock Grid.Row="2" Grid.Column="2"
+                     Classes="freq-mono"
+                     Text="{Binding RadioReceiveText}"
+                     Classes.radio-held="{Binding RadioHeld}"
+                     FontSize="15" FontWeight="SemiBold"
+                     Foreground="#FF98A6B8" />
+
+          <Grid Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3"
+                ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <TextBlock Grid.Column="0"
+                       Classes="freq-mono"
+                       Text="{Binding OwnEchoText}"
+                       HorizontalAlignment="Left"
+                       FontSize="12"
+                       Foreground="#FFB8C4D0" />
+            <TextBlock Grid.Column="1"
+                       Classes="freq-mono"
+                       Text="{Binding DxSignalText}"
+                       IsVisible="{Binding ShowDxSignal}"
+                       HorizontalAlignment="Right"
+                       FontSize="12"
+                       Foreground="#FF7CC4FA" />
+          </Grid>
+          <TextBlock Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3"
+                     Text="{Binding RadioHeldText}"
+                     IsVisible="{Binding RadioHeld}"
+                     TextWrapping="Wrap"
+                     FontSize="12" FontWeight="SemiBold"
+                     Foreground="#FFE0A050" />
+        </Grid>
+
+        <!-- Tab strip -->
+        <UniformGrid Columns="6" Rows="1" HorizontalAlignment="Stretch">
+          <Button Classes="moon-tab"
+                  Classes.active="{Binding IsNowTab}"
+                  Content="{loc:Localize Key=Moon.Tab.Now}"
+                  Command="{Binding SelectTabCommand}"
+                  CommandParameter="Now"
+                  Margin="0,0,2,0" />
+          <Button Classes="moon-tab"
+                  Classes.active="{Binding IsPathTab}"
+                  Content="{loc:Localize Key=Moon.Tab.Path}"
+                  Command="{Binding SelectTabCommand}"
+                  CommandParameter="Path"
+                  Margin="1,0,1,0" />
+          <Button Classes="moon-tab"
+                  Classes.active="{Binding IsPolarTab}"
+                  Content="{loc:Localize Key=Moon.Tab.Polar}"
+                  Command="{Binding SelectTabCommand}"
+                  CommandParameter="Polar"
+                  Margin="1,0,1,0" />
+          <Button Classes="moon-tab"
+                  Classes.active="{Binding IsMoonTab}"
+                  Content="{loc:Localize Key=Moon.Tab.Moon}"
+                  Command="{Binding SelectTabCommand}"
+                  CommandParameter="Moon"
+                  Margin="1,0,1,0" />
+          <Button Classes="moon-tab"
+                  Classes.active="{Binding IsPlanTab}"
+                  Content="{loc:Localize Key=Moon.Tab.Plan}"
+                  Command="{Binding SelectTabCommand}"
+                  CommandParameter="Plan"
+                  Margin="1,0,1,0" />
+          <Button Classes="moon-tab"
+                  Classes.active="{Binding IsSetupTab}"
+                  Content="{loc:Localize Key=Moon.Tab.Setup}"
+                  Command="{Binding SelectTabCommand}"
+                  CommandParameter="Setup"
+                  Margin="2,0,0,0" />
+        </UniformGrid>
+
+        <Border Background="#FF181818"
+                BorderBrush="#FF383838"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="10,8">
+          <ScrollViewer MaxHeight="230" VerticalScrollBarVisibility="Auto">
+            <Panel>
+              <!-- NOW TAB -->
+              <StackPanel IsVisible="{Binding IsNowTab}" Spacing="8">
+                <TextBlock Text="{Binding NowAzElText}"
+                           FontFamily="Consolas,Courier New,monospace"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           Foreground="#FFFFFFFF"
+                           TextWrapping="Wrap" />
+
+                <Grid ColumnDefinitions="130,*,Auto" ColumnSpacing="8" VerticalAlignment="Center">
+                  <TextBlock Grid.Column="0"
+                             Text="{loc:Localize Key=Moon.Label.ExtraLoss}"
+                             FontSize="12"
+                             Foreground="#FFB8C4D0"
+                             VerticalAlignment="Center" />
+                  <ProgressBar Grid.Column="1"
+                               Minimum="0" Maximum="1"
+                               Value="{Binding ExtraLossLevel}"
+                               Height="8"
+                               MinWidth="60"
+                               Foreground="#FF56B4E9"
+                               Background="#FF2A2A2A"
+                               VerticalAlignment="Center"
+                               AutomationProperties.Name="{loc:Localize Key=Moon.Label.ExtraLoss}" />
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="{Binding ExtraLossValueText}"
+                               FontFamily="Consolas,Courier New,monospace"
+                               FontSize="12"
+                               Foreground="#FFFFFFFF" />
+                    <TextBlock Text="{Binding ExtraLossClassText}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="#FFE0E0E0" />
+                  </StackPanel>
+                </Grid>
+
+                <Grid ColumnDefinitions="130,*,Auto"
+                      ColumnSpacing="8"
+                      VerticalAlignment="Center"
+                      IsVisible="{Binding ShowSkyNoiseNow}">
+                  <TextBlock Grid.Column="0"
+                             Text="{loc:Localize Key=Moon.Label.SkyNoise}"
+                             FontSize="12"
+                             Foreground="#FFB8C4D0"
+                             VerticalAlignment="Center" />
+                  <ProgressBar Grid.Column="1"
+                               Minimum="0" Maximum="1"
+                               Value="{Binding SkyNoiseLevel}"
+                               Height="8"
+                               MinWidth="60"
+                               Foreground="#FFE69F00"
+                               Background="#FF2A2A2A"
+                               VerticalAlignment="Center"
+                               AutomationProperties.Name="{loc:Localize Key=Moon.Label.SkyNoise}" />
+                  <TextBlock Grid.Column="2"
+                             Text="{Binding SkyNoiseNowText}"
+                             FontFamily="Consolas,Courier New,monospace"
+                             FontSize="12"
+                             Foreground="#FFFFFFFF" />
+                </Grid>
+
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{loc:Localize Key=Moon.Section.Polarisation}"
+                             FontSize="12"
+                             FontWeight="SemiBold"
+                             Foreground="#FFB8C4D0" />
+                  <TextBlock Text="{Binding PolarisationNowLine1}"
+                             FontSize="12"
+                             Foreground="#FFE0E0E0"
+                             TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding PolarisationNowLine2}"
+                             IsVisible="{Binding ShowPolarisationNowLine2}"
+                             FontSize="12"
+                             Foreground="#FFE0E0E0"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+              </StackPanel>
+
+              <!-- PATH TAB -->
+              <ItemsControl IsVisible="{Binding IsPathTab}" ItemsSource="{Binding PathRows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:EarthViewStatusRow">
+                    <Grid ColumnDefinitions="148,*" Margin="0,2">
+                      <TextBlock Grid.Column="0"
+                                 Text="{Binding Label}"
+                                 IsVisible="{Binding Label, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                 FontSize="12"
+                                 TextWrapping="Wrap"
+                                 Foreground="#FFB8C4D0"
+                                 Margin="0,0,8,0" />
+                      <TextBlock Grid.Column="{Binding ValueColumn}"
+                                 Grid.ColumnSpan="{Binding ValueColumnSpan}"
+                                 Text="{Binding Value}"
+                                 FontSize="12"
+                                 TextWrapping="Wrap"
+                                 Foreground="#FFFFFFFF" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <!-- POLAR TAB -->
+              <Grid IsVisible="{Binding IsPolarTab}" ColumnDefinitions="92,*" ColumnSpacing="12">
+                <controls:MoonPolarisationDialControl Grid.Column="0"
+                                                      Width="88"
+                                                      Height="88"
+                                                      VerticalAlignment="Top"
+                                                      Summary="{Binding PolarisationSummary}"
+                                                      AccessibleSummary="{Binding PolarisationAccessibleSummary}" />
+                <ItemsControl Grid.Column="1" ItemsSource="{Binding PolarisationRows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:EarthViewStatusRow">
+                      <Grid ColumnDefinitions="124,*" Margin="0,2">
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding Label}"
+                                   IsVisible="{Binding Label, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                   FontSize="12"
+                                   TextWrapping="Wrap"
+                                   Foreground="#FFB8C4D0"
+                                   Margin="0,0,6,0" />
+                        <TextBlock Grid.Column="{Binding ValueColumn}"
+                                   Grid.ColumnSpan="{Binding ValueColumnSpan}"
+                                   Text="{Binding Value}"
+                                   FontSize="12"
+                                   TextWrapping="Wrap"
+                                   Foreground="#FFFFFFFF" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Grid>
+
+              <!-- MOON TAB -->
+              <StackPanel IsVisible="{Binding IsMoonTab}" Spacing="8">
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                  <controls:MoonPhaseIconControl Width="28"
+                                                 Height="28"
+                                                 IlluminatedFraction="{Binding IlluminatedFraction}"
+                                                 IsWaxing="{Binding IsWaxingPhase}" />
+                  <TextBlock Text="{Binding PhaseTitleText}"
+                             FontSize="13"
+                             FontWeight="SemiBold"
+                             Foreground="#FFFFFFFF"
+                             VerticalAlignment="Center" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding MoonTabRows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:EarthViewStatusRow">
+                      <Grid ColumnDefinitions="148,*" Margin="0,2">
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding Label}"
+                                   IsVisible="{Binding Label, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                   FontSize="12"
+                                   TextWrapping="Wrap"
+                                   Foreground="#FFB8C4D0"
+                                   Margin="0,0,8,0" />
+                        <TextBlock Grid.Column="{Binding ValueColumn}"
+                                   Grid.ColumnSpan="{Binding ValueColumnSpan}"
+                                   Text="{Binding Value}"
+                                   FontSize="12"
+                                   TextWrapping="Wrap"
+                                   Foreground="#FFFFFFFF" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+
+              <!-- PLAN TAB -->
+              <StackPanel IsVisible="{Binding IsPlanTab}" Spacing="8">
+                <TextBlock Text="{loc:Localize Key=Moon.Plan.Heading48h}"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           Foreground="#FFB8C4D0" />
+                <controls:MoonWindowTimelineControl Height="84"
+                                                    HorizontalAlignment="Stretch"
+                                                    RangeStartUtc="{Binding PlanStartUtc}"
+                                                    RangeEndUtc="{Binding PlanEndUtc}"
+                                                    HomeWindows="{Binding HomeWindows}"
+                                                    DxWindows="{Binding DxWindows}"
+                                                    SharedWindows="{Binding SharedWindows}"
+                                                    HasDx="{Binding HasDxWindows}"
+                                                    SummaryText="{Binding PlanSummaryText}" />
+                <TextBlock Text="{Binding PlanSummaryText}"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           Foreground="#FFFFFFFF" />
+              </StackPanel>
+
+              <!-- SETUP TAB -->
+              <StackPanel IsVisible="{Binding IsSetupTab}" Spacing="8">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                  <StackPanel Grid.Column="0" Spacing="3">
+                    <TextBlock Text="{loc:Localize Key=Moon.Band}" FontSize="12" Foreground="#FFB8C4D0" />
+                    <ComboBox ItemsSource="{Binding Bands}"
+                              SelectedItem="{Binding SelectedBand, Mode=TwoWay}"
+                              HorizontalAlignment="Stretch"
+                              MinHeight="30"
+                              FontSize="12"
+                              AutomationProperties.Name="{loc:Localize Key=Moon.Band}">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="eme:EmeBand">
+                          <TextBlock Text="{Binding Label}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="3">
+                    <TextBlock Text="{loc:Localize Key=Moon.Frequency}" FontSize="12" Foreground="#FFB8C4D0" />
+                    <TextBox Classes="moon-input"
+                             Text="{Binding FrequencyText, Mode=TwoWay}"
+                             AutomationProperties.Name="{loc:Localize Key=Moon.Frequency}" />
+                  </StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding FrequencyError}"
+                           IsVisible="{Binding FrequencyError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           Foreground="#FFFFD27A" />
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                  <StackPanel Grid.Column="0" Spacing="3">
+                    <TextBlock Text="{loc:Localize Key=Moon.DxLocator}" FontSize="12" Foreground="#FFB8C4D0" />
+                    <TextBox Classes="moon-input"
+                             Text="{Binding DxLocatorText, Mode=TwoWay}"
+                             MaxLength="8"
+                             AutomationProperties.Name="{loc:Localize Key=Moon.DxLocator}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="3">
+                    <TextBlock Text="{loc:Localize Key=Moon.Beamwidth}" FontSize="12" Foreground="#FFB8C4D0" />
+                    <TextBox Classes="moon-input"
+                             Text="{Binding BeamwidthText, Mode=TwoWay}"
+                             AutomationProperties.Name="{loc:Localize Key=Moon.Beamwidth}" />
+                  </StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding DxLocatorError}"
+                           IsVisible="{Binding DxLocatorError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           Foreground="#FFFFD27A" />
+
+                <WrapPanel Orientation="Horizontal">
+                  <CheckBox Content="{loc:Localize Key=Moon.Circular}"
+                            IsChecked="{Binding IsCircular, Mode=TwoWay}"
+                            Margin="0,0,14,0"
+                            Foreground="#FFE0E0E0" />
+                  <CheckBox Content="{loc:Localize Key=Moon.LargeDigits}"
+                            IsChecked="{Binding LargeDigits, Mode=TwoWay}"
+                            Foreground="#FFE0E0E0" />
+                </WrapPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Content="{loc:Localize Key=Moon.Copy}"
+                          Click="OnCopyClick"
+                          IsEnabled="{Binding HasFrame}" />
+                  <Button Content="{loc:Localize Key=Moon.Help}"
+                          Command="{Binding OpenHelpCommand}"
+                          ToolTip.Tip="{loc:Localize Key=Moon.Help.Tip}" />
+                </StackPanel>
+              </StackPanel>
+            </Panel>
+          </ScrollViewer>
+        </Border>
+
+        <!-- Tuning offset row on Now tab -->
+        <StackPanel IsVisible="{Binding IsNowTab}" Spacing="6">
+          <TextBlock Text="{Binding OffsetLabelText}"
+                     FontSize="12"
+                     FontWeight="SemiBold"
+                     Foreground="#FFE0E0E0" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <NumericUpDown Grid.Column="0"
+                           Classes="offset-spin"
+                           Value="{Binding ActiveOffsetKHz, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                           Minimum="-20" Maximum="20"
+                           Increment="0.025" FormatString="F3"
+                           MaxWidth="220"
+                           HorizontalAlignment="Stretch"
+                           VerticalContentAlignment="Center"
+                           HorizontalContentAlignment="Center" />
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        VerticalAlignment="Center">
+              <TextBlock Classes="offset-leg-label"
+                         Text="{loc:Localize Key=Freq.OffsetToggleRx}" />
+              <ToggleSwitch Classes="offset-leg"
+                            IsChecked="{Binding IsTransmitOffsetSelected, Mode=TwoWay}"
+                            OnContent=""
+                            OffContent=""
+                            ToolTip.Tip="{loc:Localize Key=Freq.OffsetLegToggleToolTip}" />
+              <TextBlock Classes="offset-leg-label"
+                         Text="{loc:Localize Key=Freq.OffsetToggleTx}" />
+            </StackPanel>
+          </Grid>
+          <UniformGrid Columns="6" Rows="1">
+            <Button Classes="offset-step" Content="+1000" Command="{Binding StepOffsetCommand}" CommandParameter="1000" />
+            <Button Classes="offset-step" Content="+100" Command="{Binding StepOffsetCommand}" CommandParameter="100" />
+            <Button Classes="offset-step" Content="+10" Command="{Binding StepOffsetCommand}" CommandParameter="10" />
+            <Button Classes="offset-step" Content="-10" Command="{Binding StepOffsetCommand}" CommandParameter="-10" />
+            <Button Classes="offset-step" Content="-100" Command="{Binding StepOffsetCommand}" CommandParameter="-100" />
+            <Button Classes="offset-step" Content="-1000" Command="{Binding StepOffsetCommand}" CommandParameter="-1000" />
+          </UniformGrid>
+        </StackPanel>
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

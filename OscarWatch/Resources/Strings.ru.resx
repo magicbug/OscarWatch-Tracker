@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">text/microsoft-resx</resheader>
   <resheader name="version">2.0</resheader>
@@ -7528,6 +7528,9 @@ LOS: {2}
   <data name="Moon.Band">
     <value>Диапазон</value>
   </data>
+  <data name="Moon.Radio.Held" xml:space="preserve">
+    <value>Трансивер удержан: Луна ниже вашего предела</value>
+  </data>
   <data name="Moon.Frequency">
     <value>Частота (МГц)</value>
   </data>
@@ -7760,7 +7763,7 @@ LOS: {2}
     <value>Показать или скрыть положение Луны и зону её видимости на карте</value>
   </data>
   <data name="Map.Moon.MarkerToolTip">
-    <value>Луна: нажмите, чтобы открыть окно Луны (EME)</value>
+    <value>Луна: нажмите для сопровождения EME</value>
   </data>
   <data name="Moon.Status.AboveMax">
     <value>Выше максимума {0:F1}°</value>
@@ -7860,5 +7863,161 @@ LOS: {2}
   </data>
   <data name="Moon.Help.Tip">
     <value>Открывает руководство по Луне и EME на oscarwatch.org.</value>
+  </data>
+  <data name="Freq.TargetSat">
+    <value>Сат</value>
+  </data>
+  <data name="Freq.TargetSatToolTip">
+    <value>Переключиться на слежение за спутником</value>
+  </data>
+  <data name="Moon.Tab.Now">
+    <value>Сейчас</value>
+  </data>
+  <data name="Moon.Tab.Path">
+    <value>Трасса</value>
+  </data>
+  <data name="Moon.Tab.Polar">
+    <value>Поляр.</value>
+  </data>
+  <data name="Moon.Tab.Moon">
+    <value>Луна</value>
+  </data>
+  <data name="Moon.Tab.Plan">
+    <value>План</value>
+  </data>
+  <data name="Moon.Tab.Setup">
+    <value>Настр.</value>
+  </data>
+  <data name="Moon.Section.Polarisation">
+    <value>Поляризация</value>
+  </data>
+  <data name="Moon.Label.FaradayHome">
+    <value>Фарадей, в одну сторону (вы)</value>
+  </data>
+  <data name="Moon.Label.FaradayDx">
+    <value>Фарадей, в одну сторону (DX)</value>
+  </data>
+  <data name="Moon.Label.SolarFlux">
+    <value>Поток Солнца 10,7 см</value>
+  </data>
+  <data name="Moon.Label.TheyHearYou">
+    <value>Вас слышат</value>
+  </data>
+  <data name="Moon.Label.YouHearThem">
+    <value>Вы слышите их</value>
+  </data>
+  <data name="Moon.Label.OwnEchoPolar">
+    <value>Собственное эхо</value>
+  </data>
+  <data name="Moon.Value.FaradayRange">
+    <value>{0:F0}° (от {1:F0}° до {2:F0}°)</value>
+  </data>
+  <data name="Moon.Value.PolarLeg">
+    <value>сдвиг {0:F0}°, потери {1:F1} дБ</value>
+  </data>
+  <data name="Moon.Value.PolarUnpredictable">
+    <value>непредсказуемо на этом диапазоне</value>
+  </data>
+  <data name="Moon.Value.PolarCircularNote">
+    <value>Выбрана круговая поляризация: ни вращение Фарадея, ни пространственный сдвиг не вызывают потерь поляризации.</value>
+  </data>
+  <data name="Moon.Value.SolarFluxNoaa">
+    <value>{0:F0} SFU (NOAA, {1})</value>
+  </data>
+  <data name="Moon.Value.SolarFluxManual">
+    <value>{0:F0} SFU (вручную)</value>
+  </data>
+  <data name="Moon.Value.SolarFluxDefault">
+    <value>{0:F0} SFU (по умолчанию, офлайн)</value>
+  </data>
+  <data name="Moon.Value.DurationHoursMinutes">
+    <value>{0} ч {1} мин</value>
+  </data>
+  <data name="Moon.Value.DurationMinutes">
+    <value>{0} мин</value>
+  </data>
+  <data name="Moon.Note.OneWayTheyHearYou">
+    <value>Вероятна односторонняя трасса: сейчас вас вряд ли услышат.</value>
+  </data>
+  <data name="Moon.Note.OneWayYouHearThem">
+    <value>Вероятна односторонняя трасса: сейчас вы вряд ли услышите корреспондента.</value>
+  </data>
+  <data name="Moon.Now.AzEl">
+    <value>Аз {0:F1}°  УМ {1:F1}° (видимый {2:F1}°)</value>
+  </data>
+  <data name="Moon.Now.OwnEcho">
+    <value>Своё эхо {0:+0;-0;0} Гц</value>
+  </data>
+  <data name="Moon.Now.DxSignal">
+    <value>Сигнал DX {0:+0;-0;0} Гц</value>
+  </data>
+  <data name="Moon.Now.SetsIn">
+    <value>Заход {0} (через {1})</value>
+  </data>
+  <data name="Moon.Now.RisesIn">
+    <value>Восход {0} (через {1})</value>
+  </data>
+  <data name="Moon.Now.WarningSun">
+    <value>Солнце в {0:F1}° от Луны: ожидается повышенный шум.</value>
+  </data>
+  <data name="Moon.Now.WarningGalactic">
+    <value>Центр Галактики в {0:F1}° от Луны: ожидается повышенный шум неба.</value>
+  </data>
+  <data name="Moon.Collapsed.Summary">
+    <value>Аз {0:F1}° УМ {1:F1}°  RX {2}</value>
+  </data>
+  <data name="Moon.Collapsed.SummaryEcho">
+    <value>Аз {0:F1}° УМ {1:F1}°  RX {2}  эхо {3:+0;-0;0} Гц</value>
+  </data>
+  <data name="Moon.Plan.Heading48h">
+    <value>Ближайшие 48 часов</value>
+  </data>
+  <data name="Moon.Plan.RowYou">
+    <value>Вы</value>
+  </data>
+  <data name="Moon.Plan.RowDx">
+    <value>DX</value>
+  </data>
+  <data name="Moon.Plan.RowBoth">
+    <value>Оба</value>
+  </data>
+  <data name="Moon.Plan.NextShared">
+    <value>Следующее общее окно: с {0} до {1} ({2})</value>
+  </data>
+  <data name="Moon.Plan.NoShared">
+    <value>Общих окон Луны в ближайшие 48 часов нет.</value>
+  </data>
+  <data name="Moon.Plan.NextHome">
+    <value>Следующее окно: с {0} до {1} ({2})</value>
+  </data>
+  <data name="Moon.Plan.NoHome">
+    <value>Окон Луны выше ваших ограничений в ближайшие 48 часов нет.</value>
+  </data>
+  <data name="Moon.SkyPlot.BelowHorizon">
+    <value>Луна под горизонтом</value>
+  </data>
+  <data name="Settings.Tab.Moon">
+    <value>Луна (EME)</value>
+  </data>
+  <data name="Settings.Moon.Section.MapAndPasses">
+    <value>Карта и список пролётов</value>
+  </data>
+  <data name="Settings.Moon.Section.Elevation">
+    <value>Угол места и горизонт</value>
+  </data>
+  <data name="Settings.Moon.ElevationLimitNote">
+    <value>0,0° является стандартом для УКВ и ДМВ EME, чтобы учитывать усиление земли на восходе и заходе Луны. Увеличьте значение (например до 5°–10°) для СВЧ-зеркал или шумного горизонта.</value>
+  </data>
+  <data name="Settings.Moon.Section.Ionosphere">
+    <value>Ионосфера (оценка Фарадея)</value>
+  </data>
+  <data name="Settings.Moon.SolarFluxNote">
+    <value>Ежедневный поток солнечного радиоизлучения 10,7 см от NOAA SWPC масштабирует оценку ионосферного TEC для расчёта вращения Фарадея.</value>
+  </data>
+  <data name="Settings.Moon.RefreshSolarFlux">
+    <value>Обновить сейчас</value>
+  </data>
+  <data name="Settings.Moon.UseManualSolarFlux">
+    <value>Задать поток Солнца вручную (SFU)</value>
   </data>
 </root>

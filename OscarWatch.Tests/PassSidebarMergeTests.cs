@@ -210,6 +210,32 @@ public sealed class PassSidebarMergeTests
         Assert.Equal("43017", visible[0].NoradId);
     }
 
+    [Fact]
+    public void SelectForSidebar_keeps_celestial_moon_passes_beyond_50_satellite_passes()
+    {
+        var satellites = Enumerable.Range(0, 65)
+            .Select(i => Pass($"SAT-{i}", $"{10000 + i}", Base.AddMinutes(i * 12), Base.AddMinutes(i * 12 + 10)))
+            .ToList();
+
+        var moonRise = new PassInfo
+        {
+            SatelliteName = "Moon",
+            NoradId = "MOON",
+            Body = CelestialBodyKind.Moon,
+            AosUtc = Base.AddHours(19),
+            LosUtc = Base.AddHours(29),
+            MaxElevationUtc = Base.AddHours(24),
+            MaxElevationDeg = 42
+        };
+
+        var merged = satellites.Concat([moonRise]).OrderBy(p => p.AosUtc).ToList();
+        var sidebar = PassSidebarMerge.SelectForSidebar(merged, maxSatellitePasses: 50);
+
+        Assert.Equal(51, sidebar.Count);
+        Assert.Contains(sidebar, p => p.Body == CelestialBodyKind.Moon && p.AosUtc == moonRise.AosUtc);
+        Assert.Equal(moonRise.AosUtc, sidebar[^1].AosUtc);
+    }
+
     private static PassInfo Pass(string name, string norad, DateTime aos, DateTime los) => new()
     {
         SatelliteName = name,

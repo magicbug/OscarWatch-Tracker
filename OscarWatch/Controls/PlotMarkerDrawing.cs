@@ -108,7 +108,13 @@ internal static class PlotMarkerDrawing
     }
 
     /// <summary>Crescent Moon marker inside a dark-outlined circular badge for high contrast over any map tile.</summary>
-    public static void DrawMoonMarker(DrawingContext context, double x, double y, UiPalette palette, RenderResourceCache cache)
+    public static void DrawMoonMarker(
+        DrawingContext context,
+        double x,
+        double y,
+        UiPalette palette,
+        RenderResourceCache cache,
+        bool isFocused = false)
     {
         const double badgeRadius = 8.5;
         var badgeRect = new Rect(x - badgeRadius, y - badgeRadius, badgeRadius * 2, badgeRadius * 2);
@@ -117,12 +123,20 @@ internal static class PlotMarkerDrawing
         var moonFill = palette.MoonMarkerFill.A > 0 ? palette.MoonMarkerFill : Color.Parse("#ECEFF4");
         var outline = palette.MoonMarkerStroke.A > 0 ? palette.MoonMarkerStroke : OutlineDark;
 
-        context.DrawEllipse(cache.GetBrush(badgeFill), cache.GetPen(outline, 2.5), badgeRect);
-        context.DrawEllipse(null, cache.GetPen(rimColor, 1.3), badgeRect);
+        context.DrawEllipse(cache.GetBrush(badgeFill), cache.GetPen(outline, isFocused ? 3.0 : 2.5), badgeRect);
+        context.DrawEllipse(null, cache.GetPen(isFocused ? Colors.White : rimColor, isFocused ? 1.8 : 1.3), badgeRect);
 
         using (context.PushTransform(Matrix.CreateTranslation(x, y)))
         {
             context.DrawGeometry(cache.GetBrush(moonFill), null, MoonCrescentGeometry);
+        }
+
+        if (isFocused)
+        {
+            context.DrawEllipse(
+                null,
+                cache.GetPen(Colors.Gold, 2),
+                new Rect(x - badgeRadius - 4, y - badgeRadius - 4, (badgeRadius + 4) * 2, (badgeRadius + 4) * 2));
         }
     }
 

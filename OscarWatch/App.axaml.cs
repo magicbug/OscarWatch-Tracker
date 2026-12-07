@@ -98,7 +98,6 @@ public partial class App : Application
         services.AddSingleton<IQsoLogbookRepository, QsoLogbookRepository>();
         services.AddSingleton<ActivationDirectoryService>();
         services.AddSingleton<IDxccLookupService, DxccLookupService>();
-        services.AddSingleton<FrequencyOverlayViewModel>();
         services.AddSingleton<DxStationOverlayViewModel>();
         services.AddSingleton<ITrackingDiagnostics, SerilogTrackingDiagnostics>();
         services.AddSingleton<TrackingOrchestrator>();
@@ -107,6 +106,19 @@ public partial class App : Application
             sp.GetRequiredService<IGpsService>()));
         services.AddSingleton<ILiveTrackingService>(sp => sp.GetRequiredService<LiveTrackingService>());
         services.AddOscarWatchOrbit();
+        services.AddSingleton<ISolarFluxService>(sp =>
+            new NoaaSolarFluxService(sp.GetRequiredService<ISettingsService>()));
+        services.AddSingleton(sp => new MoonPanelViewModel(
+            sp.GetRequiredService<ISettingsService>(),
+            sp.GetRequiredService<ILiveTrackingService>(),
+            LocalizationService.Instance,
+            sp.GetRequiredService<ISolarFluxService>()));
+        services.AddSingleton(sp => new FrequencyOverlayViewModel(
+            sp.GetRequiredService<ISettingsService>(),
+            sp.GetRequiredService<ISatelliteDatabaseService>(),
+            LocalizationService.Instance,
+            sp.GetRequiredService<OscarWatch.Core.Orbit.IOrbitPropagator>(),
+            sp.GetRequiredService<MoonPanelViewModel>()));
         services.AddSingleton<MainViewModel>();
         services.AddTransient<SettingsViewModel>();
         services.AddTransient<SatellitePickerViewModel>();

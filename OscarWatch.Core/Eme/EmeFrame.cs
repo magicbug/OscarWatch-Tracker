@@ -1,7 +1,7 @@
 namespace OscarWatch.Core.Eme;
 
 /// <summary>
-/// Everything the Moon window shows at one instant, built from the Moon's position, the operator's settings and
+/// Everything the Moon panel shows at one instant, built from the Moon's position, the operator's settings and
 /// the frequency. It holds no UI types, so it can be tested without a window.
 /// </summary>
 /// <param name="TimeUtc">The time the position is for (map time).</param>
@@ -27,6 +27,7 @@ namespace OscarWatch.Core.Eme;
 /// <param name="SkyNoise">The galactic sky noise behind the Moon, or null when it could not be worked out.</param>
 /// <param name="LibrationSpreadHz">How far libration spreads the echo, limb to limb, or null with no valid frequency.</param>
 /// <param name="Dx">The other station, or null when no locator is set.</param>
+/// <param name="Polarisation">Spatial and Faraday polarisation estimates for own echo and DX legs.</param>
 public sealed record EmeFrame(
     DateTime TimeUtc,
     MoonSample Sample,
@@ -50,7 +51,8 @@ public sealed record EmeFrame(
     double ApparentElevationDeg = double.NaN,
     SkyNoise? SkyNoise = null,
     double? LibrationSpreadHz = null,
-    EmeDxFrame? Dx = null)
+    EmeDxFrame? Dx = null,
+    EmePolarisationSummary? Polarisation = null)
 {
     /// <summary>
     /// True when a screen reader should be told about a change: the Moon going up or down, its visibility
@@ -63,6 +65,7 @@ public sealed record EmeFrame(
         || previous.LossClass != LossClass
         || previous.BandId != BandId
         || previous.Dx?.IsUp != Dx?.IsUp
+        || previous.Polarisation?.Asymmetry != Polarisation?.Asymmetry
         || previous.Sky?.SunTooClose != Sky?.SunTooClose
         || previous.Sky?.GalacticCentreTooClose != Sky?.GalacticCentreTooClose;
 }

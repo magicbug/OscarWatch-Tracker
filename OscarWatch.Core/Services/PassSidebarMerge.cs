@@ -3,7 +3,7 @@ using OscarWatch.Core.Models;
 
 namespace OscarWatch.Core.Services;
 
-/// <summary>Sidebar pass list helpers — keep in-progress rows across refresh and match recording badges.</summary>
+/// <summary>Sidebar pass list helpers: keep in-progress rows across refresh and match recording badges.</summary>
 public static class PassSidebarMerge
 {
     /// <summary>
@@ -27,6 +27,39 @@ public static class PassSidebarMerge
         return passes
             .Where(p => PassUtc.Normalize(p.AosUtc) < end && p.Duration >= minDuration)
             .ToList();
+    }
+
+    public const int DefaultMaxSidebarSatellitePasses = 50;
+
+    /// <summary>
+    /// Caps satellite rows to <paramref name="maxSatellitePasses"/> while keeping every celestial entry (Moon rise
+    /// and set) inside the prediction window so dense LEO schedules never push the Moon off the list.
+    /// </summary>
+    public static IReadOnlyList<PassInfo> SelectForSidebar(
+        IReadOnlyList<PassInfo> passes,
+        int maxSatellitePasses = DefaultMaxSidebarSatellitePasses)
+    {
+        if (passes.Count == 0)
+            return passes;
+
+        var limit = Math.Max(0, maxSatellitePasses);
+        var result = new List<PassInfo>(Math.Min(passes.Count, limit + 4));
+        var satCount = 0;
+        for (var i = 0; i < passes.Count; i++)
+        {
+            var p = passes[i];
+            if (p.IsCelestialBody)
+            {
+                result.Add(p);
+            }
+            else if (satCount < limit)
+            {
+                result.Add(p);
+                satCount++;
+            }
+        }
+
+        return result;
     }
 
     /// <summary>

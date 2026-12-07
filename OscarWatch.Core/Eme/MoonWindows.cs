@@ -516,6 +516,35 @@ public static class MoonWindows
         };
     }
 
+    /// <summary>
+    /// Returns the intervals where both <paramref name="home"/> and <paramref name="dx"/> have the Moon up at the
+    /// same time, ordered earliest first.
+    /// </summary>
+    public static IReadOnlyList<(DateTime StartUtc, DateTime EndUtc)> Intersect(
+        IReadOnlyList<PassInfo> home,
+        IReadOnlyList<PassInfo> dx)
+    {
+        if (home.Count == 0 || dx.Count == 0)
+            return [];
+
+        var overlaps = new List<(DateTime StartUtc, DateTime EndUtc)>();
+        for (var i = 0; i < home.Count; i++)
+        {
+            var aStart = home[i].AosUtc;
+            var aEnd = home[i].LosUtc;
+            for (var j = 0; j < dx.Count; j++)
+            {
+                var start = aStart >= dx[j].AosUtc ? aStart : dx[j].AosUtc;
+                var end = aEnd <= dx[j].LosUtc ? aEnd : dx[j].LosUtc;
+                if (end > start)
+                    overlaps.Add((start, end));
+            }
+        }
+
+        overlaps.Sort(static (x, y) => x.StartUtc.CompareTo(y.StartUtc));
+        return overlaps;
+    }
+
     private static AstroTime ToAstroTime(DateTime utc) =>
         new(utc.Kind == DateTimeKind.Utc ? utc : DateTime.SpecifyKind(utc, DateTimeKind.Utc));
 }

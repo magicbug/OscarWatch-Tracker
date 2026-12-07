@@ -100,18 +100,18 @@ public sealed class MoonMapGeometryTests
     }
 
     [Fact]
-    public void EmeSettings_ShowMoonOnMap_defaults_false_and_roundtrips()
+    public void EmeSettings_ShowMoonOnMap_defaults_true_and_roundtrips()
     {
         var settings = new EmeSettings();
-        Assert.False(settings.ShowMoonOnMap);
-
-        settings.ShowMoonOnMap = true;
-        settings.Normalise();
         Assert.True(settings.ShowMoonOnMap);
+
+        settings.ShowMoonOnMap = false;
+        settings.Normalise();
+        Assert.False(settings.ShowMoonOnMap);
 
         var json = JsonSerializer.Serialize(settings);
         var restored = JsonSerializer.Deserialize<EmeSettings>(json);
         Assert.NotNull(restored);
-        Assert.True(restored.ShowMoonOnMap);
+        Assert.False(restored.ShowMoonOnMap);
     }
 }
