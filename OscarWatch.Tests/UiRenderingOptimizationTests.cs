@@ -324,4 +324,26 @@ public sealed class UiRenderingOptimizationTests
         samples.Clear();
         Assert.Equal(-1, chart.CachedTcaIndex);
     }
+
+    [Fact]
+    public void DopplerChart_ComputeTcaIndex_ignores_leading_NaN_elevation_and_selects_peak()
+    {
+        var samples = new DopplerInsightChartSample[]
+        {
+            new(0, 100, 50, 100, 100, double.NaN, 5, false, false, true),
+            new(10, 200, 100, 100, 100, 12.5, 10, false, false, true),
+            new(20, 250, 120, 100, 100, 64.0, 15, true, false, false),
+            new(30, 150, 75, 100, 100, double.NaN, 5, false, false, true),
+        };
+
+        Assert.Equal(2, DopplerTimeSeriesChartControl.ComputeTcaIndex(samples));
+
+        var allNaN = new DopplerInsightChartSample[]
+        {
+            new(0, 100, 50, 100, 100, double.NaN, 5, false, false, true),
+            new(10, 100, 50, 100, 100, double.NaN, 5, false, false, true),
+        };
+
+        Assert.Equal(0, DopplerTimeSeriesChartControl.ComputeTcaIndex(allNaN));
+    }
 }

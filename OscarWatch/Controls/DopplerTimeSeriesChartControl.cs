@@ -341,7 +341,8 @@ public sealed class DopplerTimeSeriesChartControl : ThemeAwareControl
         var maxElev = samples[0].ElevationDeg;
         for (var i = 1; i < samples.Count; i++)
         {
-            if (samples[i].ElevationDeg > maxElev)
+            // CompareTo orders NaN below finite values, matching OrderByDescending(s => s.ElevationDeg).
+            if (samples[i].ElevationDeg.CompareTo(maxElev) > 0)
             {
                 maxElev = samples[i].ElevationDeg;
                 maxIndex = i;
