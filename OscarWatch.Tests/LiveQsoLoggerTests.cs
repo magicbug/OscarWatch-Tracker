@@ -40,7 +40,7 @@ public class LiveQsoLoggerTests : IDisposable
         await _repository.InitializeAsync();
         _dxcc.NextMatch = new DxccMatch(291, "United States", "K", "United States");
 
-        var logger = CreateLogger(_repository, _dxcc);
+        var logger = CreateLogger(_repository, _dxcc, new MinimalSettings());
         var qsoUtc = new DateTime(2026, 3, 15, 18, 42, 0, DateTimeKind.Utc);
         var record = await logger.LogAsync(new LiveQsoEntry(
             qsoUtc,
@@ -70,7 +70,7 @@ public class LiveQsoLoggerTests : IDisposable
         await _repository.InitializeAsync();
         _dxcc.NextMatch = null;
 
-        var logger = CreateLogger(_repository, _dxcc);
+        var logger = CreateLogger(_repository, _dxcc, new MinimalSettings());
         var record = await logger.LogAsync(new LiveQsoEntry(
             DateTime.UtcNow,
             "ZZ9UNKNOWN",
@@ -86,6 +86,43 @@ public class LiveQsoLoggerTests : IDisposable
     }
 
     [Fact]
+    public async Task LogAsync_uses_active_logbook_instead_of_newest()
+    {
+        await _repository.InitializeAsync();
+        var older = await _repository.CreateLogbookAsync(new QsoLogbookCreateRequest
+        {
+            Name = "Older",
+            MyCallsign = "MM9SQL",
+            MyGridSquare = "IO87IP"
+        });
+        var newer = await _repository.CreateLogbookAsync(new QsoLogbookCreateRequest
+        {
+            Name = "Newer",
+            MyCallsign = "MM9SQL",
+            MyGridSquare = "IO87IP"
+        });
+
+        var settings = new MinimalSettings();
+        settings.Current.QsoLogbook.ActiveLogbookId = older.Id;
+        var active = new ActiveLogbookService(_repository, settings);
+        _dxcc.NextMatch = new DxccMatch(291, "United States", "K", "United States");
+
+        var logger = CreateLogger(_repository, _dxcc, settings, active);
+        var record = await logger.LogAsync(new LiveQsoEntry(
+            DateTime.UtcNow,
+            "K2MO",
+            "59",
+            "59",
+            "",
+            "FT4",
+            "FT4",
+            ""));
+
+        Assert.Equal(older.Id, record.LogbookId);
+        Assert.NotEqual(newer.Id, record.LogbookId);
+    }
+
+    [Fact]
     public async Task LogAsync_notifies_logbook_listeners()
     {
         await _repository.InitializeAsync();
@@ -94,7 +131,7 @@ public class LiveQsoLoggerTests : IDisposable
         long? changedLogbookId = null;
         _repository.QsosChanged += id => changedLogbookId = id;
 
-        var logger = CreateLogger(_repository, _dxcc);
+        var logger = CreateLogger(_repository, _dxcc, new MinimalSettings());
         var record = await logger.LogAsync(new LiveQsoEntry(
             DateTime.UtcNow,
             "K2MO",
@@ -108,13 +145,17 @@ public class LiveQsoLoggerTests : IDisposable
         Assert.Equal(record.LogbookId, changedLogbookId);
     }
 
-    private static LiveQsoLogger CreateLogger(IQsoLogbookRepository repository, IDxccLookupService dxcc)
+    private static LiveQsoLogger CreateLogger(
+        IQsoLogbookRepository repository,
+        IDxccLookupService dxcc,
+        ISettingsService settings,
+        IActiveLogbookService? activeLogbook = null)
     {
-        var settings = new MinimalSettings();
         var database = new EmptySatelliteDatabase();
         var frequencies = new FrequencyOverlayViewModel(settings, database, LocalizationService.Instance);
         return new LiveQsoLogger(
             settings,
+            activeLogbook ?? new ActiveLogbookService(repository, settings),
             repository,
             new NoOpCloudlogUpload(),
             new NoOpSatelliteLink(),

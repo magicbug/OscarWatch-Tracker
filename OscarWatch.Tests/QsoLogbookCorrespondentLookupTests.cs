@@ -255,11 +255,15 @@ public class QsoLogbookCorrespondentLookupTests
     private static QsoLogbookViewModel CreateViewModel(FakeLogbookRepository repo) =>
         CreateViewModel((IQsoLogbookRepository)repo);
 
-    internal static QsoLogbookViewModel CreateViewModel(IQsoLogbookRepository? repo = null) =>
-        new(
-            repo ?? new FakeLogbookRepository(),
+    internal static QsoLogbookViewModel CreateViewModel(IQsoLogbookRepository? repo = null)
+    {
+        var repository = repo ?? new FakeLogbookRepository();
+        var settings = new FakeSettings();
+        return new(
+            repository,
+            new ActiveLogbookService(repository, settings),
             new FakeTracker(),
-            new FakeSettings(),
+            settings,
             new FakeCloudlogUpload(),
             new FakeSatelliteLink(),
             new NoOpWsjtxUdp(),
@@ -268,6 +272,7 @@ public class QsoLogbookCorrespondentLookupTests
             new FakeQrz(),
             new FakeHamQth(),
             LocalizationService.Instance);
+    }
 
     private static async Task SelectLogbookAsync(QsoLogbookViewModel vm)
     {

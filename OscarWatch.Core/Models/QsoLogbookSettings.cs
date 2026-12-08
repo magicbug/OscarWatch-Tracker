@@ -4,6 +4,9 @@ namespace OscarWatch.Core.Models;
 
 public sealed class QsoLogbookSettings
 {
+    /// <summary>SQLite logbook id last selected in the Logbook window and used for auto-logging.</summary>
+    public long? ActiveLogbookId { get; set; }
+
     public CwKeyerSettings CwKeyer { get; set; } = new();
 
     /// <summary>

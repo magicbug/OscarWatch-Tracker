@@ -1,0 +1,107 @@
+using Microsoft.Data.Sqlite;
+using OscarWatch.Core.Logbook;
+using OscarWatch.Core.Models;
+using OscarWatch.Core.Services;
+
+namespace OscarWatch.Tests;
+
+public class ActiveLogbookServiceTests : IDisposable
+{
+    private readonly string _path;
+    private readonly QsoLogbookRepository _repository;
+    private readonly TrackingSettingsService _settings;
+
+    public ActiveLogbookServiceTests()
+    {
+        _path = Path.Combine(Path.GetTempPath(), $"oscarwatch-active-logbook-{Guid.NewGuid():N}.db");
+        _repository = new QsoLogbookRepository(_path);
+        _settings = new TrackingSettingsService();
+    }
+
+    public void Dispose()
+    {
+        _repository.Dispose();
+        SqliteConnection.ClearAllPools();
+        if (File.Exists(_path))
+            File.Delete(_path);
+    }
+
+    [Fact]
+    public async Task ResolveSelection_restores_saved_logbook()
+    {
+        await _repository.InitializeAsync();
+        var first = await _repository.CreateLogbookAsync(Request("First"));
+        var second = await _repository.CreateLogbookAsync(Request("Second"));
+        _settings.Current.QsoLogbook.ActiveLogbookId = first.Id;
+
+        var service = CreateService();
+        var listed = await _repository.ListLogbooksAsync();
+        var selected = service.ResolveSelection(listed);
+
+        Assert.NotNull(selected);
+        Assert.Equal(first.Id, selected.Id);
+    }
+
+    [Fact]
+    public async Task ResolveSelection_falls_back_when_saved_logbook_deleted()
+    {
+        await _repository.InitializeAsync();
+        var first = await _repository.CreateLogbookAsync(Request("First"));
+        var second = await _repository.CreateLogbookAsync(Request("Second"));
+        _settings.Current.QsoLogbook.ActiveLogbookId = first.Id;
+        await _repository.DeleteLogbookAsync(first.Id);
+
+        var service = CreateService();
+        var listed = await _repository.ListLogbooksAsync();
+        var selected = service.ResolveSelection(listed);
+
+        Assert.NotNull(selected);
+        Assert.Equal(second.Id, selected.Id);
+        Assert.Equal(second.Id, service.ActiveLogbookId);
+    }
+
+    [Fact]
+    public async Task GetLogTargetAsync_creates_default_when_no_logbooks_exist()
+    {
+        await _repository.InitializeAsync();
+        var service = CreateService();
+
+        var book = await service.GetLogTargetAsync(Request("Main"));
+
+        Assert.NotNull(book);
+        Assert.Equal(book.Id, service.ActiveLogbookId);
+        var listed = await _repository.ListLogbooksAsync();
+        Assert.Single(listed);
+    }
+
+    private ActiveLogbookService CreateService() => new(_repository, _settings);
+
+    private static QsoLogbookCreateRequest Request(string name) => new()
+    {
+        Name = name,
+        MyCallsign = "MM9SQL",
+        MyGridSquare = "IO87IP"
+    };
+
+    private sealed class TrackingSettingsService : ISettingsService
+    {
+        public AppSettings Current { get; } = new();
+        public string SettingsPath => "";
+        public string? LoadError => null;
+        public bool CanPersist => true;
+        public int SaveCount { get; private set; }
+        public string SerializeCurrent() => "";
+        public Task ReplaceAndSaveAsync(AppSettings imported, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+        public void Load() { }
+        public Task LoadAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task SaveAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public void RequestSave() => SaveCount++;
+        public Task FlushAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public void SyncGridFromLatLon() { }
+        public void SyncLatLonFromGrid() { }
+        public void EnsureSavedStations() { }
+        public void ApplyActiveStation() { }
+        public void SyncActiveStationFromGroundStation() { }
+    }
+}

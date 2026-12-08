@@ -18,13 +18,14 @@ public sealed record LiveQsoEntry(
     string Comment);
 
 /// <summary>
-/// Saves a live contact to the default logbook with the focused satellite and frequencies,
+/// Saves a live contact to the active logbook with the focused satellite and frequencies,
 /// queues the Cloudlog upload when enabled, publishes it on Satellite Link, and
 /// sends it on the WSJT-X UDP feed when that option is on.
 /// </summary>
 public sealed class LiveQsoLogger
 {
     private readonly ISettingsService _settings;
+    private readonly IActiveLogbookService _activeLogbook;
     private readonly IQsoLogbookRepository _logbook;
     private readonly ICloudlogQsoUploadService _cloudlogUpload;
     private readonly ISatelliteLinkBroadcastService _satelliteLink;
@@ -37,6 +38,7 @@ public sealed class LiveQsoLogger
 
     public LiveQsoLogger(
         ISettingsService settings,
+        IActiveLogbookService activeLogbook,
         IQsoLogbookRepository logbook,
         ICloudlogQsoUploadService cloudlogUpload,
         ISatelliteLinkBroadcastService satelliteLink,
@@ -48,6 +50,7 @@ public sealed class LiveQsoLogger
         IDxccLookupService dxccLookup)
     {
         _settings = settings;
+        _activeLogbook = activeLogbook;
         _logbook = logbook;
         _cloudlogUpload = cloudlogUpload;
         _satelliteLink = satelliteLink;
@@ -62,7 +65,7 @@ public sealed class LiveQsoLogger
     public async Task<QsoRecord> LogAsync(LiveQsoEntry entry)
     {
         var station = _settings.Current.GroundStation;
-        var book = await _logbook.GetOrCreateLogbookAsync(new QsoLogbookCreateRequest
+        var book = await _activeLogbook.GetLogTargetAsync(new QsoLogbookCreateRequest
         {
             Name = _l.Get("Logbook.DefaultName"),
             MyGridSquare = station.GridSquare
