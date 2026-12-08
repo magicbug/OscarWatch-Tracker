@@ -80,6 +80,40 @@ public class SatellitePickerViewModelTests
     }
 
     [Fact]
+    public void DisplayedItems_lists_selected_satellites_first_with_section_headers()
+    {
+        using var _ = TestUiCulture.Apply(DefaultLanguage);
+
+        var ao73 = Entry("AO-73", "39444");
+        var fo29 = Entry("FO-29", "24278");
+        var iss = Entry("ISS", "25544");
+        var settings = NameOnlySettings(["AO-73", "FO-29"]);
+        var tle = new StubTleService([ao73, fo29, iss]);
+        var vm = new SatellitePickerViewModel(settings, tle, LocalizationService.Instance);
+
+        Assert.Equal(
+            ["Selected", "AO-73", "FO-29", "Not Selected", "ISS"],
+            vm.DisplayedItems.Select(RowLabel).ToList());
+    }
+
+    [Fact]
+    public void DisplayedItems_omits_section_headers_when_only_one_group_is_visible()
+    {
+        using var _ = TestUiCulture.Apply(DefaultLanguage);
+
+        var ao73 = Entry("AO-73", "39444");
+        var fo29 = Entry("FO-29", "24278");
+        var settings = NameOnlySettings(["AO-73", "FO-29"]);
+        var tle = new StubTleService([ao73, fo29]);
+        var vm = new SatellitePickerViewModel(settings, tle, LocalizationService.Instance);
+
+        vm.SelectedSelectionFilterChoice = vm.SelectionFilterChoices
+            .Single(c => c.Value == SatellitePickerSelectionFilter.Selected);
+
+        Assert.Equal(["AO-73", "FO-29"], vm.DisplayedItems.Select(RowLabel).ToList());
+    }
+
+    [Fact]
     public void Selected_filter_excludes_unchecked_satellites_from_the_list()
     {
         using var _ = TestUiCulture.Apply(DefaultLanguage);
@@ -203,6 +237,14 @@ public class SatellitePickerViewModelTests
         Assert.Equal(["AO-07", "ISS"], settings.Current.EnabledSatelliteNames.OrderBy(n => n).ToList());
         Assert.Equal(["07530", "25544"], settings.Current.EnabledSatelliteNoradIds.OrderBy(id => id).ToList());
     }
+
+    private static string RowLabel(ISatellitePickerListItem item) =>
+        item switch
+        {
+            SatellitePickerSectionHeaderViewModel header => header.Title,
+            SatelliteItemViewModel satellite => satellite.Name,
+            _ => throw new InvalidOperationException("Unknown picker row type.")
+        };
 
     private static TestSettingsService NameOnlySettings(List<string> names)
     {
