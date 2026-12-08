@@ -51,6 +51,8 @@ public sealed partial class MoonPanelViewModel : ViewModelBase, IDisposable
     private DispatcherTimer? _timer;
     private bool _disposed;
     private bool _loading;
+    private double _rigPassbandDownlinkAdjustKHz;
+    private double _rigPassbandUplinkAdjustKHz;
 
     /// <summary>Raised when band, frequency, radio mode, DX locator, or offset changes so CAT tuning updates immediately.</summary>
     public event EventHandler? TuningChanged;
@@ -334,6 +336,22 @@ public sealed partial class MoonPanelViewModel : ViewModelBase, IDisposable
             _loading = false;
         }
         Refresh();
+    }
+
+    /// <summary>
+    /// Main-dial passband trim from the rig while Track Moon is on. Updates the Radio TX/RX readouts so they match
+    /// the dial; large moves are absorbed into the working frequency elsewhere.
+    /// </summary>
+    public void SyncRigPassbandAdjustments(double downlinkAdjustKHz, double uplinkAdjustKHz)
+    {
+        if (Math.Abs(_rigPassbandDownlinkAdjustKHz - downlinkAdjustKHz) < 0.0001
+            && Math.Abs(_rigPassbandUplinkAdjustKHz - uplinkAdjustKHz) < 0.0001)
+            return;
+
+        _rigPassbandDownlinkAdjustKHz = downlinkAdjustKHz;
+        _rigPassbandUplinkAdjustKHz = uplinkAdjustKHz;
+        if (Frame is { } frame)
+            UpdateFrequencyReadouts(frame);
     }
 
     private void LoadBandFields(EmeSettings eme)
@@ -858,8 +876,8 @@ public sealed partial class MoonPanelViewModel : ViewModelBase, IDisposable
             rates.RxRangeRateKmPerSec,
             rxOff,
             txOff,
-            0,
-            0,
+            _rigPassbandDownlinkAdjustKHz,
+            _rigPassbandUplinkAdjustKHz,
             DopplerStrategy.Full,
             rates.TxRangeRateKmPerSec);
 

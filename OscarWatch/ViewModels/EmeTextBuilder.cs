@@ -273,11 +273,7 @@ internal static class EmeTextBuilder
         if (f.LibrationSpreadHz is { } spread)
             echo.Add(new(l.Get(KeyLabelLibration), l.Get(KeyValueLibration, spread)));
         if (f.SkyNoise is { } noise)
-        {
             echo.Add(new(l.Get(KeyLabelSkyNoise), l.Get(KeyValueSkyNoise, noise.SkyTemperatureK, noise.ExtraNoiseDb)));
-            echo.Add(new(null, l.Get(KeyNoteSkyNoise)));
-        }
-        echo.Add(new(null, l.Get(KeyNoteFreeSpace)));
         return echo;
     }
 

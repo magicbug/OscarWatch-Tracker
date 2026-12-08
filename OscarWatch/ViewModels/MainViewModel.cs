@@ -1015,18 +1015,19 @@ public partial class MainViewModel : ViewModelBase
         await RefreshHamsAtRovesAsync(bypassCache: true).ConfigureAwait(false);
     }
 
-    private const double MoonTrimAbsorbThresholdKHz = 0.5;
+    private const double MoonTrimAbsorbThresholdKHz = 0.1;
     private double? _moonTrimInFlightKHz;
     private DateTime _moonTrimInFlightUntilUtc = DateTime.MinValue;
 
     /// <summary>
     /// Track Moon only: when the operator tunes the radio across the band, the rig keeps that move as a manual trim.
     /// Move the trim into the band's working frequency so the Moon panel shows it and Doppler continues from there.
-    /// Satellite tracking is not touched.
+    /// Satellite tracking is not touched. Absorb while Track Moon is on even if the Moon is below limits, so the
+    /// dial still updates the working frequency for the next window.
     /// </summary>
     private void TryAbsorbMoonPassbandTrim(RigConnectionStatus status)
     {
-        if (!IsTrackingMoon || ShowComPortConflict || !status.IsTracking)
+        if (!IsTrackingMoon || ShowComPortConflict || !status.IsConnected)
             return;
 
         var rx = status.ManualReceiveAdjustKHz;

@@ -417,6 +417,24 @@ public sealed class EmeViewModelTests
     }
 
     [Fact]
+    public void Rig_passband_trim_moves_the_radio_readouts_with_the_dial()
+    {
+        var h = new Harness();
+        h.Vm.Refresh();
+        var baseRx = double.Parse(h.Vm.RadioReceiveText.Replace(" MHz", "", StringComparison.Ordinal), CultureInfo.InvariantCulture);
+        var baseTx = double.Parse(h.Vm.RadioTransmitText.Replace(" MHz", "", StringComparison.Ordinal), CultureInfo.InvariantCulture);
+        var moonRx = h.Vm.MoonReceiveText;
+
+        h.Vm.SyncRigPassbandAdjustments(1.64, 1.64);
+
+        var shiftedRx = double.Parse(h.Vm.RadioReceiveText.Replace(" MHz", "", StringComparison.Ordinal), CultureInfo.InvariantCulture);
+        var shiftedTx = double.Parse(h.Vm.RadioTransmitText.Replace(" MHz", "", StringComparison.Ordinal), CultureInfo.InvariantCulture);
+        Assert.Equal(baseRx + 0.00164, shiftedRx, 1e-6);
+        Assert.Equal(baseTx + 0.00164, shiftedTx, 1e-6);
+        Assert.Equal(moonRx, h.Vm.MoonReceiveText);
+    }
+
+    [Fact]
     public void Without_a_radio_or_rotator_nothing_else_is_touched()
     {
         // The Moon panel view model needs only settings, tracking snapshot time, localisation, and optional solar flux. It has no rig or rotator input.

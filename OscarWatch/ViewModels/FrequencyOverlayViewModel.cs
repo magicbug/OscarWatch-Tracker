@@ -1151,11 +1151,16 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
 
         if (Math.Abs(_rigPassbandDownlinkAdjustKHz - downlinkAdjustKHz) < 0.0001
             && Math.Abs(_rigPassbandUplinkAdjustKHz - uplinkAdjustKHz) < 0.0001)
+        {
+            // Moon may have been idle while satellite already held this trim; still push through.
+            Moon.SyncRigPassbandAdjustments(downlinkAdjustKHz, uplinkAdjustKHz);
             return;
+        }
 
         _rigPassbandDownlinkAdjustKHz = downlinkAdjustKHz;
         _rigPassbandUplinkAdjustKHz = uplinkAdjustKHz;
         RefreshFrequencyDisplay();
+        Moon.SyncRigPassbandAdjustments(downlinkAdjustKHz, uplinkAdjustKHz);
     }
 
     private void ApplyCorrectedDisplay(CorrectedFrequencies snapshotCorrected, CorrectedFrequencies radioCorrected)
