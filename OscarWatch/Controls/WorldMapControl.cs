@@ -231,11 +231,18 @@ public class WorldMapControl : ThemeAwareControl
         ViewChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    private static readonly object SharedMapLock = new();
+    private static volatile Bitmap? _sharedMapBitmap;
+
     private Bitmap? _mapBitmap;
+    private bool _mapLoadFailed;
+    private FormattedText? _missingMapText;
+    private Color _missingMapTextColor;
     private INotifyCollectionChanged? _trackStatesSource;
     private Size _lastLayoutInvalidationSize;
     private readonly Dictionary<string, (double X, double Y)> _lastRenderedSubpoints = new();
     private long _lastGreylineUtcMinuteTicks = long.MinValue;
+    private GreylineGeometryCacheEntry? _greylineGeometryCache;
     private long _lastMoonUtcMinuteTicks = long.MinValue;
     private long _cachedMoonGeometryMinuteTicks = long.MinValue;
     private MoonMapGeometry? _cachedMoonGeometry;
@@ -250,11 +257,11 @@ public class WorldMapControl : ThemeAwareControl
     private readonly RenderResourceCache _renderCache = new();
     private readonly FormattedTextCache _labelCache = new();
     private readonly Dictionary<string, FootprintGeometryEntry> _footprintGeometryCache = new();
-    private readonly Dictionary<string, GroundTrackSplitEntry> _groundTrackSplitCache = new();
+    private readonly Dictionary<GroundTrackCacheKey, GroundTrackSplitEntry> _groundTrackSplitCache = new();
     
     // Reusable buffers for cache key iteration to avoid ToArray() allocations every render frame
     private string[] _footprintCacheKeysBuffer = new string[32];
-    private string[] _groundTrackCacheKeysBuffer = new string[32];
+    private GroundTrackCacheKey[] _groundTrackCacheKeysBuffer = new GroundTrackCacheKey[32];
 
     public WorldMapControl()
     {
@@ -413,8 +420,14 @@ public class WorldMapControl : ThemeAwareControl
         {
             _footprintGeometryCache.Clear();
             _groundTrackSplitCache.Clear();
+            _greylineGeometryCache = null;
             _moonFootprintCache = null;
             _lastRenderedSubpoints.Clear();
+        }
+        else if (change.Property == StationMarkersProperty)
+        {
+            if (StationMarkers is not { Count: > 0 } || _stationLabelCache.Count > 128)
+                _stationLabelCache.Clear();
         }
         else if (change.Property == IsZoomEnabledProperty && !change.GetNewValue<bool>())
         {
@@ -475,6 +488,7 @@ public class WorldMapControl : ThemeAwareControl
         _labelCache.Clear();
         _stationLabelCache.Clear();
         _moonLabelCache.Clear();
+        _missingMapText = null;
         _lastRenderedSubpoints.Clear();
         _lastGreylineUtcMinuteTicks = long.MinValue;
         _lastMoonUtcMinuteTicks = long.MinValue;
@@ -842,15 +856,20 @@ public class WorldMapControl : ThemeAwareControl
         }
         else
         {
-            context.FillRectangle(new SolidColorBrush(palette.MapFallbackBackground), new Rect(0, 0, w, h));
-            var noMap = new FormattedText(
-                "world_map.jpg not found in Assets/Maps",
-                System.Globalization.CultureInfo.CurrentCulture,
-                FlowDirection.LeftToRight,
-                new Typeface("Inter"),
-                14,
-                new SolidColorBrush(palette.MapLabelForeground));
-            context.DrawText(noMap, new Point(12, 12));
+            context.FillRectangle(_renderCache.GetBrush(palette.MapFallbackBackground), new Rect(0, 0, w, h));
+            if (_missingMapText is null || _missingMapTextColor != palette.MapLabelForeground)
+            {
+                _missingMapTextColor = palette.MapLabelForeground;
+                _missingMapText = new FormattedText(
+                    "world_map.jpg not found in Assets/Maps",
+                    System.Globalization.CultureInfo.CurrentCulture,
+                    FlowDirection.LeftToRight,
+                    new Typeface("Inter"),
+                    14,
+                    _renderCache.GetBrush(palette.MapLabelForeground));
+            }
+
+            context.DrawText(_missingMapText, new Point(12, 12));
         }
 
         // Layer order: base map → greyline → Moon footprint → tracks/footprints/markers → labels.
@@ -953,7 +972,7 @@ public class WorldMapControl : ThemeAwareControl
                 var found = false;
                 for (var i = 0; i < states.Count; i++)
                 {
-                    if (states[i].NoradId == key)
+                    if (states[i].NoradId == key.NoradId)
                     {
                         found = true;
                         break;
@@ -966,7 +985,7 @@ public class WorldMapControl : ThemeAwareControl
             
             // Clear unused buffer slots to avoid retaining stale key references
             for (var ki = keyCount; ki < _groundTrackCacheKeysBuffer.Length; ki++)
-                _groundTrackCacheKeysBuffer[ki] = null!;
+                _groundTrackCacheKeysBuffer[ki] = default;
         }
 
         // Pass 1: tracks, footprints, and subpoints (no labels yet).
@@ -983,7 +1002,7 @@ public class WorldMapControl : ThemeAwareControl
 
                 DrawCachedGroundTrack(
                     context,
-                    state.NoradId + "_next",
+                    new GroundTrackCacheKey(state.NoradId, IsNextOrbit: true),
                     state.NextOrbitGroundTrack,
                     w,
                     h,
@@ -1012,7 +1031,7 @@ public class WorldMapControl : ThemeAwareControl
                 {
                     DrawCachedGroundTrack(
                         context,
-                        state.NoradId,
+                        new GroundTrackCacheKey(state.NoradId, IsNextOrbit: false),
                         state.GroundTrack,
                         w,
                         h,
@@ -1361,18 +1380,36 @@ public class WorldMapControl : ThemeAwareControl
 
     private void EnsureMapLoaded()
     {
-        if (_mapBitmap is not null)
+        if (_mapBitmap is not null || _mapLoadFailed)
             return;
 
-        try
+        var shared = _sharedMapBitmap;
+        if (shared is not null)
         {
-            var uri = new Uri("avares://OscarWatch/Assets/Maps/world_map.jpg");
-            using var stream = AssetLoader.Open(uri);
-            _mapBitmap = Bitmap.DecodeToWidth(stream, MapDecodeMaxWidth);
+            _mapBitmap = shared;
+            return;
         }
-        catch
+
+        lock (SharedMapLock)
         {
-            // map asset missing
+            if (_sharedMapBitmap is not null)
+            {
+                _mapBitmap = _sharedMapBitmap;
+                return;
+            }
+
+            try
+            {
+                var uri = new Uri("avares://OscarWatch/Assets/Maps/world_map.jpg");
+                using var stream = AssetLoader.Open(uri);
+                _sharedMapBitmap = Bitmap.DecodeToWidth(stream, MapDecodeMaxWidth);
+                _mapBitmap = _sharedMapBitmap;
+            }
+            catch
+            {
+                // map asset missing or headless test environment without AssetLoader
+                _mapLoadFailed = true;
+            }
         }
     }
 
@@ -1417,53 +1454,11 @@ public class WorldMapControl : ThemeAwareControl
             new Rect(leftDestW, 0, rightDestW, h));
     }
 
-    private static (double MinX, double MaxX) GetPixelXRange(
-        IReadOnlyList<GeoCoordinate> points,
-        double w,
-        double h,
-        double centerLongitudeDeg)
-    {
-        var minX = double.MaxValue;
-        var maxX = double.MinValue;
-
-        foreach (var p in points)
-        {
-            var (x, _) = EquirectangularProjection.GeoToPixel(
-                p.LatitudeDeg, p.LongitudeDeg, w, h, centerLongitudeDeg);
-            minX = Math.Min(minX, x);
-            maxX = Math.Max(maxX, x);
-        }
-
-        return (minX, maxX);
-    }
-
-    /// <summary>
-    /// Duplicate geometry only when the path crosses the antimeridian, not when it merely spans
-    /// wide longitude near a pole (which already fills the map width in pixel space).
-    /// </summary>
-    private static IEnumerable<double> GetHorizontalWrapOffsets(
-        IReadOnlyList<GeoCoordinate> points,
-        double w,
-        double h,
-        double centerLongitudeDeg)
-    {
-        yield return 0;
-
-        if (!EquirectangularProjection.CrossesAntimeridian(points))
-            yield break;
-
-        var (minX, maxX) = GetPixelXRange(points, w, h, centerLongitudeDeg);
-        if (minX < WrapEdgeMarginPx)
-            yield return w;
-        if (maxX > w - WrapEdgeMarginPx)
-            yield return -w;
-    }
-
     /// <summary>
     /// Footprints are projected in a local plane at the subpoint; duplicate when the subpoint
     /// or projected ring reaches the map edge, but not for polar caps that already span the width.
     /// </summary>
-    private static IEnumerable<double> GetFootprintWrapOffsets(
+    internal static WrapOffsetBuffer GetFootprintWrapOffsets(
         GeoCoordinate subpoint,
         IReadOnlyList<GeoCoordinate> footprintRing,
         IReadOnlyList<(double X, double Y)> pixels,
@@ -1472,12 +1467,14 @@ public class WorldMapControl : ThemeAwareControl
         double h,
         double centerLongitudeDeg)
     {
+        var offsets = new WrapOffsetBuffer();
         var minX = double.MaxValue;
         var maxX = double.MinValue;
-        foreach (var p in pixels)
+        for (var i = 0; i < pixels.Count; i++)
         {
-            minX = Math.Min(minX, p.X);
-            maxX = Math.Max(maxX, p.X);
+            var x = pixels[i].X;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
         }
 
         var span = maxX - minX;
@@ -1486,16 +1483,16 @@ public class WorldMapControl : ThemeAwareControl
 
         if (isPolarCap || span > w * 0.75)
         {
-            yield return 0;
-            yield break;
+            offsets.Add(0);
+            return offsets;
         }
 
-        var offsets = new HashSet<double> { 0 };
+        offsets.Add(0);
 
         var (sx, _) = EquirectangularProjection.GeoToPixel(
             subpoint.LatitudeDeg, subpoint.LongitudeDeg, w, h, centerLongitudeDeg);
         foreach (var offset in GetSubpointWrapOffsets(sx, w))
-            offsets.Add(offset);
+            offsets.AddUnique(offset);
 
         var allowPixelWrap = span < w * 0.85
             || EquirectangularProjection.CrossesAntimeridian(footprintRing);
@@ -1503,28 +1500,30 @@ public class WorldMapControl : ThemeAwareControl
         if (allowPixelWrap)
         {
             if (minX < WrapEdgeMarginPx)
-                offsets.Add(w);
+                offsets.AddUnique(w);
             if (maxX > w - WrapEdgeMarginPx)
-                offsets.Add(-w);
+                offsets.AddUnique(-w);
         }
 
-        foreach (var offset in offsets)
-            yield return offset;
+        return offsets;
     }
 
     /// <summary>
     /// Subpoints and labels use a single lon→x projection; near the map edges duplicate them
     /// with the same ±width offsets as footprints so they stay aligned with the visible wrap.
     /// </summary>
-    private static IEnumerable<double> GetSubpointWrapOffsets(double sx, double w)
+    internal static WrapOffsetBuffer GetSubpointWrapOffsets(double sx, double w)
     {
-        yield return 0;
+        var offsets = new WrapOffsetBuffer();
+        offsets.Add(0);
 
         if (sx < WrapEdgeMarginPx)
-            yield return w;
+            offsets.Add(w);
 
         if (sx > w - WrapEdgeMarginPx)
-            yield return -w;
+            offsets.Add(-w);
+
+        return offsets;
     }
 
     /// <summary>
@@ -1633,6 +1632,9 @@ public class WorldMapControl : ThemeAwareControl
         return geometry;
     }
 
+    private const double GreylineTwilightFadePx = 28.0;
+    private const int GreylineTwilightBands = 5;
+
     private void DrawGreylineOverlay(
         DrawingContext context,
         DateTime mapUtc,
@@ -1644,72 +1646,236 @@ public class WorldMapControl : ThemeAwareControl
         if (w <= 0 || h <= 0)
             return;
 
-        var geometry = DayNightTerminator.GetGeometry(
-            DateTime.SpecifyKind(mapUtc, DateTimeKind.Utc));
+        var utc = mapUtc.Kind == DateTimeKind.Utc
+            ? mapUtc
+            : DateTime.SpecifyKind(mapUtc, DateTimeKind.Utc);
+        var minuteTicks = FloorToUtcMinuteTicks(utc);
 
+        var entry = GetOrBuildGreylineGeometry(minuteTicks, w, h, centerLongitudeDeg);
         var fillBrush = _renderCache.GetBrush(palette.GreylineNightFill);
-        DrawNightFillScanlines(context, geometry, w, h, fillBrush, centerLongitudeDeg);
 
-        if (geometry.DrawTerminatorLine && geometry.Terminator.Count >= 2)
+        if (entry.FullNightHalf)
         {
-            DrawPolylineSegments(
-                context,
-                geometry.Terminator,
-                w,
-                h,
-                centerLongitudeDeg,
-                palette.GreylineTerminatorStroke,
-                1.0);
-        }
-    }
-
-    /// <summary>
-    /// Shade the night hemisphere column-by-column. Avoids polygon fill on the full-world
-    /// equirectangular map, which breaks apart under antimeridian splitting.
-    /// </summary>
-    private void DrawNightFillScanlines(
-        DrawingContext context,
-        DayNightGeometry geometry,
-        double w,
-        double h,
-        IBrush fillBrush,
-        double centerLongitudeDeg)
-    {
-        if (geometry.FullNightHalf)
-        {
-            var y0 = geometry.NightTowardSouth ? h * 0.5 : 0;
-            var y1 = geometry.NightTowardSouth ? h : h * 0.5;
+            var y0 = entry.NightTowardSouth ? h * 0.5 : 0;
+            var y1 = entry.NightTowardSouth ? h : h * 0.5;
             context.FillRectangle(fillBrush, new Rect(0, y0, w, y1 - y0));
             return;
         }
 
-        if (geometry.Terminator.Count < 2)
-            return;
+        if (entry.NightBodyGeometry is not null)
+            context.DrawGeometry(fillBrush, null, entry.NightBodyGeometry);
 
-        var lonStep = DayNightTerminator.LongitudeStepDeg;
-        var columnCount = (int)Math.Ceiling(360.0 / lonStep);
-        var stripWidth = w / Math.Max(1, columnCount - 1) + 1.5;
-        const double twilightFadePx = 28;
-        const int twilightBands = 5;
-
-        var twilightBrushes = fillBrush is SolidColorBrush solid
-            ? GetTwilightBrushes(solid, twilightBands)
-            : ImmutableArray<SolidColorBrush>.Empty;
-
-        for (var i = 0; i < columnCount; i++)
+        var twilightBrushes = GetTwilightBrushes(fillBrush, GreylineTwilightBands);
+        var bandCount = Math.Min(entry.TwilightBandGeometries.Length, twilightBrushes.Length);
+        for (var band = 0; band < bandCount; band++)
         {
-            var lon = -180.0 + i * (360.0 / (columnCount - 1));
-            var termLat = InterpolateTerminatorLatitude(geometry.Terminator, lon);
-            var (x, yTerm) = EquirectangularProjection.GeoToPixel(
-                termLat, lon, w, h, centerLongitudeDeg);
-            // Keep columns in the viewport when the map is recentred.
-            x = ((x % w) + w) % w;
-
-            if (geometry.NightTowardSouth)
-                DrawNightColumnSouth(context, fillBrush, x, yTerm, h, w, stripWidth, twilightFadePx, twilightBrushes);
-            else
-                DrawNightColumnNorth(context, fillBrush, x, yTerm, h, w, stripWidth, twilightFadePx, twilightBrushes);
+            var bandGeometry = entry.TwilightBandGeometries[band];
+            if (bandGeometry is not null)
+                context.DrawGeometry(twilightBrushes[band], null, bandGeometry);
         }
+
+        if (entry.TerminatorLineGeometry is not null)
+        {
+            var terminatorPen = _renderCache.GetPen(palette.GreylineTerminatorStroke, 1.0);
+            context.DrawGeometry(null, terminatorPen, entry.TerminatorLineGeometry);
+        }
+    }
+
+    private GreylineGeometryCacheEntry GetOrBuildGreylineGeometry(
+        long utcMinuteTicks,
+        double w,
+        double h,
+        double centerLongitudeDeg)
+    {
+        if (_greylineGeometryCache is { } cached
+            && cached.UtcMinuteTicks == utcMinuteTicks
+            && cached.Width == w
+            && cached.Height == h
+            && cached.CenterLongitudeDeg == centerLongitudeDeg)
+        {
+            return cached;
+        }
+
+        var geometry = DayNightTerminator.GetGeometry(new DateTime(utcMinuteTicks, DateTimeKind.Utc));
+        var entry = BuildGreylineGeometry(geometry, utcMinuteTicks, w, h, centerLongitudeDeg);
+        _greylineGeometryCache = entry;
+        return entry;
+    }
+
+    /// <summary>
+    /// Builds cached vector geometries (1 night body polygon + 5 twilight ribbons + 1 terminator curve)
+    /// sampled left-to-right across [0, w]. Monotonic X sampling eliminates antimeridian seams for any
+    /// <paramref name="centerLongitudeDeg"/> and reduces per-frame greyline rendering to ≤7 draw calls.
+    /// </summary>
+    internal static (double[] Xs, double[] YTerms) SampleGreylineTerminator(
+        DayNightGeometry geometry,
+        double w,
+        double h,
+        double centerLongitudeDeg)
+    {
+        var sampleCount = Math.Max(2, (int)Math.Ceiling(360.0 / DayNightTerminator.LongitudeStepDeg) + 1);
+        var xs = new double[sampleCount];
+        var yTerms = new double[sampleCount];
+
+        for (var i = 0; i < sampleCount; i++)
+        {
+            var x = i == sampleCount - 1 ? w : w * i / (sampleCount - 1);
+            var lon = NormaliseLongitude(centerLongitudeDeg - 180.0 + (x / w) * 360.0);
+            var termLat = InterpolateTerminatorLatitude(geometry.Terminator, lon);
+            var (_, yTerm) = EquirectangularProjection.GeoToPixel(termLat, lon, w, h, centerLongitudeDeg);
+            xs[i] = x;
+            yTerms[i] = yTerm;
+        }
+
+        return (xs, yTerms);
+    }
+
+    internal static GreylineGeometryCacheEntry BuildGreylineGeometry(
+        DayNightGeometry geometry,
+        long utcMinuteTicks,
+        double w,
+        double h,
+        double centerLongitudeDeg)
+    {
+        if (geometry.FullNightHalf)
+        {
+            return new GreylineGeometryCacheEntry
+            {
+                UtcMinuteTicks = utcMinuteTicks,
+                Width = w,
+                Height = h,
+                CenterLongitudeDeg = centerLongitudeDeg,
+                FullNightHalf = true,
+                NightTowardSouth = geometry.NightTowardSouth
+            };
+        }
+
+        if (geometry.Terminator.Count < 2 || w <= 0 || h <= 0)
+        {
+            return new GreylineGeometryCacheEntry
+            {
+                UtcMinuteTicks = utcMinuteTicks,
+                Width = w,
+                Height = h,
+                CenterLongitudeDeg = centerLongitudeDeg,
+                NightTowardSouth = geometry.NightTowardSouth
+            };
+        }
+
+        var (xs, yTerms) = SampleGreylineTerminator(geometry, w, h, centerLongitudeDeg);
+        var sampleCount = xs.Length;
+
+        StreamGeometry? nightBody = null;
+        if (geometry.NightTowardSouth)
+        {
+            var hasBody = false;
+            for (var i = 0; i < sampleCount; i++)
+            {
+                if (yTerms[i] + GreylineTwilightFadePx < h - 0.5)
+                {
+                    hasBody = true;
+                    break;
+                }
+            }
+
+            if (hasBody)
+            {
+                nightBody = new StreamGeometry();
+                using var g = nightBody.Open();
+                g.BeginFigure(new Point(0, h), isFilled: true);
+                for (var i = 0; i < sampleCount; i++)
+                    g.LineTo(new Point(xs[i], Math.Clamp(yTerms[i] + GreylineTwilightFadePx, 0, h)));
+                g.LineTo(new Point(w, h));
+                g.EndFigure(isClosed: true);
+            }
+        }
+        else
+        {
+            var hasBody = false;
+            for (var i = 0; i < sampleCount; i++)
+            {
+                if (yTerms[i] - GreylineTwilightFadePx > 0.5)
+                {
+                    hasBody = true;
+                    break;
+                }
+            }
+
+            if (hasBody)
+            {
+                nightBody = new StreamGeometry();
+                using var g = nightBody.Open();
+                g.BeginFigure(new Point(0, 0), isFilled: true);
+                for (var i = 0; i < sampleCount; i++)
+                    g.LineTo(new Point(xs[i], Math.Clamp(yTerms[i] - GreylineTwilightFadePx, 0, h)));
+                g.LineTo(new Point(w, 0));
+                g.EndFigure(isClosed: true);
+            }
+        }
+
+        var bandGeometries = new StreamGeometry?[GreylineTwilightBands];
+        var bandHeight = GreylineTwilightFadePx / GreylineTwilightBands;
+        for (var band = 0; band < GreylineTwilightBands; band++)
+        {
+            var offsetTop = geometry.NightTowardSouth
+                ? band * bandHeight
+                : -(band + 1) * bandHeight;
+            var offsetBot = geometry.NightTowardSouth
+                ? (band + 1) * bandHeight
+                : -band * bandHeight;
+
+            var hasBand = false;
+            for (var i = 0; i < sampleCount; i++)
+            {
+                var y0 = Math.Clamp(yTerms[i] + offsetTop, 0, h);
+                var y1 = Math.Clamp(yTerms[i] + offsetBot, 0, h);
+                if (y1 - y0 >= 0.5)
+                {
+                    hasBand = true;
+                    break;
+                }
+            }
+
+            if (!hasBand)
+                continue;
+
+            var bandGeo = new StreamGeometry();
+            using (var g = bandGeo.Open())
+            {
+                g.BeginFigure(new Point(xs[0], Math.Clamp(yTerms[0] + offsetTop, 0, h)), isFilled: true);
+                for (var i = 1; i < sampleCount; i++)
+                    g.LineTo(new Point(xs[i], Math.Clamp(yTerms[i] + offsetTop, 0, h)));
+                for (var i = sampleCount - 1; i >= 0; i--)
+                    g.LineTo(new Point(xs[i], Math.Clamp(yTerms[i] + offsetBot, 0, h)));
+                g.EndFigure(isClosed: true);
+            }
+
+            bandGeometries[band] = bandGeo;
+        }
+
+        StreamGeometry? terminatorLine = null;
+        if (geometry.DrawTerminatorLine)
+        {
+            terminatorLine = new StreamGeometry();
+            using var g = terminatorLine.Open();
+            g.BeginFigure(new Point(xs[0], yTerms[0]), isFilled: false);
+            for (var i = 1; i < sampleCount; i++)
+                g.LineTo(new Point(xs[i], yTerms[i]));
+            g.EndFigure(isClosed: false);
+        }
+
+        return new GreylineGeometryCacheEntry
+        {
+            UtcMinuteTicks = utcMinuteTicks,
+            Width = w,
+            Height = h,
+            CenterLongitudeDeg = centerLongitudeDeg,
+            FullNightHalf = false,
+            NightTowardSouth = geometry.NightTowardSouth,
+            NightBodyGeometry = nightBody,
+            TwilightBandGeometries = bandGeometries,
+            TerminatorLineGeometry = terminatorLine
+        };
     }
 
     private ImmutableArray<SolidColorBrush> GetTwilightBrushes(SolidColorBrush baseBrush, int twilightBands)
@@ -1735,83 +1901,6 @@ public class WorldMapControl : ThemeAwareControl
         _cachedTwilightBandCount = twilightBands;
         _twilightBrushes = ImmutableArray.Create(brushes);
         return _twilightBrushes;
-    }
-
-    private static void DrawNightColumnSouth(
-        DrawingContext context,
-        IBrush baseBrush,
-        double x,
-        double yTerm,
-        double h,
-        double w,
-        double stripWidth,
-        double twilightFadePx,
-        ImmutableArray<SolidColorBrush> twilightBrushes)
-    {
-        var twilightBands = twilightBrushes.Length;
-        var bodyStart = Math.Min(h, yTerm + twilightFadePx);
-        if (h - bodyStart >= 0.5)
-            DrawNightStrip(context, baseBrush, x, bodyStart, h, w, stripWidth);
-
-        if (twilightBands == 0)
-            return;
-
-        var bandHeight = twilightFadePx / twilightBands;
-        for (var band = 0; band < twilightBands; band++)
-        {
-            var y0 = yTerm + band * bandHeight;
-            var y1 = yTerm + (band + 1) * bandHeight;
-            DrawNightStrip(context, twilightBrushes[band], x, y0, y1, w, stripWidth);
-        }
-    }
-
-    private static void DrawNightColumnNorth(
-        DrawingContext context,
-        IBrush baseBrush,
-        double x,
-        double yTerm,
-        double h,
-        double w,
-        double stripWidth,
-        double twilightFadePx,
-        ImmutableArray<SolidColorBrush> twilightBrushes)
-    {
-        var twilightBands = twilightBrushes.Length;
-        var bodyEnd = Math.Max(0, yTerm - twilightFadePx);
-        if (bodyEnd >= 0.5)
-            DrawNightStrip(context, baseBrush, x, 0, bodyEnd, w, stripWidth);
-
-        if (twilightBands == 0)
-            return;
-
-        var bandHeight = twilightFadePx / twilightBands;
-        for (var band = 0; band < twilightBands; band++)
-        {
-            var y1 = yTerm - band * bandHeight;
-            var y0 = yTerm - (band + 1) * bandHeight;
-            DrawNightStrip(context, twilightBrushes[band], x, y0, y1, w, stripWidth);
-        }
-    }
-
-    private static void DrawNightStrip(
-        DrawingContext context,
-        IBrush brush,
-        double x,
-        double yStart,
-        double yEnd,
-        double w,
-        double stripWidth)
-    {
-        if (yEnd - yStart < 0.5)
-            return;
-
-        var rect = new Rect(x - stripWidth * 0.5, yStart, stripWidth, yEnd - yStart);
-        context.FillRectangle(brush, rect);
-
-        if (x < WrapEdgeMarginPx)
-            context.FillRectangle(brush, new Rect(rect.X + w, rect.Y, rect.Width, rect.Height));
-        if (x > w - WrapEdgeMarginPx)
-            context.FillRectangle(brush, new Rect(rect.X - w, rect.Y, rect.Width, rect.Height));
     }
 
     private static double InterpolateTerminatorLatitude(
@@ -1850,76 +1939,9 @@ public class WorldMapControl : ThemeAwareControl
         return before.LatitudeDeg + t * (after.LatitudeDeg - before.LatitudeDeg);
     }
 
-    private void DrawPolylineSegments(
-        DrawingContext context,
-        IReadOnlyList<GeoCoordinate> points,
-        double w,
-        double h,
-        double centerLongitudeDeg,
-        Color color,
-        double thickness,
-        bool close = false)
-    {
-        if (points.Count < 2)
-            return;
-
-        var pen = _renderCache.GetPen(color, thickness);
-
-        foreach (var xOffset in GetHorizontalWrapOffsets(points, w, h, centerLongitudeDeg))
-            DrawPolylineOffset(context, points, w, h, centerLongitudeDeg, xOffset, pen, close);
-    }
-
-    private static void DrawPolylineOffset(
-        DrawingContext context,
-        IReadOnlyList<GeoCoordinate> points,
-        double w,
-        double h,
-        double centerLongitudeDeg,
-        double xOffset,
-        Pen pen,
-        bool close)
-    {
-        var maxDx = w / 2.0;
-        var maxDy = h / 3.0;
-
-        foreach (var chain in EquirectangularProjection.SplitForMapDraw(
-                     points, w, h, centerLongitudeDeg))
-        {
-            if (chain.Count < 2)
-                continue;
-
-            for (var i = 0; i < chain.Count - 1; i++)
-            {
-                var p0 = chain[i];
-                var p1 = chain[i + 1];
-                if (!double.IsFinite(p0.X) || !double.IsFinite(p0.Y)
-                    || !double.IsFinite(p1.X) || !double.IsFinite(p1.Y))
-                    continue;
-
-                context.DrawLine(
-                    pen,
-                    new Point(p0.X + xOffset, p0.Y),
-                    new Point(p1.X + xOffset, p1.Y));
-            }
-
-            if (close && chain.Count >= 2)
-            {
-                var first = chain[0];
-                var last = chain[^1];
-                if (Math.Abs(first.X - last.X) <= maxDx && Math.Abs(first.Y - last.Y) <= maxDy)
-                {
-                    context.DrawLine(
-                        pen,
-                        new Point(last.X + xOffset, last.Y),
-                        new Point(first.X + xOffset, first.Y));
-                }
-            }
-        }
-    }
-
     private void DrawCachedGroundTrack(
         DrawingContext context,
-        string noradId,
+        GroundTrackCacheKey key,
         IReadOnlyList<GeoCoordinate> track,
         double w,
         double h,
@@ -1931,76 +1953,77 @@ public class WorldMapControl : ThemeAwareControl
         if (track.Count < 2)
             return;
 
-        var splitResult = GetOrComputeGroundTrackSplit(noradId, track, w, h, centerLongitudeDeg);
-        var strokePen = _renderCache.GetPen(color, thickness);
-        var outlinePen = outlineColor is { } outline
-            ? _renderCache.GetPen(outline, thickness + 2)
-            : null;
+        var geometry = GetOrComputeGroundTrackGeometry(key, track, w, h, centerLongitudeDeg);
+        if (geometry is null)
+            return;
 
-        foreach (var chain in splitResult)
+        if (outlineColor is { } outline)
         {
-            if (chain.Count < 2)
-                continue;
-
-            // Draw the chain at all wrap offsets where any segment is visible.
-            // ProjectGroundTrackForDraw uses unwrapped longitude, so a single chain
-            // can extend well beyond [0, w]. Drawing at multiple offsets ensures the
-            // full track wraps correctly on the map.
-            foreach (var xOffset in GetGroundTrackChainWrapOffsets(chain, w))
-            {
-                for (var i = 0; i < chain.Count - 1; i++)
-                {
-                    var p0 = chain[i];
-                    var p1 = chain[i + 1];
-
-                    // Skip segments entirely outside the viewport for this offset
-                    var x0 = p0.X + xOffset;
-                    var x1 = p1.X + xOffset;
-                    if ((x0 < -WrapEdgeMarginPx && x1 < -WrapEdgeMarginPx) ||
-                        (x0 > w + WrapEdgeMarginPx && x1 > w + WrapEdgeMarginPx))
-                        continue;
-
-                    if (!double.IsFinite(x0) || !double.IsFinite(p0.Y)
-                        || !double.IsFinite(x1) || !double.IsFinite(p1.Y))
-                        continue;
-
-                    var start = new Point(x0, p0.Y);
-                    var end = new Point(x1, p1.Y);
-                    if (outlinePen is not null)
-                        context.DrawLine(outlinePen, start, end);
-                    context.DrawLine(strokePen, start, end);
-                }
-            }
+            var outlinePen = _renderCache.GetPen(outline, thickness + 2);
+            context.DrawGeometry(null, outlinePen, geometry);
         }
+
+        var strokePen = _renderCache.GetPen(color, thickness);
+        context.DrawGeometry(null, strokePen, geometry);
+    }
+
+    /// <summary>
+    /// Computes the inclusive range of integer world-width multiples <c>k</c> such that
+    /// <c>[minX + k*w, maxX + k*w]</c> overlaps <c>[-WrapEdgeMarginPx, w + WrapEdgeMarginPx]</c>.
+    /// Unwrapped ground tracks starting in <c>[180°, 360°)</c> can extend past <c>2*w</c> and
+    /// therefore require <c>k = -2</c> in addition to <c>-1</c>.
+    /// </summary>
+    internal static (int MinWrap, int MaxWrap) GetGroundTrackChainWrapRange(
+        IReadOnlyList<(double X, double Y)> chain,
+        double w)
+    {
+        if (chain.Count == 0 || w <= 0)
+            return (1, 0);
+
+        var minX = double.MaxValue;
+        var maxX = double.MinValue;
+        for (var i = 0; i < chain.Count; i++)
+        {
+            var x = chain[i].X;
+            if (!double.IsFinite(x))
+                continue;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+        }
+
+        if (minX > maxX)
+            return (1, 0);
+
+        var kMin = (int)Math.Floor((-WrapEdgeMarginPx - maxX) / w) + 1;
+        var kMax = (int)Math.Ceiling((w + WrapEdgeMarginPx - minX) / w) - 1;
+        return (kMin, kMax);
     }
 
     /// <summary>
     /// Returns the wrap offsets at which a ground-track chain has visible segments.
-    /// Since ProjectGroundTrackForDraw uses unwrapped longitude, the chain's X extent
-    /// may span well beyond [0, w]. We draw at each offset where the chain overlaps the viewport.
+    /// Since ProjectGroundTrackForDraw uses unwrapped longitude (and propagators may emit
+    /// longitudes in [0, 360)), the chain's X extent may span beyond [0, 2*w].
     /// </summary>
-    private static IEnumerable<double> GetGroundTrackChainWrapOffsets(
+    internal static WrapOffsetBuffer GetGroundTrackChainWrapOffsets(
         IReadOnlyList<(double X, double Y)> chain,
         double w)
     {
-        var minX = double.MaxValue;
-        var maxX = double.MinValue;
-        foreach (var p in chain)
+        var offsets = new WrapOffsetBuffer();
+        var (kMin, kMax) = GetGroundTrackChainWrapRange(chain, w);
+        if (kMin > kMax)
+            return offsets;
+
+        // Emit 0 first when in range for stable ordering, then remaining wrap multiples.
+        if (kMin <= 0 && kMax >= 0)
+            offsets.Add(0.0);
+
+        for (var k = kMax; k >= kMin && offsets.Count < 3; k--)
         {
-            minX = Math.Min(minX, p.X);
-            maxX = Math.Max(maxX, p.X);
+            if (k != 0)
+                offsets.Add(k * w);
         }
 
-        // Check each offset to see if the chain's X range overlaps the viewport [0, w]
-        foreach (var offset in new[] { 0.0, w, -w })
-        {
-            var shiftedMin = minX + offset;
-            var shiftedMax = maxX + offset;
-
-            // Chain overlaps viewport if shiftedMax > 0 and shiftedMin < w
-            if (shiftedMax > -WrapEdgeMarginPx && shiftedMin < w + WrapEdgeMarginPx)
-                yield return offset;
-        }
+        return offsets;
     }
 
     /// <summary>
@@ -2018,8 +2041,9 @@ public class WorldMapControl : ThemeAwareControl
         double? bestOffset = null;
         var bestVisibleSpan = 0.0;
 
-        foreach (var offset in new[] { 0.0, w, -w })
+        for (var k = 0; k < 3; k++)
         {
+            var offset = k switch { 0 => 0.0, 1 => w, _ => -w };
             var visibleSpan = VisibleHorizontalSpan(chain, offset, w);
             if (visibleSpan < minVisibleSpanPx)
                 continue;
@@ -2041,11 +2065,11 @@ public class WorldMapControl : ThemeAwareControl
     {
         var minX = double.MaxValue;
         var maxX = double.MinValue;
-        foreach (var p in chain)
+        for (var i = 0; i < chain.Count; i++)
         {
-            var x = p.X + xOffset;
-            minX = Math.Min(minX, x);
-            maxX = Math.Max(maxX, x);
+            var x = chain[i].X + xOffset;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
         }
 
         var left = Math.Max(0, minX);
@@ -2053,35 +2077,107 @@ public class WorldMapControl : ThemeAwareControl
         return Math.Max(0, right - left);
     }
 
-    private IReadOnlyList<IReadOnlyList<(double X, double Y)>> GetOrComputeGroundTrackSplit(
-        string noradId,
+    internal static StreamGeometry? BuildGroundTrackGeometry(
+        IReadOnlyList<IReadOnlyList<(double X, double Y)>> splitResult,
+        double w)
+    {
+        StreamGeometry? geometry = null;
+        StreamGeometryContext? g = null;
+
+        try
+        {
+            for (var c = 0; c < splitResult.Count; c++)
+            {
+                var chain = splitResult[c];
+                if (chain.Count < 2)
+                    continue;
+
+                var (kMin, kMax) = GetGroundTrackChainWrapRange(chain, w);
+                for (var k = kMin; k <= kMax; k++)
+                {
+                    var xOffset = k * w;
+                    var inFigure = false;
+                    for (var i = 0; i < chain.Count - 1; i++)
+                    {
+                        var p0 = chain[i];
+                        var p1 = chain[i + 1];
+
+                        var x0 = p0.X + xOffset;
+                        var x1 = p1.X + xOffset;
+                        var outOfView = (x0 < -WrapEdgeMarginPx && x1 < -WrapEdgeMarginPx)
+                            || (x0 > w + WrapEdgeMarginPx && x1 > w + WrapEdgeMarginPx);
+                        var finite = double.IsFinite(x0) && double.IsFinite(p0.Y)
+                            && double.IsFinite(x1) && double.IsFinite(p1.Y);
+
+                        if (outOfView || !finite)
+                        {
+                            if (inFigure)
+                            {
+                                g!.EndFigure(isClosed: false);
+                                inFigure = false;
+                            }
+
+                            continue;
+                        }
+
+                        if (!inFigure)
+                        {
+                            if (geometry is null)
+                            {
+                                geometry = new StreamGeometry();
+                                g = geometry.Open();
+                            }
+
+                            g!.BeginFigure(new Point(x0, p0.Y), isFilled: false);
+                            inFigure = true;
+                        }
+
+                        g!.LineTo(new Point(x1, p1.Y));
+                    }
+
+                    if (inFigure)
+                        g!.EndFigure(isClosed: false);
+                }
+            }
+        }
+        finally
+        {
+            g?.Dispose();
+        }
+
+        return geometry;
+    }
+
+    private StreamGeometry? GetOrComputeGroundTrackGeometry(
+        GroundTrackCacheKey key,
         IReadOnlyList<GeoCoordinate> track,
         double w,
         double h,
         double centerLongitudeDeg)
     {
-        if (_groundTrackSplitCache.TryGetValue(noradId, out var entry)
+        if (_groundTrackSplitCache.TryGetValue(key, out var entry)
             && ReferenceEquals(entry.SourceTrack, track)
             && entry.Width == w
             && entry.Height == h
             && entry.CenterLongitudeDeg == centerLongitudeDeg)
         {
-            return entry.SplitResult;
+            return entry.Geometry;
         }
 
         var splitResult = EquirectangularProjection.ProjectGroundTrackForDraw(
             track, w, h, centerLongitudeDeg);
+        var geometry = BuildGroundTrackGeometry(splitResult, w);
 
-        _groundTrackSplitCache[noradId] = new GroundTrackSplitEntry
+        _groundTrackSplitCache[key] = new GroundTrackSplitEntry
         {
             SourceTrack = track,
             Width = w,
             Height = h,
             CenterLongitudeDeg = centerLongitudeDeg,
-            SplitResult = splitResult
+            Geometry = geometry
         };
 
-        return splitResult;
+        return geometry;
     }
 
     private void DrawGroundStationDot(DrawingContext context, double x, double y, UiPalette palette)
@@ -2304,6 +2400,21 @@ public class WorldMapControl : ThemeAwareControl
         }
     }
 
+    internal readonly record struct GroundTrackCacheKey(string NoradId, bool IsNextOrbit);
+
+    internal sealed class GreylineGeometryCacheEntry
+    {
+        public long UtcMinuteTicks;
+        public double Width;
+        public double Height;
+        public double CenterLongitudeDeg;
+        public bool FullNightHalf;
+        public bool NightTowardSouth;
+        public StreamGeometry? NightBodyGeometry;
+        public StreamGeometry?[] TwilightBandGeometries = [];
+        public StreamGeometry? TerminatorLineGeometry;
+    }
+
     private sealed class MoonFootprintCacheEntry
     {
         public IReadOnlyList<GeoCoordinate> SourceFootprint = [];
@@ -2328,6 +2439,6 @@ public class WorldMapControl : ThemeAwareControl
         public double Width;
         public double Height;
         public double CenterLongitudeDeg;
-        public IReadOnlyList<IReadOnlyList<(double X, double Y)>> SplitResult = [];
+        public StreamGeometry? Geometry;
     }
 }
