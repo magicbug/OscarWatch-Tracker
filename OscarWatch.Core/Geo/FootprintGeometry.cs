@@ -5,6 +5,64 @@ namespace OscarWatch.Core.Geo;
 public static class FootprintGeometry
 {
     private const double EarthRadiusKm = 6371.0;
+    public const int DefaultRingSamples = 90;
+    private static readonly (double SinBearing, double CosBearing)[] DefaultBearings = CreateBearingTable(DefaultRingSamples);
+
+    private static (double SinBearing, double CosBearing)[] CreateBearingTable(int samples)
+    {
+        var table = new (double SinBearing, double CosBearing)[samples];
+        for (var i = 0; i < samples; i++)
+        {
+            var rad = (i * 360.0 / samples) * (Math.PI / 180.0);
+            table[i] = Math.SinCos(rad);
+        }
+
+        return table;
+    }
+
+    /// <summary>
+    /// Builds a geographic horizon ring around <paramref name="subpoint"/> without redundant
+    /// SGP4 propagation or per-sample loop-invariant trig.
+    /// </summary>
+    public static IReadOnlyList<GeoCoordinate> BuildRing(
+        GeoCoordinate subpoint,
+        double radiusDeg,
+        int samples = DefaultRingSamples)
+    {
+        if (!subpoint.HasFinitePosition || radiusDeg <= 0 || samples < 3)
+            return [];
+
+        const double degToRad = Math.PI / 180.0;
+        const double radToDeg = 180.0 / Math.PI;
+
+        var lat1 = subpoint.LatitudeDeg * degToRad;
+        var lon1 = subpoint.LongitudeDeg * degToRad;
+        var d = radiusDeg * degToRad;
+
+        var (sinLat1, cosLat1) = Math.SinCos(lat1);
+        var (sinD, cosD) = Math.SinCos(d);
+        var sinLat1CosD = sinLat1 * cosD;
+        var cosLat1SinD = cosLat1 * sinD;
+
+        var bearings = samples == DefaultRingSamples ? DefaultBearings : null;
+        var ring = new List<GeoCoordinate>(samples);
+
+        for (var i = 0; i < samples; i++)
+        {
+            double sinBrng, cosBrng;
+            if (bearings is not null)
+                (sinBrng, cosBrng) = bearings[i];
+            else
+                (sinBrng, cosBrng) = Math.SinCos((i * 360.0 / samples) * degToRad);
+
+            var sinLat2 = Math.Clamp(sinLat1CosD + cosLat1SinD * cosBrng, -1.0, 1.0);
+            var lat2 = Math.Asin(sinLat2);
+            var lon2 = lon1 + Math.Atan2(sinBrng * cosLat1SinD, cosD - sinLat1 * sinLat2);
+            ring.Add(new GeoCoordinate(lat2 * radToDeg, lon2 * radToDeg));
+        }
+
+        return ring;
+    }
 
     /// <summary>
     /// The ring wraps around a pole only when the angular distance from the subpoint to that

@@ -8,6 +8,9 @@ public sealed class HorizonMaskPoint : INotifyPropertyChanged
 {
     private double _azimuthDeg;
     private double _elevationDeg;
+    private int _version;
+
+    internal int Version => Volatile.Read(ref _version);
 
     public HorizonMaskPoint()
     {
@@ -27,6 +30,7 @@ public sealed class HorizonMaskPoint : INotifyPropertyChanged
             if (Math.Abs(_azimuthDeg - value) < 1e-9)
                 return;
             _azimuthDeg = value;
+            Interlocked.Increment(ref _version);
             OnPropertyChanged();
         }
     }
@@ -39,6 +43,7 @@ public sealed class HorizonMaskPoint : INotifyPropertyChanged
             if (Math.Abs(_elevationDeg - value) < 1e-9)
                 return;
             _elevationDeg = value;
+            Interlocked.Increment(ref _version);
             OnPropertyChanged();
         }
     }

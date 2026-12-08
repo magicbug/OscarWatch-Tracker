@@ -72,14 +72,15 @@ public static class PassPolarPlotBuilder
         double minimumElevationDeg)
     {
         var samples = new List<(DateTime, double, double, bool)>();
+        var compiledMask = site.HorizonMask?.Compile() ?? default;
+
         for (var t = startUtc; t <= endUtc; t += SampleStep)
         {
             if (!TrySample(satellite, propagator, site, t, out var geometry))
                 continue;
             if (geometry.LookAngles is not { } look)
                 continue;
-            if (HorizonMaskPolarGeometry.IsObstructed(
-                    site.HorizonMask, look.AzimuthDeg, look.ElevationDeg, minimumElevationDeg))
+            if (look.ElevationDeg < compiledMask.EffectiveFloor(look.AzimuthDeg, minimumElevationDeg))
                 continue;
 
             var sunEci = SunPositionCalculator.GetPosition(t);
@@ -93,8 +94,7 @@ public static class PassPolarPlotBuilder
                 return samples;
 
             if (geometry.LookAngles is { } look
-                && !HorizonMaskPolarGeometry.IsObstructed(
-                    site.HorizonMask, look.AzimuthDeg, look.ElevationDeg, minimumElevationDeg))
+                && look.ElevationDeg >= compiledMask.EffectiveFloor(look.AzimuthDeg, minimumElevationDeg))
             {
                 var sunEci = SunPositionCalculator.GetPosition(endUtc);
                 samples.Add((endUtc, look.AzimuthDeg, look.ElevationDeg, SatelliteIllumination.IsSunlit(geometry.Eci, sunEci)));
@@ -156,8 +156,8 @@ public static class PassPolarPlotBuilder
 
         try
         {
-            var aos = propagator.GetLookAngles(satellite.NoradId, site, plotStart);
-            var los = propagator.GetLookAngles(satellite.NoradId, site, plotEnd);
+            var aos = propagator.GetLookAngles(satellite.NoradId, site, plotStart, includeRangeRate: false);
+            var los = propagator.GetLookAngles(satellite.NoradId, site, plotEnd, includeRangeRate: false);
             var maxEl = samples.Count > 0
                 ? samples.Max(s => s.ElevationDeg)
                 : 0.0;
@@ -202,7 +202,7 @@ public static class PassPolarPlotBuilder
         LookAngles look;
         try
         {
-            look = propagator.GetLookAngles(satellite.NoradId, site, utc);
+            look = propagator.GetLookAngles(satellite.NoradId, site, utc, includeRangeRate: false);
         }
         catch (Exception)
         {

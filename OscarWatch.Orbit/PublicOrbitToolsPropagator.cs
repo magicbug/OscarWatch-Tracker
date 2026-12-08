@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using OscarWatch.Core.Models;
 using OscarWatch.Core.Orbit;
 
@@ -5,83 +6,80 @@ namespace OscarWatch.Orbit;
 
 public sealed class PublicOrbitToolsPropagator : IOrbitPropagator
 {
-    private readonly object _gate = new();
-    private readonly Dictionary<string, (SatelliteCatalogEntry Entry, Zeptomoby.OrbitTools.Orbit Orbit)> _satellites =
-        new(StringComparer.Ordinal);
+    private const int MaxCachedSitesPerThread = 64;
 
-    private readonly Dictionary<(double, double, double), Zeptomoby.OrbitTools.Site> _siteCache = new();
+    private readonly ConcurrentDictionary<string, SatelliteEntry> _satellites = new(StringComparer.Ordinal);
+    private readonly ThreadLocal<ThreadSiteCache> _siteCache = new(() => new ThreadSiteCache());
+    private int _siteCacheGeneration;
+    private long _satellitePositionEciCount;
+    private long _rangeRateComputationCount;
 
     /// <summary>Test hook: number of satellite <c>PositionEci</c> evaluations.</summary>
-    internal long SatellitePositionEciCount { get; private set; }
+    internal long SatellitePositionEciCount => Interlocked.Read(ref _satellitePositionEciCount);
 
     /// <summary>Test hook: number of observer/satellite range-rate evaluations.</summary>
-    internal long RangeRateComputationCount { get; private set; }
+    internal long RangeRateComputationCount => Interlocked.Read(ref _rangeRateComputationCount);
 
-    public IReadOnlyCollection<string> LoadedNoradIds
-    {
-        get
-        {
-            lock (_gate)
-                return _satellites.Keys.ToArray();
-        }
-    }
+    public IReadOnlyCollection<string> LoadedNoradIds => _satellites.Keys.ToArray();
 
     public void LoadSatellite(SatelliteCatalogEntry entry)
     {
-        lock (_gate)
-            _satellites[entry.NoradId] = (entry, OrbitToolsMapping.CreateOrbit(entry));
+        _satellites[entry.NoradId] = new SatelliteEntry(entry, OrbitToolsMapping.CreateOrbit(entry));
     }
 
     public void RemoveSatellite(string noradId)
     {
-        lock (_gate)
-            _satellites.Remove(noradId);
+        _satellites.TryRemove(noradId, out _);
     }
 
     public void Clear()
     {
-        lock (_gate)
-        {
-            _satellites.Clear();
-            _siteCache.Clear();
-            SatellitePositionEciCount = 0;
-            RangeRateComputationCount = 0;
-        }
+        _satellites.Clear();
+        Interlocked.Increment(ref _siteCacheGeneration);
+        Interlocked.Exchange(ref _satellitePositionEciCount, 0);
+        Interlocked.Exchange(ref _rangeRateComputationCount, 0);
     }
 
-    public bool HasSatellite(string noradId)
-    {
-        lock (_gate)
-            return _satellites.ContainsKey(noradId);
-    }
+    public bool HasSatellite(string noradId) => _satellites.ContainsKey(noradId);
 
     public GeoCoordinate GetSubpoint(string noradId, DateTime utc)
     {
-        lock (_gate)
+        var entry = GetEntry(noradId);
+        lock (entry.Gate)
         {
-            var orbit = GetOrbitUnlocked(noradId);
-            return OrbitToolsMapping.ToGeoCoordinate(PropagateUnlocked(orbit, utc));
+            var (_, subpoint) = PropagateWithSubpointUnlocked(entry.Orbit, utc);
+            return subpoint;
         }
     }
 
     public EciPosition GetEciPosition(string noradId, DateTime utc)
     {
-        lock (_gate)
+        var entry = GetEntry(noradId);
+        lock (entry.Gate)
         {
-            var orbit = GetOrbitUnlocked(noradId);
-            return OrbitToolsMapping.ToEciPosition(PropagateUnlocked(orbit, utc));
+            return OrbitToolsMapping.ToEciPosition(PropagateEciUnlocked(entry.Orbit, utc));
         }
     }
 
-    public LookAngles GetLookAngles(string noradId, GroundStation site, DateTime utc)
+    public LookAngles GetLookAngles(string noradId, GroundStation site, DateTime utc) =>
+        GetLookAngles(noradId, site, utc, includeRangeRate: true);
+
+    public LookAngles GetLookAngles(string noradId, GroundStation site, DateTime utc, bool includeRangeRate)
     {
-        lock (_gate)
+        var entry = GetEntry(noradId);
+        var groundSite = GetOrCreateSiteForCurrentThread(site);
+        lock (entry.Gate)
         {
-            var orbit = GetOrbitUnlocked(noradId);
-            var groundSite = GetOrCreateSiteUnlocked(site);
-            var satEci = PropagateUnlocked(orbit, utc);
+            var satEci = PropagateEciUnlocked(entry.Orbit, utc);
             var topo = groundSite.GetLookAngle(satEci);
-            var rangeRate = ComputeRangeRateKmPerSec(groundSite, satEci, utc);
+            if (!double.IsFinite(topo.AzimuthDeg)
+                || !double.IsFinite(topo.ElevationDeg)
+                || !double.IsFinite(topo.Range))
+                throw new Zeptomoby.OrbitTools.DecayException();
+
+            var rangeRate = includeRangeRate
+                ? ComputeRangeRateKmPerSec(groundSite, satEci, utc)
+                : 0;
             return OrbitToolsMapping.ToLookAngles(topo, rangeRate);
         }
     }
@@ -93,19 +91,18 @@ public sealed class PublicOrbitToolsPropagator : IOrbitPropagator
         DateTime utc,
         bool includeRangeRate = true)
     {
-        lock (_gate)
+        var entry = GetEntry(noradId);
+        var groundSite = GetOrCreateSiteForCurrentThread(site);
+        lock (entry.Gate)
         {
-            var orbit = GetOrbitUnlocked(noradId);
-            // One SGP4 evaluation shared by look angles, subpoint, and ECI.
-            var satEci = PropagateUnlocked(orbit, utc);
-            var subpoint = OrbitToolsMapping.ToGeoCoordinate(satEci);
+            // One SGP4 evaluation and one geodetic conversion shared by look angles, subpoint, and ECI.
+            var (satEci, subpoint) = PropagateWithSubpointUnlocked(entry.Orbit, utc);
             var eci = OrbitToolsMapping.ToEciPosition(satEci);
 
             LookAngles? look = null;
             Exception? lookError = null;
             try
             {
-                var groundSite = GetOrCreateSiteUnlocked(site);
                 var topo = groundSite.GetLookAngle(satEci);
                 var rangeRate = includeRangeRate
                     ? ComputeRangeRateKmPerSec(groundSite, satEci, utc)
@@ -122,17 +119,28 @@ public sealed class PublicOrbitToolsPropagator : IOrbitPropagator
         }
     }
 
-    private Zeptomoby.OrbitTools.Site GetOrCreateSiteUnlocked(GroundStation site)
+    private Zeptomoby.OrbitTools.Site GetOrCreateSiteForCurrentThread(GroundStation site)
     {
+        var cache = _siteCache.Value!;
+        var generation = Volatile.Read(ref _siteCacheGeneration);
+        if (cache.Generation != generation)
+        {
+            cache.Sites.Clear();
+            cache.Generation = generation;
+        }
+
         var key = (
             Math.Round(site.LatitudeDeg, 6),
             Math.Round(site.LongitudeDeg, 6),
             Math.Round(site.AltitudeKm, 6));
 
-        if (!_siteCache.TryGetValue(key, out var groundSite))
+        if (!cache.Sites.TryGetValue(key, out var groundSite))
         {
+            if (cache.Sites.Count >= MaxCachedSitesPerThread)
+                cache.Sites.Clear();
+
             groundSite = OrbitToolsMapping.CreateSite(site);
-            _siteCache[key] = groundSite;
+            cache.Sites[key] = groundSite;
         }
 
         return groundSite;
@@ -145,7 +153,7 @@ public sealed class PublicOrbitToolsPropagator : IOrbitPropagator
     {
         try
         {
-            RangeRateComputationCount++;
+            Interlocked.Increment(ref _rangeRateComputationCount);
             var obsEci = groundSite.PositionEci(utc);
             return RangeRateCalculator.ComputeKmPerSec(satEci, obsEci);
         }
@@ -160,25 +168,51 @@ public sealed class PublicOrbitToolsPropagator : IOrbitPropagator
     /// position instead of <see cref="Zeptomoby.OrbitTools.DecayException"/>. Callers already
     /// skip that exception, so a non-finite position is reported the same way.
     /// </summary>
-    private Zeptomoby.OrbitTools.EciTime PropagateUnlocked(Zeptomoby.OrbitTools.Orbit orbit, DateTime utc)
+    private Zeptomoby.OrbitTools.EciTime PropagateEciUnlocked(Zeptomoby.OrbitTools.Orbit orbit, DateTime utc)
     {
-        SatellitePositionEciCount++;
+        Interlocked.Increment(ref _satellitePositionEciCount);
         var eci = orbit.PositionEci(utc);
-        var geo = OrbitToolsMapping.ToGeoCoordinate(eci);
-        if (!geo.HasFinitePosition
-            || !double.IsFinite(geo.AltitudeKm)
-            || !double.IsFinite(eci.Position.X)
-            || !double.IsFinite(eci.Position.Y)
-            || !double.IsFinite(eci.Position.Z))
+        var x = eci.Position.X;
+        var y = eci.Position.Y;
+        var z = eci.Position.Z;
+        if (!double.IsFinite(x)
+            || !double.IsFinite(y)
+            || !double.IsFinite(z)
+            || (x == 0 && y == 0 && z == 0))
             throw new Zeptomoby.OrbitTools.DecayException();
 
         return eci;
     }
 
-    private Zeptomoby.OrbitTools.Orbit GetOrbitUnlocked(string noradId)
+    private (Zeptomoby.OrbitTools.EciTime Eci, GeoCoordinate Subpoint) PropagateWithSubpointUnlocked(
+        Zeptomoby.OrbitTools.Orbit orbit,
+        DateTime utc)
     {
-        if (!_satellites.TryGetValue(noradId, out var pair))
+        var eci = PropagateEciUnlocked(orbit, utc);
+        var geo = OrbitToolsMapping.ToGeoCoordinate(eci);
+        if (!geo.HasFinitePosition || !double.IsFinite(geo.AltitudeKm))
+            throw new Zeptomoby.OrbitTools.DecayException();
+
+        return (eci, geo);
+    }
+
+    private SatelliteEntry GetEntry(string noradId)
+    {
+        if (!_satellites.TryGetValue(noradId, out var entry))
             throw new KeyNotFoundException($"Satellite {noradId} not loaded.");
-        return pair.Orbit;
+        return entry;
+    }
+
+    private sealed class SatelliteEntry(SatelliteCatalogEntry entry, Zeptomoby.OrbitTools.Orbit orbit)
+    {
+        public readonly object Gate = new();
+        public SatelliteCatalogEntry Entry { get; } = entry;
+        public Zeptomoby.OrbitTools.Orbit Orbit { get; } = orbit;
+    }
+
+    private sealed class ThreadSiteCache
+    {
+        public int Generation;
+        public readonly Dictionary<(double, double, double), Zeptomoby.OrbitTools.Site> Sites = new();
     }
 }

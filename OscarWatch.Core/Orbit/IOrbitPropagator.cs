@@ -11,6 +11,18 @@ public interface IOrbitPropagator
     GeoCoordinate GetSubpoint(string noradId, DateTime utc);
     EciPosition GetEciPosition(string noradId, DateTime utc);
     LookAngles GetLookAngles(string noradId, GroundStation site, DateTime utc);
+
+    /// <summary>
+    /// Computes look angles, optionally skipping observer ECI + range-rate calculation
+    /// when <paramref name="includeRangeRate"/> is false (non-Doppler callers).
+    /// </summary>
+    LookAngles GetLookAngles(string noradId, GroundStation site, DateTime utc, bool includeRangeRate)
+    {
+        var look = GetLookAngles(noradId, site, utc);
+        if (!includeRangeRate && look.RangeRateKmPerSec != 0)
+            return look with { RangeRateKmPerSec = 0 };
+        return look;
+    }
     bool HasSatellite(string noradId);
     IReadOnlyCollection<string> LoadedNoradIds { get; }
 

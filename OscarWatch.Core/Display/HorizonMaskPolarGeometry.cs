@@ -17,11 +17,12 @@ public static class HorizonMaskPolarGeometry
         if (mask is null || !mask.HasPoints || sampleCount < 3)
             return [];
 
+        var compiled = mask.Compile();
         var list = new List<(double, double)>(sampleCount);
         for (var i = 0; i < sampleCount; i++)
         {
             var az = i * 360.0 / sampleCount;
-            list.Add((az, mask.ElevationAt(az)));
+            list.Add((az, compiled.ElevationAt(az)));
         }
 
         return list;

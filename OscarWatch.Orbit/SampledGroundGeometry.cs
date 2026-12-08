@@ -34,34 +34,54 @@ public sealed class SampledGroundGeometry : IGroundGeometry
         // Optimized: Pre-calculate step count to avoid reallocations
         var timeSpan = utcEnd - utcStart;
         var stepCount = (int)(timeSpan.Ticks / step.Ticks) + 1;
-        var rawPoints = new List<GeoCoordinate?>(stepCount);
-
-        // Optimized: Use for-loop instead of while-loop to avoid DateTime addition in condition
-        // Preserve original DateTimeKind from utcStart instead of forcing UTC
+        // Fast path: collect valid points directly in a single list; only switch to gap-handling if a sample fails.
         var stepTicks = step.Ticks;
         var startTicks = utcStart.Ticks;
         var endTicks = utcEnd.Ticks;
         var originalKind = utcStart.Kind;
 
+        var points = new List<GeoCoordinate>(stepCount);
+        List<GeoCoordinate?>? rawPoints = null;
+
         for (var tickOffset = 0L; startTicks + tickOffset <= endTicks; tickOffset += stepTicks)
         {
             var t = new DateTime(startTicks + tickOffset, originalKind);
+            GeoCoordinate? sample = null;
             try
             {
                 var point = usePropagator
                     ? _propagator.GetSubpoint(satellite.NoradId, t)
                     : OrbitToolsMapping.ToGeoCoordinate(orbit!.PositionEci(t));
                 // A non-finite position is a failed sample, same as an exception.
-                rawPoints.Add(point.HasFinitePosition ? point : null);
+                if (point.HasFinitePosition)
+                    sample = point;
             }
             catch
             {
+                sample = null;
+            }
+
+            if (rawPoints is not null)
+            {
+                rawPoints.Add(sample);
+            }
+            else if (sample is not null)
+            {
+                points.Add(sample);
+            }
+            else
+            {
+                rawPoints = new List<GeoCoordinate?>(stepCount);
+                for (var pi = 0; pi < points.Count; pi++)
+                    rawPoints.Add(points[pi]);
                 rawPoints.Add(null);
             }
         }
 
-        // Optimized: Pre-allocate final list with estimated capacity (most points will be valid)
-        var points = new List<GeoCoordinate>(rawPoints.Count);
+        if (rawPoints is null)
+            return points;
+
+        points.Clear();
         var i = 0;
 
         while (i < rawPoints.Count)
@@ -137,23 +157,14 @@ public sealed class SampledGroundGeometry : IGroundGeometry
 
         var altKm = TleAltitude.ResolveAltitudeKm(subpoint.AltitudeKm, satellite);
         var radiusDeg = FootprintGeometry.HorizonRadiusDeg(altKm, minimumElevationDeg);
-        if (radiusDeg <= 0)
-            return [];
-        const int samples = 90;
-        var ring = new List<GeoCoordinate>(samples);
-
-        for (var i = 0; i < samples; i++)
-        {
-            var bearing = i * 360.0 / samples;
-            var (lat, lon) = SphericalGeo.DestinationPoint(
-                subpoint.LatitudeDeg,
-                subpoint.LongitudeDeg,
-                radiusDeg,
-                bearing);
-            ring.Add(new GeoCoordinate(lat, lon));
-
-        }
-
-        return ring;
+        return FootprintGeometry.BuildRing(subpoint, radiusDeg);
     }
+
+    public IReadOnlyList<GeoCoordinate> GetFootprintFromSubpoint(
+        SatelliteCatalogEntry satellite,
+        DateTime utc,
+        GeoCoordinate subpoint,
+        double radiusDeg,
+        double minimumElevationDeg) =>
+        FootprintGeometry.BuildRing(subpoint, radiusDeg);
 }
