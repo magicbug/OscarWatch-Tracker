@@ -27,14 +27,33 @@ public sealed class CwWaterfallControl : Control
     private const double ScaleHeight = 14;
 
     private static readonly double[] ScaleMarks = [400, 800, 1200, 1600];
+    private static readonly Typeface ScaleTypeface = new("Consolas");
     private static readonly IBrush Background = new SolidColorBrush(Color.FromRgb(8, 10, 18));
     private static readonly IBrush BandShade = new SolidColorBrush(Color.FromArgb(40, 120, 200, 255));
     private static readonly IPen BandEdge = new Pen(new SolidColorBrush(Color.FromArgb(170, 140, 210, 255)), 1);
     private static readonly IPen ToneInBand = new Pen(new SolidColorBrush(Color.FromRgb(255, 235, 60)), 1.5);
     private static readonly IPen ToneOutOfBand = new Pen(new SolidColorBrush(Color.FromRgb(255, 120, 90)), 1.5, new DashStyle([4, 3], 0));
     private static readonly IBrush LabelBrush = new SolidColorBrush(Color.FromRgb(230, 230, 230));
+    private static readonly Lazy<FormattedText[]> ScaleLabels = new(() =>
+    {
+        var labels = new FormattedText[ScaleMarks.Length];
+        for (var i = 0; i < ScaleMarks.Length; i++)
+        {
+            labels[i] = new FormattedText(
+                $"{ScaleMarks[i]:0}",
+                System.Globalization.CultureInfo.InvariantCulture,
+                FlowDirection.LeftToRight,
+                ScaleTypeface,
+                12,
+                LabelBrush);
+        }
 
+        return labels;
+    });
+
+    private readonly float[] _rowScratch = new float[Columns];
     private WriteableBitmap? _bitmap;
+    private int _headRow;
     private int _filledRows;
     private bool _primed;
     private double _noiseFloor = -80;
@@ -129,15 +148,24 @@ public sealed class CwWaterfallControl : Control
         }
     }
 
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        _bitmap?.Dispose();
+        _bitmap = null;
+        _headRow = 0;
+        _filledRows = 0;
+        base.OnDetachedFromVisualTree(e);
+    }
+
     private void AddRow(float[] bins)
     {
-        var row = new float[Columns];
         var n = Math.Min(Columns, bins.Length);
-        Array.Copy(bins, row, n);
+        Array.Copy(bins, _rowScratch, n);
+        var fill = _rowScratch[Math.Max(0, n - 1)];
         for (var i = n; i < Columns; i++)
-            row[i] = row[Math.Max(0, n - 1)];
+            _rowScratch[i] = fill;
 
-        var floor = Ft4SpectrumAnalyzer.EstimateNoiseFloorDb(row, percentile: 0.20f);
+        var floor = Ft4SpectrumAnalyzer.EstimateNoiseFloorDb(_rowScratch, percentile: 0.20f);
         if (!_primed)
         {
             _noiseFloor = floor;
@@ -148,11 +176,11 @@ public sealed class CwWaterfallControl : Control
             _noiseFloor += (floor - _noiseFloor) * (floor > _noiseFloor ? 0.02 : 0.008);
         }
 
-        PaintRow(row);
+        PaintRow(_rowScratch);
         InvalidateVisual();
     }
 
-    private unsafe void PaintRow(float[] row)
+    private unsafe void PaintRow(ReadOnlySpan<float> row)
     {
         _bitmap ??= new WriteableBitmap(
             new PixelSize(Columns, HistoryRows),
@@ -160,45 +188,18 @@ public sealed class CwWaterfallControl : Control
             PixelFormat.Bgra8888,
             AlphaFormat.Premul);
 
+        WaterfallRenderHelper.AdvanceRingHead(ref _headRow, ref _filledRows, HistoryRows);
+
         using var fb = _bitmap.Lock();
         var ptr = (byte*)fb.Address.ToPointer();
         var stride = fb.RowBytes;
-        if (_filledRows == 0)
-            new Span<byte>(ptr, stride * HistoryRows).Clear();
-        Buffer.MemoryCopy(ptr, ptr + stride, stride * (HistoryRows - 1), stride * (HistoryRows - 1));
-        for (var x = 0; x < Columns; x++)
-        {
-            var c = MapColour(Math.Clamp((row[x] - _noiseFloor) / RangeDb, 0, 1));
-            var p = ptr + x * 4;
-            p[0] = c.B;
-            p[1] = c.G;
-            p[2] = c.R;
-            p[3] = 255;
-        }
-
-        if (_filledRows < HistoryRows)
-            _filledRows++;
-    }
-
-    private static Color MapColour(double t)
-    {
-        t = Math.Pow(t, 1.15);
-        if (t < 0.25)
-            return Color.FromRgb(0, 0, (byte)(30 + 400 * t));
-        if (t < 0.5)
-        {
-            var u = (t - 0.25) / 0.25;
-            return Color.FromRgb(0, (byte)(170 * u), (byte)(130 + 80 * u));
-        }
-
-        if (t < 0.75)
-        {
-            var u = (t - 0.5) / 0.25;
-            return Color.FromRgb((byte)(210 * u), (byte)(170 + 50 * u), (byte)(210 * (1 - u)));
-        }
-
-        var v = (t - 0.75) / 0.25;
-        return Color.FromRgb((byte)(210 + 45 * v), (byte)(220 + 35 * v), (byte)(40 + 215 * v));
+        WaterfallRenderHelper.WriteRow(
+            new Span<byte>(ptr + (_headRow * stride), Columns * 4),
+            Columns,
+            WaterfallRenderHelper.CwSstvBgraLut,
+            row,
+            _noiseFloor,
+            1.0 / RangeDb);
     }
 
     private static double X(double hz, double width) => Ft4SpectrumAnalyzer.HzToPixel(hz, width, MinHz, MaxHz);
@@ -214,10 +215,8 @@ public sealed class CwWaterfallControl : Control
         context.FillRectangle(Background, new Rect(0, 0, w, h));
         if (_bitmap is not null && _filledRows > 0)
         {
-            context.DrawImage(
-                _bitmap,
-                new Rect(0, 0, Columns, _filledRows),
-                new Rect(0, waterfall.Y, w, waterfall.Height * _filledRows / HistoryRows));
+            WaterfallRenderHelper.DrawRingBitmap(
+                context, _bitmap, Columns, HistoryRows, _headRow, _filledRows, waterfall);
         }
 
         var bandLeft = Math.Round(X(BandLowHz + _bandOffsetHz, w)) + 0.5;
@@ -226,16 +225,11 @@ public sealed class CwWaterfallControl : Control
         context.DrawLine(BandEdge, new Point(bandLeft, waterfall.Y), new Point(bandLeft, h));
         context.DrawLine(BandEdge, new Point(bandRight, waterfall.Y), new Point(bandRight, h));
 
-        foreach (var hz in ScaleMarks)
+        var labels = ScaleLabels.Value;
+        for (var i = 0; i < ScaleMarks.Length; i++)
         {
-            var x = Math.Round(X(hz, w)) + 0.5;
-            var label = new FormattedText(
-                $"{hz:0}",
-                System.Globalization.CultureInfo.InvariantCulture,
-                FlowDirection.LeftToRight,
-                new Typeface("Consolas"),
-                12,
-                LabelBrush);
+            var x = Math.Round(X(ScaleMarks[i], w)) + 0.5;
+            var label = labels[i];
             context.DrawText(label, new Point(Math.Clamp(x - label.Width / 2, 0, w - label.Width), -1));
         }
 

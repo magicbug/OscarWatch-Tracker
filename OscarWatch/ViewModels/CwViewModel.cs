@@ -52,6 +52,7 @@ public partial class CwViewModel : ViewModelBase, IDisposable
     private DateTime _lastSpeedUtc = DateTime.MinValue;
     private bool _loadingDevices;
     private bool _syncingAlignSettings;
+    private bool _windowOpen;
     private bool _disposed;
     private string? _lastError;
     private bool _startedByAuto;
@@ -275,9 +276,37 @@ public partial class CwViewModel : ViewModelBase, IDisposable
         }
     }
 
+    internal static bool ShouldRunWaterfallTimer(bool windowOpen, bool isRunning, bool disposed) =>
+        windowOpen && isRunning && !disposed;
+
+    internal bool IsWaterfallTimerRunning => _waterfallTimer.IsEnabled;
+
+    partial void OnIsRunningChanged(bool value) => UpdateWaterfallTimerState();
+
+    private void UpdateWaterfallTimerState()
+    {
+        if (ShouldRunWaterfallTimer(_windowOpen, IsRunning, _disposed))
+        {
+            if (!_waterfallTimer.IsEnabled)
+            {
+                _lastWaterfallTick = Stopwatch.GetTimestamp();
+                _waterfallCredit = 0;
+                _waterfallTimer.Start();
+            }
+        }
+        else
+        {
+            if (_waterfallTimer.IsEnabled)
+                _waterfallTimer.Stop();
+            _waterfallBacklog.Clear();
+            _waterfallCredit = 0;
+        }
+    }
+
     public void OnWindowOpened()
     {
         // Opening the window mid-pass should listen straight away if the satellite is already up.
+        _windowOpen = true;
         _autoStart.ResetTracking();
         _lastAutoStartCheckUtc = DateTime.MinValue;
         SyncAlignSettingsFromConfig();
@@ -293,13 +322,14 @@ public partial class CwViewModel : ViewModelBase, IDisposable
         _cwKeyer.Refresh(_tracker.GetCurrent());
         _ = RefreshWorkedAsync();
         _uiTimer.Start();
-        _waterfallTimer.Start();
+        UpdateWaterfallTimerState();
     }
 
     public void OnWindowClosed()
     {
+        _windowOpen = false;
         _uiTimer.Stop();
-        _waterfallTimer.Stop();
+        UpdateWaterfallTimerState();
         _cwKeyer.DetachHost(CwKeyerHost.Decoder);
         StopReceiver();
         _settings.RequestSave();
@@ -969,8 +999,9 @@ public partial class CwViewModel : ViewModelBase, IDisposable
         if (_disposed)
             return;
         _disposed = true;
+        _windowOpen = false;
         _uiTimer.Stop();
-        _waterfallTimer.Stop();
+        UpdateWaterfallTimerState();
         if (_watchingLogbook)
             _logbookRepository.QsosChanged -= OnLogbookQsosChanged;
         _receiver.TextDecoded -= OnTextDecoded;
