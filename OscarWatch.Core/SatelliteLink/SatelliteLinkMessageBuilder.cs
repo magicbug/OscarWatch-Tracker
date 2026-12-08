@@ -1,5 +1,6 @@
 using System.Globalization;
 using OscarWatch.Core.Cloudlog;
+using OscarWatch.Core.Eme;
 using OscarWatch.Core.Logbook;
 using OscarWatch.Core.Models;
 
@@ -18,7 +19,9 @@ public static class SatelliteLinkMessageBuilder
     public static SatelliteLinkMessage Build(
         RigTrackingContext context,
         bool onlyWhenInRange,
-        DateTime timestampUtc)
+        DateTime timestampUtc,
+        EmeFrame? emeFrame = null,
+        PassInfo? moonWindow = null)
     {
         var elevation = context.TrackState.LookAngles?.ElevationDeg ?? double.NegativeInfinity;
         if (onlyWhenInRange && elevation <= 0)
@@ -45,6 +48,11 @@ public static class SatelliteLinkMessageBuilder
                 RangeRateKmPerSec = look.RangeRateKmPerSec,
                 IsSunlit = context.TrackState.IsSunlit
             };
+
+        var isMoon = string.Equals(
+            context.TrackState.NoradId,
+            MoonWindows.MoonId,
+            StringComparison.OrdinalIgnoreCase);
 
         return new SatelliteLinkMessage
         {
@@ -73,12 +81,43 @@ public static class SatelliteLinkMessageBuilder
             },
             Tracking = tracking,
             DopplerStrategy = MapDopplerStrategy(context.DopplerStrategy),
+            Eme = isMoon ? BuildEmeInfo(emeFrame, moonWindow) : null,
             WispDde = WispDdeFormatter.FormatFromContext(
                 context,
                 radioUpdate.UplinkHz,
                 radioUpdate.DownlinkHz,
                 radioUpdate.UplinkMode,
                 radioUpdate.DownlinkMode)
+        };
+    }
+
+    public static SatelliteLinkEmeInfo? BuildEmeInfo(EmeFrame? frame, PassInfo? moonWindow)
+    {
+        if (frame is null && moonWindow is null)
+            return null;
+
+        SatelliteLinkEmeWindowInfo? window = null;
+        if (moonWindow is not null)
+        {
+            window = new SatelliteLinkEmeWindowInfo
+            {
+                AosUtc = FormatTimestamp(moonWindow.AosUtc),
+                LosUtc = FormatTimestamp(moonWindow.LosUtc)
+            };
+        }
+
+        if (frame is null)
+            return new SatelliteLinkEmeInfo { Window = window };
+
+        return new SatelliteLinkEmeInfo
+        {
+            OwnEchoShiftHz = frame.OwnEchoShiftHz,
+            LibrationSpreadHz = frame.LibrationSpreadHz,
+            ExtraPathLossDb = frame.ExtraPathLossDb,
+            SkyTemperatureK = frame.SkyNoise?.SkyTemperatureK,
+            SpatialPolarisationDeg = frame.Polarisation?.SpatialOffsetDeg,
+            HomeFaradayDeg = frame.Polarisation?.HomeFaraday?.AngleDeg,
+            Window = window
         };
     }
 

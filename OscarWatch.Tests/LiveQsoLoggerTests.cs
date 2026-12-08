@@ -207,7 +207,12 @@ public class LiveQsoLoggerTests : IDisposable
         public int ClientCount => 0;
         public string? LastError => null;
         public void ApplySettings(SatelliteLinkSettings settings) { }
-        public void Publish(SatelliteTrackState? track, RigTrackingContext? context, bool force = false) { }
+        public void Publish(
+            SatelliteTrackState? track,
+            RigTrackingContext? context,
+            bool force = false,
+            OscarWatch.Core.Eme.EmeFrame? emeFrame = null,
+            PassInfo? moonWindow = null) { }
         public void PublishQso(QsoRecord record, QsoLogbook logbook, SatelliteLinkQsoEventKind kind, string? noradId = null) { }
         public void PublishPassAlert(PassInfo pass, DateTime utcNow) { }
         public Task<bool> TestBindAsync(SatelliteLinkSettings settings, CancellationToken cancellationToken = default) =>

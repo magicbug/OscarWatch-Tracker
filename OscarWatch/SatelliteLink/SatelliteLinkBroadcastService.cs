@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using OscarWatch.Core.Eme;
 using OscarWatch.Core.Models;
 using OscarWatch.Core.SatelliteLink;
 using OscarWatch.Core.Services;
@@ -54,13 +55,23 @@ public sealed class SatelliteLinkBroadcastService : ISatelliteLinkBroadcastServi
         _ = ApplySettingsAsync();
     }
 
-    public void Publish(SatelliteTrackState? track, RigTrackingContext? context, bool force = false)
+    public void Publish(
+        SatelliteTrackState? track,
+        RigTrackingContext? context,
+        bool force = false,
+        EmeFrame? emeFrame = null,
+        PassInfo? moonWindow = null)
     {
         if (!_settings.Enabled || !_host.IsListening)
             return;
 
         var message = context is not null
-            ? SatelliteLinkMessageBuilder.Build(context, _settings.OnlyWhenInRange, DateTime.UtcNow)
+            ? SatelliteLinkMessageBuilder.Build(
+                context,
+                _settings.OnlyWhenInRange,
+                DateTime.UtcNow,
+                emeFrame,
+                moonWindow)
             : track is not null && !string.IsNullOrWhiteSpace(track.Name)
                 ? BuildNameOnly(track)
                 : SatelliteLinkMessageBuilder.BuildEmpty(DateTime.UtcNow);

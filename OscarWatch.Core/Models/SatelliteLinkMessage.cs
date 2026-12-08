@@ -36,13 +36,21 @@ public sealed class SatelliteLinkMessage
     [JsonPropertyName("dopplerStrategy")]
     public string? DopplerStrategy { get; init; }
 
+    [JsonPropertyName("eme")]
+    public SatelliteLinkEmeInfo? Eme { get; init; }
+
     [JsonPropertyName("wispDde")]
     public string WispDde { get; init; } = NoSatelliteWispDde;
 
     public string Signature =>
         InRange && Satellite is not null && Frequencies is not null
-            ? $"{Satellite.Name}|{Satellite.NoradId}|{Frequencies.UplinkHz}|{Frequencies.DownlinkHz}|{Frequencies.UplinkMode}|{Frequencies.DownlinkMode}|{Tracking?.AzimuthDeg}|{Tracking?.ElevationDeg}"
+            ? $"{Satellite.Name}|{Satellite.NoradId}|{Frequencies.UplinkHz}|{Frequencies.DownlinkHz}|{Frequencies.UplinkMode}|{Frequencies.DownlinkMode}|{Tracking?.AzimuthDeg}|{Tracking?.ElevationDeg}|{EmeSignature}"
             : "empty";
+
+    private string EmeSignature =>
+        Eme is null
+            ? ""
+            : $"{Eme.OwnEchoShiftHz}|{Eme.LibrationSpreadHz}|{Eme.ExtraPathLossDb}|{Eme.SkyTemperatureK}|{Eme.SpatialPolarisationDeg}|{Eme.HomeFaradayDeg}|{Eme.Window?.AosUtc}|{Eme.Window?.LosUtc}";
 }
 
 public sealed class SatelliteLinkSatelliteInfo
@@ -106,4 +114,38 @@ public sealed class SatelliteLinkTrackingInfo
 
     [JsonPropertyName("isSunlit")]
     public bool IsSunlit { get; init; }
+}
+
+/// <summary>EME-only figures on a Moon <c>satelliteStatus</c> frame (<c>noradId</c> <c>MOON</c>).</summary>
+public sealed class SatelliteLinkEmeInfo
+{
+    [JsonPropertyName("ownEchoShiftHz")]
+    public double? OwnEchoShiftHz { get; init; }
+
+    [JsonPropertyName("librationSpreadHz")]
+    public double? LibrationSpreadHz { get; init; }
+
+    [JsonPropertyName("extraPathLossDb")]
+    public double? ExtraPathLossDb { get; init; }
+
+    [JsonPropertyName("skyTemperatureK")]
+    public double? SkyTemperatureK { get; init; }
+
+    [JsonPropertyName("spatialPolarisationDeg")]
+    public double? SpatialPolarisationDeg { get; init; }
+
+    [JsonPropertyName("homeFaradayDeg")]
+    public double? HomeFaradayDeg { get; init; }
+
+    [JsonPropertyName("window")]
+    public SatelliteLinkEmeWindowInfo? Window { get; init; }
+}
+
+public sealed class SatelliteLinkEmeWindowInfo
+{
+    [JsonPropertyName("aosUtc")]
+    public string AosUtc { get; init; } = "";
+
+    [JsonPropertyName("losUtc")]
+    public string LosUtc { get; init; } = "";
 }

@@ -1558,6 +1558,10 @@ public partial class MainViewModel : ViewModelBase
     private MoonTrackingSolution? _moonSolution;
     private DateTime _moonSolutionAtUtc = DateTime.MinValue;
     private static readonly TimeSpan MoonSolutionMaxAge = TimeSpan.FromMilliseconds(200);
+    private IReadOnlyList<PassInfo>? _moonLinkWindows;
+    private DateTime _moonLinkWindowsAtUtc = DateTime.MinValue;
+    private string? _moonLinkWindowsKey;
+    private static readonly TimeSpan MoonLinkWindowsMaxAge = TimeSpan.FromMinutes(5);
 
     /// <summary>
     /// The Moon at the real time (never the map time, so scrubbing the map cannot move hardware), or null when
@@ -1613,9 +1617,92 @@ public partial class MainViewModel : ViewModelBase
     private void PushSatelliteLink(SatelliteTrackState? focused, bool force = false)
     {
         if (IsTrackingMoon)
-            focused = null;
+        {
+            var moon = GetMoonTrackingSolution();
+            if (moon is null)
+            {
+                _satelliteLink.Publish(null, null, force);
+                return;
+            }
+
+            var now = DateTime.UtcNow;
+            var emeFrame = BuildSatelliteLinkEmeFrame(now);
+            var window = FindMoonLinkWindow(now);
+            _satelliteLink.Publish(moon.RotatorTarget, moon.RigContext, force, emeFrame, window);
+            return;
+        }
+
         var context = Frequencies.TryBuildRigTrackingContext(focused);
         _satelliteLink.Publish(focused, context, force);
+    }
+
+    /// <summary>
+    /// Live EME figures for Satellite link at wall-clock UTC (same clock as Moon hardware tracking).
+    /// </summary>
+    private EmeFrame? BuildSatelliteLinkEmeFrame(DateTime utc)
+    {
+        var settings = _settings.Current;
+        var eme = settings.Eme;
+        if (eme is null)
+            return null;
+
+        var site = settings.GroundStation;
+        var station = new StationPosition(site.LatitudeDeg, site.LongitudeDeg, site.AltitudeMetersAsl);
+        return EmeFrameBuilder.Build(
+            utc,
+            station,
+            eme,
+            site.HorizonMask,
+            next: null,
+            frequencyIsUsable: true,
+            solarFlux: eme.EffectiveSolarFlux());
+    }
+
+    /// <summary>
+    /// Current home Moon window if the Moon is up, otherwise the next rise/set window within 48 hours.
+    /// </summary>
+    private PassInfo? FindMoonLinkWindow(DateTime utc)
+    {
+        var settings = _settings.Current;
+        var eme = settings.Eme;
+        if (eme is null)
+            return null;
+
+        var site = settings.GroundStation;
+        var station = new StationPosition(site.LatitudeDeg, site.LongitudeDeg, site.AltitudeMetersAsl);
+        var rule = new MoonVisibilityRule(
+            eme.ElevationLimitDeg,
+            eme.MaximumElevationDeg,
+            eme.UseHorizonMask ? site.HorizonMask : null);
+        var key = string.Join(
+            '|',
+            site.LatitudeDeg.ToString("F4", System.Globalization.CultureInfo.InvariantCulture),
+            site.LongitudeDeg.ToString("F4", System.Globalization.CultureInfo.InvariantCulture),
+            eme.ElevationLimitDeg.ToString("F1", System.Globalization.CultureInfo.InvariantCulture),
+            eme.MaximumElevationDeg.ToString("F1", System.Globalization.CultureInfo.InvariantCulture),
+            eme.UseHorizonMask,
+            utc.Date.Ticks);
+
+        if (_moonLinkWindows is null
+            || key != _moonLinkWindowsKey
+            || utc - _moonLinkWindowsAtUtc > MoonLinkWindowsMaxAge
+            || utc < _moonLinkWindowsAtUtc)
+        {
+            _moonLinkWindows = MoonWindows.Find(rule, station, utc.AddHours(-1), utc.AddHours(48));
+            _moonLinkWindowsKey = key;
+            _moonLinkWindowsAtUtc = utc;
+        }
+
+        PassInfo? next = null;
+        foreach (var pass in _moonLinkWindows)
+        {
+            if (pass.AosUtc <= utc && utc < pass.LosUtc)
+                return pass;
+            if (pass.AosUtc > utc && (next is null || pass.AosUtc < next.AosUtc))
+                next = pass;
+        }
+
+        return next;
     }
 
     private void ApplySatelliteLinkSettings()
