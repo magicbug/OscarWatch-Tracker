@@ -17,6 +17,12 @@ public sealed class AfskSlicerBank
     private static readonly int[] BalancesBDb = [-3, 0, 3, 6];
     private static readonly int[] BalancesCDb = [-3, 0, 3, 6];
 
+    /// <summary>Direwolf profile A slicers, geometric from −6 dB to +12 dB of space gain.</summary>
+    private static readonly float[] RrcSpaceGains = BuildRrcGains();
+
+    /// <summary>Direwolf profile B decision offsets. Positive demod is mark, so the offset is subtracted.</summary>
+    private static readonly float[] PhaseThresholds = [-0.5f, -0.25f, 0f, 0.25f, 0.5f];
+
     private readonly AfskBandPassFilter _filter = new();
     private readonly ToneChannel[] _channels;
     private readonly Path[] _paths;
@@ -38,7 +44,9 @@ public sealed class AfskSlicerBank
                     AfskFrequencyOffsetDecoders.SpaceHz + offset,
                     [12],
                     [1600]);
-            channels.Add(new ToneChannel(offset, tone));
+            var mark = AfskFrequencyOffsetDecoders.MarkHz + offset;
+            var space = AfskFrequencyOffsetDecoders.SpaceHz + offset;
+            channels.Add(new ToneChannel(offset, tone, new AfskDirewolfDemod(mark, space)));
         }
 
         _channels = channels.ToArray();
@@ -64,9 +72,30 @@ public sealed class AfskSlicerBank
                 paths.Add(new Path(ch, $"{tag} AGC", PathKind.Agc, CorrelatorA, 1));
                 paths.Add(new Path(ch, $"{tag} D", PathKind.Discriminator, 0, 1));
             }
+
+            var prefix = ch.OffsetHz == 0 ? "" : $"F{ch.OffsetHz:+0;-0;0} ";
+            foreach (var gain in RrcSpaceGains)
+            {
+                var db = 20 * Math.Log10(gain);
+                paths.Add(new Path(ch, $"{prefix}R{db:+0;-0;0}", PathKind.Rrc, 0, gain));
+            }
+
+            foreach (var threshold in PhaseThresholds)
+                paths.Add(new Path(ch, $"{prefix}P{threshold:+0.00;-0.00;0}", PathKind.Phase, 0, 1, threshold));
         }
 
         _paths = paths.ToArray();
+    }
+
+    private static float[] BuildRrcGains()
+    {
+        const int count = 9;
+        var gains = new float[count];
+        gains[0] = 0.5f;
+        var step = Math.Pow(4.0 / 0.5, 1.0 / (count - 1));
+        for (var i = 1; i < count; i++)
+            gains[i] = (float)(gains[i - 1] * step);
+        return gains;
     }
 
     /// <summary>Paths on the centre (0 Hz offset) bank; used as the quality percentage denominator.</summary>
@@ -100,7 +129,10 @@ public sealed class AfskSlicerBank
     {
         _filter.Reset();
         foreach (var ch in _channels)
+        {
             ch.Tone.Reset();
+            ch.Direwolf.Reset();
+        }
         foreach (var p in _paths)
         {
             p.Clock.Reset();
@@ -115,7 +147,10 @@ public sealed class AfskSlicerBank
     {
         var x = _filter.Process(sample);
         foreach (var ch in _channels)
+        {
             ch.Tone.ProcessFiltered(x);
+            ch.Direwolf.Process(x);
+        }
 
         _sample++;
         for (var i = 0; i < _paths.Length; i++)
@@ -126,6 +161,8 @@ public sealed class AfskSlicerBank
             {
                 PathKind.Balance => tone.MarkAmplitude(p.Correlator) - tone.SpaceAmplitude(p.Correlator) * p.SpaceGain,
                 PathKind.Agc => tone.AgcOutput(p.Correlator),
+                PathKind.Rrc => p.Channel.Direwolf.Mark - p.Channel.Direwolf.Space * p.SpaceGain,
+                PathKind.Phase => p.Channel.Direwolf.PhaseRate - p.Threshold,
                 _ => tone.Discriminator
             };
 
@@ -142,13 +179,16 @@ public sealed class AfskSlicerBank
     {
         Balance,
         Agc,
-        Discriminator
+        Discriminator,
+        Rrc,
+        Phase
     }
 
-    private sealed class ToneChannel(int offsetHz, AfskToneDemodulator tone)
+    private sealed class ToneChannel(int offsetHz, AfskToneDemodulator tone, AfskDirewolfDemod direwolf)
     {
         public int OffsetHz { get; } = offsetHz;
         public AfskToneDemodulator Tone { get; } = tone;
+        public AfskDirewolfDemod Direwolf { get; } = direwolf;
     }
 
     private sealed class Path
@@ -159,6 +199,7 @@ public sealed class AfskSlicerBank
             PathKind kind,
             int correlator,
             float spaceGain,
+            float threshold = 0,
             double lockedInertia = AfskClockRecovery.LockedInertia,
             double searchingInertia = AfskClockRecovery.SearchingInertia)
         {
@@ -167,6 +208,7 @@ public sealed class AfskSlicerBank
             Kind = kind;
             Correlator = correlator;
             SpaceGain = spaceGain;
+            Threshold = threshold;
             Clock = new AfskClockRecovery(AfskDemodulator.SampleRate, lockedInertia: lockedInertia, searchingInertia: searchingInertia);
         }
 
@@ -175,6 +217,7 @@ public sealed class AfskSlicerBank
         public PathKind Kind { get; }
         public int Correlator { get; }
         public float SpaceGain { get; }
+        public float Threshold { get; }
         public AfskClockRecovery Clock { get; }
         public HdlcDecoder Hdlc { get; } = new();
     }

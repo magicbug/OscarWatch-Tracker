@@ -18,7 +18,7 @@ public sealed class Wa8lmfBenchmarkTests
 
     /// <summary>
     /// Track 1: 40 minutes of saturated Los Angeles APRS from a data port. Published figures are about
-    /// 1000 to 1012 for Direwolf 1.2 to 1.5; this decoder scored 988 with bit fixing off when written.
+    /// 1000 to 1012 for Direwolf 1.2 to 1.5. This decoder scores 1005 with bit fixing off.
     /// For a like-for-like comparison run Direwolf's <c>atest</c> on the same WAV on the same machine.
     /// </summary>
     [Fact]
@@ -91,10 +91,11 @@ public sealed class Wa8lmfBenchmarkTests
             _output.WriteLine($"Eb/N0 {ebN0Db:0} dB: {count} of 100");
         }
 
-        // When written: 100 at 14 dB, 98 at 12 dB, 23 at 10 dB.
+        // 100 down to 12 dB, 96 at 10 dB and 4 at 8 dB after the root-raised-cosine paths.
         Assert.True(results[0].Decoded >= 99, "20 dB should be clean");
         Assert.True(results.First(r => r.EbN0 == 14).Decoded >= 97, "14 dB regressed");
         Assert.True(results.First(r => r.EbN0 == 12).Decoded >= 88, "12 dB regressed");
+        Assert.True(results.First(r => r.EbN0 == 10).Decoded >= 90, "10 dB regressed");
     }
 
     /// <summary>Track 4: a mobile with flutter, multipath and loss of quieting (a proxy for satellite fading).</summary>
@@ -143,10 +144,10 @@ public sealed class Wa8lmfBenchmarkTests
         Assert.InRange(twistDb, -7, 11);
     }
 
-    /// <summary>Gates sit a little under the scores measured when the modem was written; raise them as it improves.</summary>
-    private const int Track1Gate = 975;
-    private const int Track2Gate = 930;
-    private const int Track4Gate = 95;
+    /// <summary>Gates sit a little under the last measured scores. Raise them when the modem improves.</summary>
+    private const int Track1Gate = 995;
+    private const int Track2Gate = 970;
+    private const int Track4Gate = 105;
 
     private void Report(List<AfskDecodedFrame> frames)
     {
