@@ -8020,4 +8020,136 @@ Ultima versione: {1} ({2})</value>
   <data name="Settings.Moon.UseManualSolarFlux">
     <value>Imposta manualmente il flusso solare (SFU)</value>
   </data>
-<data name="Window.EmePlanner.Title"><value>EME Planner</value></data><data name="Moon.Plan.OpenPlanner"><value>Open planner</value></data><data name="EmePlanner.Header.Home"><value>Home station</value></data><data name="EmePlanner.Header.Dx"><value>DX locator</value></data><data name="EmePlanner.Header.Range"><value>Range (days)</value></data><data name="EmePlanner.Computing"><value>Computing…</value></data><data name="EmePlanner.SkyView.Title"><value>Sky view (selected day)</value></data><data name="EmePlanner.Elevation.Title"><value>Elevation vs time (UTC)</value></data><data name="EmePlanner.Windows.Title"><value>Best windows</value></data><data name="EmePlanner.Window.Mutual"><value>Mutual Moon window</value></data><data name="EmePlanner.Window.Home"><value>Home Moon window</value></data><data name="EmePlanner.Window.Score"><value>Score</value></data><data name="EmePlanner.AlertMe"><value>Alert me</value></data><data name="EmePlanner.Export.Sked"><value>Export sked (.ics)</value></data><data name="EmePlanner.Export.All"><value>Export all (.ics)</value></data><data name="EmePlanner.Export.AllTitle"><value>Export all EME windows</value></data><data name="EmePlanner.Export.Saved"><value>Calendar exported.</value></data><data name="EmePlanner.Export.Empty"><value>No windows to export.</value></data><data name="EmePlanner.Facts.Title"><value>Moon on this pass</value></data><data name="EmePlanner.Facts.Phase"><value>Phase</value></data><data name="EmePlanner.Facts.Distance"><value>Distance</value></data><data name="EmePlanner.Facts.Declination"><value>Declination</value></data><data name="EmePlanner.Facts.Degradation"><value>Degradation</value></data><data name="EmePlanner.Facts.EchoDelay"><value>Echo delay</value></data><data name="EmePlanner.Facts.SkyNoise"><value>Sky noise</value></data><data name="EmePlanner.Facts.Libration"><value>Libration spread</value></data><data name="EmePlanner.Facts.OwnEcho"><value>Own echo shift</value></data><data name="EmePlanner.Facts.Quality"><value>Quality score</value></data><data name="EmePlanner.Station.Home"><value>Home</value></data><data name="EmePlanner.Station.Dx"><value>DX</value></data><data name="EmePlanner.Station.Column"><value>Station</value></data><data name="EmePlanner.Station.Rise"><value>Rise</value></data><data name="EmePlanner.Station.MaxEl"><value>Max el</value></data><data name="EmePlanner.Station.Set"><value>Set</value></data><data name="EmePlanner.Status.Computing"><value>Computing outlook…</value></data><data name="EmePlanner.Status.Ready"><value>{0} windows ranked</value></data><data name="EmePlanner.Status.Failed"><value>Planner failed: {0}</value></data></root>
+  <data name="Window.EmePlanner.Title">
+    <value>Pianificatore EME</value>
+  </data>
+  <data name="Moon.Plan.OpenPlanner">
+    <value>Apri pianificatore</value>
+  </data>
+  <data name="EmePlanner.Header.Home">
+    <value>Stazione propria</value>
+  </data>
+  <data name="EmePlanner.Header.Dx">
+    <value>Locatore DX</value>
+  </data>
+  <data name="EmePlanner.Header.Range">
+    <value>Intervallo (giorni)</value>
+  </data>
+  <data name="EmePlanner.Computing">
+    <value>Calcolo…</value>
+  </data>
+  <data name="EmePlanner.SkyView.Title">
+    <value>Cielo (giorno selezionato)</value>
+  </data>
+  <data name="EmePlanner.Elevation.Title">
+    <value>Elevazione nel tempo (UTC)</value>
+  </data>
+  <data name="EmePlanner.Windows.Title">
+    <value>Finestre migliori</value>
+  </data>
+  <data name="EmePlanner.Window.Mutual">
+    <value>Finestra lunare comune</value>
+  </data>
+  <data name="EmePlanner.Window.Home">
+    <value>Finestra lunare propria</value>
+  </data>
+  <data name="EmePlanner.Window.Score">
+    <value>Punteggio</value>
+  </data>
+  <data name="EmePlanner.Window.Loss">
+    <value>Perdita</value>
+  </data>
+  <data name="EmePlanner.AlertMe">
+    <value>Avvisami</value>
+  </data>
+  <data name="EmePlanner.AlertSet">
+    <value>Avviso impostato</value>
+  </data>
+  <data name="EmePlanner.Alert.AddTooltip">
+    <value>Avvisa prima di questa finestra lunare, come per un passaggio programmato.</value>
+  </data>
+  <data name="EmePlanner.Alert.RemoveTooltip">
+    <value>Questa finestra avviserà prima dell'inizio. Fare clic per togliere l'avviso.</value>
+  </data>
+  <data name="EmePlanner.Alert.SetStatus">
+    <value>Avviso impostato per {0}.</value>
+  </data>
+  <data name="EmePlanner.Alert.ClearedStatus">
+    <value>Avviso tolto per {0}.</value>
+  </data>
+  <data name="EmePlanner.Export.Sked">
+    <value>Esporta sked (.ics)</value>
+  </data>
+  <data name="EmePlanner.Export.All">
+    <value>Esporta tutto (.ics)</value>
+  </data>
+  <data name="EmePlanner.Export.AllTitle">
+    <value>Esporta tutte le finestre EME</value>
+  </data>
+  <data name="EmePlanner.Export.Saved">
+    <value>Calendario esportato.</value>
+  </data>
+  <data name="EmePlanner.Export.Empty">
+    <value>Nessuna finestra da esportare.</value>
+  </data>
+  <data name="EmePlanner.Facts.Title">
+    <value>Luna in questo passaggio</value>
+  </data>
+  <data name="EmePlanner.Facts.Phase">
+    <value>Fase</value>
+  </data>
+  <data name="EmePlanner.Facts.Distance">
+    <value>Distanza</value>
+  </data>
+  <data name="EmePlanner.Facts.Declination">
+    <value>Declinazione</value>
+  </data>
+  <data name="EmePlanner.Facts.Degradation">
+    <value>Perdita di percorso aggiuntiva</value>
+  </data>
+  <data name="EmePlanner.Facts.EchoDelay">
+    <value>Ritardo dell'eco</value>
+  </data>
+  <data name="EmePlanner.Facts.SkyNoise">
+    <value>Rumore del cielo</value>
+  </data>
+  <data name="EmePlanner.Facts.Libration">
+    <value>Dispersione da librazione</value>
+  </data>
+  <data name="EmePlanner.Facts.OwnEcho">
+    <value>Spostamento dell'eco proprio</value>
+  </data>
+  <data name="EmePlanner.Facts.Quality">
+    <value>Punteggio di qualità</value>
+  </data>
+  <data name="EmePlanner.Station.Home">
+    <value>Tu</value>
+  </data>
+  <data name="EmePlanner.Station.Dx">
+    <value>DX</value>
+  </data>
+  <data name="EmePlanner.Station.Column">
+    <value>Stazione</value>
+  </data>
+  <data name="EmePlanner.Station.Rise">
+    <value>Sorgere</value>
+  </data>
+  <data name="EmePlanner.Station.MaxEl">
+    <value>El. max</value>
+  </data>
+  <data name="EmePlanner.Station.Set">
+    <value>Tramonto</value>
+  </data>
+  <data name="EmePlanner.Status.Computing">
+    <value>Calcolo delle previsioni…</value>
+  </data>
+  <data name="EmePlanner.Status.Ready">
+    <value>{0} finestre ordinate</value>
+  </data>
+  <data name="EmePlanner.Status.Failed">
+    <value>Pianificatore non riuscito: {0}</value>
+  </data>
+  <data name="EmePlanner.Tooltip.Polarisation">
+    <value>polarizzazione</value>
+  </data>
+</root>

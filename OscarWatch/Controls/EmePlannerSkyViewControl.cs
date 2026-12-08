@@ -40,9 +40,13 @@ public sealed class EmePlannerSkyViewControl : ThemeAwareControl
             return;
 
         var palette = UiPaletteResolver.Current;
-        context.FillRectangle(_cache.GetBrush(palette.SkyPlotBackground), new Rect(0, 0, w, h));
+        context.FillRectangle(_cache.GetBrush(palette.SkyPlotBackground), new Rect(0, 0, w, h), cornerRadius: 6f);
 
-        var size = Math.Min(w, h) - 24;
+        // Cardinals sit outside the horizon circle, so the circle itself stays inside the clip.
+        const double labelReach = 28;
+        var size = Math.Min(w, h) - labelReach * 2;
+        if (size < 40)
+            return;
         var cx = w * 0.5;
         var cy = h * 0.5;
         var r = size * 0.5;
@@ -55,7 +59,7 @@ public sealed class EmePlannerSkyViewControl : ThemeAwareControl
             context.DrawEllipse(null, _cache.GetPen(palette.SkyPlotRing30, 1), new Rect(cx - rr, cy - rr, rr * 2, rr * 2));
         }
 
-        DrawCardinals(context, cx, cy, r + 12, palette);
+        DrawCardinals(context, cx, cy, r + 14, palette);
 
         var data = Data;
         if (data is null)

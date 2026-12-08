@@ -5,7 +5,6 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using OscarWatch.Core.Display;
 using OscarWatch.Core.Eme;
 using OscarWatch.Core.Export;
 using OscarWatch.Core.Models;
@@ -112,6 +111,7 @@ public sealed partial class EmePlannerViewModel : ViewModelBase, IDisposable
     {
         if (row is null)
             return;
+        var wasSet = row.IsAlertScheduled;
         var display = row.IsMutual ? _l.Get("EmePlanner.Window.Mutual") : _l.Get("EmePlanner.Window.Home");
         _settings.Current.ScheduledPasses = ScheduledPassReminder.ToggleEmeWindow(
             _settings.Current.ScheduledPasses ?? [],
@@ -120,6 +120,10 @@ public sealed partial class EmePlannerViewModel : ViewModelBase, IDisposable
             display);
         _settings.RequestSave();
         ApplyAlertFlags();
+        if (row.IsAlertScheduled)
+            StatusText = _l.Get("EmePlanner.Alert.SetStatus", row.DateText);
+        else if (wasSet)
+            StatusText = _l.Get("EmePlanner.Alert.ClearedStatus", row.DateText);
     }
 
     public async Task ExportWindowIcsAsync(Window owner, EmePlannerWindowRow? row)
@@ -337,34 +341,35 @@ public sealed partial class EmePlannerViewModel : ViewModelBase, IDisposable
             lib = EmeLinkMath.LibrationSpreadHz(mhz * 1e6, omega);
 
         var dayScore = DayOutlooks.FirstOrDefault(d => d.DateUtc.Date == utc.Date)?.QualityScore;
+        var culture = CultureInfo.CurrentCulture;
         FactRows =
         [
-            new(_l.Get("EmePlanner.Facts.Phase"), sky?.Phase.ToString() ?? ""),
-            new(_l.Get("EmePlanner.Facts.Distance"), $"{sample.DistanceKm:F0} km"),
-            new(_l.Get("EmePlanner.Facts.Declination"), $"{sample.DeclinationDeg:F1}°"),
-            new(_l.Get("EmePlanner.Facts.Degradation"), $"{extra:F2} dB"),
-            new(_l.Get("EmePlanner.Facts.EchoDelay"), $"{delay:F3} s"),
-            new(_l.Get("EmePlanner.Facts.SkyNoise"), noise is null ? "" : $"{noise.SkyTemperatureK:F0} K"),
-            new(_l.Get("EmePlanner.Facts.Libration"), lib is null ? "" : $"{lib:F0} Hz"),
-            new(_l.Get("EmePlanner.Facts.OwnEcho"), echo is null ? "" : $"{echo:+0;-0;0} Hz"),
-            new(_l.Get("EmePlanner.Facts.Quality"), dayScore?.ToString() ?? "")
+            new(_l.Get("EmePlanner.Facts.Phase"), sky?.Phase.ToString() ?? "-"),
+            new(_l.Get("EmePlanner.Facts.Distance"), string.Format(culture, "{0:N0} km", sample.DistanceKm)),
+            new(_l.Get("EmePlanner.Facts.Declination"), string.Format(culture, "{0:F1}°", sample.DeclinationDeg)),
+            new(_l.Get("EmePlanner.Facts.Degradation"), string.Format(culture, "{0:F2} dB", extra)),
+            new(_l.Get("EmePlanner.Facts.EchoDelay"), string.Format(culture, "{0:F3} s", delay)),
+            new(_l.Get("EmePlanner.Facts.SkyNoise"), noise is null ? "-" : string.Format(culture, "{0:F0} K", noise.SkyTemperatureK)),
+            new(_l.Get("EmePlanner.Facts.Libration"), lib is null ? "-" : string.Format(culture, "{0:F0} Hz", lib)),
+            new(_l.Get("EmePlanner.Facts.OwnEcho"), echo is null ? "-" : string.Format(culture, "{0:+#,##0;-#,##0;0} Hz", echo)),
+            new(_l.Get("EmePlanner.Facts.Quality"), dayScore?.ToString(culture) ?? "-")
         ];
     }
 
-    private static string BuildTooltip(EmePlannerElevationSample sample)
+    private string BuildTooltip(EmePlannerElevationSample sample)
     {
         var sb = new StringBuilder();
         sb.Append(sample.Utc.ToString("u", CultureInfo.InvariantCulture));
         if (sample.HomeElDeg is { } h)
-            sb.Append(CultureInfo.InvariantCulture, $"  Home {h:F1}°");
+            sb.Append(CultureInfo.InvariantCulture, $"  {_l.Get("EmePlanner.Station.Home")} {h:F1}°");
         if (sample.DxElDeg is { } d)
-            sb.Append(CultureInfo.InvariantCulture, $"  DX {d:F1}°");
+            sb.Append(CultureInfo.InvariantCulture, $"  {_l.Get("EmePlanner.Station.Dx")} {d:F1}°");
         if (sample.DegradationDb is { } deg)
             sb.Append(CultureInfo.InvariantCulture, $"  {deg:F1} dB");
         if (sample.SkyTempK is { } t)
             sb.Append(CultureInfo.InvariantCulture, $"  {t:F0} K");
         if (sample.SpatialPolOffsetDeg is { } p)
-            sb.Append(CultureInfo.InvariantCulture, $"  pol {p:F0}°");
+            sb.Append(CultureInfo.InvariantCulture, $"  {_l.Get("EmePlanner.Tooltip.Polarisation")} {p:F0}°");
         if (sample.MutualDopplerHz is { } dop)
             sb.Append(CultureInfo.InvariantCulture, $"  Doppler {dop:+0;-0;0} Hz");
         return sb.ToString();
@@ -377,6 +382,12 @@ public sealed partial class EmePlannerViewModel : ViewModelBase, IDisposable
         {
             row.IsAlertScheduled = ScheduledPassReminder.IsScheduled(
                 scheduled, MoonWindows.MoonId, row.StartUtc);
+            row.AlertLabel = row.IsAlertScheduled
+                ? _l.Get("EmePlanner.AlertSet")
+                : _l.Get("EmePlanner.AlertMe");
+            row.AlertToolTip = row.IsAlertScheduled
+                ? _l.Get("EmePlanner.Alert.RemoveTooltip")
+                : _l.Get("EmePlanner.Alert.AddTooltip");
         }
     }
 
@@ -384,9 +395,7 @@ public sealed partial class EmePlannerViewModel : ViewModelBase, IDisposable
     {
         var now = _utcNow();
         foreach (var row in RankedWindowRows)
-            row.CountdownText = row.StartUtc > now
-                ? PassDisplayFormat.FormatCountdownToAos(now, row.StartUtc)
-                : "";
+            row.CountdownText = EmePlannerWindowRow.FormatLead(now, row.StartUtc);
     }
 
     private async Task ExportIcsAsync(Window owner, IReadOnlyList<EmePlannerRankedWindow> windows, string title)
@@ -459,6 +468,7 @@ public sealed partial class EmePlannerWindowRow : ObservableObject
     [ObservableProperty] private bool _isMutual;
     [ObservableProperty] private bool _isAlertScheduled;
     [ObservableProperty] private string _alertLabel = "";
+    [ObservableProperty] private string _alertToolTip = "";
     public DateTime StartUtc { get; private init; }
     public DateTime EndUtc { get; private init; }
     public string Label { get; private init; } = "";
@@ -476,15 +486,27 @@ public sealed partial class EmePlannerWindowRow : ObservableObject
             DateText = w.StartUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             TimeRangeText = $"{w.StartUtc:HH:mm}–{w.EndUtc:HH:mm} UTC",
             DurationText = (w.EndUtc - w.StartUtc).ToString(@"hh\:mm", CultureInfo.InvariantCulture),
-            DegradationText = $"{w.DegradationDb:F1} dB",
-            PolText = w.SpatialPolOffsetDeg is { } p ? $"{p:F0}°" : "—",
-            MaxElText = $"{w.HomeMaxElDeg:F1}°",
-            ScoreText = w.QualityScore.ToString(CultureInfo.InvariantCulture),
+            DegradationText = string.Format(CultureInfo.CurrentCulture, "{0:F1} dB", w.DegradationDb),
+            PolText = w.SpatialPolOffsetDeg is { } p ? $"{p:F0}°" : "-",
+            MaxElText = string.Format(CultureInfo.CurrentCulture, "{0:F1}°", w.HomeMaxElDeg),
+            ScoreText = w.QualityScore.ToString(CultureInfo.CurrentCulture),
             AlertLabel = l.Get("EmePlanner.AlertMe"),
-            CountdownText = w.StartUtc > now
-                ? PassDisplayFormat.FormatCountdownToAos(now, w.StartUtc)
-                : ""
+            AlertToolTip = l.Get("EmePlanner.Alert.AddTooltip"),
+            CountdownText = FormatLead(now, w.StartUtc)
         };
+    }
+
+    internal static string FormatLead(DateTime now, DateTime startUtc)
+    {
+        if (startUtc <= now)
+            return "";
+
+        var delta = startUtc - now;
+        if (delta.TotalDays >= 1)
+            return FormattableString.Invariant($"{(int)delta.TotalDays}d {delta.Hours}h");
+        if (delta.TotalHours >= 1)
+            return FormattableString.Invariant($"{(int)delta.TotalHours}h {delta.Minutes:00}m");
+        return FormattableString.Invariant($"{delta.Minutes}m {delta.Seconds:00}s");
     }
 }
 

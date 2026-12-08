@@ -8020,4 +8020,136 @@ LOS: {2}
   <data name="Settings.Moon.UseManualSolarFlux">
     <value>กำหนดฟลักซ์สุริยะเอง (SFU)</value>
   </data>
-<data name="Window.EmePlanner.Title"><value>EME Planner</value></data><data name="Moon.Plan.OpenPlanner"><value>Open planner</value></data><data name="EmePlanner.Header.Home"><value>Home station</value></data><data name="EmePlanner.Header.Dx"><value>DX locator</value></data><data name="EmePlanner.Header.Range"><value>Range (days)</value></data><data name="EmePlanner.Computing"><value>Computing…</value></data><data name="EmePlanner.SkyView.Title"><value>Sky view (selected day)</value></data><data name="EmePlanner.Elevation.Title"><value>Elevation vs time (UTC)</value></data><data name="EmePlanner.Windows.Title"><value>Best windows</value></data><data name="EmePlanner.Window.Mutual"><value>Mutual Moon window</value></data><data name="EmePlanner.Window.Home"><value>Home Moon window</value></data><data name="EmePlanner.Window.Score"><value>Score</value></data><data name="EmePlanner.AlertMe"><value>Alert me</value></data><data name="EmePlanner.Export.Sked"><value>Export sked (.ics)</value></data><data name="EmePlanner.Export.All"><value>Export all (.ics)</value></data><data name="EmePlanner.Export.AllTitle"><value>Export all EME windows</value></data><data name="EmePlanner.Export.Saved"><value>Calendar exported.</value></data><data name="EmePlanner.Export.Empty"><value>No windows to export.</value></data><data name="EmePlanner.Facts.Title"><value>Moon on this pass</value></data><data name="EmePlanner.Facts.Phase"><value>Phase</value></data><data name="EmePlanner.Facts.Distance"><value>Distance</value></data><data name="EmePlanner.Facts.Declination"><value>Declination</value></data><data name="EmePlanner.Facts.Degradation"><value>Degradation</value></data><data name="EmePlanner.Facts.EchoDelay"><value>Echo delay</value></data><data name="EmePlanner.Facts.SkyNoise"><value>Sky noise</value></data><data name="EmePlanner.Facts.Libration"><value>Libration spread</value></data><data name="EmePlanner.Facts.OwnEcho"><value>Own echo shift</value></data><data name="EmePlanner.Facts.Quality"><value>Quality score</value></data><data name="EmePlanner.Station.Home"><value>Home</value></data><data name="EmePlanner.Station.Dx"><value>DX</value></data><data name="EmePlanner.Station.Column"><value>Station</value></data><data name="EmePlanner.Station.Rise"><value>Rise</value></data><data name="EmePlanner.Station.MaxEl"><value>Max el</value></data><data name="EmePlanner.Station.Set"><value>Set</value></data><data name="EmePlanner.Status.Computing"><value>Computing outlook…</value></data><data name="EmePlanner.Status.Ready"><value>{0} windows ranked</value></data><data name="EmePlanner.Status.Failed"><value>Planner failed: {0}</value></data></root>
+  <data name="Window.EmePlanner.Title">
+    <value>ตัววางแผน EME</value>
+  </data>
+  <data name="Moon.Plan.OpenPlanner">
+    <value>เปิดตัววางแผน</value>
+  </data>
+  <data name="EmePlanner.Header.Home">
+    <value>สถานีตนเอง</value>
+  </data>
+  <data name="EmePlanner.Header.Dx">
+    <value>โลเคเตอร์กริด DX</value>
+  </data>
+  <data name="EmePlanner.Header.Range">
+    <value>ช่วง (วัน)</value>
+  </data>
+  <data name="EmePlanner.Computing">
+    <value>กำลังคำนวณ…</value>
+  </data>
+  <data name="EmePlanner.SkyView.Title">
+    <value>ท้องฟ้า (วันที่เลือก)</value>
+  </data>
+  <data name="EmePlanner.Elevation.Title">
+    <value>มุมเงยตามเวลา (UTC)</value>
+  </data>
+  <data name="EmePlanner.Windows.Title">
+    <value>ช่วงเวลาที่ดีที่สุด</value>
+  </data>
+  <data name="EmePlanner.Window.Mutual">
+    <value>ช่วงดวงจันทร์ร่วม</value>
+  </data>
+  <data name="EmePlanner.Window.Home">
+    <value>ช่วงดวงจันทร์ของตนเอง</value>
+  </data>
+  <data name="EmePlanner.Window.Score">
+    <value>คะแนน</value>
+  </data>
+  <data name="EmePlanner.Window.Loss">
+    <value>สูญเสีย</value>
+  </data>
+  <data name="EmePlanner.AlertMe">
+    <value>เตือนฉัน</value>
+  </data>
+  <data name="EmePlanner.AlertSet">
+    <value>ตั้งการเตือนแล้ว</value>
+  </data>
+  <data name="EmePlanner.Alert.AddTooltip">
+    <value>เตือนก่อนช่วงดวงจันทร์นี้ เช่นเดียวกับพาสที่ตั้งไว้</value>
+  </data>
+  <data name="EmePlanner.Alert.RemoveTooltip">
+    <value>ช่วงนี้จะเตือนก่อนเริ่ม คลิกเพื่อยกเลิกการเตือน</value>
+  </data>
+  <data name="EmePlanner.Alert.SetStatus">
+    <value>ตั้งการเตือนสำหรับ {0}</value>
+  </data>
+  <data name="EmePlanner.Alert.ClearedStatus">
+    <value>ยกเลิกการเตือนสำหรับ {0}</value>
+  </data>
+  <data name="EmePlanner.Export.Sked">
+    <value>ส่งออกสเกด (.ics)</value>
+  </data>
+  <data name="EmePlanner.Export.All">
+    <value>ส่งออกทั้งหมด (.ics)</value>
+  </data>
+  <data name="EmePlanner.Export.AllTitle">
+    <value>ส่งออกช่วง EME ทั้งหมด</value>
+  </data>
+  <data name="EmePlanner.Export.Saved">
+    <value>ส่งออกปฏิทินแล้ว</value>
+  </data>
+  <data name="EmePlanner.Export.Empty">
+    <value>ไม่มีช่วงเวลาให้ส่งออก</value>
+  </data>
+  <data name="EmePlanner.Facts.Title">
+    <value>ดวงจันทร์ในพาสนี้</value>
+  </data>
+  <data name="EmePlanner.Facts.Phase">
+    <value>ข้างขึ้นข้างแรม</value>
+  </data>
+  <data name="EmePlanner.Facts.Distance">
+    <value>ระยะทาง</value>
+  </data>
+  <data name="EmePlanner.Facts.Declination">
+    <value>มุมเดคลิเนชัน</value>
+  </data>
+  <data name="EmePlanner.Facts.Degradation">
+    <value>การสูญเสียเส้นทางเพิ่มเติม</value>
+  </data>
+  <data name="EmePlanner.Facts.EchoDelay">
+    <value>เวลาหน่วงของเอคโค่</value>
+  </data>
+  <data name="EmePlanner.Facts.SkyNoise">
+    <value>สัญญาณรบกวนท้องฟ้า</value>
+  </data>
+  <data name="EmePlanner.Facts.Libration">
+    <value>การกระจายจากลิเบรชัน</value>
+  </data>
+  <data name="EmePlanner.Facts.OwnEcho">
+    <value>การเลื่อนความถี่เอคโค่ของตัวเอง</value>
+  </data>
+  <data name="EmePlanner.Facts.Quality">
+    <value>คะแนนคุณภาพ</value>
+  </data>
+  <data name="EmePlanner.Station.Home">
+    <value>คุณ</value>
+  </data>
+  <data name="EmePlanner.Station.Dx">
+    <value>DX</value>
+  </data>
+  <data name="EmePlanner.Station.Column">
+    <value>สถานี</value>
+  </data>
+  <data name="EmePlanner.Station.Rise">
+    <value>ขึ้น</value>
+  </data>
+  <data name="EmePlanner.Station.MaxEl">
+    <value>เงยสูงสุด</value>
+  </data>
+  <data name="EmePlanner.Station.Set">
+    <value>ตก</value>
+  </data>
+  <data name="EmePlanner.Status.Computing">
+    <value>กำลังคำนวณภาพรวม…</value>
+  </data>
+  <data name="EmePlanner.Status.Ready">
+    <value>จัดอันดับ {0} ช่วง</value>
+  </data>
+  <data name="EmePlanner.Status.Failed">
+    <value>ตัววางแผนล้มเหลว: {0}</value>
+  </data>
+  <data name="EmePlanner.Tooltip.Polarisation">
+    <value>โพลาไรเซชัน</value>
+  </data>
+</root>

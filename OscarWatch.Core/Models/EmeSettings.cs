@@ -91,10 +91,16 @@ public sealed class EmeSettings
     /// <summary>Operator-entered 10.7 cm solar flux in SFU used when <see cref="UseManualSolarFlux"/> is true.</summary>
     public double ManualSolarFluxSfu { get; set; } = SolarFluxInfo.DefaultFluxSfu;
 
-    // Retained so older settings files continue to load without warnings or data loss.
+    /// <summary>Last EME planner window size, in device-independent pixels.</summary>
     public int? WindowWidth { get; set; }
+
+    /// <summary>Last EME planner window height, in device-independent pixels.</summary>
     public int? WindowHeight { get; set; }
+
+    /// <summary>Last EME planner window left edge, in screen pixels.</summary>
     public int? WindowX { get; set; }
+
+    /// <summary>Last EME planner window top edge, in screen pixels.</summary>
     public int? WindowY { get; set; }
 
     /// <summary>The frequency for <paramref name="bandId"/>: the one the operator entered, or the band's start value.</summary>

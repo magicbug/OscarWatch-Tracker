@@ -8020,4 +8020,136 @@
   <data name="Settings.Moon.UseManualSolarFlux">
     <value>手动指定太阳辐射通量 (SFU)</value>
   </data>
-<data name="Window.EmePlanner.Title"><value>EME Planner</value></data><data name="Moon.Plan.OpenPlanner"><value>Open planner</value></data><data name="EmePlanner.Header.Home"><value>Home station</value></data><data name="EmePlanner.Header.Dx"><value>DX locator</value></data><data name="EmePlanner.Header.Range"><value>Range (days)</value></data><data name="EmePlanner.Computing"><value>Computing…</value></data><data name="EmePlanner.SkyView.Title"><value>Sky view (selected day)</value></data><data name="EmePlanner.Elevation.Title"><value>Elevation vs time (UTC)</value></data><data name="EmePlanner.Windows.Title"><value>Best windows</value></data><data name="EmePlanner.Window.Mutual"><value>Mutual Moon window</value></data><data name="EmePlanner.Window.Home"><value>Home Moon window</value></data><data name="EmePlanner.Window.Score"><value>Score</value></data><data name="EmePlanner.AlertMe"><value>Alert me</value></data><data name="EmePlanner.Export.Sked"><value>Export sked (.ics)</value></data><data name="EmePlanner.Export.All"><value>Export all (.ics)</value></data><data name="EmePlanner.Export.AllTitle"><value>Export all EME windows</value></data><data name="EmePlanner.Export.Saved"><value>Calendar exported.</value></data><data name="EmePlanner.Export.Empty"><value>No windows to export.</value></data><data name="EmePlanner.Facts.Title"><value>Moon on this pass</value></data><data name="EmePlanner.Facts.Phase"><value>Phase</value></data><data name="EmePlanner.Facts.Distance"><value>Distance</value></data><data name="EmePlanner.Facts.Declination"><value>Declination</value></data><data name="EmePlanner.Facts.Degradation"><value>Degradation</value></data><data name="EmePlanner.Facts.EchoDelay"><value>Echo delay</value></data><data name="EmePlanner.Facts.SkyNoise"><value>Sky noise</value></data><data name="EmePlanner.Facts.Libration"><value>Libration spread</value></data><data name="EmePlanner.Facts.OwnEcho"><value>Own echo shift</value></data><data name="EmePlanner.Facts.Quality"><value>Quality score</value></data><data name="EmePlanner.Station.Home"><value>Home</value></data><data name="EmePlanner.Station.Dx"><value>DX</value></data><data name="EmePlanner.Station.Column"><value>Station</value></data><data name="EmePlanner.Station.Rise"><value>Rise</value></data><data name="EmePlanner.Station.MaxEl"><value>Max el</value></data><data name="EmePlanner.Station.Set"><value>Set</value></data><data name="EmePlanner.Status.Computing"><value>Computing outlook…</value></data><data name="EmePlanner.Status.Ready"><value>{0} windows ranked</value></data><data name="EmePlanner.Status.Failed"><value>Planner failed: {0}</value></data></root>
+  <data name="Window.EmePlanner.Title">
+    <value>EME 规划</value>
+  </data>
+  <data name="Moon.Plan.OpenPlanner">
+    <value>打开规划</value>
+  </data>
+  <data name="EmePlanner.Header.Home">
+    <value>本台</value>
+  </data>
+  <data name="EmePlanner.Header.Dx">
+    <value>DX 网格定位符</value>
+  </data>
+  <data name="EmePlanner.Header.Range">
+    <value>范围（天）</value>
+  </data>
+  <data name="EmePlanner.Computing">
+    <value>正在计算…</value>
+  </data>
+  <data name="EmePlanner.SkyView.Title">
+    <value>天空图（所选日期）</value>
+  </data>
+  <data name="EmePlanner.Elevation.Title">
+    <value>仰角随时间（UTC）</value>
+  </data>
+  <data name="EmePlanner.Windows.Title">
+    <value>最佳窗口</value>
+  </data>
+  <data name="EmePlanner.Window.Mutual">
+    <value>共同月球窗口</value>
+  </data>
+  <data name="EmePlanner.Window.Home">
+    <value>本台月球窗口</value>
+  </data>
+  <data name="EmePlanner.Window.Score">
+    <value>评分</value>
+  </data>
+  <data name="EmePlanner.Window.Loss">
+    <value>损耗</value>
+  </data>
+  <data name="EmePlanner.AlertMe">
+    <value>提醒我</value>
+  </data>
+  <data name="EmePlanner.AlertSet">
+    <value>已设提醒</value>
+  </data>
+  <data name="EmePlanner.Alert.AddTooltip">
+    <value>在该月球窗口开始前提醒，与已安排的过境相同。</value>
+  </data>
+  <data name="EmePlanner.Alert.RemoveTooltip">
+    <value>此窗口将在开始前提醒。单击可取消提醒。</value>
+  </data>
+  <data name="EmePlanner.Alert.SetStatus">
+    <value>已为 {0} 设置提醒。</value>
+  </data>
+  <data name="EmePlanner.Alert.ClearedStatus">
+    <value>已取消 {0} 的提醒。</value>
+  </data>
+  <data name="EmePlanner.Export.Sked">
+    <value>导出通联安排 (.ics)</value>
+  </data>
+  <data name="EmePlanner.Export.All">
+    <value>全部导出 (.ics)</value>
+  </data>
+  <data name="EmePlanner.Export.AllTitle">
+    <value>导出全部 EME 窗口</value>
+  </data>
+  <data name="EmePlanner.Export.Saved">
+    <value>已导出日历。</value>
+  </data>
+  <data name="EmePlanner.Export.Empty">
+    <value>没有可导出的窗口。</value>
+  </data>
+  <data name="EmePlanner.Facts.Title">
+    <value>本次过境的月球</value>
+  </data>
+  <data name="EmePlanner.Facts.Phase">
+    <value>月相</value>
+  </data>
+  <data name="EmePlanner.Facts.Distance">
+    <value>距离</value>
+  </data>
+  <data name="EmePlanner.Facts.Declination">
+    <value>赤纬</value>
+  </data>
+  <data name="EmePlanner.Facts.Degradation">
+    <value>额外路径损耗</value>
+  </data>
+  <data name="EmePlanner.Facts.EchoDelay">
+    <value>回波延迟</value>
+  </data>
+  <data name="EmePlanner.Facts.SkyNoise">
+    <value>天空噪声</value>
+  </data>
+  <data name="EmePlanner.Facts.Libration">
+    <value>天平动展宽</value>
+  </data>
+  <data name="EmePlanner.Facts.OwnEcho">
+    <value>自身回波频移</value>
+  </data>
+  <data name="EmePlanner.Facts.Quality">
+    <value>质量评分</value>
+  </data>
+  <data name="EmePlanner.Station.Home">
+    <value>本台</value>
+  </data>
+  <data name="EmePlanner.Station.Dx">
+    <value>DX</value>
+  </data>
+  <data name="EmePlanner.Station.Column">
+    <value>台站</value>
+  </data>
+  <data name="EmePlanner.Station.Rise">
+    <value>升起</value>
+  </data>
+  <data name="EmePlanner.Station.MaxEl">
+    <value>最大仰角</value>
+  </data>
+  <data name="EmePlanner.Station.Set">
+    <value>落下</value>
+  </data>
+  <data name="EmePlanner.Status.Computing">
+    <value>正在计算展望…</value>
+  </data>
+  <data name="EmePlanner.Status.Ready">
+    <value>已排列 {0} 个窗口</value>
+  </data>
+  <data name="EmePlanner.Status.Failed">
+    <value>规划失败：{0}</value>
+  </data>
+  <data name="EmePlanner.Tooltip.Polarisation">
+    <value>极化</value>
+  </data>
+</root>

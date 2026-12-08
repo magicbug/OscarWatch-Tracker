@@ -8020,4 +8020,136 @@ LOS: {2} UTC
   <data name="Settings.Moon.UseManualSolarFlux">
     <value>太陽電波束を手動で指定 (SFU)</value>
   </data>
-<data name="Window.EmePlanner.Title"><value>EME Planner</value></data><data name="Moon.Plan.OpenPlanner"><value>Open planner</value></data><data name="EmePlanner.Header.Home"><value>Home station</value></data><data name="EmePlanner.Header.Dx"><value>DX locator</value></data><data name="EmePlanner.Header.Range"><value>Range (days)</value></data><data name="EmePlanner.Computing"><value>Computing…</value></data><data name="EmePlanner.SkyView.Title"><value>Sky view (selected day)</value></data><data name="EmePlanner.Elevation.Title"><value>Elevation vs time (UTC)</value></data><data name="EmePlanner.Windows.Title"><value>Best windows</value></data><data name="EmePlanner.Window.Mutual"><value>Mutual Moon window</value></data><data name="EmePlanner.Window.Home"><value>Home Moon window</value></data><data name="EmePlanner.Window.Score"><value>Score</value></data><data name="EmePlanner.AlertMe"><value>Alert me</value></data><data name="EmePlanner.Export.Sked"><value>Export sked (.ics)</value></data><data name="EmePlanner.Export.All"><value>Export all (.ics)</value></data><data name="EmePlanner.Export.AllTitle"><value>Export all EME windows</value></data><data name="EmePlanner.Export.Saved"><value>Calendar exported.</value></data><data name="EmePlanner.Export.Empty"><value>No windows to export.</value></data><data name="EmePlanner.Facts.Title"><value>Moon on this pass</value></data><data name="EmePlanner.Facts.Phase"><value>Phase</value></data><data name="EmePlanner.Facts.Distance"><value>Distance</value></data><data name="EmePlanner.Facts.Declination"><value>Declination</value></data><data name="EmePlanner.Facts.Degradation"><value>Degradation</value></data><data name="EmePlanner.Facts.EchoDelay"><value>Echo delay</value></data><data name="EmePlanner.Facts.SkyNoise"><value>Sky noise</value></data><data name="EmePlanner.Facts.Libration"><value>Libration spread</value></data><data name="EmePlanner.Facts.OwnEcho"><value>Own echo shift</value></data><data name="EmePlanner.Facts.Quality"><value>Quality score</value></data><data name="EmePlanner.Station.Home"><value>Home</value></data><data name="EmePlanner.Station.Dx"><value>DX</value></data><data name="EmePlanner.Station.Column"><value>Station</value></data><data name="EmePlanner.Station.Rise"><value>Rise</value></data><data name="EmePlanner.Station.MaxEl"><value>Max el</value></data><data name="EmePlanner.Station.Set"><value>Set</value></data><data name="EmePlanner.Status.Computing"><value>Computing outlook…</value></data><data name="EmePlanner.Status.Ready"><value>{0} windows ranked</value></data><data name="EmePlanner.Status.Failed"><value>Planner failed: {0}</value></data></root>
+  <data name="Window.EmePlanner.Title">
+    <value>EMEプランナー</value>
+  </data>
+  <data name="Moon.Plan.OpenPlanner">
+    <value>プランナーを開く</value>
+  </data>
+  <data name="EmePlanner.Header.Home">
+    <value>自局</value>
+  </data>
+  <data name="EmePlanner.Header.Dx">
+    <value>DXグリッドロケーター</value>
+  </data>
+  <data name="EmePlanner.Header.Range">
+    <value>期間（日）</value>
+  </data>
+  <data name="EmePlanner.Computing">
+    <value>計算中…</value>
+  </data>
+  <data name="EmePlanner.SkyView.Title">
+    <value>天空図（選択した日）</value>
+  </data>
+  <data name="EmePlanner.Elevation.Title">
+    <value>仰角と時刻（UTC）</value>
+  </data>
+  <data name="EmePlanner.Windows.Title">
+    <value>最良のウィンドウ</value>
+  </data>
+  <data name="EmePlanner.Window.Mutual">
+    <value>共通の月ウィンドウ</value>
+  </data>
+  <data name="EmePlanner.Window.Home">
+    <value>自局の月ウィンドウ</value>
+  </data>
+  <data name="EmePlanner.Window.Score">
+    <value>スコア</value>
+  </data>
+  <data name="EmePlanner.Window.Loss">
+    <value>損失</value>
+  </data>
+  <data name="EmePlanner.AlertMe">
+    <value>通知する</value>
+  </data>
+  <data name="EmePlanner.AlertSet">
+    <value>通知設定済み</value>
+  </data>
+  <data name="EmePlanner.Alert.AddTooltip">
+    <value>予定したパスと同じように、この月ウィンドウの前に知らせます。</value>
+  </data>
+  <data name="EmePlanner.Alert.RemoveTooltip">
+    <value>このウィンドウは開始前に知らせます。クリックで解除します。</value>
+  </data>
+  <data name="EmePlanner.Alert.SetStatus">
+    <value>{0} の通知を設定しました。</value>
+  </data>
+  <data name="EmePlanner.Alert.ClearedStatus">
+    <value>{0} の通知を解除しました。</value>
+  </data>
+  <data name="EmePlanner.Export.Sked">
+    <value>スケッドを書き出す (.ics)</value>
+  </data>
+  <data name="EmePlanner.Export.All">
+    <value>すべて書き出す (.ics)</value>
+  </data>
+  <data name="EmePlanner.Export.AllTitle">
+    <value>すべてのEMEウィンドウを書き出す</value>
+  </data>
+  <data name="EmePlanner.Export.Saved">
+    <value>カレンダーを書き出しました。</value>
+  </data>
+  <data name="EmePlanner.Export.Empty">
+    <value>書き出すウィンドウがありません。</value>
+  </data>
+  <data name="EmePlanner.Facts.Title">
+    <value>このパスの月</value>
+  </data>
+  <data name="EmePlanner.Facts.Phase">
+    <value>月相</value>
+  </data>
+  <data name="EmePlanner.Facts.Distance">
+    <value>距離</value>
+  </data>
+  <data name="EmePlanner.Facts.Declination">
+    <value>赤緯</value>
+  </data>
+  <data name="EmePlanner.Facts.Degradation">
+    <value>追加の伝搬損失</value>
+  </data>
+  <data name="EmePlanner.Facts.EchoDelay">
+    <value>エコー遅延</value>
+  </data>
+  <data name="EmePlanner.Facts.SkyNoise">
+    <value>天空雑音</value>
+  </data>
+  <data name="EmePlanner.Facts.Libration">
+    <value>秤動による広がり</value>
+  </data>
+  <data name="EmePlanner.Facts.OwnEcho">
+    <value>自局エコーのずれ</value>
+  </data>
+  <data name="EmePlanner.Facts.Quality">
+    <value>品質スコア</value>
+  </data>
+  <data name="EmePlanner.Station.Home">
+    <value>自局</value>
+  </data>
+  <data name="EmePlanner.Station.Dx">
+    <value>DX</value>
+  </data>
+  <data name="EmePlanner.Station.Column">
+    <value>局</value>
+  </data>
+  <data name="EmePlanner.Station.Rise">
+    <value>出</value>
+  </data>
+  <data name="EmePlanner.Station.MaxEl">
+    <value>最大仰角</value>
+  </data>
+  <data name="EmePlanner.Station.Set">
+    <value>没</value>
+  </data>
+  <data name="EmePlanner.Status.Computing">
+    <value>見通しを計算中…</value>
+  </data>
+  <data name="EmePlanner.Status.Ready">
+    <value>{0} 件のウィンドウを順位付け</value>
+  </data>
+  <data name="EmePlanner.Status.Failed">
+    <value>プランナーに失敗しました: {0}</value>
+  </data>
+  <data name="EmePlanner.Tooltip.Polarisation">
+    <value>偏波</value>
+  </data>
+</root>

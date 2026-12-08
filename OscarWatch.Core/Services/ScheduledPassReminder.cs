@@ -205,6 +205,9 @@ public sealed class ScheduledPassReminder
                 continue;
 
             var entryAos = PassUtc.Normalize(entry.AosUtc);
+            if (TryKeepEmeWindow(entry, entryAos, now, seen, result))
+                continue;
+
             passesByNoradId.TryGetValue(entry.NoradId, out var candidatePasses);
 
             var pass = candidatePasses is null
@@ -428,6 +431,39 @@ public sealed class ScheduledPassReminder
             MaxElevationUtc = PassUtc.Normalize(entry.AosUtc),
             Body = CelestialBodyKind.Moon
         };
+
+    /// <summary>
+    /// Moon windows are not satellite passes, so the usual rematch would drop them or strip the end time
+    /// the reminder needs. Keep the stored window until it has set.
+    /// </summary>
+    private static bool TryKeepEmeWindow(
+        ScheduledPassEntry entry,
+        DateTime entryAos,
+        DateTime now,
+        HashSet<string> seen,
+        List<ScheduledPassEntry> result)
+    {
+        if (!string.Equals(entry.NoradId, MoonWindows.MoonId, StringComparison.OrdinalIgnoreCase)
+            || entry.LosUtc is not DateTime rawLos)
+            return false;
+
+        var los = PassUtc.Normalize(rawLos);
+        if (los <= entryAos || now > los)
+            return true;
+
+        if (seen.Add(AlertKey(entry.NoradId, entryAos)))
+        {
+            result.Add(new ScheduledPassEntry
+            {
+                NoradId = entry.NoradId,
+                AosUtc = entryAos,
+                LosUtc = los,
+                DisplayName = entry.DisplayName
+            });
+        }
+
+        return true;
+    }
 
     private static DateTime RoundToMinute(DateTime utc) =>
         new(utc.Year, utc.Month, utc.Day, utc.Hour, utc.Minute, 0, DateTimeKind.Utc);

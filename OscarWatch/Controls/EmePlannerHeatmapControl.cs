@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -58,13 +59,14 @@ public sealed class EmePlannerHeatmapControl : ThemeAwareControl
 
         var cellW = w / days.Count;
         var barTop = 4.0;
-        var barH = Math.Max(28.0, h - 22.0);
+        var barH = Math.Max(24.0, h - 26.0);
+        var ink = Color.Parse("#14202b");
 
         for (var i = 0; i < days.Count; i++)
         {
             var day = days[i];
-            var x = i * cellW + 2;
-            var cw = Math.Max(4, cellW - 4);
+            var x = i * cellW + 1;
+            var cw = Math.Max(3, cellW - 2);
             var color = BandColor(day.Band, palette);
             var selected = day.DateUtc.Date == SelectedDay.Date;
             context.FillRectangle(_cache.GetBrush(color), new Rect(x, barTop, cw, barH), cornerRadius: 3f);
@@ -72,32 +74,53 @@ public sealed class EmePlannerHeatmapControl : ThemeAwareControl
             {
                 context.DrawRectangle(
                     null,
-                    _cache.GetPen(palette.SkyPlotBorder, 2),
+                    _cache.GetPen(Colors.White, 2),
                     new Rect(x, barTop, cw, barH),
                     radiusX: 3,
                     radiusY: 3);
             }
 
+            var hasMarker = day.PerigeeMarker || day.ApogeeMarker;
             if (day.Band != EmePlannerOutlookBand.None)
             {
-                var scoreText = _textCache.Get(day.QualityScore.ToString(), 11, palette);
-                context.DrawText(scoreText, new Point(x + (cw - scoreText.Width) * 0.5, barTop + 4));
+                var scoreText = _textCache.Get(day.QualityScore.ToString(CultureInfo.CurrentCulture), 12, ink);
+                if (scoreText.Width <= cw - 1)
+                {
+                    var scoreY = hasMarker
+                        ? barTop + 3
+                        : barTop + (barH - scoreText.Height) * 0.5;
+                    context.DrawText(scoreText, new Point(x + (cw - scoreText.Width) * 0.5, scoreY));
+                }
             }
 
-            if (day.PerigeeMarker)
+            if (hasMarker && cw >= 16)
             {
-                var pg = _textCache.Get("Pg", 9, palette);
-                context.DrawText(pg, new Point(x + 2, barTop + barH - pg.Height - 2));
-            }
-            else if (day.ApogeeMarker)
-            {
-                var ap = _textCache.Get("Ap", 9, palette);
-                context.DrawText(ap, new Point(x + 2, barTop + barH - ap.Height - 2));
+                var mark = _textCache.Get(day.PerigeeMarker ? "Pg" : "Ap", 9, ink);
+                if (mark.Width <= cw - 1)
+                    context.DrawText(mark, new Point(x + (cw - mark.Width) * 0.5, barTop + barH - mark.Height - 2));
             }
 
-            var dateLabel = _textCache.Get(day.DateUtc.ToString("d"), 9, palette);
-            context.DrawText(dateLabel, new Point(x + (cw - dateLabel.Width) * 0.5, barTop + barH + 2));
+            var dateText = DateCaption(day.DateUtc, cellW, i);
+            if (dateText.Length == 0)
+                continue;
+            var dateLabel = _textCache.Get(dateText, 10, palette);
+            if (dateLabel.Width > cellW + 2 && cellW < 46)
+                continue;
+            context.DrawText(dateLabel, new Point(x + (cw - dateLabel.Width) * 0.5, barTop + barH + 3));
         }
+    }
+
+    private static string DateCaption(DateTime utc, double cellW, int index)
+    {
+        if (cellW >= 46)
+            return utc.ToString("d MMM", CultureInfo.CurrentCulture);
+        if (cellW >= 16)
+            return utc.Day.ToString(CultureInfo.CurrentCulture);
+
+        var step = (int)Math.Ceiling(18.0 / Math.Max(6, cellW));
+        if (index % step != 0 && utc.Day != 1)
+            return "";
+        return utc.Day.ToString(CultureInfo.CurrentCulture);
     }
 
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)

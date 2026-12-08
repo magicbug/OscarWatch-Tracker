@@ -1,3 +1,4 @@
+using OscarWatch.Core.Eme;
 using OscarWatch.Core.Models;
 using OscarWatch.Core.Services;
 
@@ -212,6 +213,52 @@ public class ScheduledPassReminderTests
             [],
             utcNow: aos.AddHours(-2),
             coveredUntilUtc: aos.AddHours(1));
+
+        Assert.Empty(rematched);
+    }
+
+    [Fact]
+    public void RematchAndPrune_keeps_an_eme_window_that_is_not_a_satellite_pass()
+    {
+        var aos = new DateTime(2026, 12, 12, 11, 44, 0, DateTimeKind.Utc);
+        var los = aos.AddHours(6);
+        var entry = new ScheduledPassEntry
+        {
+            NoradId = MoonWindows.MoonId,
+            AosUtc = aos,
+            LosUtc = los,
+            DisplayName = "Mutual Moon window"
+        };
+
+        var rematched = ScheduledPassReminder.RematchAndPrune(
+            [entry],
+            [Pass("25544", "ISS", aos)],
+            utcNow: aos.AddDays(-4),
+            coveredUntilUtc: aos.AddDays(2));
+
+        Assert.Single(rematched);
+        Assert.Equal(aos, rematched[0].AosUtc);
+        Assert.Equal(los, rematched[0].LosUtc);
+        Assert.Equal("Mutual Moon window", rematched[0].DisplayName);
+    }
+
+    [Fact]
+    public void RematchAndPrune_drops_an_eme_window_after_it_has_set()
+    {
+        var aos = new DateTime(2026, 12, 12, 11, 44, 0, DateTimeKind.Utc);
+        var los = aos.AddHours(6);
+        var entry = new ScheduledPassEntry
+        {
+            NoradId = MoonWindows.MoonId,
+            AosUtc = aos,
+            LosUtc = los
+        };
+
+        var rematched = ScheduledPassReminder.RematchAndPrune(
+            [entry],
+            [],
+            utcNow: los.AddMinutes(1),
+            coveredUntilUtc: los.AddDays(1));
 
         Assert.Empty(rematched);
     }
