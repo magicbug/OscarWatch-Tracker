@@ -7411,6 +7411,12 @@ Latest: {1} ({2})</value>
   <data name="Logbook.Settings.Wsjtx.PortInvalid">
     <value>Enter a port from 1 to 65535.</value>
   </data>
+  <data name="Logbook.Settings.Wsjtx.LotwNames">
+    <value>Remap satellite names for LoTW</value>
+  </data>
+  <data name="Logbook.Settings.Wsjtx.LotwNamesHint">
+    <value>Use the names Logbook of the World expects, such as ARISS for ISS. Leave this off for a logger that stores the common names. The logbook itself is unchanged.</value>
+  </data>
   <data name="Logbook.Cw.Align">
     <value>Align</value>
   </data>

@@ -7378,6 +7378,12 @@ Aktuell: {1} ({2})</value>
   <data name="Logbook.Settings.Wsjtx.PortInvalid">
     <value>Geben Sie einen Port von 1 bis 65535 ein.</value>
   </data>
+  <data name="Logbook.Settings.Wsjtx.LotwNames">
+    <value>Satellitennamen für LoTW umbenennen</value>
+  </data>
+  <data name="Logbook.Settings.Wsjtx.LotwNamesHint">
+    <value>Die Namen verwenden, die Logbook of the World erwartet, zum Beispiel ARISS für ISS. Ausgeschaltet lassen, wenn das Logprogramm die üblichen Namen nutzt. Das Logbuch selbst bleibt unverändert.</value>
+  </data>
   <data name="Logbook.Cw.Align">
     <value>Abgleichen</value>
   </data>

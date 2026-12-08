@@ -34,7 +34,7 @@ public static class WsjtxUdpMessage
 
     public static byte[] Close() => Begin(CloseType).ToArray();
 
-    public static byte[] QsoLogged(QsoLogbook logbook, QsoRecord qso)
+    public static byte[] QsoLogged(QsoLogbook logbook, QsoRecord qso, bool lotwSatelliteNames = false)
     {
         var when = QsoLogbookTime.NormalizeToUtc(qso.QsoUtc);
         var call = MaidenheadLocator.NormalizeCallsign(qso.Call);
@@ -63,32 +63,32 @@ public static class WsjtxUdpMessage
         WriteUtf8(buffer, "");
         WriteUtf8(buffer, "");
         WriteUtf8(buffer, prop);
-        WriteUtf8(buffer, SatelliteNameForWsjtx(qso));
+        WriteUtf8(buffer, SatelliteNameForWsjtx(qso, lotwSatelliteNames));
         WriteUtf8(buffer, SatModeForWsjtx(qso));
         WriteUtf8(buffer, AdifExporter.FormatRxFrequencyMhz(qso));
         return buffer.ToArray();
     }
 
-    private static string SatelliteNameForWsjtx(QsoRecord qso)
+    private static string SatelliteNameForWsjtx(QsoRecord qso, bool lotwSatelliteNames)
     {
         if (string.IsNullOrWhiteSpace(qso.SatName))
             return "";
 
-        var satName = LotwSatelliteNameMapper.MapForExport(qso.SatName, forLotw: false);
+        var satName = LotwSatelliteNameMapper.MapForExport(qso.SatName, lotwSatelliteNames);
         return string.IsNullOrWhiteSpace(satName) ? "" : satName;
     }
 
     private static string SatModeForWsjtx(QsoRecord qso) =>
         AdifSatModeHelper.FromUplinkDownlinkHz(qso.FreqHz, qso.FreqRxHz);
 
-    public static byte[] LoggedAdif(QsoLogbook logbook, QsoRecord qso)
+    public static byte[] LoggedAdif(QsoLogbook logbook, QsoRecord qso, bool lotwSatelliteNames = false)
     {
         var buffer = Begin(LoggedAdifType);
-        WriteUtf8(buffer, BuildAdifText(logbook, qso));
+        WriteUtf8(buffer, BuildAdifText(logbook, qso, lotwSatelliteNames));
         return buffer.ToArray();
     }
 
-    public static string BuildAdifText(QsoLogbook logbook, QsoRecord qso)
+    public static string BuildAdifText(QsoLogbook logbook, QsoRecord qso, bool lotwSatelliteNames = false)
     {
         var sb = new StringBuilder();
         AdifExporter.AppendField(sb, "ADIF_VER", "3.1.4");
@@ -96,7 +96,7 @@ public static class WsjtxUdpMessage
         var version = typeof(WsjtxUdpMessage).Assembly.GetName().Version?.ToString(3) ?? "1.0";
         AdifExporter.AppendField(sb, "PROGRAMVERSION", version);
         sb.AppendLine("<EOH>");
-        sb.Append(AdifExporter.ExportRecord(logbook, qso));
+        sb.Append(AdifExporter.ExportRecord(logbook, qso, lotwSatelliteNames: lotwSatelliteNames));
         return sb.ToString();
     }
 

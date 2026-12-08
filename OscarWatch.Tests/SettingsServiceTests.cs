@@ -35,6 +35,7 @@ public sealed class SettingsServiceTests
         service.Current.WsjtxUdp = new WsjtxUdpSettings
         {
             Enabled = true,
+            LotwSatelliteNames = true,
             Host = "192.168.1.20",
             Port = 2237
         };
@@ -43,6 +44,7 @@ public sealed class SettingsServiceTests
         Assert.True(SettingsService.TryParse(json, out var parsed, out var error));
         Assert.Null(error);
         Assert.True(parsed.WsjtxUdp.Enabled);
+        Assert.True(parsed.WsjtxUdp.LotwSatelliteNames);
         Assert.Equal("192.168.1.20", parsed.WsjtxUdp.Host);
         Assert.Equal(2237, parsed.WsjtxUdp.Port);
     }
@@ -57,6 +59,7 @@ public sealed class SettingsServiceTests
         Assert.True(SettingsService.TryParse(json, out var parsed, out var error));
         Assert.Null(error);
         Assert.False(parsed.WsjtxUdp.Enabled);
+        Assert.False(parsed.WsjtxUdp.LotwSatelliteNames);
         Assert.Equal(WsjtxUdpSettings.DefaultHost, parsed.WsjtxUdp.Host);
         Assert.Equal(WsjtxUdpSettings.DefaultPort, parsed.WsjtxUdp.Port);
     }

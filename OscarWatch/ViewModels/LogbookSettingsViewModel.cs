@@ -108,6 +108,9 @@ public partial class LogbookSettingsViewModel : ViewModelBase
     private bool _wsjtxEnabled;
 
     [ObservableProperty]
+    private bool _wsjtxLotwSatelliteNames;
+
+    [ObservableProperty]
     private string _wsjtxHost = WsjtxUdpSettings.DefaultHost;
 
     [ObservableProperty]
@@ -160,6 +163,7 @@ public partial class LogbookSettingsViewModel : ViewModelBase
 
         var wsjtx = _settings.Current.WsjtxUdp ?? new WsjtxUdpSettings();
         WsjtxEnabled = wsjtx.Enabled;
+        WsjtxLotwSatelliteNames = wsjtx.LotwSatelliteNames;
         WsjtxHost = string.IsNullOrWhiteSpace(wsjtx.Host) ? WsjtxUdpSettings.DefaultHost : wsjtx.Host.Trim();
         WsjtxPort = WsjtxUdpSettings.IsValidPort(wsjtx.Port) ? wsjtx.Port : WsjtxUdpSettings.DefaultPort;
 
@@ -411,6 +415,7 @@ public partial class LogbookSettingsViewModel : ViewModelBase
         settings = new WsjtxUdpSettings
         {
             Enabled = WsjtxEnabled,
+            LotwSatelliteNames = WsjtxLotwSatelliteNames,
             Host = host,
             Port = (int)portValue
         };

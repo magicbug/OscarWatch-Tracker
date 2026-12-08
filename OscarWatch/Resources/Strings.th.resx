@@ -7378,6 +7378,12 @@ LOS: {2}
   <data name="Logbook.Settings.Wsjtx.PortInvalid">
     <value>ป้อนพอร์ตตั้งแต่ 1 ถึง 65535</value>
   </data>
+  <data name="Logbook.Settings.Wsjtx.LotwNames">
+    <value>แมปชื่อดาวเทียมใหม่สำหรับ LoTW</value>
+  </data>
+  <data name="Logbook.Settings.Wsjtx.LotwNamesHint">
+    <value>ใช้ชื่อที่ Logbook of the World ต้องการ เช่น ARISS สำหรับ ISS ปล่อยไว้หากโปรแกรมบันทึกใช้ชื่อทั่วไป สมุดบันทึกเองไม่เปลี่ยน</value>
+  </data>
   <data name="Logbook.Cw.Align">
     <value>ปรับเทียบ</value>
   </data>

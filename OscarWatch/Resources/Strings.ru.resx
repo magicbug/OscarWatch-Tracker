@@ -7378,6 +7378,12 @@ LOS: {2}
   <data name="Logbook.Settings.Wsjtx.PortInvalid">
     <value>Введите порт от 1 до 65535.</value>
   </data>
+  <data name="Logbook.Settings.Wsjtx.LotwNames">
+    <value>Переименовать спутники для LoTW</value>
+  </data>
+  <data name="Logbook.Settings.Wsjtx.LotwNamesHint">
+    <value>Использовать имена, которые ожидает Logbook of the World, например ARISS вместо ISS. Оставьте выключенным, если программа журнала использует обычные имена. Сам журнал не меняется.</value>
+  </data>
   <data name="Logbook.Cw.Align">
     <value>Подстроить</value>
   </data>

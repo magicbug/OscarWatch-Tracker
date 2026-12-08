@@ -7378,6 +7378,12 @@ LOS: {2} UTC
   <data name="Logbook.Settings.Wsjtx.PortInvalid">
     <value>1 から 65535 のポートを入力してください。</value>
   </data>
+  <data name="Logbook.Settings.Wsjtx.LotwNames">
+    <value>LoTW 用に衛星名を変換する</value>
+  </data>
+  <data name="Logbook.Settings.Wsjtx.LotwNamesHint">
+    <value>Logbook of the World が期待する名称を使います（例: ISS は ARISS）。一般的な名称を使うログソフトではオフのままにしてください。ログブック自体は変わりません。</value>
+  </data>
   <data name="Logbook.Cw.Align">
     <value>自動調整</value>
   </data>

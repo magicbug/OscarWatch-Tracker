@@ -12,15 +12,19 @@ public static class AdifExporter
         var sb = new StringBuilder();
         AppendHeader(sb);
         foreach (var qso in qsos.OrderBy(q => q.QsoUtc))
-            AppendRecord(sb, logbook, qso, forLotw);
+            AppendRecord(sb, logbook, qso, forLotw, lotwSatelliteNames: false);
 
         return sb.ToString();
     }
 
-    public static string ExportRecord(QsoLogbook logbook, QsoRecord qso, bool forLotw = false)
+    public static string ExportRecord(
+        QsoLogbook logbook,
+        QsoRecord qso,
+        bool forLotw = false,
+        bool lotwSatelliteNames = false)
     {
         var sb = new StringBuilder();
-        AppendRecord(sb, logbook, qso, forLotw);
+        AppendRecord(sb, logbook, qso, forLotw, lotwSatelliteNames);
         return sb.ToString();
     }
 
@@ -31,7 +35,12 @@ public static class AdifExporter
         sb.AppendLine("<EOH>");
     }
 
-    private static void AppendRecord(StringBuilder sb, QsoLogbook logbook, QsoRecord qso, bool forLotw)
+    private static void AppendRecord(
+        StringBuilder sb,
+        QsoLogbook logbook,
+        QsoRecord qso,
+        bool forLotw,
+        bool lotwSatelliteNames)
     {
         AppendField(sb, "CALL", MaidenheadLocator.NormalizeCallsign(qso.Call));
         AppendField(sb, "QSO_DATE", QsoLogbookTime.NormalizeToUtc(qso.QsoUtc).ToString("yyyyMMdd", CultureInfo.InvariantCulture));
@@ -61,7 +70,7 @@ public static class AdifExporter
 
         if (!string.IsNullOrWhiteSpace(qso.SatName))
         {
-            var satName = LotwSatelliteNameMapper.MapForExport(qso.SatName, forLotw);
+            var satName = LotwSatelliteNameMapper.MapForExport(qso.SatName, forLotw || lotwSatelliteNames);
             if (!string.IsNullOrWhiteSpace(satName))
                 AppendField(sb, "SAT_NAME", satName);
         }

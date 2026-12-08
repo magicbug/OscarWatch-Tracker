@@ -7378,6 +7378,12 @@ Terbaru: {1} ({2})</value>
   <data name="Logbook.Settings.Wsjtx.PortInvalid">
     <value>Masukkan port dari 1 sampai 65535.</value>
   </data>
+  <data name="Logbook.Settings.Wsjtx.LotwNames">
+    <value>Petakan ulang nama satelit untuk LoTW</value>
+  </data>
+  <data name="Logbook.Settings.Wsjtx.LotwNamesHint">
+    <value>Gunakan nama yang diharapkan Logbook of the World, misalnya ARISS untuk ISS. Biarkan tidak dicentang jika program log memakai nama yang umum. Buku log sendiri tidak berubah.</value>
+  </data>
   <data name="Logbook.Cw.Align">
     <value>Selaraskan</value>
   </data>

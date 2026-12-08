@@ -10,6 +10,12 @@ public sealed class WsjtxUdpSettings
 
     public bool Enabled { get; set; }
 
+    /// <summary>
+    /// When set, the UDP QSO and ADIF packets use LoTW satellite names (ISS becomes ARISS).
+    /// The logbook itself keeps the common name. Off unless the operator turns it on.
+    /// </summary>
+    public bool LotwSatelliteNames { get; set; }
+
     public string Host { get; set; } = DefaultHost;
 
     public int Port { get; set; } = DefaultPort;

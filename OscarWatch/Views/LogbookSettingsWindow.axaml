@@ -234,6 +234,15 @@
             <CheckBox Content="{loc:Localize Key=Logbook.Settings.Wsjtx.Enable}"
                       IsChecked="{Binding WsjtxEnabled, Mode=TwoWay}" />
             <StackPanel Spacing="4">
+              <CheckBox Content="{loc:Localize Key=Logbook.Settings.Wsjtx.LotwNames}"
+                        IsChecked="{Binding WsjtxLotwSatelliteNames, Mode=TwoWay}"
+                        AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Wsjtx.LotwNames}" />
+              <TextBlock Text="{loc:Localize Key=Logbook.Settings.Wsjtx.LotwNamesHint}"
+                         TextWrapping="Wrap"
+                         FontSize="12"
+                         Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+            </StackPanel>
+            <StackPanel Spacing="4">
               <TextBlock Text="{loc:Localize Key=Logbook.Settings.Wsjtx.Host}" />
               <TextBox Text="{Binding WsjtxHost, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                        AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Wsjtx.Host}" />

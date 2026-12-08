@@ -103,6 +103,7 @@ public sealed class WsjtxUdpBroadcastService : IWsjtxUdpBroadcastService, IDispo
 
         string host;
         int port;
+        bool lotwSatelliteNames;
         lock (_gate)
         {
             if (!_settings.Enabled)
@@ -110,14 +111,15 @@ public sealed class WsjtxUdpBroadcastService : IWsjtxUdpBroadcastService, IDispo
 
             host = _settings.Host;
             port = _settings.Port;
+            lotwSatelliteNames = _settings.LotwSatelliteNames;
         }
 
         byte[] qsoLogged;
         byte[] adif;
         try
         {
-            qsoLogged = WsjtxUdpMessage.QsoLogged(logbook, record);
-            adif = WsjtxUdpMessage.LoggedAdif(logbook, record);
+            qsoLogged = WsjtxUdpMessage.QsoLogged(logbook, record, lotwSatelliteNames);
+            adif = WsjtxUdpMessage.LoggedAdif(logbook, record, lotwSatelliteNames);
         }
         catch (Exception ex)
         {
@@ -161,7 +163,8 @@ public sealed class WsjtxUdpBroadcastService : IWsjtxUdpBroadcastService, IDispo
             {
                 Enabled = false,
                 Host = _settings.Host,
-                Port = _settings.Port
+                Port = _settings.Port,
+                LotwSatelliteNames = _settings.LotwSatelliteNames
             };
         }
 
@@ -256,7 +259,8 @@ public sealed class WsjtxUdpBroadcastService : IWsjtxUdpBroadcastService, IDispo
         {
             Enabled = settings.Enabled,
             Host = host,
-            Port = port
+            Port = port,
+            LotwSatelliteNames = settings.LotwSatelliteNames
         };
     }
 }

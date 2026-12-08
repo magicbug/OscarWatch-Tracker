@@ -7378,6 +7378,12 @@ Mais recente: {1} ({2})</value>
   <data name="Logbook.Settings.Wsjtx.PortInvalid">
     <value>Informe uma porta de 1 a 65535.</value>
   </data>
+  <data name="Logbook.Settings.Wsjtx.LotwNames">
+    <value>Remapear nomes de satélite para LoTW</value>
+  </data>
+  <data name="Logbook.Settings.Wsjtx.LotwNamesHint">
+    <value>Usar os nomes que o Logbook of the World espera, por exemplo ARISS para ISS. Deixe desmarcado se o programa de log usa os nomes comuns. O livro de registro em si não muda.</value>
+  </data>
   <data name="Logbook.Cw.Align">
     <value>Alinhar</value>
   </data>

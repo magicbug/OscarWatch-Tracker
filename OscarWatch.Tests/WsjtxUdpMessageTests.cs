@@ -99,6 +99,41 @@ public class WsjtxUdpMessageTests
     }
 
     [Fact]
+    public void Lotw_names_remap_iss_on_both_packets_and_keep_other_fields()
+    {
+        var qso = SatelliteQso();
+        qso = new QsoRecord
+        {
+            Call = qso.Call,
+            GridSquare = qso.GridSquare,
+            Mode = qso.Mode,
+            RstSent = qso.RstSent,
+            RstRcvd = qso.RstRcvd,
+            SatName = "ISS",
+            PropMode = "SAT",
+            FreqHz = qso.FreqHz,
+            FreqRxHz = qso.FreqRxHz,
+            Band = qso.Band,
+            BandRx = qso.BandRx,
+            QsoUtc = qso.QsoUtc,
+            PotaRef = "K-0001"
+        };
+
+        var plain = Read(WsjtxUdpMessage.QsoLogged(SampleLogbook(), qso));
+        AssertSkipQsoLoggedHeader(plain);
+        Assert.Equal("ISS", plain.ReadString());
+
+        var mapped = Read(WsjtxUdpMessage.QsoLogged(SampleLogbook(), qso, lotwSatelliteNames: true));
+        AssertSkipQsoLoggedHeader(mapped);
+        Assert.Equal("ARISS", mapped.ReadString());
+
+        var adif = WsjtxUdpMessage.BuildAdifText(SampleLogbook(), qso, lotwSatelliteNames: true);
+        Assert.Contains("<SAT_NAME:5>ARISS", adif, StringComparison.Ordinal);
+        Assert.Contains("<MY_POTA_REF:6>K-0001", adif, StringComparison.Ordinal);
+        Assert.DoesNotContain("<SAT_NAME:3>ISS", adif, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Close_is_only_the_header()
     {
         var frame = Read(WsjtxUdpMessage.Close());
@@ -299,6 +334,36 @@ public class WsjtxUdpBroadcastServiceTests
         Assert.Single(sender.Sent);
         Assert.Equal(WsjtxUdpMessage.CloseType, TypeOf(sender.Sent[0].Datagram));
         Assert.Equal("10.0.0.4", sender.Sent[0].Host);
+    }
+
+    [Fact]
+    public void Lotw_option_sends_ariss_instead_of_iss()
+    {
+        var sender = new RecordingSender();
+        using var service = new WsjtxUdpBroadcastService(sender, work => work());
+        service.ApplySettings(new WsjtxUdpSettings
+        {
+            Enabled = true,
+            Host = "127.0.0.1",
+            Port = 2237,
+            LotwSatelliteNames = true
+        });
+        sender.Sent.Clear();
+
+        var qso = SampleQso();
+        service.PublishLoggedQso(new QsoRecord
+        {
+            Call = qso.Call,
+            GridSquare = qso.GridSquare,
+            Mode = qso.Mode,
+            SatName = "ISS",
+            FreqHz = qso.FreqHz,
+            QsoUtc = qso.QsoUtc
+        }, SampleLogbook());
+
+        var adif = Encoding.UTF8.GetString(sender.Sent[1].Datagram);
+        Assert.Contains("<SAT_NAME:5>ARISS", adif, StringComparison.Ordinal);
+        Assert.DoesNotContain("<SAT_NAME:3>ISS", adif, StringComparison.Ordinal);
     }
 
     private static uint TypeOf(byte[] datagram) =>

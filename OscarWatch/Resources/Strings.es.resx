@@ -7375,6 +7375,12 @@ Está utilizando la versión {0}.
   <data name="Logbook.Settings.Wsjtx.HostRequired">
     <value>Escriba una dirección de servidor.</value>
   </data>
+  <data name="Logbook.Settings.Wsjtx.LotwNames">
+    <value>Remapear nombres de satélite para LoTW</value>
+  </data>
+  <data name="Logbook.Settings.Wsjtx.LotwNamesHint">
+    <value>Usar los nombres que espera Logbook of the World, por ejemplo ARISS para ISS. Déjelo desmarcado si el programa de registro usa los nombres habituales. El cuaderno de guardia no cambia.</value>
+  </data>
   <data name="Logbook.Settings.Wsjtx.PortInvalid">
     <value>Escriba un puerto del 1 al 65535.</value>
   </data>

@@ -7378,6 +7378,12 @@
   <data name="Logbook.Settings.Wsjtx.PortInvalid">
     <value>请输入 1 到 65535 之间的端口。</value>
   </data>
+  <data name="Logbook.Settings.Wsjtx.LotwNames">
+    <value>为 LoTW 重新映射卫星名称</value>
+  </data>
+  <data name="Logbook.Settings.Wsjtx.LotwNamesHint">
+    <value>使用 Logbook of the World 要求的名称，例如将 ISS 写成 ARISS。若日志程序使用常用名称，请保持关闭。日志本身不变。</value>
+  </data>
   <data name="Logbook.Cw.Align">
     <value>自动校准</value>
   </data>
