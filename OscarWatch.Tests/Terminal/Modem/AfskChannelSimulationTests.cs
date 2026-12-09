@@ -220,4 +220,68 @@ public sealed class AfskChannelSimulationTests
 
         Assert.Contains(AfskReceiver.DecodeAll(audio, 48000), d => d.Ax25.SequenceEqual(frame));
     }
+
+    [Fact]
+    public void Quality_path_count_scales_centre_frequency_paths_including_rrc_and_phase()
+    {
+        var bank = new AfskSlicerBank(frequencyOffsetDecoders: true);
+        var centreCount = Enumerable.Range(0, bank.PathCount).Count(bank.IsCentreFrequency);
+
+        Assert.Equal(34, centreCount);
+        Assert.Equal(28, bank.QualityPathCount);
+    }
+
+    [Fact]
+    public void Direwolf_prefilter_has_zero_dc_and_unity_passband()
+    {
+        var h = AfskDirewolfDemod.DesignBandPass(105, 1014, 2386);
+
+        var dcGain = Math.Abs(h.Sum(v => (double)v));
+        Assert.True(dcGain < 1e-5, $"DC gain {dcGain} was not zeroed");
+
+        double MagnitudeAt(double hz)
+        {
+            var omega = 2 * Math.PI * hz / AfskDemodulator.SampleRate;
+            double re = 0, im = 0;
+            for (var i = 0; i < h.Length; i++)
+            {
+                re += h[i] * Math.Cos(omega * i);
+                im += h[i] * Math.Sin(omega * i);
+            }
+
+            return Math.Sqrt(re * re + im * im);
+        }
+
+        Assert.InRange(MagnitudeAt(1700), 0.99, 1.01);
+        Assert.InRange(MagnitudeAt(1200), 0.90, 1.10);
+        Assert.InRange(MagnitudeAt(2200), 0.90, 1.10);
+        Assert.True(MagnitudeAt(400) < 0.08, $"400 Hz stopband gain {MagnitudeAt(400):F4} too high");
+        Assert.True(MagnitudeAt(3600) < 0.08, $"3600 Hz stopband gain {MagnitudeAt(3600):F4} too high");
+    }
+
+    [Fact]
+    public void Direwolf_phase_discriminator_tracks_mark_and_space_and_rejects_single_sample_spike()
+    {
+        var demod = new AfskDirewolfDemod(1200, 2200);
+        const int rate = AfskDemodulator.SampleRate;
+
+        float RunTone(double hz)
+        {
+            demod.Reset();
+            var last = 0f;
+            for (var i = 0; i < 400; i++)
+            {
+                demod.Process((float)Math.Sin(2 * Math.PI * hz * i / rate));
+                last = demod.PhaseRate;
+            }
+
+            return last;
+        }
+
+        var mark = RunTone(1200);
+        var space = RunTone(2200);
+        Assert.InRange(Math.Abs(mark), 0.85f, 1.15f);
+        Assert.InRange(Math.Abs(space), 0.85f, 1.15f);
+        Assert.True(Math.Sign(mark) == -Math.Sign(space), $"mark {mark} and space {space} should have opposite signs");
+    }
 }

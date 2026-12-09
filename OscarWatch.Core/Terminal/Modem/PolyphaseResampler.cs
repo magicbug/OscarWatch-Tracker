@@ -54,8 +54,13 @@ public sealed class PolyphaseResampler
         }
 
         // DC gain L across all taps, so each output phase (which sees one tap in L) has unity gain.
-        for (var i = 0; i < n; i++)
-            _coefficients[i] = (float)(raw[i] * _up / sum);
+        // Store each phase's taps contiguously so the inner dot product can be vectorised.
+        for (var p = 0; p < _up; p++)
+        {
+            var dst = p * _tapsPerPhase;
+            for (var j = 0; j < _tapsPerPhase; j++)
+                _coefficients[dst + j] = (float)(raw[p + j * _up] * _up / sum);
+        }
 
         _history = new float[_tapsPerPhase * 2];
     }
@@ -92,15 +97,9 @@ public sealed class PolyphaseResampler
 
             while (_phase < _up)
             {
-                var acc = 0f;
-                var h = _phase;
-                var x = _historyIndex;
-                for (var j = 0; j < _tapsPerPhase; j++)
-                {
-                    acc += _coefficients[h] * _history[x + j];
-                    h += _up;
-                }
-
+                var acc = SimdDot.Dot(
+                    _coefficients.AsSpan(_phase * _tapsPerPhase, _tapsPerPhase),
+                    _history.AsSpan(_historyIndex, _tapsPerPhase));
                 output.Add(acc);
                 _phase += _down;
             }

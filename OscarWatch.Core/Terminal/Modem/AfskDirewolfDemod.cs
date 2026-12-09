@@ -28,6 +28,8 @@ public sealed class AfskDirewolfDemod
     private readonly StreamingFir _spaceQ;
     private readonly StreamingFir _centreI;
     private readonly StreamingFir _centreQ;
+    private float _prevRate1;
+    private float _prevRate2;
     private readonly double _markCos;
     private readonly double _markSin;
     private readonly double _spaceCos;
@@ -97,6 +99,8 @@ public sealed class AfskDirewolfDemod
         _spaceQ.Reset();
         _centreI.Reset();
         _centreQ.Reset();
+        _prevRate1 = 0;
+        _prevRate2 = 0;
         _markRe = 1;
         _markIm = 0;
         _spaceRe = 1;
@@ -131,7 +135,10 @@ public sealed class AfskDirewolfDemod
         else if (rate < -Math.PI)
             rate += 2 * Math.PI;
         _previousPhase = phase;
-        PhaseRate = (float)(-rate * _phaseScale);
+        var rawRate = (float)(-rate * _phaseScale);
+        PhaseRate = Median3(_prevRate2, _prevRate1, rawRate);
+        _prevRate2 = _prevRate1;
+        _prevRate1 = rawRate;
     }
 
     private void Mix(
@@ -166,6 +173,9 @@ public sealed class AfskDirewolfDemod
         q = qFilter.Process((float)(sample * im));
     }
 
+    private static float Median3(float a, float b, float c) =>
+        a > b ? (b > c ? b : (a > c ? c : a)) : (a > c ? a : (b > c ? c : b));
+
     private static void Renorm(ref double re, ref double im)
     {
         var norm = 1.5 - 0.5 * (re * re + im * im);
@@ -181,33 +191,40 @@ public sealed class AfskDirewolfDemod
 
     private static int Taps(double symbols) => ((int)(symbols * AfskDemodulator.SampleRate / Baud)) | 1;
 
-    /// <summary>Rectangular-window sinc bandpass, gain 1 at the middle of the passband.</summary>
-    private static float[] DesignBandPass(int taps, double lowHz, double highHz)
+    /// <summary>Truncated sinc bandpass (Direwolf profile A/B), zero DC gain, unity gain at the middle of the passband.</summary>
+    internal static float[] DesignBandPass(int taps, double lowHz, double highHz)
     {
         var h = new float[taps];
         var centre = (taps - 1) / 2.0;
         var fl = lowHz / AfskDemodulator.SampleRate;
         var fh = highHz / AfskDemodulator.SampleRate;
+        var raw = new double[taps];
+        var mean = 0.0;
         for (var i = 0; i < taps; i++)
         {
             var x = i - centre;
             double Low(double fc) => Math.Abs(x) < 1e-9 ? 2 * fc : Math.Sin(2 * Math.PI * fc * x) / (Math.PI * x);
-            h[i] = (float)(Low(fh) - Low(fl));
+            raw[i] = Low(fh) - Low(fl);
+            mean += raw[i];
         }
+
+        mean /= taps;
+        for (var i = 0; i < taps; i++)
+            raw[i] -= mean;
 
         var mid = Math.PI * (lowHz + highHz) / AfskDemodulator.SampleRate;
         double re = 0, im = 0;
         for (var i = 0; i < taps; i++)
         {
-            re += h[i] * Math.Cos(mid * i);
-            im += h[i] * Math.Sin(mid * i);
+            re += raw[i] * Math.Cos(mid * i);
+            im += raw[i] * Math.Sin(mid * i);
         }
 
         var peak = Math.Sqrt(re * re + im * im);
         if (peak < 1e-12)
             return h;
         for (var i = 0; i < taps; i++)
-            h[i] = (float)(h[i] / peak);
+            h[i] = (float)(raw[i] / peak);
         return h;
     }
 
@@ -275,10 +292,7 @@ public sealed class AfskDirewolfDemod
             _index = (_index + n - 1) % n;
             _history[_index] = sample;
             _history[_index + n] = sample;
-            var x = 0f;
-            for (var i = 0; i < n; i++)
-                x += _coeff[i] * _history[_index + i];
-            return x;
+            return SimdDot.Dot(_coeff, _history.AsSpan(_index, n));
         }
     }
 }

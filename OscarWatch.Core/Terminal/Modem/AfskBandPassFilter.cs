@@ -28,9 +28,7 @@ public sealed class AfskBandPassFilter
         _index = (_index + Taps - 1) % Taps;
         _history[_index] = sample;
         _history[_index + Taps] = sample;
-        var x = 0f;
-        for (var i = 0; i < Taps; i++)
-            x += Coefficients[i] * _history[_index + i];
+        var x = SimdDot.Dot(Coefficients, _history.AsSpan(_index, Taps));
         Last = x;
         return x;
     }

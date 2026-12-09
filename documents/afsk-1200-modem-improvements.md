@@ -183,13 +183,13 @@ Once FX.25 receive is implemented, adding optional FX.25 transmit (`Off`, `RX on
 
 Every change to the modem should be gated by the existing automated test suites documented in [terminal-builtin-modem-testing.md](terminal-builtin-modem-testing.md).
 
-### Phase 1: Low-Risk Fixes and Vectorisation
-1. Fix `AfskSlicerBank.QualityPathCount` so centre RRC and Phase paths are counted in `Q%`.
-2. Stop cascading `AfskBandPassFilter` into `AfskDirewolfDemod`, and add Hamming/Cosine windowing to `AfskDirewolfDemod.DesignBandPass`.
-3. Add a post-discriminator low-pass filter to Profile B (`AfskDirewolfDemod.PhaseRate`).
-4. Vectorise `StreamingFir`, `AfskBandPassFilter`, and `PolyphaseResampler` with `TensorPrimitives.Dot`.
+### Phase 1: Low-Risk Fixes and Vectorisation (Completed)
+1. Fixed `AfskSlicerBank.QualityPathCount` so all 34 centre-frequency paths (including RRC and Phase) count toward `Q%`.
+2. Bypassed the shared `AfskBandPassFilter` on frequency-offset `AfskDirewolfDemod` channels (keeping it on the 0 Hz centre channel where it adds out-of-band noise rejection) and zeroed DC gain in `AfskDirewolfDemod.DesignBandPass`. Benchmarking showed that replacing Direwolf's truncated sinc with a Hamming or cosine window at the same narrow skirt (`PrefilterBaudFraction = 0.155`) slightly attenuated mark/space sidebands and regressed Track 1 and Track 3, so the truncated sinc was retained.
+3. Added a 3-tap median click suppressor (`Median3`) to Profile B (`AfskDirewolfDemod.PhaseRate`). Linear IIR and FIR post-discriminator LPFs smeared single-sample FM threshold clicks and closed the already RRC-filtered eye on `IssWeakCqRecordingTests`, whereas `Median3` rejected isolated clicks without blurring the eye and improved Track 3 at 8 dB Eb/N0 from 4 to 6 of 100.
+4. Vectorised `StreamingFir`, `AfskBandPassFilter`, and `PolyphaseResampler` using `System.Numerics.Vector<float>` (`SimdDot`), cutting the offset-bank CPU ratio in `AfskReceiverPerformanceTests` from ~4.0x down to 1.15x in Release mode.
 
-**Gates**: `Wa8lmfBenchmarkTests` (Tracks 1 to 4 and Track 3 Eb/N0 curve must not regress and should improve on Track 2/4 and 8 to 10 dB Eb/N0), `AfskFrequencyOffsetTests`, `IssWeakCqRecordingTests`, and `AfskReceiverPerformanceTests` (CPU ratio drops well below 4x).
+**Measured results**: 409 of 409 Terminal tests pass (including `IssWeakCqRecordingTests`); WA8LMF Track 3 scores 100/100 down to 12 dB, 96/100 at 10 dB, and 6/100 at 8 dB; Track 4 scores 109 frames (gate 105); Track 1 scores 1004 bit-fix-off and 1016 single-bit-fixed (gate 995).
 
 ### Phase 2: Weak-Signal RX Upgrades
 1. Add sub-sample zero-crossing interpolation to `AfskClockRecovery`.

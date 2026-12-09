@@ -85,6 +85,9 @@ public sealed class AfskSlicerBank
         }
 
         _paths = paths.ToArray();
+        // Extreme positive/negative twist slicers are mutually exclusive on any single frame, so a clean
+        // signal decodes on roughly 26 to 28 of the 34 centre-frequency paths.
+        QualityPathCount = Math.Max(1, paths.Count(p => p.Channel.OffsetHz == 0) - 6);
     }
 
     private static float[] BuildRrcGains()
@@ -99,10 +102,10 @@ public sealed class AfskSlicerBank
     }
 
     /// <summary>
-    /// Correlator slicers on the centre bank, used as the quality percentage denominator.
-    /// The root-raised-cosine and phase paths on the same 0 Hz bank are not included.
+    /// Reference denominator for centre-bank quality percentage, counting the centre correlator,
+    /// root-raised-cosine, and phase paths minus the mutually exclusive extreme-twist slicers.
     /// </summary>
-    public int QualityPathCount { get; } = BalancesADb.Length + BalancesBDb.Length + BalancesCDb.Length + 2;
+    public int QualityPathCount { get; }
 
     /// <summary>True for every slicer whose tones are the nominal pair, including root-raised-cosine and phase paths.</summary>
     public bool IsCentreFrequency(int path) => _paths[path].Channel.OffsetHz == 0;
@@ -155,7 +158,7 @@ public sealed class AfskSlicerBank
         foreach (var ch in _channels)
         {
             ch.Tone.ProcessFiltered(x);
-            ch.Direwolf.Process(x);
+            ch.Direwolf.Process(ch.OffsetHz == 0 ? x : sample);
         }
 
         _sample++;

@@ -199,7 +199,7 @@ public sealed class AfskReceiver
                 foreach (var p in g.Paths)
                     _pathCounts[p]++;
                 FrameCount++;
-                var centrePaths = g.Paths.Count(p => p < _bank.QualityPathCount);
+                var centrePaths = g.Paths.Count(p => _bank.IsCentreFrequency(p));
                 var quality = centrePaths > 0
                     ? (int)Math.Round(100.0 * centrePaths / _bank.QualityPathCount)
                     : (int)Math.Round(100.0 * g.Paths.Count / 3.0);
@@ -227,8 +227,6 @@ public sealed class AfskReceiver
             }
 
             var h = Hash(c.FrameWithFcs);
-            // QualityPathCount covers the correlator slicers only. The root-raised-cosine paths are still
-            // the 0 Hz bank, and a near-miss there is a better repair candidate than an offset bank.
             var isCentre = _bank.IsCentreFrequency(c.Path);
             var existing = ranked.FindIndex(r => r.Hash == h);
             if (existing >= 0)
