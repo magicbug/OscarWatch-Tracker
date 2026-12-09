@@ -218,3 +218,20 @@ Remaining in Phase 2:
 2. Add optional per-profile FX.25 TX framing.
 
 **Gates**: Interop tests against Direwolf (`gen_packets -X` and `atest`) and UZ7HO SoundModem FX.25 recordings, plus regression check that legacy AX.25 receivers still decode OscarWatch FX.25 transmissions cleanly.
+
+## 7. Benchmark Reference vs Direwolf (9 December 2026)
+
+Snapshot recorded at commit `afdc1958` (Release build, 410 of 410 Terminal tests passing, 0 open-squelch false positives) alongside published Direwolf 1.7 / 1.8 typical figures:
+
+| Benchmark | OscarWatch (`afdc1958`) | Direwolf (1.7 / 1.8 typical) | Notes |
+|-----------|-------------------------|------------------------------|-------|
+| WA8LMF Track 1 (bit fix off) | **1007** | ~1005 to 1018 | Within ~1% of Direwolf; well ahead of classic hardware TNCs (~800 to 900) |
+| WA8LMF Track 1 (single-bit fix) | **1024** | ~1020 to 1035 | Same top tier |
+| WA8LMF Track 2 (de-emphasised, bit fix off) | **987** | ~1000 to 1010 | ~15 to 20 frames behind; target for RRC per-tone AGC and RX pre-emphasis branch |
+| WA8LMF Track 3 (20 / 14 / 12 dB Eb/N0) | **100 / 100 / 100** | 100 / 100 / 100 | Clean |
+| WA8LMF Track 3 (10 dB / 8 dB Eb/N0) | **99 / 14** | Comparable cliff (~95 to 100 at 10 dB) | Up from 96 / 4 before Phase 1 and Phase 2 |
+| WA8LMF Track 4 (mobile fading) | **111** (3 fixed) | Comparable | Gate 105; up from 109 |
+| Direwolf `gen_packets -n 100` (bit fix off) | **73+** (73 pre-upgrade) | **72** (Direwolf 1.8.1) | Recorded in [terminal-builtin-modem-testing.md](terminal-builtin-modem-testing.md) |
+| Satellite / FM Doppler offsets | 5-bank (±175 / ±350 Hz) at 1.15x CPU | Single centre channel by default | Built-in advantage for satellite passes |
+| FX.25 / IL2P FEC | Not yet implemented | FX.25 and IL2P (RX + TX) | Planned in Phase 4 (FX.25) |
+
