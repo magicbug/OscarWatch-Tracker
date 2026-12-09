@@ -64,6 +64,14 @@ public sealed class Ft4OscarWatchSpotTests
     }
 
     [Fact]
+    public void Two_token_reply_with_a_callsign_shaped_token_does_not_upload_a_heard_grid()
+    {
+        Assert.True(Ft4OscarWatchSpots.TryCreate(Decode("<F4IOZ> AO50RQ"), Snapshot(), "MM9SQL", "client", out var spot));
+        Assert.Equal("AO50RQ", spot.HeardCallsign);
+        Assert.Null(spot.HeardGrid);
+    }
+
+    [Fact]
     public void Own_station_transmit_echo_and_rejected_hint_are_not_spotted()
     {
         Assert.False(Ft4OscarWatchSpots.TryCreate(Decode("CQ MM9SQL IO85"), Snapshot(), "mm9sql", "client", out _));

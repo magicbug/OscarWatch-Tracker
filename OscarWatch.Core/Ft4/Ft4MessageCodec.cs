@@ -81,6 +81,9 @@ public static partial class Ft4MessageCodec
         if (!IsGrid(grid) || IsClosing(grid))
             return false;
 
+        if (IsAmbiguousLocatorAndCallsign(grid))
+            return false;
+
         var station = NormalizeCall(call);
         if (station.Length < 3 || station is "CQ" or "DE" or "QRZ")
             return false;
@@ -100,6 +103,35 @@ public static partial class Ft4MessageCodec
         }
 
         return hasLetter && hasDigit;
+    }
+
+    /// <summary>
+    /// A six-character token can match both a Maidenhead locator and a callsign
+    /// (for example AO50RQ, which is also a valid six-character grid). Treat it as ambiguous:
+    /// do not use it as a grid in a two-token message.
+    /// </summary>
+    public static bool IsAmbiguousLocatorAndCallsign(string? token)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+            return false;
+
+        var c = NormalizeCall(token);
+        return c.Length == 6 && IsGrid(c) && !IsClosing(c) && LooksLikeSixCharacterCallsign(c);
+    }
+
+    /// <summary>Letters and digits only, with a digit in the third or fourth character (ft8-style body).</summary>
+    private static bool LooksLikeSixCharacterCallsign(string normalizedUpperToken)
+    {
+        if (normalizedUpperToken.Length != 6)
+            return false;
+
+        foreach (var ch in normalizedUpperToken)
+        {
+            if (!char.IsAsciiLetterOrDigit(ch))
+                return false;
+        }
+
+        return char.IsAsciiDigit(normalizedUpperToken[2]) || char.IsAsciiDigit(normalizedUpperToken[3]);
     }
 
     public static bool IsReport(string? extra) =>

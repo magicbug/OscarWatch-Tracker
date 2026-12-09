@@ -125,6 +125,26 @@ public sealed class Ft4MessageCodecTests
     }
 
     [Theory]
+    [InlineData("<F4IOZ> AO50RQ", "F4IOZ", "AO50RQ")]
+    [InlineData("F4IOZ AO50RQ", "F4IOZ", "AO50RQ")]
+    public void TryParse_two_token_call_does_not_treat_callsign_shaped_token_as_a_grid(string text, string to, string de)
+    {
+        Assert.True(Ft4MessageCodec.TryParse(text, out var callTo, out var callDe, out var extra));
+        Assert.Equal(to, callTo);
+        Assert.Equal(de, callDe);
+        Assert.Null(extra);
+    }
+
+    [Theory]
+    [InlineData("AO50RQ", true)]
+    [InlineData("G4ABC", false)]
+    [InlineData("IO85", false)]
+    [InlineData("FN31pr", true)]
+    [InlineData("FN31PR", true)]
+    public void IsAmbiguousLocatorAndCallsign_detects_six_character_overlap(string token, bool ambiguous) =>
+        Assert.Equal(ambiguous, Ft4MessageCodec.IsAmbiguousLocatorAndCallsign(token));
+
+    [Theory]
     [InlineData("G4ABC MM9SQL", "G4ABC", "MM9SQL")]
     [InlineData("G4ABC RR73", "G4ABC", "RR73")]
     [InlineData("KP04 IO87", "KP04", "IO87")]
