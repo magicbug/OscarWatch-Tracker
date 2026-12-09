@@ -57,13 +57,39 @@ clang_arch_from_rid() {
   esac
 }
 
+# lipo -verify_arch exits 1 for the thin signed apphost dotnet publish produces,
+# on the current GitHub macOS image, even when the binary is the architecture
+# we asked for. lipo -info still names it ("Non-fat file: ... is architecture: arm64").
+macho_info() {
+  local file="$1"
+  lipo -info "$file" 2>/dev/null || lipo "$file" -info 2>/dev/null
+}
+
+macho_has_arch() {
+  local file="$1"
+  local arch="$2"
+  local info archs
+  info="$(macho_info "$file" || true)"
+  [[ -n "$info" ]] || return 1
+  if [[ "$info" == "Non-fat file:"*" is architecture: ${arch}" ]]; then
+    return 0
+  fi
+  if [[ "$info" == "Architectures in the fat file:"*" are:"* ]]; then
+    archs="${info##* are: }"
+    case " ${archs} " in
+      *" ${arch} "*) return 0 ;;
+    esac
+  fi
+  return 1
+}
+
 detect_rid_from_publish() {
   local exe="$1"
   local has_x64=0 has_arm=0
-  if lipo -verify_arch x86_64 "$exe" 2>/dev/null; then
+  if macho_has_arch "$exe" x86_64; then
     has_x64=1
   fi
-  if lipo -verify_arch arm64 "$exe" 2>/dev/null; then
+  if macho_has_arch "$exe" arm64; then
     has_arm=1
   fi
   if [[ "$has_x64" -eq 1 && "$has_arm" -eq 1 ]]; then
@@ -79,7 +105,7 @@ detect_rid_from_publish() {
     return
   fi
   echo "Cannot determine CPU architecture for $exe" >&2
-  lipo -info "$exe" >&2 || file "$exe" >&2
+  macho_info "$exe" >&2 || file "$exe" >&2
   exit 1
 }
 
@@ -87,9 +113,9 @@ require_macho_arch() {
   local file="$1"
   local arch="$2"
   local label="$3"
-  if ! lipo -verify_arch "$arch" "$file" 2>/dev/null; then
+  if ! macho_has_arch "$file" "$arch"; then
     echo "$label must be $arch: $file" >&2
-    lipo -info "$file" >&2 || file "$file" >&2
+    macho_info "$file" >&2 || file "$file" >&2
     exit 1
   fi
 }
