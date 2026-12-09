@@ -25,6 +25,7 @@ publish=""
 version=""
 bundle_version=""
 output_dmg=""
+rid=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -32,6 +33,7 @@ while [[ $# -gt 0 ]]; do
     --version) version="$2"; shift 2 ;;
     --bundle-version) bundle_version="$2"; shift 2 ;;
     --output-dmg) output_dmg="$2"; shift 2 ;;
+    --rid) rid="$2"; shift 2 ;;
     *)
       echo "Unknown argument: $1" >&2
       exit 1
@@ -40,9 +42,57 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$publish" || -z "$version" || -z "$bundle_version" || -z "$output_dmg" ]]; then
-  echo "Usage: package-macos-app.sh --publish-dir DIR --version VER --bundle-version NUM --output-dmg FILE.dmg" >&2
+  echo "Usage: package-macos-app.sh --publish-dir DIR --version VER --bundle-version NUM --output-dmg FILE.dmg [--rid osx-x64|osx-arm64]" >&2
   exit 1
 fi
+
+clang_arch_from_rid() {
+  case "$1" in
+    osx-x64) printf '%s\n' x86_64 ;;
+    osx-arm64) printf '%s\n' arm64 ;;
+    *)
+      echo "Invalid --rid: $1 (expected osx-x64 or osx-arm64)" >&2
+      exit 1
+      ;;
+  esac
+}
+
+detect_rid_from_publish() {
+  local exe="$1"
+  local has_x64=0 has_arm=0
+  if lipo -verify_arch x86_64 "$exe" 2>/dev/null; then
+    has_x64=1
+  fi
+  if lipo -verify_arch arm64 "$exe" 2>/dev/null; then
+    has_arm=1
+  fi
+  if [[ "$has_x64" -eq 1 && "$has_arm" -eq 1 ]]; then
+    echo "Published OscarWatch is universal; pass --rid osx-x64 or osx-arm64." >&2
+    exit 1
+  fi
+  if [[ "$has_x64" -eq 1 ]]; then
+    printf '%s\n' osx-x64
+    return
+  fi
+  if [[ "$has_arm" -eq 1 ]]; then
+    printf '%s\n' osx-arm64
+    return
+  fi
+  echo "Cannot determine CPU architecture for $exe" >&2
+  lipo -info "$exe" >&2 || file "$exe" >&2
+  exit 1
+}
+
+require_macho_arch() {
+  local file="$1"
+  local arch="$2"
+  local label="$3"
+  if ! lipo -verify_arch "$arch" "$file" 2>/dev/null; then
+    echo "$label must be $arch: $file" >&2
+    lipo -info "$file" >&2 || file "$file" >&2
+    exit 1
+  fi
+}
 
 if [[ ! -d "$publish" ]]; then
   echo "Publish directory not found: $publish" >&2
@@ -52,6 +102,12 @@ if [[ ! -f "$publish/OscarWatch" ]]; then
   echo "Publish directory has no OscarWatch executable: $publish" >&2
   exit 1
 fi
+
+if [[ -z "$rid" ]]; then
+  rid="$(detect_rid_from_publish "$publish/OscarWatch")"
+fi
+clang_arch="$(clang_arch_from_rid "$rid")"
+echo "Packaging for $rid ($clang_arch)"
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 plist_template="$root/OscarWatch/Platform/macOS/Info.plist"
@@ -190,9 +246,11 @@ if [[ ! -x "$payload/OscarWatch" ]]; then
   echo "Published OscarWatch executable is missing." >&2
   exit 1
 fi
+require_macho_arch "$payload/OscarWatch" "$clang_arch" "Published OscarWatch"
 
 launcher_src="$root/OscarWatch/Platform/macOS/launcher.c"
-clang -O2 -o "$app/Contents/MacOS/OscarWatch" "$launcher_src"
+clang -O2 -arch "$clang_arch" -mmacosx-version-min=14.0 \
+  -o "$app/Contents/MacOS/OscarWatch" "$launcher_src"
 chmod +x "$app/Contents/MacOS/OscarWatch"
 
 sed \
@@ -274,6 +332,7 @@ bundle_cmd+=(--entitlements "$entitlements" --sign "$identity" "$app")
 "${bundle_cmd[@]}"
 
 codesign --verify --deep --strict --verbose=2 "$app"
+require_macho_arch "$app/Contents/MacOS/OscarWatch" "$clang_arch" "OscarWatch launcher"
 
 # Operators run this when OscarWatch itself will not open. It stays beside
 # OscarWatch.app and starts the troubleshooter that already lives in that app.
@@ -288,7 +347,7 @@ if [[ ! -f "$trouble_plist" ]]; then
 fi
 trouble="$WORK_DIR/OscarWatch Troubleshooter.app"
 mkdir -p "$trouble/Contents/MacOS" "$trouble/Contents/Resources"
-clang -O2 \
+clang -O2 -arch "$clang_arch" -mmacosx-version-min=14.0 \
   -DOSCARWATCH_PAYLOAD='"../../../OscarWatch.app/Contents/Resources/publish/OscarWatch.Troubleshoot"' \
   -DOSCARWATCH_MISSING='"Keep OscarWatch Troubleshooter in the same folder as OscarWatch.\n"' \
   -o "$trouble/Contents/MacOS/Troubleshoot" "$launcher_src"
@@ -309,6 +368,7 @@ fi
 trouble_cmd+=(--entitlements "$entitlements" --sign "$identity" "$trouble")
 "${trouble_cmd[@]}"
 codesign --verify --deep --strict --verbose=2 "$trouble"
+require_macho_arch "$trouble/Contents/MacOS/Troubleshoot" "$clang_arch" "Troubleshooter launcher"
 
 # One file to send. The alias is the drag target operators expect.
 # The volume icon is stored inside the image, so the .dmg keeps the logo after download.

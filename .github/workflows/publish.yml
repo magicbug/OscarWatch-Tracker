@@ -356,6 +356,7 @@ jobs:
             --publish-dir "${{ runner.temp }}/publish-${{ matrix.rid }}" \
             --version "${{ steps.version.outputs.version }}" \
             --bundle-version "${{ steps.version.outputs.assembly_version }}" \
+            --rid "${{ matrix.rid }}" \
             --output-dmg "${{ runner.temp }}/OscarWatch-${{ steps.version.outputs.version }}-${{ matrix.rid }}.dmg"
 
       - name: Archive
