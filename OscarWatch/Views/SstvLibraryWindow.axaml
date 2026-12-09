@@ -150,16 +150,23 @@
               <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:Localize Key=Sstv.Library.File}" Classes="lib-label" />
               <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding FileText}" TextWrapping="Wrap" />
             </Grid>
-            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
-              <Button Grid.Column="0"
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="6">
+              <Button Grid.Row="0" Grid.Column="0"
                       Content="{loc:Localize Key=Sstv.Library.Open}"
                       Command="{Binding OpenSelectedCommand}"
                       HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
-              <Button Grid.Column="1"
+              <Button Grid.Row="0" Grid.Column="1"
+                      Content="{loc:Localize Key=Sstv.PostProcess}"
+                      Click="OnPostProcessClick"
+                      IsEnabled="{Binding HasSelection}"
+                      ToolTip.Tip="{loc:Localize Key=Sstv.PostProcess.Tip}"
+                      Classes="accent"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+              <Button Grid.Row="1" Grid.Column="0"
                       Content="{loc:Localize Key=Sstv.Library.ShowInFolder}"
                       Command="{Binding ShowSelectedInFolderCommand}"
                       HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
-              <Button Grid.Column="2"
+              <Button Grid.Row="1" Grid.Column="1"
                       Content="{loc:Localize Key=Sstv.Library.Delete}"
                       Click="OnDeleteClick"
                       HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />

@@ -226,6 +226,14 @@ public partial class SstvLibraryViewModel : ViewModelBase, IDisposable
         }
     }
 
+    /// <summary>Reload the library from disk and select the item at <paramref name="path"/> if present.</summary>
+    public void ReloadAndSelect(string path)
+    {
+        Reload();
+        if (_items.TryGetValue(path, out var item))
+            SelectedItem = item;
+    }
+
     /// <summary>Delete the selected picture (the window asks first). Returns false if it failed.</summary>
     public bool DeleteSelected()
     {

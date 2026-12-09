@@ -8158,4 +8158,199 @@ LOS: {2} UTC
   <data name="EmePlanner.Tooltip.Polarisation">
     <value>偏波</value>
   </data>
+  <data name="Window.SstvPostProcess.Title">
+    <value>SSTV ポスト処理</value>
+  </data>
+  <data name="Sstv.PostProcess">
+    <value>ポスト処理…</value>
+  </data>
+  <data name="Sstv.PostProcess.Tip">
+    <value>選択した画像のコピーに任意のノイズ低減とポスト処理を適用します</value>
+  </data>
+  <data name="Sstv.PostProcess.CopyTag">
+    <value>ノイズ低減</value>
+  </data>
+  <data name="Sstv.PostProcess.Ready">
+    <value>プレビュー準備完了</value>
+  </data>
+  <data name="Sstv.PostProcess.ReadyMs">
+    <value>プレビュー更新 ({0} ms)</value>
+  </data>
+  <data name="Sstv.PostProcess.Processing">
+    <value>プレビューを更新中…</value>
+  </data>
+  <data name="Sstv.PostProcess.SaveCopyNotice">
+    <value>常に新しいコピーとして保存されます — 元のファイルは変更されません。</value>
+  </data>
+  <data name="Sstv.PostProcess.SaveAsCopy">
+    <value>コピーとして保存</value>
+  </data>
+  <data name="Sstv.PostProcess.ResetAll">
+    <value>すべてリセット</value>
+  </data>
+  <data name="Sstv.PostProcess.SavedCopy">
+    <value>コピーを保存しました: {0}</value>
+  </data>
+  <data name="Sstv.PostProcess.SaveFailed">
+    <value>コピーを保存できませんでした: {0}</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Split">
+    <value>分割比較</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Processed">
+    <value>処理後</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Original">
+    <value>元画像</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Hold">
+    <value>長押しで比較</value>
+  </data>
+  <data name="Sstv.PostProcess.ShowProtected">
+    <value>保護帯域を表示</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Denoise">
+    <value>ノイズ低減</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Enable">
+    <value>Non-Local Means ノイズ低減</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Strength">
+    <value>強度</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Preset.Light">
+    <value>弱</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Preset.Default">
+    <value>標準</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Preset.Strong">
+    <value>強</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.StrengthNote">
+    <value>FMノイズ粒子の平滑化の強さを調整します。標準では鮮明な画像をぼかしません。</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PatchSize">
+    <value>パッチサイズ</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PatchSizeNote">
+    <value>小さいパッチはコールサインなどの細い文字を保ち、大きいパッチは強いノイズを均一に抑えます。</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PreserveClean">
+    <value>鮮明な細部を保護</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PreserveCleanNote">
+    <value>ノイズの少ない行では平滑化を弱め、きれいな画像がぼやけないようにします。</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Bands">
+    <value>ノイズ帯域</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Enable">
+    <value>ノイズのみの帯域を処理しない</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.AutoDetect">
+    <value>ノイズ帯域を自動検出</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.AutoSensitivity">
+    <value>自動検出の感度</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.SnapAuto">
+    <value>スライダーへ反映</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.ManualHeader">
+    <value>手動の微調整範囲 (px)</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Top">
+    <value>上部のノイズ帯</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Bottom">
+    <value>下部のノイズ帯</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.LeftSync">
+    <value>左の同期マージン</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Right">
+    <value>右端のマージン</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Summary">
+    <value>保護: {0} 行のノイズ帯 · 左 {1} px · 右 {2} px</value>
+  </data>
+  <data name="Sstv.PostProcess.ResetStage">
+    <value>リセット</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Slant">
+    <value>傾き</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Tone">
+    <value>色調</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Crop">
+    <value>切り抜き</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.Enable">
+    <value>傾きと位相の補正</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.FineSlant">
+    <value>傾き微調整</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.FineSlantNote">
+    <value>上から下へ行を直線的にずらし、傾いた縦線をまっすぐに整えます。</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.Phase">
+    <value>水平位相</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.PhaseNote">
+    <value>画像を横方向に循環シフトし、ずれた同期バーを端へ戻します。</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Enable">
+    <value>レベルと色調</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.AutoLevels">
+    <value>自動レベル補正</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.AutoLevelsNote">
+    <value>保護されていない画素の範囲でコントラストを広げ、白っぽい画像を鮮明にします。</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Brightness">
+    <value>明るさ</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Contrast">
+    <value>コントラスト</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Saturation">
+    <value>彩度</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Enable">
+    <value>シャープ (アンシャープマスク)</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Amount">
+    <value>強さ</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Threshold">
+    <value>しきい値</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Note">
+    <value>ノイズ低減後に適用し、平坦部のノイズを増やさずコールサインや輪郭をくっきりさせます。</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Enable">
+    <value>保存時に切り抜く</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.MatchProtected">
+    <value>保護帯域に合わせる</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Top">
+    <value>上を切り抜き</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Bottom">
+    <value>下を切り抜き</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Left">
+    <value>左を切り抜き</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Right">
+    <value>右を切り抜き</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Note">
+    <value>分割比較がずれないようプレビューでは外枠を暗く表示し、保存するコピーを白枠で切り抜きます。</value>
+  </data>
 </root>

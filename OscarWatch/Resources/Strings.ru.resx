@@ -8158,4 +8158,199 @@ LOS: {2}
   <data name="EmePlanner.Tooltip.Polarisation">
     <value>поляризация</value>
   </data>
+  <data name="Window.SstvPostProcess.Title">
+    <value>Постобработка SSTV</value>
+  </data>
+  <data name="Sstv.PostProcess">
+    <value>Постобработка…</value>
+  </data>
+  <data name="Sstv.PostProcess.Tip">
+    <value>Применить опциональное шумоподавление и постобработку к копии выбранного снимка</value>
+  </data>
+  <data name="Sstv.PostProcess.CopyTag">
+    <value>без шума</value>
+  </data>
+  <data name="Sstv.PostProcess.Ready">
+    <value>Предпросмотр готов</value>
+  </data>
+  <data name="Sstv.PostProcess.ReadyMs">
+    <value>Предпросмотр обновлён ({0} мс)</value>
+  </data>
+  <data name="Sstv.PostProcess.Processing">
+    <value>Обновление предпросмотра…</value>
+  </data>
+  <data name="Sstv.PostProcess.SaveCopyNotice">
+    <value>Всегда сохраняет новую копию — исходный файл никогда не изменяется.</value>
+  </data>
+  <data name="Sstv.PostProcess.SaveAsCopy">
+    <value>Сохранить копию</value>
+  </data>
+  <data name="Sstv.PostProcess.ResetAll">
+    <value>Сбросить всё</value>
+  </data>
+  <data name="Sstv.PostProcess.SavedCopy">
+    <value>Копия сохранена: {0}</value>
+  </data>
+  <data name="Sstv.PostProcess.SaveFailed">
+    <value>Не удалось сохранить копию: {0}</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Split">
+    <value>Разделение</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Processed">
+    <value>Обработано</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Original">
+    <value>Оригинал</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Hold">
+    <value>Удерживать для сравнения</value>
+  </data>
+  <data name="Sstv.PostProcess.ShowProtected">
+    <value>Показать защищённые полосы</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Denoise">
+    <value>Шумоподавление</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Enable">
+    <value>Шумоподавление Non-Local Means</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Strength">
+    <value>Сила</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Preset.Light">
+    <value>Слабо</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Preset.Default">
+    <value>По умолчанию</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Preset.Strong">
+    <value>Сильно</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.StrengthNote">
+    <value>Определяет степень сглаживания FM-помех. Значение по умолчанию сохраняет резкость чистых снимков.</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PatchSize">
+    <value>Размер патча</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PatchSizeNote">
+    <value>Меньшие патчи сохраняют мелкий текст позывных; большие равномернее сглаживают сильный шум.</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PreserveClean">
+    <value>Защита чистых деталей</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PreserveCleanNote">
+    <value>Ослабляет сглаживание на строках с низким шумом, чтобы чистые снимки не размывались.</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Bands">
+    <value>Полосы шума</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Enable">
+    <value>Оставлять чисто шумовые полосы без изменений</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.AutoDetect">
+    <value>Автоопределение полос шума</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.AutoSensitivity">
+    <value>Чувствительность авто</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.SnapAuto">
+    <value>Перенести в ползунки</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.ManualHeader">
+    <value>Точные ручные границы (пикс.)</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Top">
+    <value>Верхняя полоса шума</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Bottom">
+    <value>Нижняя полоса шума</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.LeftSync">
+    <value>Левый край синхроимпульса</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Right">
+    <value>Правый край</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Summary">
+    <value>Защищено: {0} шумовых строк · {1} пикс. слева · {2} пикс. справа</value>
+  </data>
+  <data name="Sstv.PostProcess.ResetStage">
+    <value>Сбросить</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Slant">
+    <value>Наклон</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Tone">
+    <value>Тон</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Crop">
+    <value>Обрезка</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.Enable">
+    <value>Выравнивание наклона и фазы</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.FineSlant">
+    <value>Точный наклон</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.FineSlantNote">
+    <value>Линейно сдвигает строки сверху вниз, выравнивая наклонные вертикальные границы.</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.Phase">
+    <value>Горизонтальная фаза</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.PhaseNote">
+    <value>Циклически сдвигает снимок по горизонтали, возвращая смещённую полосу синхронизации к краю.</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Enable">
+    <value>Уровни и цветовой тон</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.AutoLevels">
+    <value>Автоуровни</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.AutoLevelsNote">
+    <value>Растягивает контраст по незащищённым пикселям, возвращая полный диапазон бледным снимкам.</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Brightness">
+    <value>Яркость</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Contrast">
+    <value>Контраст</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Saturation">
+    <value>Насыщенность</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Enable">
+    <value>Резкость (нерезкое маскирование)</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Amount">
+    <value>Сила</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Threshold">
+    <value>Порог</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Note">
+    <value>Применяется после шумоподавления, делая позывные и контуры чётче без усиления зерна на ровных участках.</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Enable">
+    <value>Обрезать при сохранении</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.MatchProtected">
+    <value>По защищённым полосам</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Top">
+    <value>Обрезать сверху</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Bottom">
+    <value>Обрезать снизу</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Left">
+    <value>Обрезать слева</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Right">
+    <value>Обрезать справа</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Note">
+    <value>На предпросмотре обрезаемые края затемняются для совмещения разделённого вида; сохранённая копия обрезается по белой рамке.</value>
+  </data>
 </root>

@@ -8158,4 +8158,199 @@ Está utilizando la versión {0}.
   <data name="EmePlanner.Tooltip.Polarisation">
     <value>polarización</value>
   </data>
+  <data name="Window.SstvPostProcess.Title">
+    <value>Posprocesado SSTV</value>
+  </data>
+  <data name="Sstv.PostProcess">
+    <value>Posprocesar…</value>
+  </data>
+  <data name="Sstv.PostProcess.Tip">
+    <value>Aplicar reducción de ruido opcional y posprocesado a una copia de la imagen seleccionada</value>
+  </data>
+  <data name="Sstv.PostProcess.CopyTag">
+    <value>sin ruido</value>
+  </data>
+  <data name="Sstv.PostProcess.Ready">
+    <value>Vista previa lista</value>
+  </data>
+  <data name="Sstv.PostProcess.ReadyMs">
+    <value>Vista previa actualizada ({0} ms)</value>
+  </data>
+  <data name="Sstv.PostProcess.Processing">
+    <value>Actualizando vista previa…</value>
+  </data>
+  <data name="Sstv.PostProcess.SaveCopyNotice">
+    <value>Siempre guarda una copia nueva — el archivo original nunca se modifica.</value>
+  </data>
+  <data name="Sstv.PostProcess.SaveAsCopy">
+    <value>Guardar como copia</value>
+  </data>
+  <data name="Sstv.PostProcess.ResetAll">
+    <value>Restablecer todo</value>
+  </data>
+  <data name="Sstv.PostProcess.SavedCopy">
+    <value>Copia guardada: {0}</value>
+  </data>
+  <data name="Sstv.PostProcess.SaveFailed">
+    <value>No se pudo guardar la copia: {0}</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Split">
+    <value>Dividida</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Processed">
+    <value>Procesada</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Original">
+    <value>Original</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Hold">
+    <value>Mantener para comparar</value>
+  </data>
+  <data name="Sstv.PostProcess.ShowProtected">
+    <value>Mostrar bandas protegidas</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Denoise">
+    <value>Reducir ruido</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Enable">
+    <value>Reducción de ruido de medias no locales</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Strength">
+    <value>Intensidad</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Preset.Light">
+    <value>Suave</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Preset.Default">
+    <value>Predeterminada</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Preset.Strong">
+    <value>Fuerte</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.StrengthNote">
+    <value>Controla cuánto se suaviza el moteado FM. El valor predeterminado mantiene nítidas las imágenes limpias.</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PatchSize">
+    <value>Tamaño de parche</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PatchSizeNote">
+    <value>Los parches pequeños conservan texto fino; los grandes suavizan nieve intensa de forma más uniforme.</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PreserveClean">
+    <value>Proteger detalles limpios</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PreserveCleanNote">
+    <value>Reduce el suavizado en filas con poco ruido para no difuminar imágenes limpias.</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Bands">
+    <value>Bandas de ruido</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Enable">
+    <value>Dejar intactas las bandas de solo ruido</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.AutoDetect">
+    <value>Detectar bandas de ruido automáticamente</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.AutoSensitivity">
+    <value>Sensibilidad automática</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.SnapAuto">
+    <value>Ajustar controles</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.ManualHeader">
+    <value>Límites manuales finos (px)</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Top">
+    <value>Banda superior de ruido</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Bottom">
+    <value>Banda inferior de ruido</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.LeftSync">
+    <value>Margen izquierdo de sincronismo</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Right">
+    <value>Margen derecho</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Summary">
+    <value>Protegido: {0} filas de ruido · {1} px izq. · {2} px der.</value>
+  </data>
+  <data name="Sstv.PostProcess.ResetStage">
+    <value>Restablecer</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Slant">
+    <value>Inclinación</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Tone">
+    <value>Tono</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Crop">
+    <value>Recorte</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.Enable">
+    <value>Alineación de inclinación y fase</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.FineSlant">
+    <value>Inclinación fina</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.FineSlantNote">
+    <value>Desplaza las filas linealmente de arriba abajo para enderezar bordes verticales inclinados.</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.Phase">
+    <value>Fase horizontal</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.PhaseNote">
+    <value>Desplaza la imagen circularmente para devolver una barra de sincronismo al borde.</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Enable">
+    <value>Niveles y tono de color</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.AutoLevels">
+    <value>Niveles automáticos</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.AutoLevelsNote">
+    <value>Estira el contraste sobre píxeles no protegidos para aprovechar todo el rango tonal.</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Brightness">
+    <value>Brillo</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Contrast">
+    <value>Contraste</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Saturation">
+    <value>Saturación</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Enable">
+    <value>Enfoque (máscara de enfoque)</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Amount">
+    <value>Cantidad</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Threshold">
+    <value>Umbral</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Note">
+    <value>Se aplica tras reducir ruido para definir indicativos y bordes sin resaltar el grano en zonas planas.</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Enable">
+    <value>Recortar al guardar</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.MatchProtected">
+    <value>Ajustar a bandas protegidas</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Top">
+    <value>Recortar arriba</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Bottom">
+    <value>Recortar abajo</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Left">
+    <value>Recortar izquierda</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Right">
+    <value>Recortar derecha</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Note">
+    <value>La vista previa atenúa los bordes recortados para mantener alineada la comparación; la copia guardada se recorta al marco blanco.</value>
+  </data>
 </root>

@@ -141,14 +141,38 @@ public static class SatelliteDatabaseFile
 
             var days = NormalizeDayList(notice.DaysOfWeekUtc);
             var modes = NormalizeStringList(notice.ModeTypes);
+            var weeks = NormalizeWeekList(notice.WeeksOfMonth);
             result.Add(new SatelliteOperatingNotice
             {
                 Message = notice.Message.Trim(),
                 DaysOfWeekUtc = days,
-                ModeTypes = modes
+                ModeTypes = modes,
+                WeeksOfMonth = weeks
             });
         }
 
+        return result.Count == 0 ? null : result;
+    }
+
+    private static List<int>? NormalizeWeekList(IEnumerable<int>? weeks)
+    {
+        if (weeks is null)
+            return null;
+
+        var seen = new HashSet<int>();
+        var result = new List<int>();
+        foreach (var week in weeks)
+        {
+            if (week is < 1 or > 5)
+                continue;
+
+            if (!seen.Add(week))
+                continue;
+
+            result.Add(week);
+        }
+
+        result.Sort();
         return result.Count == 0 ? null : result;
     }
 

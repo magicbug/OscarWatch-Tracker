@@ -38,9 +38,10 @@ public interface IRigController
     void SetFt4SlotGatedDoppler(bool hold);
 
     /// <summary>
-    /// When true, hold CAT Doppler frequency writes while CW text (Kenwood <c>KY</c> or
-    /// Icom <c>0x17</c>) is being sent on the shared rig worker. When false, continuous
-    /// Doppler resumes. COM key-line keying does not use this hold.
+    /// When true, hold CAT Doppler frequency writes while the CW keyboard (Ctrl+K) is
+    /// sending Kenwood <c>KY</c> or Icom <c>0x17</c> text on the shared rig worker.
+    /// When false, continuous Doppler resumes. F1–F12 macros and COM key-line keying
+    /// do not use this hold.
     /// </summary>
     void SetCwTextDopplerHold(bool hold);
 

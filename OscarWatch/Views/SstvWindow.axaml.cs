@@ -81,6 +81,27 @@ public partial class SstvWindow : Window
         _library.Show(this);
     }
 
+    private async void OnPostProcessClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not SstvViewModel { SelectedGalleryItem: { } item } vm)
+            return;
+
+        var ppVm = new SstvPostProcessViewModel(
+            LocalizationService.Instance,
+            item.Picture.Decoded.Image,
+            item.SavedPath,
+            vm.PictureFolder,
+            item.Picture.ReceivedUtc,
+            item.Picture.Decoded.Mode,
+            item.Picture.Satellite,
+            item.Picture.Decoded.LineQuality);
+
+        var dialog = new SstvPostProcessWindow { DataContext = ppVm };
+        var saved = await dialog.ShowDialog<bool?>(this).ConfigureAwait(true);
+        if (saved == true && ppVm.SavedCopyPath is { } copyPath && ppVm.SavedImage is { } copyImage)
+            vm.AddPostProcessedCopy(item, copyImage, copyPath);
+    }
+
     private async void OnSettingsClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not SstvViewModel vm)

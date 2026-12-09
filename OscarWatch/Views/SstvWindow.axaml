@@ -202,13 +202,24 @@
                        FontWeight="SemiBold"
                        VerticalAlignment="Center" />
           </DockPanel>
-          <Button DockPanel.Dock="Bottom"
-                  Content="{loc:Localize Key=Sstv.FixSlant}"
-                  Command="{Binding FixSlantCommand}"
-                  ToolTip.Tip="{loc:Localize Key=Sstv.FixSlant.Tip}"
-                  ToolTip.ShowOnDisabled="True"
-                  Margin="0,6,0,0"
-                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+          <Grid DockPanel.Dock="Bottom"
+                ColumnDefinitions="*,*"
+                ColumnSpacing="6"
+                Margin="0,6,0,0">
+            <Button Grid.Column="0"
+                    Content="{loc:Localize Key=Sstv.FixSlant}"
+                    Command="{Binding FixSlantCommand}"
+                    ToolTip.Tip="{loc:Localize Key=Sstv.FixSlant.Tip}"
+                    ToolTip.ShowOnDisabled="True"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+            <Button Grid.Column="1"
+                    Content="{loc:Localize Key=Sstv.PostProcess}"
+                    Click="OnPostProcessClick"
+                    IsEnabled="{Binding HasSelectedGalleryItem}"
+                    ToolTip.Tip="{loc:Localize Key=Sstv.PostProcess.Tip}"
+                    ToolTip.ShowOnDisabled="True"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+          </Grid>
           <Grid DockPanel.Dock="Bottom"
                 ColumnDefinitions="*,*"
                 ColumnSpacing="6"

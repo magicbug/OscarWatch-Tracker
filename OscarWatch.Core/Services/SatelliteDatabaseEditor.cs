@@ -87,7 +87,8 @@ public sealed class SatelliteDatabaseEditor : ISatelliteDatabaseEditor
         {
             Message = source.Message,
             DaysOfWeekUtc = source.DaysOfWeekUtc?.ToList(),
-            ModeTypes = source.ModeTypes?.ToList()
+            ModeTypes = source.ModeTypes?.ToList(),
+            WeeksOfMonth = source.WeeksOfMonth?.ToList()
         }).ToList();
     }
 }

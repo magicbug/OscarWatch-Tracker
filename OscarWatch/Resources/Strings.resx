@@ -8158,4 +8158,199 @@ Latest: {1} ({2})</value>
   <data name="EmePlanner.Tooltip.Polarisation">
     <value>polarisation</value>
   </data>
+  <data name="Window.SstvPostProcess.Title">
+    <value>SSTV Post-Process</value>
+  </data>
+  <data name="Sstv.PostProcess">
+    <value>Post-process…</value>
+  </data>
+  <data name="Sstv.PostProcess.Tip">
+    <value>Apply optional noise reduction and post-processing to a copy of the selected picture</value>
+  </data>
+  <data name="Sstv.PostProcess.CopyTag">
+    <value>denoised</value>
+  </data>
+  <data name="Sstv.PostProcess.Ready">
+    <value>Preview ready</value>
+  </data>
+  <data name="Sstv.PostProcess.ReadyMs">
+    <value>Preview updated ({0} ms)</value>
+  </data>
+  <data name="Sstv.PostProcess.Processing">
+    <value>Updating preview…</value>
+  </data>
+  <data name="Sstv.PostProcess.SaveCopyNotice">
+    <value>Always saves a new copy — the original file is never modified.</value>
+  </data>
+  <data name="Sstv.PostProcess.SaveAsCopy">
+    <value>Save as copy</value>
+  </data>
+  <data name="Sstv.PostProcess.ResetAll">
+    <value>Reset all</value>
+  </data>
+  <data name="Sstv.PostProcess.SavedCopy">
+    <value>Saved copy: {0}</value>
+  </data>
+  <data name="Sstv.PostProcess.SaveFailed">
+    <value>Could not save copy: {0}</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Split">
+    <value>Split wipe</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Processed">
+    <value>Processed</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Original">
+    <value>Original</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Hold">
+    <value>Hold to compare</value>
+  </data>
+  <data name="Sstv.PostProcess.ShowProtected">
+    <value>Show protected bands</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Denoise">
+    <value>Denoise</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Enable">
+    <value>Non-local means denoise</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Strength">
+    <value>Strength</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Preset.Light">
+    <value>Light</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Preset.Default">
+    <value>Default</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Preset.Strong">
+    <value>Strong</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.StrengthNote">
+    <value>Controls how aggressively FM speckle is smoothed. Default keeps clean pictures sharp.</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PatchSize">
+    <value>Patch size</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PatchSizeNote">
+    <value>Smaller patches preserve fine callsign text; larger patches smooth heavy snow more evenly.</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PreserveClean">
+    <value>Protect clean detail</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PreserveCleanNote">
+    <value>Eases smoothing on low-noise rows so clean pictures are not visibly softened.</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Bands">
+    <value>Noise bands</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Enable">
+    <value>Leave noise-only bands untouched</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.AutoDetect">
+    <value>Auto-detect noise bands</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.AutoSensitivity">
+    <value>Auto sensitivity</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.SnapAuto">
+    <value>Snap sliders</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.ManualHeader">
+    <value>Fine manual bounds (px)</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Top">
+    <value>Top noise band</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Bottom">
+    <value>Bottom noise band</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.LeftSync">
+    <value>Left sync margin</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Right">
+    <value>Right edge margin</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Summary">
+    <value>Protected: {0} noise-only rows · {1} px left · {2} px right</value>
+  </data>
+  <data name="Sstv.PostProcess.ResetStage">
+    <value>Reset</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Slant">
+    <value>Slant</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Tone">
+    <value>Tone</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Crop">
+    <value>Crop</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.Enable">
+    <value>Slant &amp; phase alignment</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.FineSlant">
+    <value>Fine slant</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.FineSlantNote">
+    <value>Shifts rows linearly from top to bottom to straighten leaning vertical edges.</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.Phase">
+    <value>Horizontal phase</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.PhaseNote">
+    <value>Wraps the picture sideways to move a displaced sync bar back to the edge.</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Enable">
+    <value>Levels &amp; colour tone</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.AutoLevels">
+    <value>Auto levels</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.AutoLevelsNote">
+    <value>Stretches contrast over non-protected pixels so washed-out passes use the full range.</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Brightness">
+    <value>Brightness</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Contrast">
+    <value>Contrast</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Saturation">
+    <value>Saturation</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Enable">
+    <value>Sharpen (unsharp mask)</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Amount">
+    <value>Amount</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Threshold">
+    <value>Threshold</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Note">
+    <value>Applied after denoising to crisp callsigns and edges without boosting flat-area grain.</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Enable">
+    <value>Crop &amp; trim on save</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.MatchProtected">
+    <value>Match protected bands</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Top">
+    <value>Trim top</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Bottom">
+    <value>Trim bottom</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Left">
+    <value>Trim left</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Right">
+    <value>Trim right</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Note">
+    <value>Preview dims trimmed edges so split-wipe comparison stays aligned; the saved copy is cropped to the white frame.</value>
+  </data>
 </root>

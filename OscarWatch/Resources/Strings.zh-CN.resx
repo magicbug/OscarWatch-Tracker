@@ -8158,4 +8158,199 @@
   <data name="EmePlanner.Tooltip.Polarisation">
     <value>极化</value>
   </data>
+  <data name="Window.SstvPostProcess.Title">
+    <value>SSTV 后期处理</value>
+  </data>
+  <data name="Sstv.PostProcess">
+    <value>后期处理…</value>
+  </data>
+  <data name="Sstv.PostProcess.Tip">
+    <value>对所选图片的副本应用可选降噪与后期处理</value>
+  </data>
+  <data name="Sstv.PostProcess.CopyTag">
+    <value>已降噪</value>
+  </data>
+  <data name="Sstv.PostProcess.Ready">
+    <value>预览就绪</value>
+  </data>
+  <data name="Sstv.PostProcess.ReadyMs">
+    <value>预览已更新（{0} 毫秒）</value>
+  </data>
+  <data name="Sstv.PostProcess.Processing">
+    <value>正在更新预览…</value>
+  </data>
+  <data name="Sstv.PostProcess.SaveCopyNotice">
+    <value>始终保存为新副本 — 绝不修改原始文件。</value>
+  </data>
+  <data name="Sstv.PostProcess.SaveAsCopy">
+    <value>另存为副本</value>
+  </data>
+  <data name="Sstv.PostProcess.ResetAll">
+    <value>全部重置</value>
+  </data>
+  <data name="Sstv.PostProcess.SavedCopy">
+    <value>已保存副本：{0}</value>
+  </data>
+  <data name="Sstv.PostProcess.SaveFailed">
+    <value>无法保存副本：{0}</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Split">
+    <value>分屏对比</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Processed">
+    <value>处理后</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Original">
+    <value>原图</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Hold">
+    <value>按住对比原图</value>
+  </data>
+  <data name="Sstv.PostProcess.ShowProtected">
+    <value>显示受保护区域</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Denoise">
+    <value>降噪</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Enable">
+    <value>非局部均值降噪 (NLM)</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Strength">
+    <value>强度</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Preset.Light">
+    <value>轻度</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Preset.Default">
+    <value>默认</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Preset.Strong">
+    <value>强力</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.StrengthNote">
+    <value>控制 FM 噪点的平滑强度。默认强度可保持清晰画面锐利。</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PatchSize">
+    <value>块大小</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PatchSizeNote">
+    <value>较小的块可保留精细呼号文字；较大的块可更均匀地平滑严重雪花噪点。</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PreserveClean">
+    <value>保护清晰细节</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PreserveCleanNote">
+    <value>在低噪点行减弱平滑力度，避免清晰图片被明显柔化。</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Bands">
+    <value>噪点带</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Enable">
+    <value>保持纯噪点带不变</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.AutoDetect">
+    <value>自动检测噪点带</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.AutoSensitivity">
+    <value>自动灵敏度</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.SnapAuto">
+    <value>同步到滑块</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.ManualHeader">
+    <value>精细手动边界 (px)</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Top">
+    <value>顶部噪点带</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Bottom">
+    <value>底部噪点带</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.LeftSync">
+    <value>左侧同步边距</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Right">
+    <value>右侧边距</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Summary">
+    <value>已保护：{0} 行噪点带 · 左 {1} px · 右 {2} px</value>
+  </data>
+  <data name="Sstv.PostProcess.ResetStage">
+    <value>重置</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Slant">
+    <value>倾斜</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Tone">
+    <value>色调</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Crop">
+    <value>裁剪</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.Enable">
+    <value>倾斜与相位校正</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.FineSlant">
+    <value>精细倾斜</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.FineSlantNote">
+    <value>从上到下线性平移各行，校正倾斜的垂直边缘。</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.Phase">
+    <value>水平相位</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.PhaseNote">
+    <value>横向循环平移画面，将偏移的同步条移回边缘。</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Enable">
+    <value>色阶与色调</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.AutoLevels">
+    <value>自动色阶</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.AutoLevelsNote">
+    <value>基于未受保护像素拉伸对比度，让发灰的图像恢复完整动态范围。</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Brightness">
+    <value>亮度</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Contrast">
+    <value>对比度</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Saturation">
+    <value>饱和度</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Enable">
+    <value>锐化（非锐化掩模）</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Amount">
+    <value>强度</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Threshold">
+    <value>阈值</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Note">
+    <value>在降噪后应用，使呼号和边缘更清晰，同时避免放大平滑区域的颗粒。</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Enable">
+    <value>保存时裁剪</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.MatchProtected">
+    <value>匹配受保护区域</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Top">
+    <value>裁剪顶部</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Bottom">
+    <value>裁剪底部</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Left">
+    <value>裁剪左侧</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Right">
+    <value>裁剪右侧</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Note">
+    <value>预览会压暗被裁边缘以保持分屏对比对齐；保存的副本将按白框裁剪。</value>
+  </data>
 </root>

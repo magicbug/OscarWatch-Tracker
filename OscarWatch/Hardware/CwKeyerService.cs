@@ -535,41 +535,34 @@ public sealed class CwKeyerService : IDisposable
 
     private CwKeyerFinish RunText(CwMessage message, CwKeyingMethod method, CancellationToken token)
     {
-        _rig.SetCwTextDopplerHold(true);
-        try
+        // F1–F12 macros leave Doppler running. Ctrl+K holds it; that path is RunKeyboardText.
+        _rig.TrySetCwSpeed(_wpm);
+
+        var pieces = method == CwKeyingMethod.KenwoodText
+            ? KenwoodCwCodec.BuildSendCommands(message).Select(p => p.Piece).ToList()
+            : IcomCwCodec.BuildSendCommands(message).Select(p => p.Piece).ToList();
+
+        foreach (var piece in pieces)
         {
-            _rig.TrySetCwSpeed(_wpm);
+            if (token.IsCancellationRequested)
+                break;
 
-            var pieces = method == CwKeyingMethod.KenwoodText
-                ? KenwoodCwCodec.BuildSendCommands(message).Select(p => p.Piece).ToList()
-                : IcomCwCodec.BuildSendCommands(message).Select(p => p.Piece).ToList();
-
-            foreach (var piece in pieces)
+            if (!_rig.TrySendCwText(piece, TextCommandTimeout))
             {
-                if (token.IsCancellationRequested)
-                    break;
-
-                if (!_rig.TrySendCwText(piece, TextCommandTimeout))
-                {
-                    _rig.TryStopCwText();
-                    return CwKeyerFinish.RigRejected;
-                }
-
-                // The radios report no buffer space, so wait until this piece has gone out.
-                if (token.WaitHandle.WaitOne(MorseCode.EstimateDuration(piece, _wpm)))
-                    break;
+                _rig.TryStopCwText();
+                return CwKeyerFinish.RigRejected;
             }
 
-            if (!token.IsCancellationRequested)
-                return CwKeyerFinish.Completed;
+            // The radios report no buffer space, so wait until this piece has gone out.
+            if (token.WaitHandle.WaitOne(MorseCode.EstimateDuration(piece, _wpm)))
+                break;
+        }
 
-            _rig.TryStopCwText();
-            return CwKeyerFinish.Aborted;
-        }
-        finally
-        {
-            _rig.SetCwTextDopplerHold(false);
-        }
+        if (!token.IsCancellationRequested)
+            return CwKeyerFinish.Completed;
+
+        _rig.TryStopCwText();
+        return CwKeyerFinish.Aborted;
     }
 
     private CwKeyerFinish RunKeyboardText(CwKeyingMethod method, CancellationToken token)

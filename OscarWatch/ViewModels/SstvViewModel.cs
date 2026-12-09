@@ -265,8 +265,10 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveSelectedPictureCommand), nameof(FixSlantCommand))]
-    [NotifyPropertyChangedFor(nameof(SaveButtonText), nameof(SaveButtonTip))]
+    [NotifyPropertyChangedFor(nameof(SaveButtonText), nameof(SaveButtonTip), nameof(HasSelectedGalleryItem))]
     private SstvGalleryItem? _selectedGalleryItem;
+
+    public bool HasSelectedGalleryItem => SelectedGalleryItem is not null;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowInputLevel))]
@@ -485,6 +487,32 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
         _receiver.LastSessionAudioPath is { } path
             ? DecodeRecordingAsync(path, _receiver.LastSessionExpectedModes)
             : Task.CompletedTask;
+
+    /// <summary>Adds a saved post-processed copy to the gallery without modifying the original item or file.</summary>
+    public void AddPostProcessedCopy(SstvGalleryItem original, SstvImage processedImage, string savedPath)
+    {
+        var copyPicture = original.Picture with
+        {
+            Decoded = SstvSlantFix.WithImage(original.Picture.Decoded, processedImage),
+            SavedPath = savedPath,
+        };
+        var caption = original.Caption + " (" + _l.Get("Sstv.PostProcess.CopyTag") + ")";
+        var copyItem = new SstvGalleryItem(copyPicture, SstvBitmap.Create(processedImage), caption);
+        Gallery.Insert(0, copyItem);
+        while (Gallery.Count > MaxGalleryItems)
+        {
+            var evicted = Gallery[^1];
+            Gallery.RemoveAt(Gallery.Count - 1);
+            if (ReferenceEquals(SelectedGalleryItem, evicted))
+                SelectedGalleryItem = null;
+            if (ReferenceEquals(DisplayedPicture, evicted.Bitmap))
+                ShowLivePicture();
+            evicted.Bitmap.Dispose();
+        }
+
+        SelectedGalleryItem = copyItem;
+        StatusText = _l.Get("Sstv.PostProcess.SavedCopy", savedPath);
+    }
 
     private bool CanFixSlant() => SelectedGalleryItem is not null;
 

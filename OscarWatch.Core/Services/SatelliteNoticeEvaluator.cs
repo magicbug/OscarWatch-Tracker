@@ -29,9 +29,11 @@ public static class SatelliteNoticeEvaluator
         if (entry?.Notices is not { Count: > 0 })
             return [];
 
-        var day = utc.Kind == DateTimeKind.Utc
-            ? utc.DayOfWeek
-            : DateTime.SpecifyKind(utc, DateTimeKind.Utc).DayOfWeek;
+        var utcInstant = utc.Kind == DateTimeKind.Utc
+            ? utc
+            : DateTime.SpecifyKind(utc, DateTimeKind.Utc);
+        var day = utcInstant.DayOfWeek;
+        var weekOfMonth = WeekOfMonth(utcInstant);
 
         var active = new List<SatelliteOperatingNotice>();
         foreach (var notice in entry.Notices)
@@ -40,6 +42,9 @@ public static class SatelliteNoticeEvaluator
                 continue;
 
             if (!MatchesDay(notice, day))
+                continue;
+
+            if (!MatchesWeekOfMonth(notice, weekOfMonth))
                 continue;
 
             if (!MatchesMode(notice, modeType))
@@ -112,24 +117,27 @@ public static class SatelliteNoticeEvaluator
     public static bool NoticeEqual(SatelliteOperatingNotice left, SatelliteOperatingNotice right) =>
         string.Equals(left.Message.Trim(), right.Message.Trim(), StringComparison.Ordinal)
         && StringListsEqualIgnoreCase(left.DaysOfWeekUtc, right.DaysOfWeekUtc)
-        && StringListsEqualIgnoreCase(left.ModeTypes, right.ModeTypes);
+        && StringListsEqualIgnoreCase(left.ModeTypes, right.ModeTypes)
+        && IntListsEqual(left.WeeksOfMonth, right.WeeksOfMonth);
 
     public static string DescribeNotice(SatelliteOperatingNotice notice)
     {
         var message = notice.Message.Trim();
         var days = FormatList(notice.DaysOfWeekUtc);
         var modes = FormatList(notice.ModeTypes);
+        var weeks = FormatWeekList(notice.WeeksOfMonth);
 
-        if (days is null && modes is null)
-            return message;
+        var parts = new List<string>();
+        if (days is not null && weeks is not null)
+            parts.Add($"{days} UTC week {weeks}");
+        else if (days is not null)
+            parts.Add($"{days} UTC");
+        else if (weeks is not null)
+            parts.Add($"week {weeks}");
+        if (modes is not null)
+            parts.Add($"modes: {modes}");
 
-        if (days is not null && modes is not null)
-            return $"{message} ({days}; modes: {modes})";
-
-        if (days is not null)
-            return $"{message} ({days} UTC)";
-
-        return $"{message} (modes: {modes})";
+        return parts.Count == 0 ? message : $"{message} ({string.Join("; ", parts)})";
     }
 
     public static string Fingerprint(IReadOnlyList<SatelliteOperatingNotice>? notices)
@@ -141,8 +149,14 @@ public static class SatelliteNoticeEvaluator
             "||",
             notices.Select(n => string.Create(
                 CultureInfo.InvariantCulture,
-                $"{n.Message.Trim()}|{FingerprintList(n.DaysOfWeekUtc)}|{FingerprintList(n.ModeTypes)}")));
+                $"{n.Message.Trim()}|{FingerprintList(n.DaysOfWeekUtc)}|{FingerprintList(n.ModeTypes)}|{FingerprintIntList(n.WeeksOfMonth)}")));
     }
+
+    /// <summary>
+    /// 1-based occurrence of the weekday in the UTC calendar month
+    /// (day 1 to 7 is week 1, 8 to 14 is week 2, and so on).
+    /// </summary>
+    public static int WeekOfMonth(DateTime utc) => (utc.Day - 1) / 7 + 1;
 
     private static bool MatchesDay(SatelliteOperatingNotice notice, DayOfWeek day)
     {
@@ -152,6 +166,20 @@ public static class SatelliteNoticeEvaluator
         foreach (var raw in notice.DaysOfWeekUtc)
         {
             if (TryParseDayOfWeek(raw, out var parsed) && parsed == day)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool MatchesWeekOfMonth(SatelliteOperatingNotice notice, int weekOfMonth)
+    {
+        if (notice.WeeksOfMonth is not { Count: > 0 })
+            return true;
+
+        foreach (var week in notice.WeeksOfMonth)
+        {
+            if (week == weekOfMonth)
                 return true;
         }
 
@@ -195,6 +223,22 @@ public static class SatelliteNoticeEvaluator
         return true;
     }
 
+    private static bool IntListsEqual(IReadOnlyList<int>? left, IReadOnlyList<int>? right)
+    {
+        var leftList = left ?? [];
+        var rightList = right ?? [];
+        if (leftList.Count != rightList.Count)
+            return false;
+
+        for (var i = 0; i < leftList.Count; i++)
+        {
+            if (leftList[i] != rightList[i])
+                return false;
+        }
+
+        return true;
+    }
+
     private static string? FormatList(IReadOnlyList<string>? values)
     {
         if (values is not { Count: > 0 })
@@ -207,11 +251,27 @@ public static class SatelliteNoticeEvaluator
         return parts.Count == 0 ? null : string.Join(", ", parts);
     }
 
+    private static string? FormatWeekList(IReadOnlyList<int>? weeks)
+    {
+        if (weeks is not { Count: > 0 })
+            return null;
+
+        return string.Join(", ", weeks);
+    }
+
     private static string FingerprintList(IReadOnlyList<string>? values)
     {
         if (values is not { Count: > 0 })
             return "";
 
         return string.Join(",", values.Select(v => v.Trim().ToUpperInvariant()));
+    }
+
+    private static string FingerprintIntList(IReadOnlyList<int>? values)
+    {
+        if (values is not { Count: > 0 })
+            return "";
+
+        return string.Join(",", values.Select(v => v.ToString(CultureInfo.InvariantCulture)));
     }
 }

@@ -1,0 +1,579 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:OscarWatch.ViewModels"
+        xmlns:loc="using:OscarWatch.Localization"
+        x:Class="OscarWatch.Views.SstvPostProcessWindow"
+        x:DataType="vm:SstvPostProcessViewModel"
+        Title="{loc:Localize Key=Window.SstvPostProcess.Title}"
+        Width="1040" Height="700"
+        MinWidth="780" MinHeight="540"
+        WindowStartupLocation="CenterOwner"
+        CanResize="True">
+  <Window.Styles>
+    <Style Selector="Border.pp-panel">
+      <Setter Property="Background" Value="{DynamicResource ThemeSubtlePanelBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="10" />
+    </Style>
+    <Style Selector="TextBlock.pp-label">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.pp-note">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+    </Style>
+    <Style Selector="TextBlock.pp-mono">
+      <Setter Property="FontFamily" Value="Consolas,Courier New,monospace" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.pp-seg">
+      <Setter Property="Padding" Value="8,4" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Button.pp-seg.active">
+      <Setter Property="Background" Value="{DynamicResource SystemAccentColorBrush}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel Margin="12">
+    <!-- Footer: always save as copy -->
+    <Border DockPanel.Dock="Bottom"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+            BorderThickness="0,1,0,0"
+            Padding="0,10,0,0"
+            Margin="0,10,0,0">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+          <Button Content="{loc:Localize Key=Sstv.PostProcess.ResetAll}"
+                  Command="{Binding ResetAllCommand}"
+                  MinWidth="96" />
+          <Button Content="{loc:Localize Key=Common.Cancel}"
+                  Click="OnCancelClick"
+                  IsCancel="True"
+                  MinWidth="88" />
+          <Button Content="{loc:Localize Key=Sstv.PostProcess.SaveAsCopy}"
+                  Command="{Binding SaveAsCopyCommand}"
+                  Classes="accent"
+                  IsDefault="True"
+                  MinWidth="120" />
+        </StackPanel>
+        <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
+          <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.SaveCopyNotice}"
+                     Classes="pp-note" />
+          <TextBlock Text="{Binding ErrorText}"
+                     FontSize="12"
+                     Foreground="{DynamicResource StaleTleForegroundBrush}"
+                     IsVisible="{Binding ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- Main workspace -->
+    <Grid ColumnDefinitions="*,340" ColumnSpacing="12">
+      <!-- Left: Interactive preview -->
+      <Border Grid.Column="0" Classes="pp-panel">
+        <DockPanel>
+          <!-- Header & comparison bar -->
+          <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Right"
+                         Text="{Binding DimensionsText}"
+                         Classes="pp-mono"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+              <TextBlock Text="{Binding WindowSubtitle}"
+                         FontWeight="SemiBold"
+                         TextTrimming="CharacterEllipsis"
+                         VerticalAlignment="Center" />
+            </DockPanel>
+            <WrapPanel Orientation="Horizontal">
+              <Button Content="{loc:Localize Key=Sstv.PostProcess.Compare.Processed}"
+                      Command="{Binding SetCompareProcessedCommand}"
+                      Classes="pp-seg"
+                      Classes.active="{Binding IsProcessedMode}"
+                      Margin="0,0,4,4" />
+              <Button Content="{loc:Localize Key=Sstv.PostProcess.Compare.Split}"
+                      Command="{Binding SetCompareSplitCommand}"
+                      Classes="pp-seg"
+                      Classes.active="{Binding IsSplitMode}"
+                      Margin="0,0,4,4" />
+              <Button Content="{loc:Localize Key=Sstv.PostProcess.Compare.Original}"
+                      Command="{Binding SetCompareOriginalCommand}"
+                      Classes="pp-seg"
+                      Classes.active="{Binding IsOriginalMode}"
+                      Margin="0,0,8,4" />
+              <Button x:Name="HoldCompareButton"
+                      Content="{loc:Localize Key=Sstv.PostProcess.Compare.Hold}"
+                      Classes="pp-seg"
+                      Margin="0,0,12,4" />
+              <CheckBox Content="{loc:Localize Key=Sstv.PostProcess.ShowProtected}"
+                        IsChecked="{Binding ShowProtectedOverlay}"
+                        FontSize="12"
+                        VerticalAlignment="Center"
+                        Margin="0,0,0,4" />
+            </WrapPanel>
+          </StackPanel>
+
+          <!-- Status strip below preview -->
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <ProgressBar DockPanel.Dock="Right"
+                         IsIndeterminate="True"
+                         IsVisible="{Binding IsProcessing}"
+                         Width="90" Height="6"
+                         VerticalAlignment="Center"
+                         Margin="8,0,0,0"
+                         AutomationProperties.Name="{loc:Localize Key=Sstv.PostProcess.Processing}" />
+            <TextBlock Text="{Binding StatusText}"
+                       Classes="pp-mono"
+                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+          </DockPanel>
+
+          <!-- Preview canvas with draggable split wipe -->
+          <Border Background="{DynamicResource ThemePanelBackgroundBrush}"
+                  BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                  BorderThickness="1"
+                  CornerRadius="4"
+                  ClipToBounds="True">
+            <Grid x:Name="PreviewStage"
+                  PointerPressed="OnStagePointerPressed"
+                  PointerMoved="OnStagePointerMoved"
+                  PointerReleased="OnStagePointerReleased"
+                  SizeChanged="OnStageSizeChanged">
+              <Image x:Name="PreviewImage"
+                     Source="{Binding PreviewBitmap}"
+                     Stretch="Uniform"
+                     RenderOptions.BitmapInterpolationMode="MediumQuality"
+                     AutomationProperties.Name="{loc:Localize Key=Sstv.Picture}" />
+
+              <!-- Split-wipe visual divider -->
+              <Canvas x:Name="SplitOverlay" IsHitTestVisible="False">
+                <Border x:Name="SplitLine"
+                        Width="2"
+                        Background="{DynamicResource SystemAccentColorBrush}"
+                        IsVisible="{Binding ShowSplitHandle}" />
+              </Canvas>
+
+              <!-- Corner comparison badges -->
+              <Border HorizontalAlignment="Left"
+                      VerticalAlignment="Top"
+                      Margin="8"
+                      Padding="6,2"
+                      CornerRadius="4"
+                      Background="#CC141A24"
+                      IsHitTestVisible="False"
+                      IsVisible="{Binding ShowOriginalBadge}">
+                <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Compare.Original}"
+                           FontSize="12"
+                           Foreground="White" />
+              </Border>
+              <Border HorizontalAlignment="Right"
+                      VerticalAlignment="Top"
+                      Margin="8"
+                      Padding="6,2"
+                      CornerRadius="4"
+                      Background="#CC141A24"
+                      IsHitTestVisible="False"
+                      IsVisible="{Binding ShowProcessedBadge}">
+                <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Compare.Processed}"
+                           FontSize="12"
+                           Foreground="White" />
+              </Border>
+            </Grid>
+          </Border>
+        </DockPanel>
+      </Border>
+
+      <!-- Right: Extensible tool inspector -->
+      <Border Grid.Column="1" Classes="pp-panel" Padding="8">
+        <TabControl>
+          <TabControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+          </TabControl.ItemsPanel>
+          <TabControl.Styles>
+            <Style Selector="TabItem">
+              <Setter Property="FontSize" Value="12" />
+              <Setter Property="Padding" Value="8,5" />
+              <Setter Property="MinHeight" Value="30" />
+            </Style>
+          </TabControl.Styles>
+
+          <!-- Tool 1: Non-Local Means Denoise -->
+          <TabItem Header="{loc:Localize Key=Sstv.PostProcess.Tab.Denoise}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="4,10,4,4">
+              <StackPanel Spacing="12">
+                <CheckBox Content="{loc:Localize Key=Sstv.PostProcess.Denoise.Enable}"
+                          IsChecked="{Binding DenoiseEnabled}"
+                          FontWeight="SemiBold" />
+
+                <!-- Strength -->
+                <StackPanel Spacing="4" IsEnabled="{Binding IsDenoiseControlsEnabled}">
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Right"
+                               Text="{Binding StrengthReadout}"
+                               Classes="pp-mono" />
+                    <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Denoise.Strength}"
+                               Classes="pp-label"
+                               FontWeight="SemiBold" />
+                  </DockPanel>
+                  <Slider Minimum="0" Maximum="100"
+                          Value="{Binding Strength}"
+                          TickFrequency="5"
+                          AutomationProperties.Name="{loc:Localize Key=Sstv.PostProcess.Denoise.Strength}" />
+                  <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+                    <Button Grid.Column="0"
+                            Content="{loc:Localize Key=Sstv.PostProcess.Denoise.Preset.Light}"
+                            Command="{Binding SetPresetLightCommand}"
+                            Classes="pp-seg"
+                            Classes.active="{Binding IsPresetLight}"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                    <Button Grid.Column="1"
+                            Content="{loc:Localize Key=Sstv.PostProcess.Denoise.Preset.Default}"
+                            Command="{Binding SetPresetDefaultCommand}"
+                            Classes="pp-seg"
+                            Classes.active="{Binding IsPresetDefault}"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                    <Button Grid.Column="2"
+                            Content="{loc:Localize Key=Sstv.PostProcess.Denoise.Preset.Strong}"
+                            Command="{Binding SetPresetStrongCommand}"
+                            Classes="pp-seg"
+                            Classes.active="{Binding IsPresetStrong}"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                  </Grid>
+                  <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Denoise.StrengthNote}"
+                             Classes="pp-note" />
+                </StackPanel>
+
+                <Separator />
+
+                <!-- Patch size -->
+                <StackPanel Spacing="6" IsEnabled="{Binding IsDenoiseControlsEnabled}">
+                  <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Denoise.PatchSize}"
+                             Classes="pp-label"
+                             FontWeight="SemiBold" />
+                  <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+                    <Button Grid.Column="0"
+                            Content="3 × 3"
+                            Command="{Binding SetPatch3Command}"
+                            Classes="pp-seg"
+                            Classes.active="{Binding IsPatch3}"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                    <Button Grid.Column="1"
+                            Content="5 × 5"
+                            Command="{Binding SetPatch5Command}"
+                            Classes="pp-seg"
+                            Classes.active="{Binding IsPatch5}"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                    <Button Grid.Column="2"
+                            Content="7 × 7"
+                            Command="{Binding SetPatch7Command}"
+                            Classes="pp-seg"
+                            Classes.active="{Binding IsPatch7}"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                  </Grid>
+                  <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Denoise.PatchSizeNote}"
+                             Classes="pp-note" />
+                </StackPanel>
+
+                <Separator />
+
+                <!-- Preserve clean areas -->
+                <StackPanel Spacing="4" IsEnabled="{Binding IsDenoiseControlsEnabled}">
+                  <CheckBox Content="{loc:Localize Key=Sstv.PostProcess.Denoise.PreserveClean}"
+                            IsChecked="{Binding PreserveCleanAreas}" />
+                  <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Denoise.PreserveCleanNote}"
+                             Classes="pp-note"
+                             Margin="28,0,0,0" />
+                </StackPanel>
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+
+          <!-- Tool 2: Noise-Only Bands & Sync Margins -->
+          <TabItem Header="{loc:Localize Key=Sstv.PostProcess.Tab.Bands}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="4,10,4,4">
+              <StackPanel Spacing="10">
+                <CheckBox Content="{loc:Localize Key=Sstv.PostProcess.Bands.Enable}"
+                          IsChecked="{Binding ProtectNoiseBands}"
+                          FontWeight="SemiBold" />
+
+                <!-- Auto-detect -->
+                <Border Padding="8"
+                        CornerRadius="4"
+                        BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                        BorderThickness="1"
+                        IsEnabled="{Binding ProtectNoiseBands}">
+                  <StackPanel Spacing="6">
+                    <DockPanel>
+                      <Button DockPanel.Dock="Right"
+                              Content="{loc:Localize Key=Sstv.PostProcess.Bands.SnapAuto}"
+                              Command="{Binding SnapAutoToSlidersCommand}"
+                              Padding="6,2"
+                              FontSize="12"
+                              IsEnabled="{Binding IsAutoSensitivityEnabled}" />
+                      <CheckBox Content="{loc:Localize Key=Sstv.PostProcess.Bands.AutoDetect}"
+                                IsChecked="{Binding AutoDetectBands}" />
+                    </DockPanel>
+                    <StackPanel Spacing="2" IsEnabled="{Binding IsAutoSensitivityEnabled}">
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Right"
+                                   Text="{Binding AutoSensitivityReadout}"
+                                   Classes="pp-mono" />
+                        <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Bands.AutoSensitivity}"
+                                   Classes="pp-label" />
+                      </DockPanel>
+                      <Slider Minimum="10" Maximum="90"
+                              Value="{Binding AutoSensitivity}"
+                              AutomationProperties.Name="{loc:Localize Key=Sstv.PostProcess.Bands.AutoSensitivity}" />
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+
+                <!-- Fine manual pixel sliders -->
+                <StackPanel Spacing="8" IsEnabled="{Binding ProtectNoiseBands}">
+                  <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Bands.ManualHeader}"
+                             Classes="pp-label"
+                             FontWeight="SemiBold" />
+
+                  <StackPanel Spacing="2">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding TopBandReadout}" Classes="pp-mono" />
+                      <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Bands.Top}" Classes="pp-label" />
+                    </DockPanel>
+                    <Slider Minimum="0" Maximum="{Binding MaxBandRows}" Value="{Binding TopBandRows}"
+                            AutomationProperties.Name="{loc:Localize Key=Sstv.PostProcess.Bands.Top}" />
+                  </StackPanel>
+
+                  <StackPanel Spacing="2">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding BottomBandReadout}" Classes="pp-mono" />
+                      <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Bands.Bottom}" Classes="pp-label" />
+                    </DockPanel>
+                    <Slider Minimum="0" Maximum="{Binding MaxBandRows}" Value="{Binding BottomBandRows}"
+                            AutomationProperties.Name="{loc:Localize Key=Sstv.PostProcess.Bands.Bottom}" />
+                  </StackPanel>
+
+                  <StackPanel Spacing="2">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding LeftSyncReadout}" Classes="pp-mono" />
+                      <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Bands.LeftSync}" Classes="pp-label" />
+                    </DockPanel>
+                    <Slider Minimum="0" Maximum="{Binding MaxSideMarginPx}" Value="{Binding LeftSyncMarginPx}"
+                            AutomationProperties.Name="{loc:Localize Key=Sstv.PostProcess.Bands.LeftSync}" />
+                  </StackPanel>
+
+                  <StackPanel Spacing="2">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding RightMarginReadout}" Classes="pp-mono" />
+                      <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Bands.Right}" Classes="pp-label" />
+                    </DockPanel>
+                    <Slider Minimum="0" Maximum="{Binding MaxSideMarginPx}" Value="{Binding RightMarginPx}"
+                            AutomationProperties.Name="{loc:Localize Key=Sstv.PostProcess.Bands.Right}" />
+                  </StackPanel>
+                </StackPanel>
+
+                <TextBlock Text="{Binding ProtectedSummaryText}"
+                           Classes="pp-note" />
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+
+          <!-- Tool 3: Slant & Horizontal Phase -->
+          <TabItem Header="{loc:Localize Key=Sstv.PostProcess.Tab.Slant}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="4,10,4,4">
+              <StackPanel Spacing="12">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right"
+                          Content="{loc:Localize Key=Sstv.PostProcess.ResetStage}"
+                          Command="{Binding ResetSlantPhaseCommand}"
+                          Padding="6,2"
+                          FontSize="12" />
+                  <CheckBox Content="{loc:Localize Key=Sstv.PostProcess.Slant.Enable}"
+                            IsChecked="{Binding SlantPhaseEnabled}"
+                            FontWeight="SemiBold" />
+                </DockPanel>
+
+                <StackPanel Spacing="10" IsEnabled="{Binding SlantPhaseEnabled}">
+                  <StackPanel Spacing="2">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding SlantReadout}" Classes="pp-mono" />
+                      <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Slant.FineSlant}" Classes="pp-label" FontWeight="SemiBold" />
+                    </DockPanel>
+                    <Slider Minimum="-60" Maximum="60"
+                            Value="{Binding SlantPixels}"
+                            SmallChange="0.5" LargeChange="5"
+                            AutomationProperties.Name="{loc:Localize Key=Sstv.PostProcess.Slant.FineSlant}" />
+                    <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Slant.FineSlantNote}" Classes="pp-note" />
+                  </StackPanel>
+
+                  <Separator />
+
+                  <StackPanel Spacing="2">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding PhaseReadout}" Classes="pp-mono" />
+                      <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Slant.Phase}" Classes="pp-label" FontWeight="SemiBold" />
+                    </DockPanel>
+                    <Slider Minimum="{Binding MinPhaseShiftPx}"
+                            Maximum="{Binding MaxPhaseShiftPx}"
+                            Value="{Binding PhaseShiftPx}"
+                            AutomationProperties.Name="{loc:Localize Key=Sstv.PostProcess.Slant.Phase}" />
+                    <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Slant.PhaseNote}" Classes="pp-note" />
+                  </StackPanel>
+                </StackPanel>
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+
+          <!-- Tool 4: Tone / Levels & Sharpen -->
+          <TabItem Header="{loc:Localize Key=Sstv.PostProcess.Tab.Tone}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="4,10,4,4">
+              <StackPanel Spacing="10">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right"
+                          Content="{loc:Localize Key=Sstv.PostProcess.ResetStage}"
+                          Command="{Binding ResetToneSharpenCommand}"
+                          Padding="6,2"
+                          FontSize="12" />
+                  <CheckBox Content="{loc:Localize Key=Sstv.PostProcess.Tone.Enable}"
+                            IsChecked="{Binding ToneEnabled}"
+                            FontWeight="SemiBold" />
+                </DockPanel>
+
+                <StackPanel Spacing="8" IsEnabled="{Binding ToneEnabled}">
+                  <CheckBox Content="{loc:Localize Key=Sstv.PostProcess.Tone.AutoLevels}"
+                            IsChecked="{Binding AutoLevels}" />
+                  <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Tone.AutoLevelsNote}"
+                             Classes="pp-note"
+                             Margin="28,0,0,0" />
+
+                  <StackPanel Spacing="2">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding BrightnessReadout}" Classes="pp-mono" />
+                      <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Tone.Brightness}" Classes="pp-label" />
+                    </DockPanel>
+                    <Slider Minimum="-50" Maximum="50" Value="{Binding Brightness}"
+                            AutomationProperties.Name="{loc:Localize Key=Sstv.PostProcess.Tone.Brightness}" />
+                  </StackPanel>
+
+                  <StackPanel Spacing="2">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding ContrastReadout}" Classes="pp-mono" />
+                      <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Tone.Contrast}" Classes="pp-label" />
+                    </DockPanel>
+                    <Slider Minimum="-50" Maximum="50" Value="{Binding Contrast}"
+                            AutomationProperties.Name="{loc:Localize Key=Sstv.PostProcess.Tone.Contrast}" />
+                  </StackPanel>
+
+                  <StackPanel Spacing="2">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding SaturationReadout}" Classes="pp-mono" />
+                      <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Tone.Saturation}" Classes="pp-label" />
+                    </DockPanel>
+                    <Slider Minimum="-100" Maximum="100" Value="{Binding Saturation}"
+                            AutomationProperties.Name="{loc:Localize Key=Sstv.PostProcess.Tone.Saturation}" />
+                  </StackPanel>
+                </StackPanel>
+
+                <Separator />
+
+                <CheckBox Content="{loc:Localize Key=Sstv.PostProcess.Sharpen.Enable}"
+                          IsChecked="{Binding SharpenEnabled}"
+                          FontWeight="SemiBold" />
+
+                <StackPanel Spacing="8" IsEnabled="{Binding SharpenEnabled}">
+                  <StackPanel Spacing="2">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding SharpenAmountReadout}" Classes="pp-mono" />
+                      <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Sharpen.Amount}" Classes="pp-label" />
+                    </DockPanel>
+                    <Slider Minimum="0" Maximum="100" Value="{Binding SharpenAmount}"
+                            AutomationProperties.Name="{loc:Localize Key=Sstv.PostProcess.Sharpen.Amount}" />
+                  </StackPanel>
+
+                  <StackPanel Spacing="2">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding SharpenThresholdReadout}" Classes="pp-mono" />
+                      <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Sharpen.Threshold}" Classes="pp-label" />
+                    </DockPanel>
+                    <Slider Minimum="0" Maximum="30" Value="{Binding SharpenThreshold}"
+                            AutomationProperties.Name="{loc:Localize Key=Sstv.PostProcess.Sharpen.Threshold}" />
+                  </StackPanel>
+                  <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Sharpen.Note}" Classes="pp-note" />
+                </StackPanel>
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+
+          <!-- Tool 5: Crop & Trim -->
+          <TabItem Header="{loc:Localize Key=Sstv.PostProcess.Tab.Crop}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="4,10,4,4">
+              <StackPanel Spacing="10">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right"
+                          Content="{loc:Localize Key=Sstv.PostProcess.ResetStage}"
+                          Command="{Binding ResetCropCommand}"
+                          Padding="6,2"
+                          FontSize="12" />
+                  <CheckBox Content="{loc:Localize Key=Sstv.PostProcess.Crop.Enable}"
+                            IsChecked="{Binding CropEnabled}"
+                            FontWeight="SemiBold" />
+                </DockPanel>
+
+                <Button Content="{loc:Localize Key=Sstv.PostProcess.Crop.MatchProtected}"
+                        Command="{Binding MatchCropToProtectedBandsCommand}"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center" />
+
+                <StackPanel Spacing="8" IsEnabled="{Binding CropEnabled}">
+                  <StackPanel Spacing="2">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding CropTopReadout}" Classes="pp-mono" />
+                      <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Crop.Top}" Classes="pp-label" />
+                    </DockPanel>
+                    <Slider Minimum="0" Maximum="{Binding MaxCropVerticalPx}" Value="{Binding CropTopPx}"
+                            AutomationProperties.Name="{loc:Localize Key=Sstv.PostProcess.Crop.Top}" />
+                  </StackPanel>
+
+                  <StackPanel Spacing="2">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding CropBottomReadout}" Classes="pp-mono" />
+                      <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Crop.Bottom}" Classes="pp-label" />
+                    </DockPanel>
+                    <Slider Minimum="0" Maximum="{Binding MaxCropVerticalPx}" Value="{Binding CropBottomPx}"
+                            AutomationProperties.Name="{loc:Localize Key=Sstv.PostProcess.Crop.Bottom}" />
+                  </StackPanel>
+
+                  <StackPanel Spacing="2">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding CropLeftReadout}" Classes="pp-mono" />
+                      <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Crop.Left}" Classes="pp-label" />
+                    </DockPanel>
+                    <Slider Minimum="0" Maximum="{Binding MaxCropHorizontalPx}" Value="{Binding CropLeftPx}"
+                            AutomationProperties.Name="{loc:Localize Key=Sstv.PostProcess.Crop.Left}" />
+                  </StackPanel>
+
+                  <StackPanel Spacing="2">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding CropRightReadout}" Classes="pp-mono" />
+                      <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Crop.Right}" Classes="pp-label" />
+                    </DockPanel>
+                    <Slider Minimum="0" Maximum="{Binding MaxCropHorizontalPx}" Value="{Binding CropRightPx}"
+                            AutomationProperties.Name="{loc:Localize Key=Sstv.PostProcess.Crop.Right}" />
+                  </StackPanel>
+                </StackPanel>
+
+                <TextBlock Text="{loc:Localize Key=Sstv.PostProcess.Crop.Note}" Classes="pp-note" />
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+        </TabControl>
+      </Border>
+    </Grid>
+  </DockPanel>
+</Window>

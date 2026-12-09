@@ -61,8 +61,23 @@ public sealed class CwKeyerServiceTests
         Assert.True(finished.Wait(TimeSpan.FromSeconds(5)));
 
         Assert.Equal(
-            ["cwdoppler:on", "cwspeed:60", "cwtext:E", "cwdoppler:off"],
+            ["cwspeed:60", "cwtext:E"],
             rig.Calls);
+    }
+
+    [Fact]
+    public void Macro_text_send_does_not_hold_doppler()
+    {
+        var rig = new RecordingRigController();
+        var settings = Settings(RigType.IcomIc9700, cw => cw.Wpm = 60);
+        using var keyer = new CwKeyerService(rig, settings);
+        var finished = new ManualResetEventSlim();
+        keyer.Finished += (_, _) => finished.Set();
+
+        Assert.Equal(CwKeyerStartResult.Started, keyer.Send(0, CwMessage.FromText("E")));
+        Assert.True(finished.Wait(TimeSpan.FromSeconds(5)));
+
+        Assert.DoesNotContain(rig.Calls, c => c.StartsWith("cwdoppler:", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -79,8 +94,7 @@ public sealed class CwKeyerServiceTests
         Assert.True(finished.Wait(TimeSpan.FromSeconds(5)));
 
         Assert.Equal(CwKeyerFinish.RigRejected, finish);
-        Assert.Equal("cwdoppler:on", rig.Calls[0]);
-        Assert.Equal("cwdoppler:off", rig.Calls[^1]);
+        Assert.DoesNotContain(rig.Calls, c => c.StartsWith("cwdoppler:", StringComparison.Ordinal));
         Assert.Contains("cwstop", rig.Calls);
     }
 

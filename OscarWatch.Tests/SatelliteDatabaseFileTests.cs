@@ -123,8 +123,9 @@ public class SatelliteDatabaseFileTests
                     [
                         new SatelliteOperatingNotice
                         {
-                            Message = "Wednesdays (UTC): FSK digital modes.",
-                            DaysOfWeekUtc = ["wednesday"]
+                            Message = "1st Wednesday (UTC): Fast digital.",
+                            DaysOfWeekUtc = ["wednesday"],
+                            WeeksOfMonth = [1, 1, 0, 6]
                         }
                     ]
                 }
@@ -133,8 +134,9 @@ public class SatelliteDatabaseFileTests
             SatelliteDatabaseFile.Save(path, entries);
             var loaded = SatelliteDatabaseFile.Load(path);
             var notice = Assert.Single(loaded[0].Notices!);
-            Assert.Equal("Wednesdays (UTC): FSK digital modes.", notice.Message);
+            Assert.Equal("1st Wednesday (UTC): Fast digital.", notice.Message);
             Assert.Equal(["Wednesday"], notice.DaysOfWeekUtc);
+            Assert.Equal([1], notice.WeeksOfMonth);
         }
         finally
         {

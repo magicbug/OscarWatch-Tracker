@@ -701,7 +701,8 @@ public partial class SatelliteDatabaseEditorViewModel : ViewModelBase
             {
                 Message = n.Message,
                 DaysOfWeekUtc = n.DaysOfWeekUtc?.ToList(),
-                ModeTypes = n.ModeTypes?.ToList()
+                ModeTypes = n.ModeTypes?.ToList(),
+                WeeksOfMonth = n.WeeksOfMonth?.ToList()
             }).ToList(),
             Modes = source.Modes.Select(CloneMode).ToList()
         };

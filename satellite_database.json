@@ -1033,8 +1033,29 @@
     "alternative_names": ["UNNE-1B"],
     "notices": [
       {
-        "message": "Wednesdays (UTC): SO-131 repeater is dedicated to FSK digital modes (AMSAT-EA).",
-        "days_of_week_utc": ["Wednesday"]
+        "message": "1st Wednesday (UTC): Fast digital. AX.25 / APRS 1200 (FM/FM and USB/USB), MSK144 (USB/USB). High passes. (AMSAT-EA)",
+        "days_of_week_utc": ["Wednesday"],
+        "weeks_of_month": [1]
+      },
+      {
+        "message": "2nd Wednesday (UTC): Slow digital. FT4 / FT2 (FM/FM and USB/USB), JTTY (USB/USB). Low passes. (AMSAT-EA)",
+        "days_of_week_utc": ["Wednesday"],
+        "weeks_of_month": [2]
+      },
+      {
+        "message": "3rd Wednesday (UTC): Digital voice. D-STAR (GMSK). P25 / DMR (4FSK, experimental). C4FM, Codec2, FreeDV. High passes. (AMSAT-EA)",
+        "days_of_week_utc": ["Wednesday"],
+        "weeks_of_month": [3]
+      },
+      {
+        "message": "4th Wednesday (UTC): All modes, images first (SSDV / SSTV). High and low passes. (AMSAT-EA)",
+        "days_of_week_utc": ["Wednesday"],
+        "weeks_of_month": [4]
+      },
+      {
+        "message": "5th Wednesday (UTC): Slow digital. FT4 / FT2 (FM/FM and USB/USB), JTTY (USB/USB). Low passes. (AMSAT-EA)",
+        "days_of_week_utc": ["Wednesday"],
+        "weeks_of_month": [5]
       }
     ],
     "modes": [

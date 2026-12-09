@@ -27,4 +27,13 @@ public sealed class SatelliteOperatingNotice
     [JsonPropertyName("mode_types")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? ModeTypes { get; set; }
+
+    /// <summary>
+    /// Optional 1-based occurrence of the weekday in the UTC month (1 to 5).
+    /// For example <c>[1]</c> with Wednesday is the first Wednesday only.
+    /// Omitted or empty means every matching weekday in the month.
+    /// </summary>
+    [JsonPropertyName("weeks_of_month")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<int>? WeeksOfMonth { get; set; }
 }

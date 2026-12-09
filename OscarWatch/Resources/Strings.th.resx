@@ -8158,4 +8158,199 @@ LOS: {2}
   <data name="EmePlanner.Tooltip.Polarisation">
     <value>โพลาไรเซชัน</value>
   </data>
+  <data name="Window.SstvPostProcess.Title">
+    <value>ปรับแต่งภาพ SSTV</value>
+  </data>
+  <data name="Sstv.PostProcess">
+    <value>ปรับแต่งภาพ…</value>
+  </data>
+  <data name="Sstv.PostProcess.Tip">
+    <value>ลดสัญญาณรบกวนและปรับแต่งสำเนาของภาพที่เลือก</value>
+  </data>
+  <data name="Sstv.PostProcess.CopyTag">
+    <value>ลดนอยส์แล้ว</value>
+  </data>
+  <data name="Sstv.PostProcess.Ready">
+    <value>ตัวอย่างพร้อมแล้ว</value>
+  </data>
+  <data name="Sstv.PostProcess.ReadyMs">
+    <value>อัปเดตตัวอย่างแล้ว ({0} ms)</value>
+  </data>
+  <data name="Sstv.PostProcess.Processing">
+    <value>กำลังอัปเดตตัวอย่าง…</value>
+  </data>
+  <data name="Sstv.PostProcess.SaveCopyNotice">
+    <value>บันทึกเป็นสำเนาใหม่เสมอ — ไฟล์ต้นฉบับจะไม่ถูกแก้ไข</value>
+  </data>
+  <data name="Sstv.PostProcess.SaveAsCopy">
+    <value>บันทึกเป็นสำเนา</value>
+  </data>
+  <data name="Sstv.PostProcess.ResetAll">
+    <value>รีเซ็ตทั้งหมด</value>
+  </data>
+  <data name="Sstv.PostProcess.SavedCopy">
+    <value>บันทึกสำเนาแล้ว: {0}</value>
+  </data>
+  <data name="Sstv.PostProcess.SaveFailed">
+    <value>ไม่สามารถบันทึกสำเนาได้: {0}</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Split">
+    <value>แบ่งหน้าจอ</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Processed">
+    <value>หลังปรับแต่ง</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Original">
+    <value>ต้นฉบับ</value>
+  </data>
+  <data name="Sstv.PostProcess.Compare.Hold">
+    <value>กดค้างเพื่อเปรียบเทียบ</value>
+  </data>
+  <data name="Sstv.PostProcess.ShowProtected">
+    <value>แสดงแถบที่ป้องกันไว้</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Denoise">
+    <value>ลดสัญญาณรบกวน</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Enable">
+    <value>ลดสัญญาณรบกวนแบบ Non-Local Means</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Strength">
+    <value>ความแรง</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Preset.Light">
+    <value>เบา</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Preset.Default">
+    <value>ค่าเริ่มต้น</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.Preset.Strong">
+    <value>แรง</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.StrengthNote">
+    <value>ควบคุมระดับการเกลี่ยจุดรบกวน FM ค่าเริ่มต้นจะคงความคมชัดของภาพที่สะอาดไว้</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PatchSize">
+    <value>ขนาดแพตช์</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PatchSizeNote">
+    <value>แพตช์เล็กช่วยรักษาตัวอักษรสัญญาณเรียกขาน แพตช์ใหญ่ช่วยเกลี่ยสัญญาณรบกวนหนักได้เนียนกว่า</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PreserveClean">
+    <value>ปกป้องรายละเอียดที่คมชัด</value>
+  </data>
+  <data name="Sstv.PostProcess.Denoise.PreserveCleanNote">
+    <value>ลดการเกลี่ยในแถวที่มีสัญญาณรบกวนต่ำ เพื่อไม่ให้ภาพที่ชัดเจนดูเบลอ</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Bands">
+    <value>แถบสัญญาณรบกวน</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Enable">
+    <value>คงแถบที่มีเฉพาะสัญญาณรบกวนไว้ตามเดิม</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.AutoDetect">
+    <value>ตรวจจับแถบสัญญาณรบกวนอัตโนมัติ</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.AutoSensitivity">
+    <value>ความไวอัตโนมัติ</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.SnapAuto">
+    <value>ดึงค่าไปยังสไลเดอร์</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.ManualHeader">
+    <value>ขอบเขตปรับละเอียดด้วยตนเอง (px)</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Top">
+    <value>แถบสัญญาณรบกวนด้านบน</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Bottom">
+    <value>แถบสัญญาณรบกวนด้านล่าง</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.LeftSync">
+    <value>ขอบซิงก์ด้านซ้าย</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Right">
+    <value>ขอบด้านขวา</value>
+  </data>
+  <data name="Sstv.PostProcess.Bands.Summary">
+    <value>ป้องกันไว้: {0} แถวรบกวน · ซ้าย {1} px · ขวา {2} px</value>
+  </data>
+  <data name="Sstv.PostProcess.ResetStage">
+    <value>รีเซ็ต</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Slant">
+    <value>ความเอียง</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Tone">
+    <value>โทนสี</value>
+  </data>
+  <data name="Sstv.PostProcess.Tab.Crop">
+    <value>ครอบตัด</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.Enable">
+    <value>ปรับความเอียงและเฟส</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.FineSlant">
+    <value>ปรับเอียงละเอียด</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.FineSlantNote">
+    <value>เลื่อนแต่ละแถวแบบเชิงเส้นจากบนลงล่างเพื่อให้เส้นแนวตั้งที่เอียงกลับมาตรง</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.Phase">
+    <value>เฟสแนวนอน</value>
+  </data>
+  <data name="Sstv.PostProcess.Slant.PhaseNote">
+    <value>เลื่อนภาพวนรอบด้านข้างเพื่อนำแถบซิงก์ที่คลาดเคลื่อนกลับไปไว้ที่ขอบ</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Enable">
+    <value>ระดับแสงและโทนสี</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.AutoLevels">
+    <value>ปรับระดับแสงอัตโนมัติ</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.AutoLevelsNote">
+    <value>ขยายคอนทราสต์บนพิกเซลที่ไม่ได้ป้องกันเพื่อให้ภาพที่ซีดใช้ช่วงสีได้เต็มที่</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Brightness">
+    <value>ความสว่าง</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Contrast">
+    <value>คอนทราสต์</value>
+  </data>
+  <data name="Sstv.PostProcess.Tone.Saturation">
+    <value>ความอิ่มสี</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Enable">
+    <value>เพิ่มความคมชัด (unsharp mask)</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Amount">
+    <value>ปริมาณ</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Threshold">
+    <value>เกณฑ์</value>
+  </data>
+  <data name="Sstv.PostProcess.Sharpen.Note">
+    <value>ใช้หลังจากลดสัญญาณรบกวนเพื่อเน้นสัญญาณเรียกขานและขอบภาพโดยไม่เร่งเกรนในพื้นที่เรียบ</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Enable">
+    <value>ครอบตัดเมื่อบันทึก</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.MatchProtected">
+    <value>ใช้ตามแถบที่ป้องกันไว้</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Top">
+    <value>ตัดด้านบน</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Bottom">
+    <value>ตัดด้านล่าง</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Left">
+    <value>ตัดด้านซ้าย</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Right">
+    <value>ตัดด้านขวา</value>
+  </data>
+  <data name="Sstv.PostProcess.Crop.Note">
+    <value>ตัวอย่างจะหรี่แสงขอบที่ถูกตัดเพื่อให้การเปรียบเทียบแบบแบ่งหน้าจอยังตรงกัน สำเนาที่บันทึกจะถูกตัดตามกรอบสีขาว</value>
+  </data>
 </root>

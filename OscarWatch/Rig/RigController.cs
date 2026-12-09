@@ -135,7 +135,7 @@ public sealed class RigController : IRigController, IDisposable
     private bool _holdPassbandCaptureUntilDialMatches;
     /// <summary>FT4 modem holds CAT Doppler between explicit slot-boundary steps.</summary>
     private bool _ft4SlotGatedDoppler;
-    /// <summary>CW text keying holds CAT Doppler while characters are on the air or queued.</summary>
+    /// <summary>CW keyboard (Ctrl+K) holds CAT Doppler while characters are on the air or queued.</summary>
     private bool _cwTextDopplerHold;
     private bool _ft4ForceDopplerStep;
     /// <summary>True while a forced FT4 step should write frequencies and skip the dial read.</summary>
@@ -1066,8 +1066,9 @@ public sealed class RigController : IRigController, IDisposable
         if (_ft4SlotGatedDoppler && !_ft4ForceDopplerStep)
             return;
 
-        // CW text shares this worker with Doppler. Hold frequency writes while characters
-        // are on the air so 0x17 / KY is not delayed or clipped by a CI-V Doppler step.
+        // Ctrl+K CW text shares this worker with Doppler. Hold frequency writes while
+        // characters are on the air so 0x17 / KY is not delayed or clipped by a CI-V step.
+        // F1–F12 macros leave Doppler running.
         if (_cwTextDopplerHold)
             return;
 

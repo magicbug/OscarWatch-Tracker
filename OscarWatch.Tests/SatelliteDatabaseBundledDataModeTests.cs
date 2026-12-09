@@ -24,20 +24,33 @@ public sealed class SatelliteDatabaseBundledDataModeTests
     }
 
     [Fact]
-    public void Bundled_database_SO131_has_wednesday_utc_fsk_notice()
+    public void Bundled_database_SO131_has_wednesday_utc_weekly_digital_notices()
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Assets", "satellite_database.json");
         Assert.True(File.Exists(path), $"Bundled database not found at {path}");
 
         var entries = SatelliteDatabaseFile.Load(path);
         var so131 = entries.Single(e => e.Name == "SO-131");
-        var notice = Assert.Single(so131.Notices!);
-        Assert.Contains("FSK", notice.Message, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(["Wednesday"], notice.DaysOfWeekUtc);
+        Assert.Equal(5, so131.Notices!.Count);
+        Assert.All(so131.Notices, n => Assert.Equal(["Wednesday"], n.DaysOfWeekUtc));
+        Assert.Equal([1], so131.Notices[0].WeeksOfMonth);
+        Assert.Equal([2], so131.Notices[1].WeeksOfMonth);
+        Assert.Equal([3], so131.Notices[2].WeeksOfMonth);
+        Assert.Equal([4], so131.Notices[3].WeeksOfMonth);
+        Assert.Equal([5], so131.Notices[4].WeeksOfMonth);
+        Assert.Contains("Fast digital", so131.Notices[0].Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Slow digital", so131.Notices[1].Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Digital voice", so131.Notices[2].Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("images", so131.Notices[3].Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Slow digital", so131.Notices[4].Message, StringComparison.OrdinalIgnoreCase);
 
-        var wednesday = new DateTime(2026, 11, 18, 15, 0, 0, DateTimeKind.Utc);
+        // November 2026: 4, 11, 18, 25 are Wednesdays (3rd = digital voice).
+        var thirdWednesday = new DateTime(2026, 11, 18, 15, 0, 0, DateTimeKind.Utc);
         var thursday = new DateTime(2026, 11, 19, 15, 0, 0, DateTimeKind.Utc);
-        Assert.True(SatelliteNoticeEvaluator.HasActiveNotice(so131, wednesday));
+        Assert.Contains(
+            "Digital voice",
+            SatelliteNoticeEvaluator.FormatActiveNoticeText(so131, thirdWednesday),
+            StringComparison.OrdinalIgnoreCase);
         Assert.False(SatelliteNoticeEvaluator.HasActiveNotice(so131, thursday));
     }
 
