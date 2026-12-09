@@ -227,8 +227,8 @@ public sealed class AfskChannelSimulationTests
         var bank = new AfskSlicerBank(frequencyOffsetDecoders: true);
         var centreCount = Enumerable.Range(0, bank.PathCount).Count(bank.IsCentreFrequency);
 
-        Assert.Equal(34, centreCount);
-        Assert.Equal(28, bank.QualityPathCount);
+        Assert.Equal(38, centreCount);
+        Assert.Equal(32, bank.QualityPathCount);
     }
 
     [Fact]
@@ -283,5 +283,23 @@ public sealed class AfskChannelSimulationTests
         Assert.InRange(Math.Abs(mark), 0.85f, 1.15f);
         Assert.InRange(Math.Abs(space), 0.85f, 1.15f);
         Assert.True(Math.Sign(mark) == -Math.Sign(space), $"mark {mark} and space {space} should have opposite signs");
+    }
+
+    [Fact]
+    public void Near_flag_matcher_accepts_clean_and_single_symbol_corrupted_flag_only()
+    {
+        // Seed = +1; clean 0x7E in pre-NRZI tones is seven inverted tones (-1) followed by seed (+1).
+        float[] clean = [1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f, 1f];
+        Assert.True(FrameBitFixer.IsNearFlag(clean, 1));
+
+        // Corrupt one symbol inside the flag.
+        var oneFlip = (float[])clean.Clone();
+        oneFlip[4] = 1f;
+        Assert.True(FrameBitFixer.IsNearFlag(oneFlip, 1));
+
+        // Corrupt two symbols: must be rejected.
+        var twoFlips = (float[])oneFlip.Clone();
+        twoFlips[6] = 1f;
+        Assert.False(FrameBitFixer.IsNearFlag(twoFlips, 1));
     }
 }

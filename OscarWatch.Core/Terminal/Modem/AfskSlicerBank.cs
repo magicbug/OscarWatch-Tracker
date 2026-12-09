@@ -82,6 +82,16 @@ public sealed class AfskSlicerBank
 
             foreach (var threshold in PhaseThresholds)
                 paths.Add(new Path(ch, $"{prefix}P{threshold:+0.00;-0.00;0}", PathKind.Phase, 0, 1, threshold));
+
+            if (ch.OffsetHz == 0)
+            {
+                // High-inertia DPLL companions on the primary matched-filter, RRC, and phase paths ride
+                // through noisy bits at low Eb/N0 without chasing noise transitions.
+                paths.Add(new Path(ch, "B0H", PathKind.Balance, CorrelatorB, 1f, lockedInertia: 0.88, searchingInertia: 0.65));
+                paths.Add(new Path(ch, "R0H", PathKind.Rrc, 0, 1f, lockedInertia: 0.88, searchingInertia: 0.65));
+                paths.Add(new Path(ch, "R+3H", PathKind.Rrc, 0, (float)Math.Pow(10, 3 / 20.0), lockedInertia: 0.88, searchingInertia: 0.65));
+                paths.Add(new Path(ch, "P0H", PathKind.Phase, 0, 1f, 0f, lockedInertia: 0.88, searchingInertia: 0.65));
+            }
         }
 
         _paths = paths.ToArray();

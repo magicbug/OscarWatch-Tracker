@@ -15,6 +15,7 @@ public sealed class AfskClockRecovery
     private readonly double _lockedInertia;
     private readonly double _searchingInertia;
     private int _pll;
+    private float _prevDemod;
     private bool _prevPositive;
     private bool _lastTone;
 
@@ -35,6 +36,7 @@ public sealed class AfskClockRecovery
     public void Reset()
     {
         _pll = 0;
+        _prevDemod = 0;
         _prevPositive = false;
         _lastTone = false;
         LastSampledDemod = 0;
@@ -57,10 +59,16 @@ public sealed class AfskClockRecovery
         var positive = demod > 0;
         if (positive != _prevPositive)
         {
-            _pll = (int)(_pll * (locked ? _lockedInertia : _searchingInertia));
+            var denom = _prevDemod - demod;
+            var frac = MathF.Abs(denom) > 1e-12f ? Math.Clamp(_prevDemod / denom, 0f, 1f) : 0.5f;
+            var sinceCrossing = (int)Math.Round((1.0 - frac) * _step);
+            var atCrossing = unchecked(_pll - sinceCrossing);
+            var nudged = (int)(atCrossing * (locked ? _lockedInertia : _searchingInertia));
+            _pll = unchecked(nudged + sinceCrossing);
             _prevPositive = positive;
         }
 
+        _prevDemod = demod;
         return result;
     }
 }

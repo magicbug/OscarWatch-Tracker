@@ -210,6 +210,45 @@ public sealed class AfskReceiver
             return;
         }
 
+        if (TryCombineSoftPaths(cluster, out var combinedAx25, out var combinedFixed, out var combinedSample))
+        {
+            var hash = Hash(combinedAx25!);
+            if (IsRecent(hash))
+                return;
+            _recent.Add((hash, combinedSample));
+            FrameCount++;
+            if (combinedFixed)
+                FixedCount++;
+            output.Add(new AfskDecodedFrame(
+                combinedAx25!,
+                combinedSample,
+                combinedFixed ? "combined fixed" : "combined",
+                combinedFixed ? 0 : 10,
+                Fixed: combinedFixed));
+            return;
+        }
+
+        if (TryRecoverCorruptedFlag(cluster, out var flagAx25, out var flagFixed, out var flagSample, out var flagPath))
+        {
+            var hash = Hash(flagAx25!);
+            if (IsRecent(hash))
+                return;
+            _recent.Add((hash, flagSample));
+            if (flagPath >= 0)
+                _pathCounts[flagPath]++;
+            FrameCount++;
+            if (flagFixed)
+                FixedCount++;
+            var name = flagPath >= 0 ? _bank.PathName(flagPath) : "combined";
+            output.Add(new AfskDecodedFrame(
+                flagAx25!,
+                flagSample,
+                flagFixed ? name + " fixed" : name,
+                flagFixed ? 0 : 10,
+                Fixed: flagFixed));
+            return;
+        }
+
         if (BitFix == AfskBitFixMode.Off)
             return;
 
@@ -287,6 +326,212 @@ public sealed class AfskReceiver
             output.Add(new AfskDecodedFrame(repaired, c.Sample, _bank.PathName(c.Path) + " fixed", 0, Fixed: true));
             return;
         }
+    }
+
+    /// <summary>
+    /// Recovers frames whose opening or closing <c>0x7E</c> flag had a single corrupted tone symbol,
+    /// leaving an extra 8-symbol near-flag at the front or back of <see cref="AfskCandidate.RawDemod"/>
+    /// (or recovered before an abort). Tries clean zero-flip decoding first, then soft-decision repair
+    /// when bit fixing is enabled.
+    /// </summary>
+    private bool TryRecoverCorruptedFlag(
+        List<AfskCandidate> cluster,
+        out byte[]? ax25,
+        out bool fixedFrame,
+        out long sample,
+        out int path)
+    {
+        ax25 = null;
+        fixedFrame = false;
+        sample = 0;
+        path = -1;
+
+        var trimmed = new List<(ReadOnlyMemory<float> Slice, long Sample, int Path)>();
+        foreach (var c in cluster)
+        {
+            if (c.RawDemod is not { Length: >= HdlcDecoder.MinFrameBytes * 8 + 1 } raw)
+                continue;
+
+            // Abort-extracted candidates may already be trimmed to a clean body with zero flips.
+            if (c.FrameWithFcs is null && FrameBitFixer.TryDecodeRawDemod(raw) is { } cleanAbort)
+            {
+                ax25 = cleanAbort;
+                sample = c.Sample;
+                path = c.Path;
+                return true;
+            }
+
+            if (raw.Length < HdlcDecoder.MinFrameBytes * 8 + 9)
+                continue;
+
+            var trimStart = FrameBitFixer.IsNearFlag(raw, 1);
+            var trimEnd = FrameBitFixer.IsNearFlag(raw, raw.Length - 8);
+
+            if (trimStart)
+            {
+                var slice = raw.AsMemory(8);
+                if (FrameBitFixer.TryDecodeRawDemod(slice.Span) is { } clean)
+                {
+                    ax25 = clean;
+                    sample = c.Sample;
+                    path = c.Path;
+                    return true;
+                }
+
+                trimmed.Add((slice, c.Sample, c.Path));
+            }
+
+            if (trimEnd)
+            {
+                var slice = raw.AsMemory(0, raw.Length - 8);
+                if (FrameBitFixer.TryDecodeRawDemod(slice.Span) is { } clean)
+                {
+                    ax25 = clean;
+                    sample = c.Sample;
+                    path = c.Path;
+                    return true;
+                }
+
+                trimmed.Add((slice, c.Sample, c.Path));
+            }
+
+            if (trimStart && trimEnd && raw.Length >= HdlcDecoder.MinFrameBytes * 8 + 17)
+            {
+                var slice = raw.AsMemory(8, raw.Length - 16);
+                if (FrameBitFixer.TryDecodeRawDemod(slice.Span) is { } clean)
+                {
+                    ax25 = clean;
+                    sample = c.Sample;
+                    path = c.Path;
+                    return true;
+                }
+
+                trimmed.Add((slice, c.Sample, c.Path));
+            }
+        }
+
+        if (BitFix == AfskBitFixMode.Off || trimmed.Count == 0)
+            return false;
+
+        var limit = Math.Min(trimmed.Count, MaxFixAttemptsPerCluster);
+        for (var i = 0; i < limit; i++)
+        {
+            var t = trimmed[i];
+            if (FrameBitFixer.TryFixRawDemod(t.Slice.Span, BitFix) is { } repaired)
+            {
+                ax25 = repaired;
+                fixedFrame = true;
+                sample = t.Sample;
+                path = t.Path;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool TryCombineSoftPaths(
+        List<AfskCandidate> cluster,
+        out byte[]? ax25,
+        out bool fixedFrame,
+        out long sample)
+    {
+        ax25 = null;
+        fixedFrame = false;
+        sample = 0;
+
+        var byLength = new Dictionary<int, List<AfskCandidate>>();
+        foreach (var c in cluster)
+        {
+            if (c.RawDemod is not { Length: >= HdlcDecoder.MinFrameBytes * 8 + 1 } raw)
+                continue;
+            if (!byLength.TryGetValue(raw.Length, out var list))
+            {
+                list = [];
+                byLength[raw.Length] = list;
+            }
+
+            list.Add(c);
+        }
+
+        if (byLength.Count == 0)
+            return false;
+
+        var groups = byLength.Values
+            .Where(g => g.Count >= 2)
+            .OrderByDescending(g => g.Count)
+            .Take(4)
+            .ToList();
+
+        foreach (var group in groups)
+        {
+            var combined = CombineNormalised(group);
+            if (combined is null)
+                continue;
+
+            if (FrameBitFixer.TryDecodeRawDemod(combined) is { } clean)
+            {
+                ax25 = clean;
+                fixedFrame = false;
+                sample = group[0].Sample;
+                return true;
+            }
+        }
+
+        if (BitFix == AfskBitFixMode.Off)
+            return false;
+
+        foreach (var group in groups)
+        {
+            var combined = CombineNormalised(group);
+            if (combined is null)
+                continue;
+
+            if (FrameBitFixer.TryFixCombinedRawDemod(combined, BitFix, group.Count) is { } repaired)
+            {
+                ax25 = repaired;
+                fixedFrame = true;
+                sample = group[0].Sample;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static float[]? CombineNormalised(List<AfskCandidate> group)
+    {
+        var length = group[0].RawDemod!.Length;
+        var sum = new float[length];
+        var mags = new float[length];
+        var used = 0;
+
+        foreach (var c in group)
+        {
+            var raw = c.RawDemod!;
+            for (var i = 0; i < length; i++)
+                mags[i] = MathF.Abs(raw[i]);
+            Array.Sort(mags);
+            var median = mags[length / 2];
+            if (median <= 1e-6f)
+                continue;
+
+            var scale = 1f / median;
+            if (used > 0)
+            {
+                var dot = 0f;
+                for (var i = 0; i < length; i++)
+                    dot += sum[i] * raw[i];
+                if (dot < 0)
+                    scale = -scale;
+            }
+
+            for (var i = 0; i < length; i++)
+                sum[i] += raw[i] * scale;
+            used++;
+        }
+
+        return used >= 2 ? sum : null;
     }
 
     private bool IsRecent(ulong hash)

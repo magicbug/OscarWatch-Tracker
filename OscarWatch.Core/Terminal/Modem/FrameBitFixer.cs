@@ -100,22 +100,60 @@ private const int SmearedPairCandidateLimit = 8;
         // Double pre-NRZI symbol flip in SingleAndAdjacentPair mode: try pairs among the 14 weakest symbols.
         if (mode == AfskBitFixMode.SingleAndAdjacentPair)
         {
-            var pairLimit = Math.Min(bodyCount, 14);
-            for (var a = 0; a < pairLimit; a++)
-            {
-                var ia = indices[a];
-                tones[ia] = !tones[ia];
-                for (var b = a + 1; b < pairLimit; b++)
-                {
-                    var ib = indices[b];
-                    tones[ib] = !tones[ib];
-                    if (TryUnstuffAndAccept(tones, work) is { } fixedDouble)
-                        return fixedDouble;
-                    tones[ib] = !tones[ib];
-                }
+            if (TryWeakPair(tones, indices, Math.Min(bodyCount, 14), work) is { } fixedDouble)
+                return fixedDouble;
+        }
 
-                tones[ia] = !tones[ia];
+        return null;
+    }
+
+    /// <summary>
+    /// Soft-decision repair for a cross-path diversity-combined symbol stream. Because multiple independent
+    /// demodulator paths agreed on the frame length and averaged out uncorrelated noise, the weakest-symbol
+    /// ranking is sharp enough to safely test pairs among the 6 weakest symbols (15 trials) even in SingleBit mode.
+    /// </summary>
+    internal static byte[]? TryFixCombinedRawDemod(ReadOnlySpan<float> rawDemod, AfskBitFixMode mode, int pathCount)
+    {
+        if (TryFixRawDemod(rawDemod, mode) is { } repaired)
+            return repaired;
+
+        if (mode != AfskBitFixMode.SingleBit || pathCount < 3 || rawDemod.Length < HdlcDecoder.MinFrameBytes * 8 + 1)
+            return null;
+
+        var bodyCount = rawDemod.Length - 1;
+        var indices = new int[bodyCount];
+        var confidences = new float[bodyCount];
+        for (var i = 0; i < bodyCount; i++)
+        {
+            indices[i] = i + 1;
+            confidences[i] = MathF.Abs(rawDemod[i + 1]);
+        }
+
+        Array.Sort(confidences, indices);
+        var tones = new bool[rawDemod.Length];
+        for (var i = 0; i < rawDemod.Length; i++)
+            tones[i] = rawDemod[i] > 0;
+
+        var work = new byte[HdlcDecoder.MaxFrameBytes + 2];
+        return TryWeakPair(tones, indices, Math.Min(bodyCount, 6), work);
+    }
+
+    private static byte[]? TryWeakPair(bool[] tones, int[] indices, int pairLimit, byte[] work)
+    {
+        for (var a = 0; a < pairLimit; a++)
+        {
+            var ia = indices[a];
+            tones[ia] = !tones[ia];
+            for (var b = a + 1; b < pairLimit; b++)
+            {
+                var ib = indices[b];
+                tones[ib] = !tones[ib];
+                if (TryUnstuffAndAccept(tones, work) is { } fixedDouble)
+                    return fixedDouble;
+                tones[ib] = !tones[ib];
             }
+
+            tones[ia] = !tones[ia];
         }
 
         return null;
@@ -243,7 +281,51 @@ private const int SmearedPairCandidateLimit = 8;
         return TryUnstuffAndAccept(nrziLevels, work);
     }
 
-    private static byte[]? TryUnstuffAndAccept(bool[] tones, byte[] work)
+    /// <summary>
+    /// True when the 8 pre-NRZI symbols starting at <paramref name="start"/> (seeded by <c>raw[start - 1]</c>)
+    /// match an HDLC flag (<c>0x7E</c>: seven inverted tones followed by the seed tone) with at most one
+    /// corrupted tone symbol.
+    /// </summary>
+    internal static bool IsNearFlag(ReadOnlySpan<float> raw, int start)
+    {
+        if (start < 1 || start + 8 > raw.Length)
+            return false;
+
+        var seed = raw[start - 1] > 0;
+        var mismatches = 0;
+        for (var i = 0; i < 7; i++)
+        {
+            if ((raw[start + i] > 0) == seed && ++mismatches > 1)
+                return false;
+        }
+
+        if ((raw[start + 7] > 0) != seed)
+            mismatches++;
+
+        return mismatches <= 1;
+    }
+
+    /// <summary>
+    /// Decodes a pre-NRZI soft symbol stream with zero bit flips (used after cross-path diversity combining
+    /// or corrupted-flag trimming). Requires a valid CRC-16 FCS and parseable AX.25 frame.
+    /// </summary>
+    internal static byte[]? TryDecodeRawDemod(ReadOnlySpan<float> rawDemod)
+    {
+        if (rawDemod.Length < HdlcDecoder.MinFrameBytes * 8 + 1)
+            return null;
+
+        var tones = new bool[rawDemod.Length];
+        for (var i = 0; i < rawDemod.Length; i++)
+            tones[i] = rawDemod[i] > 0;
+
+        var work = new byte[HdlcDecoder.MaxFrameBytes + 2];
+        return TryUnstuff(tones, work, requirePlausibleUi: false);
+    }
+
+    private static byte[]? TryUnstuffAndAccept(bool[] tones, byte[] work) =>
+        TryUnstuff(tones, work, requirePlausibleUi: true);
+
+    private static byte[]? TryUnstuff(bool[] tones, byte[] work, bool requirePlausibleUi)
     {
         var ones = 0;
         var bitCount = 0;
@@ -293,7 +375,9 @@ private const int SmearedPairCandidateLimit = 8;
         if (!Fcs16.Check(span))
             return null;
         var frame = span[..^2];
-        return IsPlausibleUi(frame) ? frame.ToArray() : null;
+        if (requirePlausibleUi)
+            return IsPlausibleUi(frame) ? frame.ToArray() : null;
+        return Ax25Frame.TryParse(frame, out _) ? frame.ToArray() : null;
     }
 
     /// <summary>

@@ -81,6 +81,7 @@ public sealed class HdlcDecoder
         {
             if (++_ones >= 7)
             {
+                rawDemod = TryExtractBeforeAbort();
                 Abort();
                 return null;
             }
@@ -132,7 +133,7 @@ public sealed class HdlcDecoder
             // Capture raw pre-NRZI symbols (seed symbol from opening flag + body symbols before the 7 flag bits)
             // so soft-decision repair can recover single-symbol NRZI errors even when bit stuffing was disturbed.
             var bodyRaw = _rawCount - 7;
-            if (bodyRaw >= MinFrameBytes * 8 && bodyRaw <= MaxRawSymbols - 8 && (frame is not null || Dcd))
+            if (bodyRaw >= MinFrameBytes * 8 && bodyRaw <= MaxRawSymbols - 8)
             {
                 rawDemod = new float[bodyRaw + 1];
                 rawDemod[0] = _openingToneDemod;
@@ -152,6 +153,41 @@ public sealed class HdlcDecoder
         _ones = 0;
         OpenedFrame = true;
         return frame;
+    }
+
+    /// <summary>
+    /// When a closing flag was corrupted and noise triggered an abort, look back up to 64 symbols for a
+    /// 1-symbol-corrupted <c>0x7E</c> flag boundary so the preceding frame can still be recovered.
+    /// </summary>
+    private float[]? TryExtractBeforeAbort()
+    {
+        if (!_inFrame || _rawCount < MinFrameBytes * 8 + 8)
+            return null;
+
+        var minEnd = Math.Max(MinFrameBytes * 8, _rawCount - 64);
+        for (var end = _rawCount - 8; end >= minEnd; end--)
+        {
+            var seed = end == 0 ? _openingToneDemod > 0 : _rawDemod[end - 1] > 0;
+            var mismatches = 0;
+            for (var i = 0; i < 7; i++)
+            {
+                if ((_rawDemod[end + i] > 0) == seed && ++mismatches > 1)
+                    break;
+            }
+
+            if (mismatches <= 1 && (_rawDemod[end + 7] > 0) != seed)
+                mismatches++;
+
+            if (mismatches <= 1)
+            {
+                var raw = new float[end + 1];
+                raw[0] = _openingToneDemod;
+                Array.Copy(_rawDemod, 0, raw, 1, end);
+                return raw;
+            }
+        }
+
+        return null;
     }
 
     private void Abort()

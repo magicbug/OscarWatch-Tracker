@@ -191,12 +191,18 @@ Every change to the modem should be gated by the existing automated test suites 
 
 **Measured results**: 409 of 409 Terminal tests pass (including `IssWeakCqRecordingTests`); WA8LMF Track 3 scores 100/100 down to 12 dB, 96/100 at 10 dB, and 6/100 at 8 dB; Track 4 scores 109 frames (gate 105); Track 1 scores 1004 bit-fix-off and 1016 single-bit-fixed (gate 995).
 
-### Phase 2: Weak-Signal RX Upgrades
-1. Add sub-sample zero-crossing interpolation to `AfskClockRecovery`.
-2. Add per-tone AGC normalisation to `AfskDirewolfDemod` Profile A and normalise `RawDemod` for `FrameBitFixer`.
-3. Add a lightweight RX pre-emphasis branch (UZ7HO-style) and benchmark on WA8LMF Track 2 and satellite recordings.
-4. Add energy-assisted DCD and unlock `FrameBitFixer` for plausible connected-mode AX.25 frames plus cross-path soft combining.
-5. Evaluate dense UZ7HO-style offset presets (±50 / ±100 Hz) alongside ±175 / ±350 Hz.
+### Phase 2: Weak-Signal RX Upgrades (In Progress)
+Completed:
+- Sub-sample zero-crossing interpolation in `AfskClockRecovery` (also extended fixed-LO tone-offset tolerance past +500 Hz).
+- High-inertia DPLL companions (`B0H`, `R0H`, `R+3H`, `P0H`, `0.88 / 0.65`) on the 0 Hz bank.
+- Cross-path soft-decision combining (`AfskReceiver.TryCombineSoftPaths` + `FrameBitFixer.TryFixCombinedRawDemod`), single-flag `rawDemod` capture in `HdlcDecoder`, and corrupted opening/closing `0x7E` flag recovery (`TryRecoverCorruptedFlag`, `TryExtractBeforeAbort`).
+- **Measured results**: WA8LMF Track 1 rose to **1007 bit-fix-off / 1024 single-bit-fixed** (up from 1005 / 1016), Track 2 scored **987** (gate 970), Track 3 weak-signal curve improved to **99/100 at 10 dB** (up from 96) and **14/100 at 8 dB** (up from 4), Track 4 improved to **111 frames** (up from 109), and open-squelch noise false positives stayed at 0.
+
+Remaining in Phase 2:
+1. Add per-tone AGC normalisation to `AfskDirewolfDemod` Profile A and normalise `RawDemod` for `FrameBitFixer`.
+2. Add a lightweight RX pre-emphasis branch (UZ7HO-style) and benchmark on WA8LMF Track 2 and satellite recordings.
+3. Add energy-assisted DCD and unlock `FrameBitFixer` for plausible connected-mode AX.25 frames.
+4. Evaluate dense UZ7HO-style offset presets (±50 / ±100 Hz) alongside ±175 / ±350 Hz.
 
 **Gates**: Raise `Wa8lmfBenchmarkTests` Track 1 / Track 2 / Track 4 gates and Track 3 8 to 10 dB Eb/N0 gates after measuring gains; verify `DirewolfInteropTests` stays at or above Direwolf 1.8.1 on `gen_packets -n 100`; verify `SpaceCorpusTests` and `FrameBitFixerTests` (confirming false-positive rate on pure noise stays zero).
 
