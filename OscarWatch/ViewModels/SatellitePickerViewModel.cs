@@ -34,7 +34,11 @@ public partial class SatellitePickerViewModel : ViewModelBase
     /// <summary>Visible satellite rows used by Select All.</summary>
     public ObservableCollection<SatelliteItemViewModel> FilteredSatellites { get; } = [];
 
-    /// <summary>List rows for the dialog (section headers plus satellites, selected first).</summary>
+    /// <summary>
+    /// List rows for the dialogue (section headers plus satellites, selected first).
+    /// Grouping is taken when the dialogue opens, and again when the search or Show filter changes.
+    /// Ticking a box does not rebuild this list, so a row stays where it is while you work down it.
+    /// </summary>
     public ObservableCollection<ISatellitePickerListItem> DisplayedItems { get; } = [];
 
     public SatellitePickerViewModel(
@@ -76,7 +80,6 @@ public partial class SatellitePickerViewModel : ViewModelBase
                 IsStale = ElementAgeWarning.IsOldEnough(sat.EpochUtc, utcNow, warningDays),
                 EpochText = sat.EpochUtc?.ToString("yyyy-MM-dd") ?? "?"
             };
-            item.EnabledChanged += ApplyFilters;
             Satellites.Add(item);
         }
 
@@ -218,10 +221,6 @@ public partial class SatelliteItemViewModel : ObservableObject, ISatellitePicker
     public string NoradId { get; init; } = "";
     public bool IsStale { get; init; }
     public string EpochText { get; init; } = "";
-
-    public event Action? EnabledChanged;
-
-    partial void OnIsEnabledChanged(bool value) => EnabledChanged?.Invoke();
 }
 
 public sealed record SatellitePickerFilterOption(SatellitePickerSelectionFilter Value, string Label);

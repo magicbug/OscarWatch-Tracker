@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:OscarWatch.ViewModels"
         xmlns:loc="using:OscarWatch.Localization"
+        xmlns:views="using:OscarWatch.Views"
         x:Class="OscarWatch.Views.SatellitePickerWindow"
         x:DataType="vm:SatellitePickerViewModel"
         Title="{loc:Localize Key=Picker.Title}"
@@ -32,24 +33,18 @@
       <Button Content="{loc:Localize Key=Common.Cancel}" Classes="dialog-footer" Click="OnCancelClick" />
       <Button Content="{loc:Localize Key=Common.Ok}" Click="OnOkClick" Classes="accent" />
     </StackPanel>
-    <ListBox x:Name="SatelliteList"
-             ItemsSource="{Binding DisplayedItems}"
-             MinHeight="360">
-      <ListBox.Styles>
-        <Style Selector="ListBoxItem.picker-section-header">
-          <Setter Property="Padding" Value="0" />
+    <views:SatellitePickerListBox ItemsSource="{Binding DisplayedItems}"
+                                  MinHeight="360">
+      <views:SatellitePickerListBox.Styles>
+        <Style Selector="views|SatellitePickerSectionHeader">
           <Setter Property="Margin" Value="0,8,0,2" />
-          <Setter Property="Background" Value="Transparent" />
-          <Setter Property="Opacity" Value="1" />
+          <Setter Property="Focusable" Value="False" />
+          <Setter Property="IsHitTestVisible" Value="False" />
         </Style>
-        <Style Selector="ListBoxItem.picker-section-header:disabled TextBlock">
-          <Setter Property="Opacity" Value="1" />
-          <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
-        </Style>
-      </ListBox.Styles>
-      <ListBox.DataTemplates>
+      </views:SatellitePickerListBox.Styles>
+      <views:SatellitePickerListBox.DataTemplates>
         <DataTemplate DataType="vm:SatellitePickerSectionHeaderViewModel">
-          <StackPanel Spacing="4">
+          <StackPanel Spacing="4" AutomationProperties.AccessibilityView="Raw">
             <Border Height="1"
                     Margin="0,0,0,2"
                     Background="{DynamicResource SystemControlForegroundBaseLowBrush}"
@@ -75,7 +70,7 @@
                        IsVisible="{Binding IsStale}" />
           </StackPanel>
         </DataTemplate>
-      </ListBox.DataTemplates>
-    </ListBox>
+      </views:SatellitePickerListBox.DataTemplates>
+    </views:SatellitePickerListBox>
   </DockPanel>
 </Window>
