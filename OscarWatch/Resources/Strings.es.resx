@@ -6641,7 +6641,7 @@ Está utilizando la versión {0}.
     <value>Corrección de bits</value>
   </data>
   <data name="Terminal.Modem.BitFix.Help" xml:space="preserve">
-    <value>Repara tramas con suma de verificación errónea invirtiendo un bit (o dos bits contiguos) y comprobando de nuevo. Un solo bit es la opción segura por defecto. Los pares contiguos recuperan más tramas débiles pero usan más procesador.</value>
+    <value>Repara tramas con suma de verificación errónea. Un solo bit invierte un tono débil, y dos tonos vecinos cuando ambos son mucho más débiles que el resto de la trama. Los pares contiguos también prueban tonos débiles separados y usan más procesador. Un solo bit es la opción segura por defecto.</value>
   </data>
   <data name="Terminal.Modem.BitFix.Off" xml:space="preserve">
     <value>Desactivada</value>

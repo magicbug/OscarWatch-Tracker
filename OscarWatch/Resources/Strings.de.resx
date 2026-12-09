@@ -6641,7 +6641,7 @@ Aktuell: {1} ({2})</value>
     <value>Bitkorrektur</value>
   </data>
   <data name="Terminal.Modem.BitFix.Help" xml:space="preserve">
-    <value>Repariert Rahmen mit falscher Prüfsumme, indem ein Bit (oder zwei benachbarte Bits) gekippt und erneut geprüft wird. Einzelbit ist die sichere Voreinstellung. Benachbarte Paare retten mehr schwache Rahmen, brauchen aber mehr Rechenzeit.</value>
+    <value>Repariert Rahmen mit falscher Prüfsumme. Einzelbit kippt einen schwachen Ton, und zwei benachbarte Töne, wenn beide deutlich schwächer sind als der Rest des Rahmens. Benachbarte Paare prüfen zusätzlich getrennte schwache Töne und brauchen mehr Rechenzeit. Einzelbit ist die sichere Voreinstellung.</value>
   </data>
   <data name="Terminal.Modem.BitFix.Off" xml:space="preserve">
     <value>Aus</value>

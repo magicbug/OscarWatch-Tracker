@@ -6641,7 +6641,7 @@ Mais recente: {1} ({2})</value>
     <value>Correção de bits</value>
   </data>
   <data name="Terminal.Modem.BitFix.Help" xml:space="preserve">
-    <value>Repara quadros com checksum incorreto invertendo um bit (ou dois bits vizinhos) e verificando de novo. Um bit é o padrão seguro. Pares vizinhos recuperam mais quadros fracos, mas usam mais processador.</value>
+    <value>Repara quadros com checksum incorreto. Um bit inverte um tom fraco, e dois tons vizinhos quando ambos estão bem mais fracos que o resto do quadro. Pares vizinhos também tentam tons fracos separados e usam mais processador. Um bit é o padrão seguro.</value>
   </data>
   <data name="Terminal.Modem.BitFix.Off" xml:space="preserve">
     <value>Desligada</value>

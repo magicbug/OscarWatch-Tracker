@@ -98,8 +98,14 @@ public sealed class AfskSlicerBank
         return gains;
     }
 
-    /// <summary>Paths on the centre (0 Hz offset) bank; used as the quality percentage denominator.</summary>
+    /// <summary>
+    /// Correlator slicers on the centre bank, used as the quality percentage denominator.
+    /// The root-raised-cosine and phase paths on the same 0 Hz bank are not included.
+    /// </summary>
     public int QualityPathCount { get; } = BalancesADb.Length + BalancesBDb.Length + BalancesCDb.Length + 2;
+
+    /// <summary>True for every slicer whose tones are the nominal pair, including root-raised-cosine and phase paths.</summary>
+    public bool IsCentreFrequency(int path) => _paths[path].Channel.OffsetHz == 0;
 
     public int PathCount => _paths.Length;
 

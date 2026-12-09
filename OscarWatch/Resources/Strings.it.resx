@@ -6641,7 +6641,7 @@ Ultima versione: {1} ({2})</value>
     <value>Correzione dei bit</value>
   </data>
   <data name="Terminal.Modem.BitFix.Help" xml:space="preserve">
-    <value>Corregge i frame con checksum errato invertendo un bit (oppure due bit adiacenti) e verificando nuovamente il risultato. La correzione di un singolo bit è l'impostazione predefinita più sicura. La correzione di coppie adiacenti recupera più frame deboli, ma richiede più potenza di elaborazione.</value>
+    <value>Corregge i frame con checksum errato. Il bit singolo inverte un tono debole, e due toni vicini quando entrambi sono molto più deboli del resto del frame. Le coppie adiacenti provano anche toni deboli distanti e richiedono più elaborazione. Il bit singolo è l'impostazione predefinita più sicura.</value>
   </data>
   <data name="Terminal.Modem.BitFix.Off" xml:space="preserve">
     <value>Disattivata</value>

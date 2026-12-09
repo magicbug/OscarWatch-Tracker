@@ -227,7 +227,9 @@ public sealed class AfskReceiver
             }
 
             var h = Hash(c.FrameWithFcs);
-            var isCentre = c.Path < _bank.QualityPathCount;
+            // QualityPathCount covers the correlator slicers only. The root-raised-cosine paths are still
+            // the 0 Hz bank, and a near-miss there is a better repair candidate than an offset bank.
+            var isCentre = _bank.IsCentreFrequency(c.Path);
             var existing = ranked.FindIndex(r => r.Hash == h);
             if (existing >= 0)
             {

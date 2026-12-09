@@ -6641,7 +6641,7 @@ Terbaru: {1} ({2})</value>
     <value>Perbaikan bit</value>
   </data>
   <data name="Terminal.Modem.BitFix.Help" xml:space="preserve">
-    <value>Memperbaiki frame dengan checksum salah dengan membalik satu bit (atau dua bit bersebelahan) lalu memeriksa ulang. Satu bit adalah bawaan yang aman. Pasangan bersebelahan menyelamatkan lebih banyak frame lemah tetapi memakai lebih banyak prosesor.</value>
+    <value>Memperbaiki frame dengan checksum salah. Satu bit membalik satu nada lemah, dan dua nada yang bersebelahan bila keduanya jauh lebih lemah daripada frame selebihnya. Pasangan bersebelahan juga mencoba nada lemah yang terpisah dan memakai lebih banyak prosesor. Satu bit adalah bawaan yang aman.</value>
   </data>
   <data name="Terminal.Modem.BitFix.Off" xml:space="preserve">
     <value>Mati</value>

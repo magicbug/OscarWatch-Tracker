@@ -6641,7 +6641,7 @@ LOS: {2} UTC
     <value>ビット修正</value>
   </data>
   <data name="Terminal.Modem.BitFix.Help" xml:space="preserve">
-    <value>チェックサムが合わないフレームを、1 ビット (または隣接する 2 ビット) を反転して再確認することで修復します。1 ビットが安全な既定値です。隣接ペアは弱いフレームをより多く救えますが、CPU 時間が増えます。</value>
+    <value>チェックサムが合わないフレームを修復します。1 ビットは弱いトーンを 1 つ反転し、両方がフレームの他の部分よりかなり弱い隣接 2 トーンも反転します。隣接ペアは離れた弱いトーンも試し、CPU 時間が増えます。1 ビットが安全な既定値です。</value>
   </data>
   <data name="Terminal.Modem.BitFix.Off" xml:space="preserve">
     <value>オフ</value>

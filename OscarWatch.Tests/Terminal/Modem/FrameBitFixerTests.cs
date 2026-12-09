@@ -99,4 +99,22 @@ public sealed class FrameBitFixerTests
         Assert.Null(FrameBitFixer.TryFixRawDemod(raw, AfskBitFixMode.SingleBit));
         Assert.Equal(frame, FrameBitFixer.TryFixRawDemod(raw, AfskBitFixMode.SingleAndAdjacentPair));
     }
+
+    [Fact]
+    public void Soft_decision_single_bit_repairs_one_tone_smeared_across_two_neighbouring_symbols()
+    {
+        var frame = ModemTestSignals.UiFrame("=5555.55N/00333.33W-smeared tone");
+        var bits = HdlcEncoder.EncodeBits([frame], preambleFlags: 1, tailFlags: 1);
+        var tones = HdlcEncoder.ToTones(bits);
+        var bodyLen = tones.Length - 16;
+        var raw = new float[bodyLen + 1];
+        for (var i = 0; i < raw.Length; i++)
+            raw[i] = tones[7 + i] ? 1.0f : -1.0f;
+
+        // Two samples of one hit, with a healthy symbol between them. Far-apart pairs stay on pair mode.
+        raw[90] = raw[90] > 0 ? -0.02f : 0.02f;
+        raw[92] = raw[92] > 0 ? -0.04f : 0.04f;
+
+        Assert.Equal(frame, FrameBitFixer.TryFixRawDemod(raw, AfskBitFixMode.SingleBit));
+    }
 }

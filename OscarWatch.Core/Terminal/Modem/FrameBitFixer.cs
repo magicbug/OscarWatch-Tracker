@@ -43,12 +43,22 @@ public static class FrameBitFixer
         return null;
     }
 
-    /// <summary>
-    /// Soft-decision pre-NRZI symbol repair. <paramref name="rawDemod"/> starts with the last symbol of the
-    /// opening flag (index 0, seeding NRZI) followed by the raw body symbols before the closing flag.
-    /// Flips the lowest-confidence tone symbol(s) before NRZI decoding and HDLC unstuffing, so a single noisy
-    /// tone (which corrupts two adjacent NRZI bits and can disturb bit stuffing) is repaired cleanly.
-    /// </summary>
+/// <summary>How far apart two samples of one smeared noisy tone may sit and still count as one impairment.</summary>
+private const int SmearedToneSpan = 3;
+
+/// <summary>A symbol this far below the frame's median confidence is treated as undecided.</summary>
+private const float UndecidedConfidenceFraction = 0.50f;
+
+private const int SmearedPairCandidateLimit = 8;
+
+/// <summary>
+/// Soft-decision pre-NRZI symbol repair. <paramref name="rawDemod"/> starts with the last symbol of the
+/// opening flag (index 0, seeding NRZI) followed by the raw body symbols before the closing flag.
+/// Flips the lowest-confidence tone symbol(s) before NRZI decoding and HDLC unstuffing, so a single noisy
+/// tone (which corrupts two adjacent NRZI bits and can disturb bit stuffing) is repaired cleanly.
+/// Single-bit mode also flips two neighbouring symbols when both sit well below the eye opening: one noisy
+/// tone smeared by resampling. Separated weak symbols stay on the adjacent-pair setting.
+/// </summary>
     public static byte[]? TryFixRawDemod(ReadOnlySpan<float> rawDemod, AfskBitFixMode mode)
     {
         if (mode == AfskBitFixMode.Off || rawDemod.Length < HdlcDecoder.MinFrameBytes * 8 + 1)
@@ -83,6 +93,10 @@ public static class FrameBitFixer
             tones[idx] = !tones[idx];
         }
 
+        if (mode == AfskBitFixMode.SingleBit
+            && TrySmearedTonePair(tones, indices, confidences, work) is { } smeared)
+            return smeared;
+
         // Double pre-NRZI symbol flip in SingleAndAdjacentPair mode: try pairs among the 14 weakest symbols.
         if (mode == AfskBitFixMode.SingleAndAdjacentPair)
         {
@@ -102,6 +116,54 @@ public static class FrameBitFixer
 
                 tones[ia] = !tones[ia];
             }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Flips two undecided symbols that are close enough to be one smeared tone. Far-apart pairs are left
+    /// for <see cref="AfskBitFixMode.SingleAndAdjacentPair"/>.
+    /// </summary>
+    private static byte[]? TrySmearedTonePair(bool[] tones, int[] indices, float[] confidences, byte[] work)
+    {
+        var bodyCount = confidences.Length;
+        if (bodyCount < 2)
+            return null;
+
+        var median = confidences[bodyCount / 2];
+        if (median <= 1e-6f)
+            return null;
+
+        var gate = median * UndecidedConfidenceFraction;
+        Span<int> weak = stackalloc int[SmearedPairCandidateLimit];
+        var count = 0;
+        for (var k = 0; k < bodyCount && count < SmearedPairCandidateLimit; k++)
+        {
+            if (confidences[k] > gate)
+                break;
+            weak[count++] = indices[k];
+        }
+
+        if (count < 2)
+            return null;
+
+        for (var a = 0; a < count; a++)
+        {
+            var ia = weak[a];
+            tones[ia] = !tones[ia];
+            for (var b = a + 1; b < count; b++)
+            {
+                var ib = weak[b];
+                if (Math.Abs(ia - ib) > SmearedToneSpan)
+                    continue;
+                tones[ib] = !tones[ib];
+                if (TryUnstuffAndAccept(tones, work) is { } repaired)
+                    return repaired;
+                tones[ib] = !tones[ib];
+            }
+
+            tones[ia] = !tones[ia];
         }
 
         return null;

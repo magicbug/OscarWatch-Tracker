@@ -6674,7 +6674,7 @@ Latest: {1} ({2})</value>
     <value>Bit fixing</value>
   </data>
   <data name="Terminal.Modem.BitFix.Help" xml:space="preserve">
-    <value>Repairs frames with a bad checksum by flipping one bit (or two adjacent bits) and checking again. Single bit is the safe default. Adjacent pairs copy more weak frames but use more processor time.</value>
+    <value>Repairs frames with a bad checksum. Single bit flips one weak tone, and two neighbouring tones when both are much weaker than the rest of the frame. Adjacent pairs also try separated weak tones and use more processor time. Single bit is the safe default.</value>
   </data>
   <data name="Terminal.Modem.BitFix.Off" xml:space="preserve">
     <value>Off</value>

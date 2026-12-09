@@ -6641,7 +6641,7 @@
     <value>位纠错</value>
   </data>
   <data name="Terminal.Modem.BitFix.Help" xml:space="preserve">
-    <value>对校验和错误的帧翻转一位（或相邻两位）后重新校验以修复。单位是安全的默认值。相邻位对能救回更多弱帧，但占用更多处理器时间。</value>
+    <value>修复校验和错误的帧。单位翻转一个弱音调；当相邻两个音调都明显弱于帧内其余部分时，也会一起翻转。相邻位对还会尝试相隔较远的弱音调，并占用更多处理器时间。单位是安全的默认值。</value>
   </data>
   <data name="Terminal.Modem.BitFix.Off" xml:space="preserve">
     <value>关闭</value>

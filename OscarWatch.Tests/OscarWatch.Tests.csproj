@@ -28,6 +28,9 @@
     <None Update="Fixtures\wsjtx_log.adi">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Update="Fixtures\iss-wt0dx-cq-172539.wav">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
     <None Include="Fixtures\sstv_recordings_baseline.json" Condition="Exists('Fixtures\sstv_recordings_baseline.json')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
