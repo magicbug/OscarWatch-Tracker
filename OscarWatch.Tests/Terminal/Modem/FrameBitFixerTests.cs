@@ -117,4 +117,29 @@ public sealed class FrameBitFixerTests
 
         Assert.Equal(frame, FrameBitFixer.TryFixRawDemod(raw, AfskBitFixMode.SingleBit));
     }
+
+    [Fact]
+    public void Connected_mode_sabm_rr_and_i_frames_are_repaired_when_one_bit_flips()
+    {
+        var dest = new OscarWatch.Core.Terminal.Ax25Address("RS0ISS", 0);
+        var src = new OscarWatch.Core.Terminal.Ax25Address("MM9SQL", 7);
+
+        var sabm = new OscarWatch.Core.Terminal.Ax25Frame(dest, src, [], 0x2F, null, []).Encode();
+        var rr = new OscarWatch.Core.Terminal.Ax25Frame(dest, src, [], 0x01, null, []).Encode();
+        var info = new OscarWatch.Core.Terminal.Ax25Frame(dest, src, [], 0x00, 0xF0, "hello"u8.ToArray()).Encode();
+
+        foreach (var frame in new[] { sabm, rr, info })
+        {
+            Assert.True(FrameBitFixer.IsPlausibleAx25(frame));
+            Assert.False(FrameBitFixer.IsPlausibleUi(frame));
+
+            var damaged = Fcs16.Append(frame);
+            damaged[3] ^= 0x10;
+            Assert.Equal(frame, FrameBitFixer.TryFix(damaged, AfskBitFixMode.SingleBit));
+        }
+
+        // S-frame with trailing junk byte must be rejected.
+        var badRr = rr.Concat([(byte)0x42]).ToArray();
+        Assert.False(FrameBitFixer.IsPlausibleAx25(badRr));
+    }
 }

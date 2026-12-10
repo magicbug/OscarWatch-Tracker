@@ -376,7 +376,7 @@ private const int SmearedPairCandidateLimit = 8;
             return null;
         var frame = span[..^2];
         if (requirePlausibleUi)
-            return IsPlausibleUi(frame) ? frame.ToArray() : null;
+            return IsPlausibleAx25(frame) ? frame.ToArray() : null;
         return Ax25Frame.TryParse(frame, out _) ? frame.ToArray() : null;
     }
 
@@ -384,9 +384,23 @@ private const int SmearedPairCandidateLimit = 8;
     /// A UI frame whose every address is 1 to 6 letters or digits (space padded) and whose source
     /// looks like a real callsign.
     /// </summary>
-    public static bool IsPlausibleUi(ReadOnlySpan<byte> ax25)
+    public static bool IsPlausibleUi(ReadOnlySpan<byte> ax25) =>
+        IsPlausibleAx25(ax25, uiOnly: true);
+
+    /// <summary>
+    /// A plausible AX.25 frame (UI or connected-mode I, S, or U frame) whose every address is 1 to 6
+    /// letters or digits (space padded), whose source looks like a real callsign, and whose control
+    /// byte, PID, and length conform to AX.25 v2.2.
+    /// </summary>
+    public static bool IsPlausibleAx25(ReadOnlySpan<byte> ax25) =>
+        IsPlausibleAx25(ax25, uiOnly: false);
+
+    private static bool IsPlausibleAx25(ReadOnlySpan<byte> ax25, bool uiOnly)
     {
-        if (!Ax25Frame.TryParse(ax25, out var frame) || frame is null || !frame.IsUi)
+        if (!Ax25Frame.TryParse(ax25, out var frame) || frame is null)
+            return false;
+
+        if (uiOnly && !frame.IsUi)
             return false;
 
         var addressBytes = (2 + frame.Digipeaters.Count) * Ax25Address.EncodedLength;
@@ -409,15 +423,42 @@ private const int SmearedPairCandidateLimit = 8;
             }
         }
 
-        return TerminalText.LooksLikeCallsign(frame.Source.Callsign);
+        if (!TerminalText.LooksLikeCallsign(frame.Source.Callsign))
+            return false;
+
+        var ctrl = frame.Control;
+        if ((ctrl & 0x01) == 0)
+        {
+            // I-frame: requires a recognised PID and non-empty info.
+            return frame.Pid is byte pid && IsKnownPid(pid) && frame.Info.Length > 0;
+        }
+
+        if ((ctrl & 0x03) == 0x01)
+        {
+            // S-frame (RR, RNR, REJ, SREJ): no PID or info bytes.
+            return (ctrl & 0x0F) is 0x01 or 0x05 or 0x09 or 0x0D
+                   && ax25.Length == addressBytes + 1;
+        }
+
+        // U-frame (ignoring P/F bit 0x10).
+        return (ctrl & 0xEF) switch
+        {
+            Ax25Frame.UiControl => frame.Pid is byte uiPid && IsKnownPid(uiPid),
+            0x2F or 0x6F or 0x43 or 0x0F or 0x63 => ax25.Length == addressBytes + 1, // SABM, SABME, DISC, DM, UA
+            0x87 or 0xAF or 0xE3 => true, // FRMR, XID, TEST
+            _ => false
+        };
     }
+
+    private static bool IsKnownPid(byte pid) =>
+        pid is Ax25Frame.NoLayer3Pid or 0xCC or 0xCD or 0xCF or 0x08 or 0x01;
 
     private static byte[]? Accept(byte[] work)
     {
         if (!Fcs16.Check(work))
             return null;
         var frame = work.AsSpan(0, work.Length - 2);
-        return IsPlausibleUi(frame) ? frame.ToArray() : null;
+        return IsPlausibleAx25(frame) ? frame.ToArray() : null;
     }
 
     private static void Flip(byte[] data, int bit) => data[bit >> 3] ^= (byte)(1 << (bit & 7));

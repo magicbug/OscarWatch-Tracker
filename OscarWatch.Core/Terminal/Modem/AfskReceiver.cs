@@ -36,22 +36,29 @@ public sealed class AfskReceiver
     private readonly List<(ulong Hash, long Sample)> _recent = new();
     private readonly int[] _pathCounts;
     private long _lastDcdSample = long.MinValue / 2;
+    private long _lastEnergyDcdSample = long.MinValue / 2;
     private float _peak;
     private bool _blanked;
 
-    public AfskReceiver(int inputSampleRate, AfskBitFixMode bitFix = AfskBitFixMode.SingleBit, bool frequencyOffsetDecoders = true)
+    public AfskReceiver(
+        int inputSampleRate,
+        AfskBitFixMode bitFix = AfskBitFixMode.SingleBit,
+        bool frequencyOffsetDecoders = true,
+        AfskFrequencyOffsetPreset offsetPreset = AfskFrequencyOffsetPreset.SatelliteFm)
     {
         InputSampleRate = inputSampleRate;
         _resampler = new PolyphaseResampler(inputSampleRate, AfskDemodulator.SampleRate);
         BitFix = bitFix;
         FrequencyOffsetDecoders = frequencyOffsetDecoders;
-        _bank = new AfskSlicerBank(frequencyOffsetDecoders);
+        OffsetPreset = offsetPreset;
+        _bank = new AfskSlicerBank(frequencyOffsetDecoders, offsetPreset);
         _pathCounts = new int[_bank.PathCount];
     }
 
     public int InputSampleRate { get; }
     public AfskBitFixMode BitFix { get; set; }
     public bool FrequencyOffsetDecoders { get; }
+    public AfskFrequencyOffsetPreset OffsetPreset { get; }
 
     public int PathCount => _bank.PathCount;
     public string PathName(int path) => _bank.PathName(path);
@@ -65,8 +72,14 @@ public sealed class AfskReceiver
     /// <summary>Samples at 12 kHz since construction.</summary>
     public long Sample => _bank.Sample;
 
-    /// <summary>Data carrier detect, held for 100 ms after the last path dropped it.</summary>
-    public bool Dcd => _bank.Sample - _lastDcdSample <= DcdHoldSamples;
+    /// <summary>HDLC flag-based data carrier detect, held for 100 ms after the last path dropped it.</summary>
+    public bool FlagDcd => _bank.Sample - _lastDcdSample <= DcdHoldSamples;
+
+    /// <summary>Tone-dominance carrier detect, held for 100 ms after tone dominance drops.</summary>
+    public bool EnergyDcd => _bank.Sample - _lastEnergyDcdSample <= DcdHoldSamples;
+
+    /// <summary>Data carrier detect (either HDLC flags or tone-dominance carrier), held for 100 ms.</summary>
+    public bool Dcd => FlagDcd || EnergyDcd;
 
     /// <summary>Recent input peak (0 to 1), falling slowly.</summary>
     public float InputPeak => _peak;
@@ -117,6 +130,8 @@ public sealed class AfskReceiver
                 _bank.Process(s, _candidates);
                 if (_bank.Dcd)
                     _lastDcdSample = _bank.Sample;
+                if (_bank.EnergyDcd)
+                    _lastEnergyDcdSample = _bank.Sample;
             }
         }
 
@@ -131,9 +146,10 @@ public sealed class AfskReceiver
         ReadOnlySpan<float> samples,
         int sampleRate,
         AfskBitFixMode bitFix = AfskBitFixMode.SingleBit,
-        bool frequencyOffsetDecoders = true)
+        bool frequencyOffsetDecoders = true,
+        AfskFrequencyOffsetPreset offsetPreset = AfskFrequencyOffsetPreset.SatelliteFm)
     {
-        var receiver = new AfskReceiver(sampleRate, bitFix, frequencyOffsetDecoders);
+        var receiver = new AfskReceiver(sampleRate, bitFix, frequencyOffsetDecoders, offsetPreset);
         var frames = new List<AfskDecodedFrame>();
         const int block = 4096;
         for (var i = 0; i < samples.Length; i += block)

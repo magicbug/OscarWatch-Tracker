@@ -16,6 +16,12 @@ public sealed class AfskSlicerBank
     /// <summary>First-order pre-emphasis factor at 12 kHz (~+5 dB from 1200 to 2200 Hz, UZ7HO-style).</summary>
     private const float PreEmphasisAlpha = 0.92f;
 
+    /// <summary>Tone-dominance DCD smoothing (~15 ms at 12 kHz) and hysteresis thresholds.</summary>
+    private const float EnergyDcdAlpha = 0.006f;
+    private const float EnergyDcdOnThreshold = 0.50f;
+    private const float EnergyDcdOffThreshold = 0.38f;
+    private const float EnergyDcdMinAmplitude = 1e-4f;
+
     private static readonly int[] BalancesADb = [-6, -4, -2, 0, 2, 4, 6, 8, 10, 12];
     private static readonly int[] BalancesBDb = [-3, 0, 3, 6];
     private static readonly int[] BalancesCDb = [-3, 0, 3, 6];
@@ -31,12 +37,16 @@ public sealed class AfskSlicerBank
     private readonly ToneChannel _preEmphasis;
     private readonly Path[] _paths;
     private float _prevFiltered;
+    private float _toneDominance;
+    private bool _energyDcd;
     private long _sample;
 
-    public AfskSlicerBank(bool frequencyOffsetDecoders = true)
+    public AfskSlicerBank(
+        bool frequencyOffsetDecoders = true,
+        AfskFrequencyOffsetPreset offsetPreset = AfskFrequencyOffsetPreset.SatelliteFm)
     {
         var channels = new List<ToneChannel>();
-        foreach (var offset in AfskFrequencyOffsetDecoders.AllOffsetsHz(frequencyOffsetDecoders))
+        foreach (var offset in AfskFrequencyOffsetDecoders.AllOffsetsHz(frequencyOffsetDecoders, offsetPreset))
         {
             var tone = offset == 0
                 ? new AfskToneDemodulator(
@@ -149,7 +159,7 @@ public sealed class AfskSlicerBank
 
     public string PathName(int path) => _paths[path].Name;
 
-    /// <summary>True while any path holds DCD.</summary>
+    /// <summary>True while any path holds HDLC flag DCD.</summary>
     public bool Dcd
     {
         get
@@ -164,6 +174,12 @@ public sealed class AfskSlicerBank
         }
     }
 
+    /// <summary>
+    /// Tone-dominance carrier detect: true when one AFSK tone consistently dominates the other
+    /// (scale-independent, stays false on stationary open-squelch white noise).
+    /// </summary>
+    public bool EnergyDcd => _energyDcd;
+
     /// <summary>Samples processed at 12 kHz since construction (not cleared by <see cref="Reset"/>).</summary>
     public long Sample => _sample;
 
@@ -173,6 +189,8 @@ public sealed class AfskSlicerBank
     {
         _filter.Reset();
         _prevFiltered = 0;
+        _toneDominance = 0;
+        _energyDcd = false;
         foreach (var ch in _channels)
         {
             ch.Tone.Reset();
@@ -203,6 +221,20 @@ public sealed class AfskSlicerBank
 
         _preEmphasis.Tone.ProcessFiltered(pe);
         _preEmphasis.Direwolf.Process(pe);
+
+        // Update tone-dominance carrier detect from the 0 Hz RRC envelope (flat + pre-emphasised).
+        var dw = _channels[0].Direwolf;
+        var sum = dw.Mark + dw.Space;
+        var dom = sum > EnergyDcdMinAmplitude ? MathF.Abs(dw.Mark - dw.Space) / sum : 0f;
+        var peDw = _preEmphasis.Direwolf;
+        var peSum = peDw.Mark + peDw.Space;
+        if (peSum > EnergyDcdMinAmplitude)
+            dom = MathF.Max(dom, MathF.Abs(peDw.Mark - peDw.Space) / peSum);
+        _toneDominance += EnergyDcdAlpha * (dom - _toneDominance);
+        if (!_energyDcd && _toneDominance >= EnergyDcdOnThreshold)
+            _energyDcd = true;
+        else if (_energyDcd && _toneDominance <= EnergyDcdOffThreshold)
+            _energyDcd = false;
 
         _sample++;
         for (var i = 0; i < _paths.Length; i++)

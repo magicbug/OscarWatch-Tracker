@@ -191,18 +191,16 @@ Every change to the modem should be gated by the existing automated test suites 
 
 **Measured results**: 409 of 409 Terminal tests pass (including `IssWeakCqRecordingTests`); WA8LMF Track 3 scores 100/100 down to 12 dB, 96/100 at 10 dB, and 6/100 at 8 dB; Track 4 scores 109 frames (gate 105); Track 1 scores 1004 bit-fix-off and 1016 single-bit-fixed (gate 995).
 
-### Phase 2: Weak-Signal RX Upgrades (In Progress)
-Completed:
+### Phase 2: Weak-Signal RX Upgrades (Completed)
 - Sub-sample zero-crossing interpolation in `AfskClockRecovery` (also extended fixed-LO tone-offset tolerance past +500 Hz).
 - High-inertia DPLL companions (`B0H`, `R0H`, `R+3H`, `RAGCH`, `P0H`, `0.88 / 0.65`) on the 0 Hz bank.
 - Cross-path soft-decision combining (`AfskReceiver.TryCombineSoftPaths` + `FrameBitFixer.TryFixCombinedRawDemod`), single-flag `rawDemod` capture in `HdlcDecoder`, and corrupted opening/closing `0x7E` flag recovery (`TryRecoverCorruptedFlag`, `TryExtractBeforeAbort`).
 - Per-tone fast-attack/slow-decay AGC (`RrcAgc`, `RAGC` / `RAGCH` paths) on `AfskDirewolfDemod` Profile A.
 - UZ7HO-style first-order RX pre-emphasis branch (`PE`, `alpha = 0.92` on band-passed 12 kHz audio, ~+5 dB from 1200 to 2200 Hz) feeding dedicated 0 Hz matched-filter, RRC, AGC, and phase slicers.
-- **Measured results**: WA8LMF Track 1 rose to **1012 bit-fix-off / 1026 single-bit-fixed** (up from 1005 / 1016), Track 2 rose to **1000 bit-fix-off** (up from 987, gate 970), Track 3 weak-signal curve improved to **99/100 at 10 dB** (up from 96) and **13/100 at 8 dB** (up from 4), Track 4 scored **111 frames (only 1 fixed, 110 clean)** (up from 109), and open-squelch noise false positives stayed at 0.
-
-Remaining in Phase 2:
-1. Add energy-assisted DCD and unlock `FrameBitFixer` for plausible connected-mode AX.25 frames.
-2. Evaluate dense UZ7HO-style offset presets (±50 / ±100 Hz) alongside ±175 / ±350 Hz.
+- Scale-independent tone-dominance `EnergyDcd` (with hysteresis, staying false on open-squelch white noise) wired alongside HDLC `FlagDcd` in `AfskReceiver.Dcd`.
+- Connected-mode AX.25 plausibility (`FrameBitFixer.IsPlausibleAx25`) enabling bit repair on I, S (`RR`, `RNR`, `REJ`, `SREJ`), and U (`SABM`, `SABME`, `DISC`, `DM`, `UA`, `FRMR`, `XID`, `TEST`) frames as well as UI frames.
+- Selectable frequency-offset presets (`AfskFrequencyOffsetPreset`: `SatelliteFm` ±175 / ±350 Hz, UZ7HO-style `NarrowDrift` ±50 / ±100 Hz, and `Hybrid` ±75 / ±175 / ±350 Hz).
+- **Measured results**: 414 of 414 Terminal tests pass with 0 open-squelch false positives; WA8LMF Track 1 rose to **1012 bit-fix-off / 1026 single-bit-fixed** (up from 1005 / 1016), Track 2 rose to **1000 bit-fix-off** (up from 987, gate 970), Track 3 weak-signal curve improved to **99/100 at 10 dB** (up from 96) and **13/100 at 8 dB** (up from 4), and Track 4 scored **111 frames (110 clean, 1 fixed)** (up from 109).
 
 **Gates**: Raise `Wa8lmfBenchmarkTests` Track 1 / Track 2 / Track 4 gates and Track 3 8 to 10 dB Eb/N0 gates after measuring gains; verify `DirewolfInteropTests` stays at or above Direwolf 1.8.1 on `gen_packets -n 100`; verify `SpaceCorpusTests` and `FrameBitFixerTests` (confirming false-positive rate on pure noise stays zero).
 

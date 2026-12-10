@@ -337,4 +337,34 @@ public sealed class AfskChannelSimulationTests
         Assert.True(markPeak > 0.3f, $"expected positive mark RrcAgc, got {markPeak}");
         Assert.True(spaceTrough < -0.3f, $"expected negative space RrcAgc, got {spaceTrough}");
     }
+
+    [Fact]
+    public void Energy_dcd_asserts_on_afsk_carrier_and_stays_false_on_open_squelch_noise()
+    {
+        const int rate = 48000;
+        var noise = new float[rate * 2];
+        ModemTestSignals.AddNoise(noise, 0.35, seed: 99);
+
+        var rx = new AfskReceiver(rate);
+        var frames = new List<AfskDecodedFrame>();
+        var noiseDcd = false;
+        for (var i = 0; i < noise.Length; i += 1024)
+        {
+            rx.Process(noise.AsSpan(i, Math.Min(1024, noise.Length - i)), frames);
+            noiseDcd |= rx.EnergyDcd;
+        }
+
+        Assert.False(noiseDcd, "open-squelch white noise must not trigger EnergyDcd");
+
+        // Alternating 1200/2200 Hz test tones (no HDLC flags) must still assert EnergyDcd.
+        var tones = AfskModulator.TestTone(AfskTestTone.Alternating, 0.25, rate, 0.4);
+        var toneDcd = false;
+        for (var i = 0; i < tones.Length; i += 1024)
+        {
+            rx.Process(tones.AsSpan(i, Math.Min(1024, tones.Length - i)), frames);
+            toneDcd |= rx.EnergyDcd;
+        }
+
+        Assert.True(toneDcd, "AFSK carrier should assert EnergyDcd even without HDLC flags");
+    }
 }

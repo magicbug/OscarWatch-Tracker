@@ -103,4 +103,21 @@ public sealed class AfskFrequencyOffsetTests
         Assert.Empty(without);
         Assert.Empty(with);
     }
+
+    [Fact]
+    public void Narrow_drift_preset_decodes_noisy_offset_signal()
+    {
+        var frame = ModemTestSignals.UiFrame("narrow drift 75 Hz");
+        var audio = ModemTestSignals.Transmission([frame], 48000, toneOffsetHz: 75);
+        ModemTestSignals.AddNoise(audio, 0.35, seed: 17);
+
+        var decoded = AfskReceiver.DecodeAll(
+            audio,
+            48000,
+            AfskBitFixMode.SingleBit,
+            frequencyOffsetDecoders: true,
+            offsetPreset: AfskFrequencyOffsetPreset.NarrowDrift);
+
+        Assert.Contains(decoded, d => d.Ax25.SequenceEqual(frame));
+    }
 }
