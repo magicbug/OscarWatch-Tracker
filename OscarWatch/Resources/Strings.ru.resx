@@ -631,6 +631,9 @@ LOS: {2}
   <data name="Menu.Tools.QsoLogbook">
     <value>_Журнал OscarWatch</value>
   </data>
+  <data name="Menu.Tools.RecordingPlayer">
+    <value>_Аудиоэксплорер</value>
+  </data>
   <data name="Menu.Tools.Ft4">
     <value>_OscarWatch FT4</value>
   </data>
@@ -2142,6 +2145,135 @@ LOS: {2}
   </data>
   <data name="PassRadar.Gallery.Subtitle">
     <value>Пролётов: {0} · ближайшие {1} ч · мин. угол {2:F0}° ({3})</value>
+  </data>
+  <data name="Window.RecordingPlayer.Title">
+    <value>Аудиоэксплорер</value>
+  </data>
+  <data name="RecordingPlayer.Header">
+    <value>Аудиоэксплорер</value>
+  </data>
+  <data name="RecordingPlayer.Help">
+    <value>Справка</value>
+  </data>
+  <data name="RecordingPlayer.Help.Tip">
+    <value>Открыть руководство по Аудиоэксплореру</value>
+  </data>
+  <data name="RecordingPlayer.Library">
+    <value>Записи</value>
+  </data>
+  <data name="RecordingPlayer.Refresh">
+    <value>Обновить</value>
+  </data>
+  <data name="RecordingPlayer.Filter.Satellite">
+    <value>Спутник</value>
+  </data>
+  <data name="RecordingPlayer.Filter.Day">
+    <value>День (UTC)</value>
+  </data>
+  <data name="RecordingPlayer.Filter.AllSatellites">
+    <value>Все спутники</value>
+  </data>
+  <data name="RecordingPlayer.Filter.AllDays">
+    <value>Все дни</value>
+  </data>
+  <data name="RecordingPlayer.Filter.Empty">
+    <value>Нет записей, подходящих под эти фильтры.</value>
+  </data>
+  <data name="RecordingPlayer.EmptyList">
+    <value>Записей пока нет. Включите автозапись в Настройки → Запись.</value>
+  </data>
+  <data name="RecordingPlayer.Markers">
+    <value>Метки</value>
+  </data>
+  <data name="RecordingPlayer.Waveform">
+    <value>Осциллограмма</value>
+  </data>
+  <data name="RecordingPlayer.PlayPause">
+    <value>Воспроизвести или пауза</value>
+  </data>
+  <data name="RecordingPlayer.SeekStart">
+    <value>В начало</value>
+  </data>
+  <data name="RecordingPlayer.SeekEnd">
+    <value>В конец</value>
+  </data>
+  <data name="RecordingPlayer.SeekBack10">
+    <value>Назад на 10 секунд</value>
+  </data>
+  <data name="RecordingPlayer.SeekForward10">
+    <value>Вперёд на 10 секунд</value>
+  </data>
+  <data name="RecordingPlayer.SeekBack60">
+    <value>Назад на 60 секунд</value>
+  </data>
+  <data name="RecordingPlayer.SeekForward60">
+    <value>Вперёд на 60 секунд</value>
+  </data>
+  <data name="RecordingPlayer.Volume">
+    <value>Громкость</value>
+  </data>
+  <data name="RecordingPlayer.Output.Default">
+    <value>Выход: динамики (системные по умолчанию)</value>
+  </data>
+  <data name="RecordingPlayer.Output.Named">
+    <value>Выход: {0}</value>
+  </data>
+  <data name="RecordingPlayer.Status.Loading">
+    <value>Загрузка записи…</value>
+  </data>
+  <data name="RecordingPlayer.Status.DecodingMp3">
+    <value>Декодирование MP3…</value>
+  </data>
+  <data name="RecordingPlayer.Banner.DecodingMp3">
+    <value>Декодирование MP3 через ffmpeg. Для длинных проходов это может занять время.</value>
+  </data>
+  <data name="RecordingPlayer.Banner.FfmpegRequired">
+    <value>Для воспроизведения MP3 нужен ffmpeg в PATH (или в обычных папках Homebrew на macOS).</value>
+  </data>
+  <data name="RecordingPlayer.Banner.Approximate">
+    <value>У этого файла нет sidecar, поэтому метки могут опережать до примерно минуты.</value>
+  </data>
+  <data name="RecordingPlayer.Banner.StillRecording">
+    <value>Этот проход ещё записывается. Воспроизведение доступно только для уже записанного звука.</value>
+  </data>
+  <data name="RecordingPlayer.Banner.DroppedFrames">
+    <value>Часть кадров захвата была потеряна, поэтому поздние метки могут опережать.</value>
+  </data>
+  <data name="RecordingPlayer.Banner.RadioOutput">
+    <value>Выбранный выход похож на звуковую карту радио. Воспроизведение туда может открыть передачу у трансивера с VOX.</value>
+  </data>
+  <data name="RecordingPlayer.Banner.DeviceLost">
+    <value>Устройство воспроизведения потеряно. Выберите другой выход или подключите звуковую карту снова.</value>
+  </data>
+  <data name="RecordingPlayer.Header.Detail">
+    <value>{0} · {1} Hz {2} {3}</value>
+  </data>
+  <data name="RecordingPlayer.Format.Mono">
+    <value>моно</value>
+  </data>
+  <data name="RecordingPlayer.Format.Stereo">
+    <value>стерео</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Aos">
+    <value>AOS</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Los">
+    <value>LOS</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Qso">
+    <value>QSO</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Transmitter">
+    <value>Режим</value>
+  </data>
+  <data name="RecordingPlayer.Marker.PredictedAos">
+    <value>Прогнозный AOS</value>
+  </data>
+  <data name="RecordingPlayer.Marker.PredictedLos">
+    <value>Прогнозный LOS</value>
+  </data>
+  <data name="RecordingPlayer.Marker.BeforeRecording">
+    <value>до начала</value>
   </data>
   <data name="Window.DopplerInsights.Title">
     <value>Анализ доплера пролёта</value>

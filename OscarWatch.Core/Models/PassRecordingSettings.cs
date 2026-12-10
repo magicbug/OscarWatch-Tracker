@@ -13,6 +13,10 @@ public sealed class PassRecordingSettings
     public double StopElevationDeg { get; set; } = 3.0;
     public string OutputFolder { get; set; } = "";
 
+    /// <summary>Durable PortAudio output device name for the pass-recording player. Empty = system default.</summary>
+    public string PlaybackDeviceId { get; set; } = "";
+    public string PlaybackDeviceDisplayName { get; set; } = "";
+
     /// <summary>
     /// Clears legacy numeric PortAudio indices so rematch uses <see cref="DeviceDisplayName"/>.
     /// </summary>

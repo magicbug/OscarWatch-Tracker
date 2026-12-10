@@ -1,4 +1,5 @@
 using OscarWatch.Core.Models;
+using OscarWatch.Core.Recording;
 
 namespace OscarWatch.Core.Services;
 
@@ -29,6 +30,13 @@ public interface IAudioRecordingService
         string outputPath,
         string? deviceName = null,
         RecordingContainerFormat container = RecordingContainerFormat.Wav,
+        PassRecordingStartInfo? startInfo = null,
         CancellationToken cancellationToken = default);
     Task StopAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Appends a transmitter / mode change to the active recording sidecar.
+    /// No-op when not recording or the pass key is unchanged.
+    /// </summary>
+    void NotifyTransmitterChange(PassRecordingTransmitterEvent transmitterEvent);
 }

@@ -1435,6 +1435,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             AlertEnabled = PassScheduleAlertEnabled
         };
         var stopElevation = Math.Min(RecordingStopElevationDeg, RecordingStartElevationDeg);
+        var existingRecording = _settings.Current.PassRecording ?? new PassRecordingSettings();
         _settings.Current.PassRecording = new PassRecordingSettings
         {
             Enabled = PassRecordingEnabled,
@@ -1444,7 +1445,9 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             Container = SelectedRecordingContainer?.Value ?? RecordingContainerFormat.Wav,
             StartElevationDeg = RecordingStartElevationDeg,
             StopElevationDeg = stopElevation,
-            OutputFolder = RecordingOutputFolder.Trim()
+            OutputFolder = RecordingOutputFolder.Trim(),
+            PlaybackDeviceId = existingRecording.PlaybackDeviceId,
+            PlaybackDeviceDisplayName = existingRecording.PlaybackDeviceDisplayName
         };
         _settings.Current.Rotator = new RotatorSettings
         {

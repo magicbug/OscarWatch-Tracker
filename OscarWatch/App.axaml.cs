@@ -139,6 +139,8 @@ public partial class App : Application
         services.AddTransient<QsoLogbookViewModel>();
         services.AddTransient<CreateLogbookViewModel>();
         services.AddTransient<LogbookSettingsViewModel>();
+        services.AddTransient<OscarWatch.Recording.PassRecordingPlaybackService>();
+        services.AddTransient<PassRecordingPlayerViewModel>();
         services.AddSingleton<LiveQsoLogger>();
         services.AddSingleton<Ft4ModemService>();
         services.AddSingleton(sp => new OscarWatch.Hardware.PttCrashRecovery(

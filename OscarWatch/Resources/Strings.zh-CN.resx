@@ -1096,6 +1096,9 @@
   <data name="Menu.Tools.QsoLogbook">
     <value>_OscarWatch 日志</value>
   </data>
+  <data name="Menu.Tools.RecordingPlayer">
+    <value>音频浏览器(_A)</value>
+  </data>
   <data name="Menu.Tools.Ft4">
     <value>_OscarWatch FT4</value>
   </data>
@@ -2142,6 +2145,135 @@
   </data>
   <data name="PassRadar.Gallery.Subtitle">
     <value>{0} 次过境 · 未来 {1} 小时 · 最低仰角 {2:F0}° ({3})</value>
+  </data>
+  <data name="Window.RecordingPlayer.Title">
+    <value>音频浏览器</value>
+  </data>
+  <data name="RecordingPlayer.Header">
+    <value>音频浏览器</value>
+  </data>
+  <data name="RecordingPlayer.Help">
+    <value>帮助</value>
+  </data>
+  <data name="RecordingPlayer.Help.Tip">
+    <value>打开音频浏览器操作指南</value>
+  </data>
+  <data name="RecordingPlayer.Library">
+    <value>录音</value>
+  </data>
+  <data name="RecordingPlayer.Refresh">
+    <value>刷新</value>
+  </data>
+  <data name="RecordingPlayer.Filter.Satellite">
+    <value>卫星</value>
+  </data>
+  <data name="RecordingPlayer.Filter.Day">
+    <value>日期 (UTC)</value>
+  </data>
+  <data name="RecordingPlayer.Filter.AllSatellites">
+    <value>全部卫星</value>
+  </data>
+  <data name="RecordingPlayer.Filter.AllDays">
+    <value>全部日期</value>
+  </data>
+  <data name="RecordingPlayer.Filter.Empty">
+    <value>没有符合这些筛选条件的录音。</value>
+  </data>
+  <data name="RecordingPlayer.EmptyList">
+    <value>尚无录音。请在设置 → 录音中启用自动捕获。</value>
+  </data>
+  <data name="RecordingPlayer.Markers">
+    <value>标记</value>
+  </data>
+  <data name="RecordingPlayer.Waveform">
+    <value>波形</value>
+  </data>
+  <data name="RecordingPlayer.PlayPause">
+    <value>播放或暂停</value>
+  </data>
+  <data name="RecordingPlayer.SeekStart">
+    <value>跳到开头</value>
+  </data>
+  <data name="RecordingPlayer.SeekEnd">
+    <value>跳到结尾</value>
+  </data>
+  <data name="RecordingPlayer.SeekBack10">
+    <value>后退 10 秒</value>
+  </data>
+  <data name="RecordingPlayer.SeekForward10">
+    <value>前进 10 秒</value>
+  </data>
+  <data name="RecordingPlayer.SeekBack60">
+    <value>后退 60 秒</value>
+  </data>
+  <data name="RecordingPlayer.SeekForward60">
+    <value>前进 60 秒</value>
+  </data>
+  <data name="RecordingPlayer.Volume">
+    <value>音量</value>
+  </data>
+  <data name="RecordingPlayer.Output.Default">
+    <value>输出：扬声器（系统默认）</value>
+  </data>
+  <data name="RecordingPlayer.Output.Named">
+    <value>输出：{0}</value>
+  </data>
+  <data name="RecordingPlayer.Status.Loading">
+    <value>正在加载录音…</value>
+  </data>
+  <data name="RecordingPlayer.Status.DecodingMp3">
+    <value>正在解码 MP3…</value>
+  </data>
+  <data name="RecordingPlayer.Banner.DecodingMp3">
+    <value>正在用 ffmpeg 解码 MP3。较长的过境可能需要一点时间。</value>
+  </data>
+  <data name="RecordingPlayer.Banner.FfmpegRequired">
+    <value>播放 MP3 需要 PATH 上的 ffmpeg（在 macOS 上也可使用常见的 Homebrew 路径）。</value>
+  </data>
+  <data name="RecordingPlayer.Banner.Approximate">
+    <value>此文件没有 sidecar，因此标记最多可能提前约一分钟。</value>
+  </data>
+  <data name="RecordingPlayer.Banner.StillRecording">
+    <value>此过境仍在录音。播放只能到达已写入的音频。</value>
+  </data>
+  <data name="RecordingPlayer.Banner.DroppedFrames">
+    <value>部分捕获帧被丢弃，因此靠后的标记可能偏早。</value>
+  </data>
+  <data name="RecordingPlayer.Banner.RadioOutput">
+    <value>所选输出看起来像电台声卡。在那里播放可能触发带 VOX 的电台。</value>
+  </data>
+  <data name="RecordingPlayer.Banner.DeviceLost">
+    <value>播放设备已丢失。请选择其他输出或重新连接声卡。</value>
+  </data>
+  <data name="RecordingPlayer.Header.Detail">
+    <value>{0} · {1} Hz {2} {3}</value>
+  </data>
+  <data name="RecordingPlayer.Format.Mono">
+    <value>单声道</value>
+  </data>
+  <data name="RecordingPlayer.Format.Stereo">
+    <value>立体声</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Aos">
+    <value>AOS</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Los">
+    <value>LOS</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Qso">
+    <value>QSO</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Transmitter">
+    <value>模式</value>
+  </data>
+  <data name="RecordingPlayer.Marker.PredictedAos">
+    <value>预测 AOS</value>
+  </data>
+  <data name="RecordingPlayer.Marker.PredictedLos">
+    <value>预测 LOS</value>
+  </data>
+  <data name="RecordingPlayer.Marker.BeforeRecording">
+    <value>开始前</value>
   </data>
   <data name="Window.DopplerInsights.Title">
     <value>多普勒过境分析</value>

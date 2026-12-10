@@ -147,8 +147,13 @@ public sealed class SettingsRecordingDevicesTests
             string outputPath,
             string? deviceName = null,
             RecordingContainerFormat container = RecordingContainerFormat.Wav,
+            OscarWatch.Core.Recording.PassRecordingStartInfo? startInfo = null,
             CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
+
+        public void NotifyTransmitterChange(OscarWatch.Core.Recording.PassRecordingTransmitterEvent transmitterEvent)
+        {
+        }
 
         public Task StopAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     }

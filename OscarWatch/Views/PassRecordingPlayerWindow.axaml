@@ -1,0 +1,207 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:OscarWatch.ViewModels"
+        xmlns:loc="using:OscarWatch.Localization"
+        xmlns:ctrl="using:OscarWatch.Controls"
+        x:Class="OscarWatch.Views.PassRecordingPlayerWindow"
+        x:DataType="vm:PassRecordingPlayerViewModel"
+        Title="{loc:Localize Key=Window.RecordingPlayer.Title}"
+        Width="1100"
+        Height="680"
+        MinWidth="900"
+        MinHeight="520"
+        WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="12">
+    <Grid DockPanel.Dock="Top"
+          ColumnDefinitions="Auto,*,Auto"
+          Margin="0,0,0,10">
+      <TextBlock Grid.Column="0"
+                 Text="{loc:Localize Key=RecordingPlayer.Header}"
+                 FontSize="20"
+                 FontWeight="SemiBold"
+                 VerticalAlignment="Center" />
+      <Button Grid.Column="2"
+              Content="{loc:Localize Key=RecordingPlayer.Help}"
+              Command="{Binding OpenHelpCommand}"
+              MinWidth="72"
+              ToolTip.Tip="{loc:Localize Key=RecordingPlayer.Help.Tip}" />
+    </Grid>
+
+    <Grid ColumnDefinitions="280,*" ColumnSpacing="12">
+      <Border Grid.Column="0"
+              BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+              BorderThickness="1"
+              CornerRadius="8"
+              Padding="8">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
+            <DockPanel>
+              <TextBlock Text="{loc:Localize Key=RecordingPlayer.Library}"
+                         FontWeight="SemiBold"
+                         VerticalAlignment="Center" />
+              <Button DockPanel.Dock="Right"
+                      Content="{loc:Localize Key=RecordingPlayer.Refresh}"
+                      Command="{Binding RefreshLibraryCommand}"
+                      MinWidth="80" />
+            </DockPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="{loc:Localize Key=RecordingPlayer.Filter.Satellite}"
+                         FontSize="12"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+              <ComboBox ItemsSource="{Binding SatelliteFilterOptions}"
+                        SelectedItem="{Binding SelectedSatelliteFilter}"
+                        HorizontalAlignment="Stretch"
+                        AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.Filter.Satellite}" />
+              <TextBlock Text="{loc:Localize Key=RecordingPlayer.Filter.Day}"
+                         FontSize="12"
+                         Margin="0,4,0,0"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+              <ComboBox ItemsSource="{Binding DayFilterOptions}"
+                        SelectedItem="{Binding SelectedDayFilter}"
+                        HorizontalAlignment="Stretch"
+                        AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.Filter.Day}" />
+            </StackPanel>
+          </StackPanel>
+          <ListBox ItemsSource="{Binding Recordings}"
+                   SelectedItem="{Binding SelectedRecording}"
+                   AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.Library}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:PassRecordingPlayerListItem">
+                <StackPanel Spacing="2" Margin="0,4">
+                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding Subtitle}"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                             FontSize="12"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+
+      <DockPanel Grid.Column="1">
+        <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,8">
+          <TextBlock Text="{Binding HeaderTitle}"
+                     FontSize="16"
+                     FontWeight="SemiBold"
+                     TextWrapping="Wrap" />
+          <TextBlock Text="{Binding HeaderSubtitle}"
+                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                     TextWrapping="Wrap" />
+          <Border IsVisible="{Binding ShowBanner}"
+                  Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
+                  CornerRadius="6"
+                  Padding="10,8"
+                  Margin="0,4,0,0">
+            <TextBlock Text="{Binding BannerText}"
+                       TextWrapping="Wrap"
+                       AutomationProperties.LiveSetting="Polite" />
+          </Border>
+          <TextBlock Text="{Binding StatusText}"
+                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                     TextWrapping="Wrap" />
+        </StackPanel>
+
+        <Border DockPanel.Dock="Bottom"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="10"
+                Margin="0,10,0,0"
+                MaxHeight="180">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top"
+                       Text="{loc:Localize Key=RecordingPlayer.Markers}"
+                       FontWeight="SemiBold"
+                       Margin="0,0,0,6" />
+            <ListBox ItemsSource="{Binding MarkerRows}"
+                     SelectedItem="{Binding SelectedMarker}"
+                     AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.Markers}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:PassRecordingMarkerRow">
+                  <Grid ColumnDefinitions="88,100,*" ColumnSpacing="8" Margin="0,2">
+                    <TextBlock Grid.Column="0"
+                               Text="{Binding TimeText}"
+                               FontFamily="Consolas, Cascadia Mono, monospace" />
+                    <TextBlock Grid.Column="1" Text="{Binding KindText}" />
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Detail}"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </Border>
+
+        <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,10,0,0">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="|◀"
+                    Command="{Binding SeekStartCommand}"
+                    ToolTip.Tip="{loc:Localize Key=RecordingPlayer.SeekStart}"
+                    MinWidth="40" />
+            <Button Content="−60"
+                    Command="{Binding SeekBack60Command}"
+                    ToolTip.Tip="{loc:Localize Key=RecordingPlayer.SeekBack60}"
+                    MinWidth="48" />
+            <Button Content="−10"
+                    Command="{Binding SeekBack10Command}"
+                    ToolTip.Tip="{loc:Localize Key=RecordingPlayer.SeekBack10}"
+                    MinWidth="48" />
+            <Button Content="{Binding PlayPauseLabel}"
+                    Command="{Binding TogglePlayPauseCommand}"
+                    IsEnabled="{Binding CanPlay}"
+                    MinWidth="56"
+                    FontWeight="SemiBold"
+                    AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.PlayPause}" />
+            <Button Content="+10"
+                    Command="{Binding SeekForward10Command}"
+                    ToolTip.Tip="{loc:Localize Key=RecordingPlayer.SeekForward10}"
+                    MinWidth="48" />
+            <Button Content="+60"
+                    Command="{Binding SeekForward60Command}"
+                    ToolTip.Tip="{loc:Localize Key=RecordingPlayer.SeekForward60}"
+                    MinWidth="48" />
+            <Button Content="▶|"
+                    Command="{Binding SeekEndCommand}"
+                    ToolTip.Tip="{loc:Localize Key=RecordingPlayer.SeekEnd}"
+                    MinWidth="40" />
+            <TextBlock VerticalAlignment="Center"
+                       Margin="8,0,0,0"
+                       FontFamily="Consolas, Cascadia Mono, monospace">
+              <TextBlock.Text>
+                <MultiBinding StringFormat="{}{0} / {1}">
+                  <Binding Path="PositionText" />
+                  <Binding Path="DurationText" />
+                </MultiBinding>
+              </TextBlock.Text>
+            </TextBlock>
+            <TextBlock Text="{loc:Localize Key=RecordingPlayer.Volume}"
+                       VerticalAlignment="Center"
+                       Margin="16,0,4,0" />
+            <Slider Width="140"
+                    Minimum="0"
+                    Maximum="1.5"
+                    Value="{Binding Volume}"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.Volume}" />
+          </StackPanel>
+          <TextBlock Text="{Binding OutputDeviceText}"
+                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                     TextWrapping="Wrap"
+                     ToolTip.Tip="{Binding OutputDeviceText}" />
+        </StackPanel>
+
+        <ctrl:RecordingWaveformControl Peaks="{Binding Peaks}"
+                                       Markers="{Binding Markers}"
+                                       DurationSeconds="{Binding DurationSeconds}"
+                                       PositionSeconds="{Binding PositionSeconds}"
+                                       MinHeight="160"
+                                       AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.Waveform}" />
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>

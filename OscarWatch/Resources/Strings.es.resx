@@ -1096,6 +1096,9 @@ Duración: {4}</value>
   <data name="Menu.Tools.QsoLogbook">
     <value>_Libro OscarWatch</value>
   </data>
+  <data name="Menu.Tools.RecordingPlayer">
+    <value>_Explorador de audio</value>
+  </data>
   <data name="Menu.Tools.Ft4">
     <value>_OscarWatch FT4</value>
   </data>
@@ -2142,6 +2145,135 @@ Duración: {4}</value>
   </data>
   <data name="PassRadar.Gallery.Subtitle">
     <value>{0} pases · próximas {1} h · el. mín. {2:F0}° ({3})</value>
+  </data>
+  <data name="Window.RecordingPlayer.Title">
+    <value>Explorador de audio</value>
+  </data>
+  <data name="RecordingPlayer.Header">
+    <value>Explorador de audio</value>
+  </data>
+  <data name="RecordingPlayer.Help">
+    <value>Ayuda</value>
+  </data>
+  <data name="RecordingPlayer.Help.Tip">
+    <value>Abrir la guía del operador del Explorador de audio</value>
+  </data>
+  <data name="RecordingPlayer.Library">
+    <value>Grabaciones</value>
+  </data>
+  <data name="RecordingPlayer.Refresh">
+    <value>Actualizar</value>
+  </data>
+  <data name="RecordingPlayer.Filter.Satellite">
+    <value>Satélite</value>
+  </data>
+  <data name="RecordingPlayer.Filter.Day">
+    <value>Día (UTC)</value>
+  </data>
+  <data name="RecordingPlayer.Filter.AllSatellites">
+    <value>Todos los satélites</value>
+  </data>
+  <data name="RecordingPlayer.Filter.AllDays">
+    <value>Todos los días</value>
+  </data>
+  <data name="RecordingPlayer.Filter.Empty">
+    <value>Ninguna grabación coincide con estos filtros.</value>
+  </data>
+  <data name="RecordingPlayer.EmptyList">
+    <value>Aún no hay grabaciones. Active la captura automática en Ajustes → Grabación.</value>
+  </data>
+  <data name="RecordingPlayer.Markers">
+    <value>Marcadores</value>
+  </data>
+  <data name="RecordingPlayer.Waveform">
+    <value>Forma de onda</value>
+  </data>
+  <data name="RecordingPlayer.PlayPause">
+    <value>Reproducir o pausar</value>
+  </data>
+  <data name="RecordingPlayer.SeekStart">
+    <value>Ir al inicio</value>
+  </data>
+  <data name="RecordingPlayer.SeekEnd">
+    <value>Ir al final</value>
+  </data>
+  <data name="RecordingPlayer.SeekBack10">
+    <value>Retroceder 10 segundos</value>
+  </data>
+  <data name="RecordingPlayer.SeekForward10">
+    <value>Avanzar 10 segundos</value>
+  </data>
+  <data name="RecordingPlayer.SeekBack60">
+    <value>Retroceder 60 segundos</value>
+  </data>
+  <data name="RecordingPlayer.SeekForward60">
+    <value>Avanzar 60 segundos</value>
+  </data>
+  <data name="RecordingPlayer.Volume">
+    <value>Volumen</value>
+  </data>
+  <data name="RecordingPlayer.Output.Default">
+    <value>Salida: Altavoces (predeterminado del sistema)</value>
+  </data>
+  <data name="RecordingPlayer.Output.Named">
+    <value>Salida: {0}</value>
+  </data>
+  <data name="RecordingPlayer.Status.Loading">
+    <value>Cargando grabación…</value>
+  </data>
+  <data name="RecordingPlayer.Status.DecodingMp3">
+    <value>Decodificando MP3…</value>
+  </data>
+  <data name="RecordingPlayer.Banner.DecodingMp3">
+    <value>Decodificando MP3 con ffmpeg. En pases largos puede tardar un momento.</value>
+  </data>
+  <data name="RecordingPlayer.Banner.FfmpegRequired">
+    <value>La reproducción de MP3 necesita ffmpeg en PATH (o en las carpetas habituales de Homebrew en macOS).</value>
+  </data>
+  <data name="RecordingPlayer.Banner.Approximate">
+    <value>Este archivo no tiene sidecar, así que los marcadores pueden adelantarse hasta un minuto.</value>
+  </data>
+  <data name="RecordingPlayer.Banner.StillRecording">
+    <value>Este pase aún se está grabando. La reproducción solo llega al audio ya escrito.</value>
+  </data>
+  <data name="RecordingPlayer.Banner.DroppedFrames">
+    <value>Se descartaron algunos fotogramas de captura, así que los marcadores posteriores pueden adelantarse.</value>
+  </data>
+  <data name="RecordingPlayer.Banner.RadioOutput">
+    <value>La salida elegida parece una tarjeta de sonido de radio. Reproducir ahí puede activar un equipo con VOX.</value>
+  </data>
+  <data name="RecordingPlayer.Banner.DeviceLost">
+    <value>Se perdió el dispositivo de reproducción. Elija otra salida o vuelva a conectar la tarjeta.</value>
+  </data>
+  <data name="RecordingPlayer.Header.Detail">
+    <value>{0} · {1} Hz {2} {3}</value>
+  </data>
+  <data name="RecordingPlayer.Format.Mono">
+    <value>mono</value>
+  </data>
+  <data name="RecordingPlayer.Format.Stereo">
+    <value>estéreo</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Aos">
+    <value>AOS</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Los">
+    <value>LOS</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Qso">
+    <value>QSO</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Transmitter">
+    <value>Modo</value>
+  </data>
+  <data name="RecordingPlayer.Marker.PredictedAos">
+    <value>AOS previsto</value>
+  </data>
+  <data name="RecordingPlayer.Marker.PredictedLos">
+    <value>LOS previsto</value>
+  </data>
+  <data name="RecordingPlayer.Marker.BeforeRecording">
+    <value>antes del inicio</value>
   </data>
   <data name="Window.DopplerInsights.Title">
     <value>Análisis del pase Doppler</value>

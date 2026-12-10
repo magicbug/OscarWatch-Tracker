@@ -631,6 +631,9 @@ Continue?</value>
   <data name="Menu.Tools.QsoLogbook">
     <value>_OscarWatch Logbook</value>
   </data>
+  <data name="Menu.Tools.RecordingPlayer">
+    <value>_Audio Explorer</value>
+  </data>
   <data name="Menu.Tools.Ft4">
     <value>_OscarWatch FT4</value>
   </data>
@@ -2142,6 +2145,135 @@ Continue?</value>
   </data>
   <data name="PassRadar.Gallery.Subtitle">
     <value>{0} passes · next {1} h · min el {2:F0}° ({3})</value>
+  </data>
+  <data name="Window.RecordingPlayer.Title">
+    <value>Audio Explorer</value>
+  </data>
+  <data name="RecordingPlayer.Header">
+    <value>Audio Explorer</value>
+  </data>
+  <data name="RecordingPlayer.Help">
+    <value>Help</value>
+  </data>
+  <data name="RecordingPlayer.Help.Tip">
+    <value>Open the operator guide for Audio Explorer</value>
+  </data>
+  <data name="RecordingPlayer.Library">
+    <value>Recordings</value>
+  </data>
+  <data name="RecordingPlayer.Refresh">
+    <value>Refresh</value>
+  </data>
+  <data name="RecordingPlayer.Filter.Satellite">
+    <value>Satellite</value>
+  </data>
+  <data name="RecordingPlayer.Filter.Day">
+    <value>Day (UTC)</value>
+  </data>
+  <data name="RecordingPlayer.Filter.AllSatellites">
+    <value>All satellites</value>
+  </data>
+  <data name="RecordingPlayer.Filter.AllDays">
+    <value>All days</value>
+  </data>
+  <data name="RecordingPlayer.Filter.Empty">
+    <value>No recordings match these filters.</value>
+  </data>
+  <data name="RecordingPlayer.EmptyList">
+    <value>No recordings yet. Enable automatic capture under Settings → Recording.</value>
+  </data>
+  <data name="RecordingPlayer.Markers">
+    <value>Markers</value>
+  </data>
+  <data name="RecordingPlayer.Waveform">
+    <value>Waveform</value>
+  </data>
+  <data name="RecordingPlayer.PlayPause">
+    <value>Play or pause</value>
+  </data>
+  <data name="RecordingPlayer.SeekStart">
+    <value>Jump to the start</value>
+  </data>
+  <data name="RecordingPlayer.SeekEnd">
+    <value>Jump to the end</value>
+  </data>
+  <data name="RecordingPlayer.SeekBack10">
+    <value>Back 10 seconds</value>
+  </data>
+  <data name="RecordingPlayer.SeekForward10">
+    <value>Forward 10 seconds</value>
+  </data>
+  <data name="RecordingPlayer.SeekBack60">
+    <value>Back 60 seconds</value>
+  </data>
+  <data name="RecordingPlayer.SeekForward60">
+    <value>Forward 60 seconds</value>
+  </data>
+  <data name="RecordingPlayer.Volume">
+    <value>Volume</value>
+  </data>
+  <data name="RecordingPlayer.Output.Default">
+    <value>Output: Speakers (system default)</value>
+  </data>
+  <data name="RecordingPlayer.Output.Named">
+    <value>Output: {0}</value>
+  </data>
+  <data name="RecordingPlayer.Status.Loading">
+    <value>Loading recording…</value>
+  </data>
+  <data name="RecordingPlayer.Status.DecodingMp3">
+    <value>Decoding MP3…</value>
+  </data>
+  <data name="RecordingPlayer.Banner.DecodingMp3">
+    <value>Decoding MP3 with ffmpeg. This can take a moment for long passes.</value>
+  </data>
+  <data name="RecordingPlayer.Banner.FfmpegRequired">
+    <value>MP3 playback needs ffmpeg on PATH (or in the usual Homebrew folders on macOS).</value>
+  </data>
+  <data name="RecordingPlayer.Banner.Approximate">
+    <value>This file has no sidecar, so markers can be up to about a minute early.</value>
+  </data>
+  <data name="RecordingPlayer.Banner.StillRecording">
+    <value>This pass is still being recorded. Playback can only reach audio that has already been written.</value>
+  </data>
+  <data name="RecordingPlayer.Banner.DroppedFrames">
+    <value>Some capture frames were dropped, so later markers can be early.</value>
+  </data>
+  <data name="RecordingPlayer.Banner.RadioOutput">
+    <value>The chosen output looks like a radio sound card. Playback there can key a VOX-equipped rig.</value>
+  </data>
+  <data name="RecordingPlayer.Banner.DeviceLost">
+    <value>The playback device was lost. Choose another output or reconnect the sound card.</value>
+  </data>
+  <data name="RecordingPlayer.Header.Detail">
+    <value>{0} · {1} Hz {2} {3}</value>
+  </data>
+  <data name="RecordingPlayer.Format.Mono">
+    <value>mono</value>
+  </data>
+  <data name="RecordingPlayer.Format.Stereo">
+    <value>stereo</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Aos">
+    <value>AOS</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Los">
+    <value>LOS</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Qso">
+    <value>QSO</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Transmitter">
+    <value>Mode</value>
+  </data>
+  <data name="RecordingPlayer.Marker.PredictedAos">
+    <value>Predicted AOS</value>
+  </data>
+  <data name="RecordingPlayer.Marker.PredictedLos">
+    <value>Predicted LOS</value>
+  </data>
+  <data name="RecordingPlayer.Marker.BeforeRecording">
+    <value>before start</value>
   </data>
   <data name="Window.DopplerInsights.Title">
     <value>Doppler Pass Insights</value>

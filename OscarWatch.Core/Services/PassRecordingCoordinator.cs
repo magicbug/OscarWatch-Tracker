@@ -1,5 +1,6 @@
 using OscarWatch.Core.Display;
 using OscarWatch.Core.Models;
+using OscarWatch.Core.Recording;
 
 namespace OscarWatch.Core.Services;
 
@@ -25,7 +26,8 @@ public sealed class PassRecordingCoordinator
         SatelliteTrackState? focusedState,
         PassRecordingSettings settings,
         IAudioRecordingService recording,
-        DateTime utcNow)
+        DateTime utcNow,
+        PassRecordingStartInfo? startInfo = null)
     {
         if (AudioRecordingSessions.IsManualTest(recording))
             return;
@@ -88,7 +90,7 @@ public sealed class PassRecordingCoordinator
                     && elevation >= startThreshold;
                 var alreadyAboveOnFirstSample = !_hasSample && elevation >= startThreshold;
                 if (crossedStart || alreadyAboveOnFirstSample)
-                    TryStartRecording(focusedNoradId, focusedState, settings, recording, utcNow, _tasks);
+                    TryStartRecording(focusedNoradId, focusedState, settings, recording, utcNow, _tasks, startInfo);
             }
         }
 
@@ -104,7 +106,8 @@ public sealed class PassRecordingCoordinator
         PassRecordingSettings settings,
         IAudioRecordingService recording,
         DateTime utcNow,
-        IRecordingTaskScheduler tasks)
+        IRecordingTaskScheduler tasks,
+        PassRecordingStartInfo? startInfo)
     {
         var outputFolder = RecordingFileNameFormat.ResolveOutputFolder(settings.OutputFolder);
         var preferredPath = RecordingFileNameFormat.ResolveUniquePath(
@@ -113,6 +116,15 @@ public sealed class PassRecordingCoordinator
             utcNow,
             settings.Container);
         var capturePath = RecordingFileNameFormat.GetCaptureWavPath(preferredPath);
+        var info = new PassRecordingStartInfo
+        {
+            PredictedAosUtc = startInfo?.PredictedAosUtc,
+            PredictedLosUtc = startInfo?.PredictedLosUtc,
+            StartElevationDeg = settings.StartElevationDeg,
+            StopElevationDeg = settings.StopElevationDeg,
+            InitialTransmitter = startInfo?.InitialTransmitter
+        };
+
         tasks.Schedule(
             () => recording.StartAsync(
                 focusedNoradId,
@@ -121,7 +133,8 @@ public sealed class PassRecordingCoordinator
                 settings.Format,
                 capturePath,
                 settings.DeviceDisplayName,
-                settings.Container),
+                settings.Container,
+                info),
             "start pass recording");
     }
 

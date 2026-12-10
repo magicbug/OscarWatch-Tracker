@@ -12,6 +12,7 @@ public class HelpLauncherTests
     [InlineData("satellite-link.html", "https://oscarwatch.org/docs/satellite-link")]
     [InlineData("settings#gps", "https://oscarwatch.org/docs/settings#gps")]
     [InlineData("settings.html#ffmpeg", "https://oscarwatch.org/docs/settings#ffmpeg")]
+    [InlineData("pass-recordings#player", "https://oscarwatch.org/docs/pass-recordings#player")]
     [InlineData("Radio-ICOM", "https://oscarwatch.org/docs/radio-icom")]
     public void BuildUrl_maps_pages_to_website_docs(string? page, string expected)
     {

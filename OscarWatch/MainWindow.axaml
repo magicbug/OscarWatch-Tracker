@@ -68,6 +68,8 @@
         <NativeMenu>
           <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Tools.QsoLogbook}"
                           Command="{Binding OpenQsoLogbookCommand}" />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Tools.RecordingPlayer}"
+                          Command="{Binding OpenPassRecordingPlayerCommand}" />
           <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Tools.Ft4}"
                           Command="{Binding OpenFt4Command}" />
           <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Tools.Ft8}"
@@ -156,6 +158,7 @@
                 IsVisible="{Binding ShowRotatorMenuItem}" />
       <MenuItem Header="{loc:Localize Key=Menu.Tools}">
         <MenuItem Header="{loc:Localize Key=Menu.Tools.QsoLogbook}" Command="{Binding OpenQsoLogbookCommand}" />
+        <MenuItem Header="{loc:Localize Key=Menu.Tools.RecordingPlayer}" Command="{Binding OpenPassRecordingPlayerCommand}" />
         <MenuItem Header="{loc:Localize Key=Menu.Tools.Ft4}" Command="{Binding OpenFt4Command}" />
         <MenuItem Header="{loc:Localize Key=Menu.Tools.Ft8}" Command="{Binding OpenFt8Command}" />
         <MenuItem Header="{loc:Localize Key=Menu.Tools.Sstv}" Command="{Binding OpenSstvCommand}" />

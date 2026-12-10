@@ -631,6 +631,9 @@ Lanjutkan?</value>
   <data name="Menu.Tools.QsoLogbook">
     <value>_Logbook OscarWatch</value>
   </data>
+  <data name="Menu.Tools.RecordingPlayer">
+    <value>_Penjelajah Audio</value>
+  </data>
   <data name="Menu.Tools.Ft4">
     <value>_OscarWatch FT4</value>
   </data>
@@ -2142,6 +2145,135 @@ Lanjutkan?</value>
   </data>
   <data name="PassRadar.Gallery.Subtitle">
     <value>{0} lintasan · {1} j ke depan · el min {2:F0}° ({3})</value>
+  </data>
+  <data name="Window.RecordingPlayer.Title">
+    <value>Penjelajah Audio</value>
+  </data>
+  <data name="RecordingPlayer.Header">
+    <value>Penjelajah Audio</value>
+  </data>
+  <data name="RecordingPlayer.Help">
+    <value>Bantuan</value>
+  </data>
+  <data name="RecordingPlayer.Help.Tip">
+    <value>Buka panduan operator untuk Penjelajah Audio</value>
+  </data>
+  <data name="RecordingPlayer.Library">
+    <value>Rekaman</value>
+  </data>
+  <data name="RecordingPlayer.Refresh">
+    <value>Segarkan</value>
+  </data>
+  <data name="RecordingPlayer.Filter.Satellite">
+    <value>Satelit</value>
+  </data>
+  <data name="RecordingPlayer.Filter.Day">
+    <value>Hari (UTC)</value>
+  </data>
+  <data name="RecordingPlayer.Filter.AllSatellites">
+    <value>Semua satelit</value>
+  </data>
+  <data name="RecordingPlayer.Filter.AllDays">
+    <value>Semua hari</value>
+  </data>
+  <data name="RecordingPlayer.Filter.Empty">
+    <value>Tidak ada rekaman yang cocok dengan filter ini.</value>
+  </data>
+  <data name="RecordingPlayer.EmptyList">
+    <value>Belum ada rekaman. Aktifkan perekaman otomatis di Pengaturan → Rekaman.</value>
+  </data>
+  <data name="RecordingPlayer.Markers">
+    <value>Penanda</value>
+  </data>
+  <data name="RecordingPlayer.Waveform">
+    <value>Bentuk gelombang</value>
+  </data>
+  <data name="RecordingPlayer.PlayPause">
+    <value>Putar atau jeda</value>
+  </data>
+  <data name="RecordingPlayer.SeekStart">
+    <value>Lompat ke awal</value>
+  </data>
+  <data name="RecordingPlayer.SeekEnd">
+    <value>Lompat ke akhir</value>
+  </data>
+  <data name="RecordingPlayer.SeekBack10">
+    <value>Mundur 10 detik</value>
+  </data>
+  <data name="RecordingPlayer.SeekForward10">
+    <value>Maju 10 detik</value>
+  </data>
+  <data name="RecordingPlayer.SeekBack60">
+    <value>Mundur 60 detik</value>
+  </data>
+  <data name="RecordingPlayer.SeekForward60">
+    <value>Maju 60 detik</value>
+  </data>
+  <data name="RecordingPlayer.Volume">
+    <value>Volume</value>
+  </data>
+  <data name="RecordingPlayer.Output.Default">
+    <value>Keluaran: Speaker (bawaan sistem)</value>
+  </data>
+  <data name="RecordingPlayer.Output.Named">
+    <value>Keluaran: {0}</value>
+  </data>
+  <data name="RecordingPlayer.Status.Loading">
+    <value>Memuat rekaman…</value>
+  </data>
+  <data name="RecordingPlayer.Status.DecodingMp3">
+    <value>Mendekode MP3…</value>
+  </data>
+  <data name="RecordingPlayer.Banner.DecodingMp3">
+    <value>Mendekode MP3 dengan ffmpeg. Pass panjang bisa butuh waktu.</value>
+  </data>
+  <data name="RecordingPlayer.Banner.FfmpegRequired">
+    <value>Pemutaran MP3 membutuhkan ffmpeg di PATH (atau folder Homebrew biasa di macOS).</value>
+  </data>
+  <data name="RecordingPlayer.Banner.Approximate">
+    <value>Berkas ini tidak punya sidecar, jadi penanda bisa lebih awal hingga sekitar satu menit.</value>
+  </data>
+  <data name="RecordingPlayer.Banner.StillRecording">
+    <value>Pass ini masih direkam. Pemutaran hanya sampai audio yang sudah ditulis.</value>
+  </data>
+  <data name="RecordingPlayer.Banner.DroppedFrames">
+    <value>Beberapa frame tangkapan terlewat, jadi penanda belakangan bisa lebih awal.</value>
+  </data>
+  <data name="RecordingPlayer.Banner.RadioOutput">
+    <value>Keluaran yang dipilih tampak seperti sound card radio. Memutar di sana bisa menekan PTT rig ber-VOX.</value>
+  </data>
+  <data name="RecordingPlayer.Banner.DeviceLost">
+    <value>Perangkat pemutaran hilang. Pilih keluaran lain atau sambungkan ulang sound card.</value>
+  </data>
+  <data name="RecordingPlayer.Header.Detail">
+    <value>{0} · {1} Hz {2} {3}</value>
+  </data>
+  <data name="RecordingPlayer.Format.Mono">
+    <value>mono</value>
+  </data>
+  <data name="RecordingPlayer.Format.Stereo">
+    <value>stereo</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Aos">
+    <value>AOS</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Los">
+    <value>LOS</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Qso">
+    <value>QSO</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Transmitter">
+    <value>Mode</value>
+  </data>
+  <data name="RecordingPlayer.Marker.PredictedAos">
+    <value>AOS prediksi</value>
+  </data>
+  <data name="RecordingPlayer.Marker.PredictedLos">
+    <value>LOS prediksi</value>
+  </data>
+  <data name="RecordingPlayer.Marker.BeforeRecording">
+    <value>sebelum mulai</value>
   </data>
   <data name="Window.DopplerInsights.Title">
     <value>Wawasan Lintasan Doppler</value>

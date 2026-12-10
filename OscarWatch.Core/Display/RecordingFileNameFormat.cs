@@ -153,7 +153,7 @@ public static class RecordingFileNameFormat
         });
     }
 
-    internal static string SanitizeSatelliteName(string satelliteName)
+    public static string SanitizeSatelliteName(string satelliteName)
     {
         if (string.IsNullOrWhiteSpace(satelliteName))
             return "satellite";

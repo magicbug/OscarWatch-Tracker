@@ -43,6 +43,9 @@ public sealed class PortAudioRecordingService : IAudioRecordingService, IDisposa
     private int _activeChannels = 1;
     private int _maxCallbackBytes;
     private RecordingContainerFormat _activeContainer = RecordingContainerFormat.Wav;
+    private string? _activeSatelliteName;
+    private string? _lastTransmitterPassKey;
+    private readonly object _sidecarGate = new();
 
     public PortAudioRecordingService(
         FfmpegLocator? ffmpegLocator = null,
@@ -137,6 +140,7 @@ public sealed class PortAudioRecordingService : IAudioRecordingService, IDisposa
         string outputPath,
         string? deviceName = null,
         RecordingContainerFormat container = RecordingContainerFormat.Wav,
+        PassRecordingStartInfo? startInfo = null,
         CancellationToken cancellationToken = default)
     {
         await _operationLock.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -150,6 +154,8 @@ public sealed class PortAudioRecordingService : IAudioRecordingService, IDisposa
 
             LastCompletedOutputPath = null;
             _activeContainer = container;
+            _activeSatelliteName = satelliteName;
+            _lastTransmitterPassKey = null;
             var (preferredSampleRate, channels) = format.GetFormat();
 
             _maxCallbackBytes = MaxCallbackFrameCount * channels * 2;
@@ -207,6 +213,7 @@ public sealed class PortAudioRecordingService : IAudioRecordingService, IDisposa
             IsRecording = true;
             ActiveNoradId = noradId;
             ActiveOutputPath = outputPath;
+            WriteInitialSidecar(noradId, satelliteName, outputPath, actualSampleRate, channels, startInfo);
             Log.Information(
                 "Recording started for {Satellite} ({NoradId}) on device '{Device}' (index={DeviceIndex}) -> {Path} (container={Container}, rate={SampleRate} Hz, frames={Frames}, channels={Channels}, ring={RingKb} KB)",
                 satelliteName,
@@ -232,6 +239,40 @@ public sealed class PortAudioRecordingService : IAudioRecordingService, IDisposa
         }
     }
 
+    public void NotifyTransmitterChange(PassRecordingTransmitterEvent transmitterEvent)
+    {
+        if (!IsRecording || string.IsNullOrEmpty(ActiveOutputPath) || transmitterEvent is null)
+            return;
+
+        var key = transmitterEvent.PassKey;
+        lock (_sidecarGate)
+        {
+            if (string.Equals(_lastTransmitterPassKey, key, StringComparison.Ordinal))
+                return;
+
+            _lastTransmitterPassKey = key;
+            try
+            {
+                PassRecordingSidecarStore.Update(ActiveOutputPath, sidecar =>
+                {
+                    sidecar.Events.Add(new PassRecordingTransmitterEvent
+                    {
+                        Utc = transmitterEvent.Utc.ToUniversalTime(),
+                        ModeType = transmitterEvent.ModeType,
+                        UplinkKHz = transmitterEvent.UplinkKHz,
+                        DownlinkKHz = transmitterEvent.DownlinkKHz,
+                        UplinkMode = transmitterEvent.UplinkMode,
+                        DownlinkMode = transmitterEvent.DownlinkMode
+                    });
+                });
+            }
+            catch (Exception ex)
+            {
+                Log.Debug(ex, "Failed to append transmitter event to recording sidecar");
+            }
+        }
+    }
+
     public async Task StopAsync(CancellationToken cancellationToken = default)
     {
         await _operationLock.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -252,6 +293,8 @@ public sealed class PortAudioRecordingService : IAudioRecordingService, IDisposa
 
         var path = ActiveOutputPath;
         var container = _activeContainer;
+        var droppedBytes = _ringBuffer?.DroppedBytes ?? 0;
+        var channels = _activeChannels;
 
         // Drop the live-recording flags before MP3 finalisation so the sidebar can
         // clear REC / prune the pass while ffmpeg runs (can take minutes).
@@ -262,6 +305,7 @@ public sealed class PortAudioRecordingService : IAudioRecordingService, IDisposa
         {
             StopCaptureAndDrain();
             LogRecordingStats(path, final: true);
+            FinalizeSidecar(path, droppedBytes, channels);
             LastCompletedOutputPath = await FinalizeOutputAsync(path, container).ConfigureAwait(false);
             Log.Information("Recording stopped -> {Path}", LastCompletedOutputPath ?? path);
         }
@@ -278,6 +322,82 @@ public sealed class PortAudioRecordingService : IAudioRecordingService, IDisposa
             ActiveNoradId = null;
             ActiveOutputPath = null;
             _activeContainer = RecordingContainerFormat.Wav;
+            _activeSatelliteName = null;
+            _lastTransmitterPassKey = null;
+        }
+    }
+
+    private void WriteInitialSidecar(
+        string noradId,
+        string satelliteName,
+        string outputPath,
+        int sampleRate,
+        int channels,
+        PassRecordingStartInfo? startInfo)
+    {
+        if (string.Equals(noradId, AudioRecordingSessions.ManualTestNoradId, StringComparison.Ordinal))
+            return;
+
+        try
+        {
+            var firstSampleUtc = DateTime.UtcNow;
+            var sidecar = new PassRecordingSidecar
+            {
+                Version = PassRecordingSidecar.CurrentVersion,
+                NoradId = noradId,
+                SatelliteName = satelliteName,
+                FirstSampleUtc = firstSampleUtc,
+                SampleRate = sampleRate,
+                Channels = channels,
+                StartElevationDeg = startInfo?.StartElevationDeg ?? 0,
+                StopElevationDeg = startInfo?.StopElevationDeg ?? 0,
+                PredictedAosUtc = startInfo?.PredictedAosUtc?.ToUniversalTime(),
+                PredictedLosUtc = startInfo?.PredictedLosUtc?.ToUniversalTime()
+            };
+
+            if (startInfo?.InitialTransmitter is { } initial)
+            {
+                sidecar.Events.Add(new PassRecordingTransmitterEvent
+                {
+                    Utc = initial.Utc == default ? firstSampleUtc : initial.Utc.ToUniversalTime(),
+                    ModeType = initial.ModeType,
+                    UplinkKHz = initial.UplinkKHz,
+                    DownlinkKHz = initial.DownlinkKHz,
+                    UplinkMode = initial.UplinkMode,
+                    DownlinkMode = initial.DownlinkMode
+                });
+                _lastTransmitterPassKey = initial.PassKey;
+            }
+
+            PassRecordingSidecarStore.Write(outputPath, sidecar);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Failed to write recording sidecar for {Path}", outputPath);
+        }
+    }
+
+    private void FinalizeSidecar(string? path, long droppedBytes, int channels)
+    {
+        if (string.IsNullOrEmpty(path))
+            return;
+
+        try
+        {
+            var bytesPerFrame = Math.Max(1, channels) * 2;
+            var droppedFrames = droppedBytes / bytesPerFrame;
+            PassRecordingSidecarStore.Update(path, sidecar =>
+            {
+                sidecar.LastSampleUtc = DateTime.UtcNow;
+                sidecar.DroppedFrameCount = droppedFrames;
+                if (string.IsNullOrWhiteSpace(sidecar.SatelliteName)
+                    && !string.IsNullOrWhiteSpace(_activeSatelliteName))
+                    sidecar.SatelliteName = _activeSatelliteName;
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Failed to finalise recording sidecar for {Path}", path);
         }
     }
 
@@ -716,6 +836,8 @@ public sealed class PortAudioRecordingService : IAudioRecordingService, IDisposa
         ActiveNoradId = null;
         ActiveOutputPath = null;
         _activeContainer = RecordingContainerFormat.Wav;
+        _activeSatelliteName = null;
+        _lastTransmitterPassKey = null;
     }
 
     public void Dispose()

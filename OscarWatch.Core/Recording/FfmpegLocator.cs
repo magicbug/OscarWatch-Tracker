@@ -7,6 +7,15 @@ public sealed class FfmpegLocator
     public const string DefaultExecutableName = "ffmpeg";
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(5);
 
+    /// <summary>
+    /// Absolute paths tried when PATH lookup fails (macOS .app launches do not inherit Homebrew PATH).
+    /// </summary>
+    public static readonly string[] WellKnownExecutablePaths =
+    [
+        "/opt/homebrew/bin/ffmpeg",
+        "/usr/local/bin/ffmpeg"
+    ];
+
     private readonly IExternalProcessRunner _runner;
     private readonly string _executableName;
     private readonly object _gate = new();
@@ -49,8 +58,29 @@ public sealed class FfmpegLocator
 
     private async Task<FfmpegProbeResult> ProbeCoreAsync(CancellationToken cancellationToken = default)
     {
+        var primary = await TryProbeExecutableAsync(_executableName, cancellationToken).ConfigureAwait(false);
+        if (primary.IsAvailable)
+            return primary;
+
+        foreach (var candidate in WellKnownExecutablePaths)
+        {
+            if (!File.Exists(candidate))
+                continue;
+
+            var fallback = await TryProbeExecutableAsync(candidate, cancellationToken).ConfigureAwait(false);
+            if (fallback.IsAvailable)
+                return fallback;
+        }
+
+        return primary;
+    }
+
+    private async Task<FfmpegProbeResult> TryProbeExecutableAsync(
+        string executable,
+        CancellationToken cancellationToken)
+    {
         var result = await _runner.RunAsync(
-            _executableName,
+            executable,
             ["-version"],
             ProbeTimeout,
             cancellationToken).ConfigureAwait(false);
@@ -71,6 +101,6 @@ public sealed class FfmpegLocator
             return new FfmpegProbeResult(false, null, detail);
         }
 
-        return new FfmpegProbeResult(true, _executableName, null);
+        return new FfmpegProbeResult(true, executable, null);
     }
 }

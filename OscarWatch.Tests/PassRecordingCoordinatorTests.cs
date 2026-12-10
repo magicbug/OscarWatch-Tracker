@@ -233,6 +233,7 @@ internal sealed class FakeAudioRecordingService : IAudioRecordingService
         string outputPath,
         string? deviceName = null,
         RecordingContainerFormat container = RecordingContainerFormat.Wav,
+        OscarWatch.Core.Recording.PassRecordingStartInfo? startInfo = null,
         CancellationToken cancellationToken = default)
     {
         StartCount++;
@@ -242,6 +243,10 @@ internal sealed class FakeAudioRecordingService : IAudioRecordingService
         ActiveNoradId = noradId;
         ActiveOutputPath = outputPath;
         return Task.CompletedTask;
+    }
+
+    public void NotifyTransmitterChange(OscarWatch.Core.Recording.PassRecordingTransmitterEvent transmitterEvent)
+    {
     }
 
     public Task StopAsync(CancellationToken cancellationToken = default)

@@ -14,6 +14,7 @@ using OscarWatch.Core.Models;
 using OscarWatch.Core.Radio;
 using OscarWatch.Core.Rotator;
 using OscarWatch.Core.Orbit;
+using OscarWatch.Core.Recording;
 using OscarWatch.Core.Services;
 using OscarWatch.Theme;
 using OscarWatch.Diagnostics;
@@ -73,6 +74,7 @@ public partial class MainViewModel : ViewModelBase
     private string? _recordingPassNoradId;
     private DateTime? _recordingPassAosUtc;
     private DateTime? _recordingStartedUtc;
+    private string? _recordingTransmitterPassKey;
     private DateTime _lastGpsStationPersistUtc = DateTime.MinValue;
 
     public FrequencyOverlayViewModel Frequencies { get; }
@@ -2709,6 +2711,7 @@ public partial class MainViewModel : ViewModelBase
             _recordingPassNoradId = null;
             _recordingPassAosUtc = null;
             _recordingStartedUtc = null;
+            _recordingTransmitterPassKey = null;
             return;
         }
 
@@ -2718,6 +2721,7 @@ public partial class MainViewModel : ViewModelBase
             _recordingPassNoradId = null;
             _recordingPassAosUtc = null;
             _recordingStartedUtc = null;
+            _recordingTransmitterPassKey = null;
             return;
         }
 
@@ -2796,12 +2800,66 @@ public partial class MainViewModel : ViewModelBase
         var focused = string.IsNullOrEmpty(focusedNorad)
             ? null
             : states.FirstOrDefault(s => string.Equals(s.NoradId, focusedNorad, StringComparison.Ordinal));
+
+        PassInfo? pass = null;
+        if (!string.IsNullOrEmpty(focusedNorad))
+            pass = FindPassForRecording(focusedNorad, DateTime.UtcNow);
+
+        var startInfo = new PassRecordingStartInfo
+        {
+            PredictedAosUtc = pass?.AosUtc,
+            PredictedLosUtc = pass?.LosUtc,
+            StartElevationDeg = settings.StartElevationDeg,
+            StopElevationDeg = settings.StopElevationDeg,
+            InitialTransmitter = BuildCurrentTransmitterEvent()
+        };
+
         _passRecordingCoordinator.Process(
             focusedNorad,
             focused,
             settings,
             _recording,
-            DateTime.UtcNow);
+            DateTime.UtcNow,
+            startInfo);
+
+        NotifyRecordingTransmitterIfChanged();
+    }
+
+    private PassRecordingTransmitterEvent? BuildCurrentTransmitterEvent()
+    {
+        var mode = Frequencies.SelectedMode;
+        if (mode is null)
+            return null;
+
+        return new PassRecordingTransmitterEvent
+        {
+            Utc = DateTime.UtcNow,
+            ModeType = mode.Type ?? "",
+            UplinkKHz = mode.UplinkKHz,
+            DownlinkKHz = mode.DownlinkKHz,
+            UplinkMode = mode.UplinkMode ?? "",
+            DownlinkMode = mode.DownlinkMode ?? ""
+        };
+    }
+
+    private void NotifyRecordingTransmitterIfChanged()
+    {
+        if (!_recording.IsRecording || AudioRecordingSessions.IsManualTest(_recording))
+        {
+            _recordingTransmitterPassKey = null;
+            return;
+        }
+
+        var evt = BuildCurrentTransmitterEvent();
+        if (evt is null)
+            return;
+
+        var key = evt.PassKey;
+        if (string.Equals(_recordingTransmitterPassKey, key, StringComparison.Ordinal))
+            return;
+
+        _recordingTransmitterPassKey = key;
+        _recording.NotifyTransmitterChange(evt);
     }
 
     /// <summary>
@@ -3190,6 +3248,7 @@ public partial class MainViewModel : ViewModelBase
     }
 
     private static QsoLogbookWindow? _openLogbookWindow;
+    private static PassRecordingPlayerWindow? _openRecordingPlayerWindow;
     private static Ft4Window? _openFt4Window;
     private static EarthViewWindow? _openEarthViewWindow;
 
@@ -3210,6 +3269,26 @@ public partial class MainViewModel : ViewModelBase
         if (App.MainWindow is null)
             return;
 
+        window.Show(App.MainWindow);
+    }
+
+    [RelayCommand]
+    private async Task OpenPassRecordingPlayerAsync()
+    {
+        if (_openRecordingPlayerWindow is { IsVisible: true })
+        {
+            _openRecordingPlayerWindow.Activate();
+            return;
+        }
+
+        if (App.MainWindow is null)
+            return;
+
+        var vm = App.Services.GetRequiredService<PassRecordingPlayerViewModel>();
+        await vm.InitializeAsync().ConfigureAwait(true);
+        var window = new PassRecordingPlayerWindow { DataContext = vm };
+        window.Closed += (_, _) => _openRecordingPlayerWindow = null;
+        _openRecordingPlayerWindow = window;
         window.Show(App.MainWindow);
     }
 

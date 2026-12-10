@@ -631,6 +631,9 @@ LOS: {2}
   <data name="Menu.Tools.QsoLogbook">
     <value>ล็อกบุ๊ก OscarWatch(_O)</value>
   </data>
+  <data name="Menu.Tools.RecordingPlayer">
+    <value>ตัวสำรวจเสียง(_A)</value>
+  </data>
   <data name="Menu.Tools.Ft4">
     <value>_OscarWatch FT4</value>
   </data>
@@ -2142,6 +2145,135 @@ LOS: {2}
   </data>
   <data name="PassRadar.Gallery.Subtitle">
     <value>{0} พาส · {1} ชม. ถัดไป · มุมเงยต่ำสุด {2:F0}° ({3})</value>
+  </data>
+  <data name="Window.RecordingPlayer.Title">
+    <value>ตัวสำรวจเสียง</value>
+  </data>
+  <data name="RecordingPlayer.Header">
+    <value>ตัวสำรวจเสียง</value>
+  </data>
+  <data name="RecordingPlayer.Help">
+    <value>วิธีใช้</value>
+  </data>
+  <data name="RecordingPlayer.Help.Tip">
+    <value>เปิดคู่มือผู้ใช้สำหรับตัวสำรวจเสียง</value>
+  </data>
+  <data name="RecordingPlayer.Library">
+    <value>ไฟล์บันทึก</value>
+  </data>
+  <data name="RecordingPlayer.Refresh">
+    <value>รีเฟรช</value>
+  </data>
+  <data name="RecordingPlayer.Filter.Satellite">
+    <value>ดาวเทียม</value>
+  </data>
+  <data name="RecordingPlayer.Filter.Day">
+    <value>วัน (UTC)</value>
+  </data>
+  <data name="RecordingPlayer.Filter.AllSatellites">
+    <value>ดาวเทียมทั้งหมด</value>
+  </data>
+  <data name="RecordingPlayer.Filter.AllDays">
+    <value>ทุกวัน</value>
+  </data>
+  <data name="RecordingPlayer.Filter.Empty">
+    <value>ไม่มีไฟล์บันทึกที่ตรงกับตัวกรองเหล่านี้</value>
+  </data>
+  <data name="RecordingPlayer.EmptyList">
+    <value>ยังไม่มีไฟล์บันทึก เปิดการบันทึกอัตโนมัติใน การตั้งค่า → การบันทึก</value>
+  </data>
+  <data name="RecordingPlayer.Markers">
+    <value>เครื่องหมาย</value>
+  </data>
+  <data name="RecordingPlayer.Waveform">
+    <value>รูปคลื่น</value>
+  </data>
+  <data name="RecordingPlayer.PlayPause">
+    <value>เล่นหรือหยุดชั่วคราว</value>
+  </data>
+  <data name="RecordingPlayer.SeekStart">
+    <value>ไปที่จุดเริ่ม</value>
+  </data>
+  <data name="RecordingPlayer.SeekEnd">
+    <value>ไปที่จุดสิ้นสุด</value>
+  </data>
+  <data name="RecordingPlayer.SeekBack10">
+    <value>ถอยหลัง 10 วินาที</value>
+  </data>
+  <data name="RecordingPlayer.SeekForward10">
+    <value>ไปข้างหน้า 10 วินาที</value>
+  </data>
+  <data name="RecordingPlayer.SeekBack60">
+    <value>ถอยหลัง 60 วินาที</value>
+  </data>
+  <data name="RecordingPlayer.SeekForward60">
+    <value>ไปข้างหน้า 60 วินาที</value>
+  </data>
+  <data name="RecordingPlayer.Volume">
+    <value>ระดับเสียง</value>
+  </data>
+  <data name="RecordingPlayer.Output.Default">
+    <value>เอาต์พุต: ลำโพง (ค่าเริ่มต้นของระบบ)</value>
+  </data>
+  <data name="RecordingPlayer.Output.Named">
+    <value>เอาต์พุต: {0}</value>
+  </data>
+  <data name="RecordingPlayer.Status.Loading">
+    <value>กำลังโหลดไฟล์บันทึก…</value>
+  </data>
+  <data name="RecordingPlayer.Status.DecodingMp3">
+    <value>กำลังถอดรหัส MP3…</value>
+  </data>
+  <data name="RecordingPlayer.Banner.DecodingMp3">
+    <value>กำลังถอดรหัส MP3 ด้วย ffmpeg พาสที่ยาวอาจใช้เวลาสักครู่</value>
+  </data>
+  <data name="RecordingPlayer.Banner.FfmpegRequired">
+    <value>การเล่น MP3 ต้องมี ffmpeg ใน PATH (หรือในโฟลเดอร์ Homebrew ปกติบน macOS)</value>
+  </data>
+  <data name="RecordingPlayer.Banner.Approximate">
+    <value>ไฟล์นี้ไม่มี sidecar ดังนั้นเครื่องหมายอาจเร็วไปได้ถึงประมาณหนึ่งนาที</value>
+  </data>
+  <data name="RecordingPlayer.Banner.StillRecording">
+    <value>พาสนี้ยังถูกบันทึกอยู่ การเล่นถึงได้เฉพาะเสียงที่เขียนแล้ว</value>
+  </data>
+  <data name="RecordingPlayer.Banner.DroppedFrames">
+    <value>บางเฟรมการจับถูกทิ้ง ดังนั้นเครื่องหมายช่วงหลังอาจเร็วไป</value>
+  </data>
+  <data name="RecordingPlayer.Banner.RadioOutput">
+    <value>เอาต์พุตที่เลือกดูเหมือนซาวด์การ์ดวิทยุ การเล่นที่นั่นอาจเปิดส่งของวิทยุที่มี VOX</value>
+  </data>
+  <data name="RecordingPlayer.Banner.DeviceLost">
+    <value>อุปกรณ์เล่นหายไป เลือกเอาต์พุตอื่นหรือเชื่อมต่อซาวด์การ์ดใหม่</value>
+  </data>
+  <data name="RecordingPlayer.Header.Detail">
+    <value>{0} · {1} Hz {2} {3}</value>
+  </data>
+  <data name="RecordingPlayer.Format.Mono">
+    <value>โมโน</value>
+  </data>
+  <data name="RecordingPlayer.Format.Stereo">
+    <value>สเตอริโอ</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Aos">
+    <value>AOS</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Los">
+    <value>LOS</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Qso">
+    <value>QSO</value>
+  </data>
+  <data name="RecordingPlayer.Marker.Transmitter">
+    <value>โหมด</value>
+  </data>
+  <data name="RecordingPlayer.Marker.PredictedAos">
+    <value>AOS ที่คาดการณ์</value>
+  </data>
+  <data name="RecordingPlayer.Marker.PredictedLos">
+    <value>LOS ที่คาดการณ์</value>
+  </data>
+  <data name="RecordingPlayer.Marker.BeforeRecording">
+    <value>ก่อนเริ่ม</value>
   </data>
   <data name="Window.DopplerInsights.Title">
     <value>วิเคราะห์พาสดอปเพลอร์</value>
