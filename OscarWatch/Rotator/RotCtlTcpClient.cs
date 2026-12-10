@@ -13,6 +13,7 @@ internal sealed class RotCtlTcpClient : IDisposable
 {
     private const int DefaultCommandTimeoutMs = 1500;
     private const int DefaultConnectTimeoutMs = 3000;
+    private const int StopOnCloseTimeoutMs = 750;
     private const int QuitWriteTimeoutMs = 250;
 
     private readonly string _host;
@@ -277,7 +278,7 @@ internal sealed class RotCtlTcpClient : IDisposable
 
         try
         {
-            _stream.WriteTimeout = QuitWriteTimeoutMs;
+            _stream.WriteTimeout = StopOnCloseTimeoutMs;
             var stopBytes = Encoding.ASCII.GetBytes(RotCtlCodec.StopCommand);
             _stream.Write(stopBytes, 0, stopBytes.Length);
             _stream.Flush();
@@ -288,7 +289,7 @@ internal sealed class RotCtlTcpClient : IDisposable
             // Wait briefly for RPRT so embedded servers that parse one command per TCP read
             // (e.g. g5500-hamlib-adaptor) do not coalesce S\n and q\n into a single read.
             _rxBuffer.Clear();
-            var deadline = DateTime.UtcNow.AddMilliseconds(QuitWriteTimeoutMs);
+            var deadline = DateTime.UtcNow.AddMilliseconds(StopOnCloseTimeoutMs);
             while (DateTime.UtcNow < deadline)
             {
                 var remainingMs = (int)Math.Max(1, (deadline - DateTime.UtcNow).TotalMilliseconds);

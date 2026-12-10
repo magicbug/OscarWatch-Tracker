@@ -28,7 +28,7 @@ public static class RotatorNetworkConnectionTester
             var factory = driverFactory ?? RotatorDriverFactory.CreateForProbe;
             using var driver = factory(settings);
             driver.Open();
-            var (az, el) = driver.GetPosition();
+            var (az, el) = driver.ProbePosition();
             return BuildPositionResult(settings, az, el);
         }
         catch (Exception ex)

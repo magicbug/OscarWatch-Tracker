@@ -309,7 +309,7 @@ public sealed class RotCtlTcpRotatorTests
             Assert.Equal(0, server.StopCount);
         }
 
-        Assert.True(server.WaitForQuit(TimeSpan.FromSeconds(2)));
+        Assert.True(server.WaitForQuit(TimeSpan.FromSeconds(5)));
         Assert.Equal(1, server.StopCount);
         var commands = server.Commands.ToArray();
         var stopIndex = Array.LastIndexOf(commands, "S");
@@ -407,6 +407,106 @@ public sealed class RotCtlTcpRotatorTests
             NetworkPort = 23
         });
         Assert.Null(otherResult);
+    }
+
+    [Fact]
+    public void ProbePosition_bypasses_polling_caches_to_detect_disconnected_transports()
+    {
+        // GS-232: initial poll times out -> _positionFeedback = false; subsequent GetPosition skips I/O,
+        // but ProbePosition must still check live transport health and throw when disconnected.
+        var gsTransport = new RecordingSerialTransport([]);
+        using (var gs = new Gs232Rotator(gsTransport, commandGapMs: 0, sleep: _ => { }))
+        {
+            gs.Open();
+            Assert.Equal((null, null), gs.GetPosition());
+            gsTransport.Dispose();
+            Assert.Equal((null, null), gs.GetPosition());
+            Assert.Throws<IOException>(() => gs.ProbePosition());
+        }
+
+        // EasyComm: same behavior after _positionFeedback = false.
+        var ecTransport = new RecordingSerialTransport([]);
+        using (var ec = new EasyCommRotator(ecTransport))
+        {
+            ec.Open();
+            Assert.Equal((null, null), ec.GetPosition());
+            ecTransport.Dispose();
+            Assert.Equal((null, null), ec.GetPosition());
+            Assert.Throws<IOException>(() => ec.ProbePosition());
+        }
+
+        // SPID: within StatusCacheMs, GetPosition returns cached value, but ProbePosition checks live transport.
+        var spidStatusFrame = new byte[] { 0x57, 0x05, 0x04, 0x00, 0x00, 0x02, 0x04, 0x00, 0x05, 0x00, 0x02, 0x20 };
+        var spidTransport = new RecordingSerialTransport([], binaryReply: spidStatusFrame);
+        using (var spid = new SpidRotator(spidTransport, expectSetPositionResponse: true, clockMs: () => 1000, stopOnOpen: false, stopOnDispose: false))
+        {
+            spid.Open();
+            var (az, el) = spid.GetPosition();
+            Assert.NotNull(az);
+            Assert.NotNull(el);
+            spidTransport.Dispose();
+            Assert.Equal((az, el), spid.GetPosition());
+            Assert.Throws<IOException>(() => spid.ProbePosition());
+        }
+    }
+
+    [Fact]
+    public async Task RotatorController_TryProbeActiveNetworkConnection_returns_failed_timeout_when_worker_is_busy()
+    {
+        using var releaseWorker = new ManualResetEventSlim(false);
+        using var workerBlocked = new ManualResetEventSlim(false);
+        var blockNext = 0;
+
+        using var controller = new RotatorController(driverFactory: _ =>
+            new BlockingFakeDriver(
+                onGetPosition: () =>
+                {
+                    if (Volatile.Read(ref blockNext) != 0)
+                    {
+                        workerBlocked.Set();
+                        releaseWorker.Wait(TimeSpan.FromSeconds(5));
+                    }
+                    return (180, 45);
+                }));
+        controller.ActiveProbeWaitTimeout = TimeSpan.FromMilliseconds(150);
+
+        var settings = new RotatorSettings
+        {
+            Enabled = true,
+            Type = RotatorType.SpidMd01,
+            NetworkHost = "192.168.1.60",
+            NetworkPort = 23
+        };
+
+        controller.UpdateSynchronously(settings, null);
+        Assert.True(controller.GetPositionStatus().IsConnected);
+
+        // Block the worker on its next synchronous poll.
+        Interlocked.Exchange(ref blockNext, 1);
+        var blockerTask = Task.Run(() => controller.UpdateSynchronously(settings, null));
+        Assert.True(workerBlocked.Wait(TimeSpan.FromSeconds(2)));
+
+        try
+        {
+            var timedOut = controller.TryProbeActiveNetworkConnection(settings);
+            Assert.NotNull(timedOut);
+            Assert.Equal(RotatorConnectionTestOutcome.Failed, timedOut.Value.Outcome);
+            Assert.False(string.IsNullOrWhiteSpace(timedOut.Value.ErrorMessage));
+        }
+        finally
+        {
+            releaseWorker.Set();
+            await blockerTask.WaitAsync(TimeSpan.FromSeconds(2));
+        }
+    }
+
+    private sealed class BlockingFakeDriver(Func<(int?, int?)> onGetPosition) : IRotatorDriver
+    {
+        public void Open() { }
+        public void SetPosition(double azimuthDeg, double elevationDeg, RotatorSettings settings) { }
+        public void Stop() { }
+        public (int? Azimuth, int? Elevation) GetPosition() => onGetPosition();
+        public void Dispose() { }
     }
 
     private sealed class CountingFakeDriver(int az, int el, Action onStop) : IRotatorDriver
@@ -562,97 +662,111 @@ public sealed class RotCtlTcpRotatorTests
                     if (read <= 0)
                         break;
 
-                    var text = Encoding.ASCII.GetString(buffer, 0, read).Trim();
-                    Commands.Enqueue(text);
-
-                    if (text is "q" or "\\quit")
+                    var lines = Encoding.ASCII.GetString(buffer, 0, read)
+                        .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+                    var shouldClose = false;
+                    foreach (var rawLine in lines)
                     {
-                        _quitReceived.Set();
-                        break;
-                    }
+                        var text = rawLine.Trim();
+                        if (text.Length == 0)
+                            continue;
 
-                    byte[] replyBytes;
-                    byte[]? delayedTrailer = null;
-                    if (text is "p" or "\\get_pos")
-                    {
-                        if (FailGetPosWithError)
+                        Commands.Enqueue(text);
+
+                        if (text is "q" or "\\quit")
                         {
-                            replyBytes = Encoding.ASCII.GetBytes("RPRT 1\n");
+                            _quitReceived.Set();
+                            shouldClose = true;
+                            break;
                         }
-                        else
-                        {
-                            double az, el;
-                            lock (_stateGate)
-                            {
-                                az = _az;
-                                el = _el;
-                            }
 
-                            if (UseLabeledGetPosWithDelayedRprt)
+                        byte[] replyBytes;
+                        byte[]? delayedTrailer = null;
+                        if (text is "p" or "\\get_pos")
+                        {
+                            if (FailGetPosWithError)
                             {
-                                var body = string.Create(
-                                    CultureInfo.InvariantCulture,
-                                    $"Azimuth: {az:F2}\nElevation: {el:F2}\n");
-                                replyBytes = Encoding.ASCII.GetBytes(body);
-                                delayedTrailer = Encoding.ASCII.GetBytes("RPRT 0\n");
+                                replyBytes = Encoding.ASCII.GetBytes("RPRT 1\n");
                             }
                             else
                             {
-                                var formatted = string.Create(CultureInfo.InvariantCulture, $"{az:F2}\n{el:F2}\n");
-                                if (_padGetPosTo15BytesWithNuls)
+                                double az, el;
+                                lock (_stateGate)
                                 {
-                                    var padded = new byte[15];
-                                    Encoding.ASCII.GetBytes(formatted, padded);
-                                    replyBytes = padded;
+                                    az = _az;
+                                    el = _el;
+                                }
+
+                                if (UseLabeledGetPosWithDelayedRprt)
+                                {
+                                    var body = string.Create(
+                                        CultureInfo.InvariantCulture,
+                                        $"Azimuth: {az:F2}\nElevation: {el:F2}\n");
+                                    replyBytes = Encoding.ASCII.GetBytes(body);
+                                    delayedTrailer = Encoding.ASCII.GetBytes("RPRT 0\n");
                                 }
                                 else
                                 {
-                                    replyBytes = Encoding.ASCII.GetBytes(formatted);
+                                    var formatted = string.Create(CultureInfo.InvariantCulture, $"{az:F2}\n{el:F2}\n");
+                                    if (_padGetPosTo15BytesWithNuls)
+                                    {
+                                        var padded = new byte[15];
+                                        Encoding.ASCII.GetBytes(formatted, padded);
+                                        replyBytes = padded;
+                                    }
+                                    else
+                                    {
+                                        replyBytes = Encoding.ASCII.GetBytes(formatted);
+                                    }
                                 }
                             }
                         }
-                    }
-                    else if (text.StartsWith("P ", StringComparison.Ordinal))
-                    {
-                        var parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                        if (!FailSetPosWithError
-                            && parts.Length >= 3
-                            && double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var az)
-                            && double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var el))
+                        else if (text.StartsWith("P ", StringComparison.Ordinal))
                         {
-                            SetCurrentPosition(az, el);
-                            replyBytes = Encoding.ASCII.GetBytes("RPRT 0\n");
+                            var parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                            if (!FailSetPosWithError
+                                && parts.Length >= 3
+                                && double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var az)
+                                && double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var el))
+                            {
+                                SetCurrentPosition(az, el);
+                                replyBytes = Encoding.ASCII.GetBytes("RPRT 0\n");
+                            }
+                            else
+                            {
+                                replyBytes = Encoding.ASCII.GetBytes("RPRT 1\n");
+                            }
+                        }
+                        else if (text is "S" or "\\stop")
+                        {
+                            Interlocked.Increment(ref _stopCount);
+                            replyBytes = Encoding.ASCII.GetBytes(FailStopWithError ? "RPRT 1\n" : "RPRT 0\n");
                         }
                         else
                         {
                             replyBytes = Encoding.ASCII.GetBytes("RPRT 1\n");
                         }
-                    }
-                    else if (text is "S" or "\\stop")
-                    {
-                        Interlocked.Increment(ref _stopCount);
-                        replyBytes = Encoding.ASCII.GetBytes(FailStopWithError ? "RPRT 1\n" : "RPRT 0\n");
-                    }
-                    else
-                    {
-                        replyBytes = Encoding.ASCII.GetBytes("RPRT 1\n");
-                    }
 
-                    try
-                    {
-                        await stream.WriteAsync(replyBytes, _cts.Token);
-                        await stream.FlushAsync(_cts.Token);
-                        if (delayedTrailer is not null)
+                        try
                         {
-                            await Task.Delay(30, _cts.Token);
-                            await stream.WriteAsync(delayedTrailer, _cts.Token);
+                            await stream.WriteAsync(replyBytes, _cts.Token);
                             await stream.FlushAsync(_cts.Token);
+                            if (delayedTrailer is not null)
+                            {
+                                await Task.Delay(30, _cts.Token);
+                                await stream.WriteAsync(delayedTrailer, _cts.Token);
+                                await stream.FlushAsync(_cts.Token);
+                            }
+                        }
+                        catch
+                        {
+                            shouldClose = true;
+                            break;
                         }
                     }
-                    catch
-                    {
+
+                    if (shouldClose)
                         break;
-                    }
                 }
             }
         }

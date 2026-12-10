@@ -41,19 +41,28 @@ public sealed class EasyCommRotator : IRotatorDriver
 
     public void Stop() => SendCommand("SA SE");
 
-    public (int? Azimuth, int? Elevation) GetPosition()
+    public (int? Azimuth, int? Elevation) GetPosition() =>
+        ReadPosition(bypassFeedbackCache: false);
+
+    public (int? Azimuth, int? Elevation) ProbePosition() =>
+        ReadPosition(bypassFeedbackCache: true);
+
+    private (int? Azimuth, int? Elevation) ReadPosition(bool bypassFeedbackCache)
     {
         _gate.Wait();
         try
         {
-            if (_positionFeedback == false)
+            if (bypassFeedbackCache && !_port.IsOpen)
+                throw new IOException("EasyComm rotator transport is not open.");
+
+            if (!bypassFeedbackCache && _positionFeedback == false)
                 return (null, null);
 
             var az = QueryAxis("AZ");
             var el = QueryAxis("EL");
             if (az is not null || el is not null)
                 _positionFeedback = true;
-            else
+            else if (!bypassFeedbackCache)
                 _positionFeedback ??= false;
             return (az, el);
         }

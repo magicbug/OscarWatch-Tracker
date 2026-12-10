@@ -11,4 +11,10 @@ public interface IRotatorDriver : IDisposable
 
     /// <summary>Poll once at the driver's native precision. A missing axis stays null.</summary>
     (double? Azimuth, double? Elevation) GetPositionDegrees() => GetPosition();
+
+    /// <summary>
+    /// Performs a live position query bypassing polling caches (used by connection probes
+    /// so dead transports are detected instead of returning cached results).
+    /// </summary>
+    (int? Azimuth, int? Elevation) ProbePosition() => GetPosition();
 }

@@ -83,12 +83,21 @@ public sealed class Gs232Rotator : IRotatorDriver
 
     public void Stop() => SendCommand("S");
 
-    public (int? Azimuth, int? Elevation) GetPosition()
+    public (int? Azimuth, int? Elevation) GetPosition() =>
+        ReadPosition(bypassFeedbackCache: false);
+
+    public (int? Azimuth, int? Elevation) ProbePosition() =>
+        ReadPosition(bypassFeedbackCache: true);
+
+    private (int? Azimuth, int? Elevation) ReadPosition(bool bypassFeedbackCache)
     {
         _gate.Wait();
         try
         {
-            if (_positionFeedback == false)
+            if (bypassFeedbackCache && !_port.IsOpen)
+                throw new IOException("GS-232 rotator transport is not open.");
+
+            if (!bypassFeedbackCache && _positionFeedback == false)
                 return (null, null);
 
             if (_azimuthOnly)
@@ -98,7 +107,7 @@ public sealed class Gs232Rotator : IRotatorDriver
                     : null;
                 if (azimuth is not null)
                     _positionFeedback = true;
-                else
+                else if (!bypassFeedbackCache)
                     _positionFeedback ??= false;
                 return (azimuth, null);
             }
@@ -109,7 +118,7 @@ public sealed class Gs232Rotator : IRotatorDriver
             if (az is null && Gs232PositionParser.TryParseAzimuthLine(Query("C"), out var azValue))
                 az = azValue;
 
-            if (el is null && _elevationBFeedback != false)
+            if (el is null && (bypassFeedbackCache || _elevationBFeedback != false))
             {
                 var bReply = Query("B");
                 if (Gs232PositionParser.TryParseElevationLine(bReply, out var elValue))
@@ -117,13 +126,13 @@ public sealed class Gs232Rotator : IRotatorDriver
                     el = elValue;
                     _elevationBFeedback = true;
                 }
-                else
+                else if (!bypassFeedbackCache)
                     _elevationBFeedback ??= false;
             }
 
             if (az is not null || el is not null)
                 _positionFeedback = true;
-            else
+            else if (!bypassFeedbackCache)
                 _positionFeedback ??= false;
             return (az, el);
         }

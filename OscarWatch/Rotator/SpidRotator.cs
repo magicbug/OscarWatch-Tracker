@@ -144,6 +144,28 @@ public sealed class SpidRotator : IRotatorDriver
         }
     }
 
+    public (int? Azimuth, int? Elevation) ProbePosition()
+    {
+        _gate.Wait();
+        try
+        {
+            if (!_port.IsOpen)
+                throw new IOException("SPID rotator transport is not open.");
+
+            SpidRotatorCodec.BuildStatusCommand(_commandBuffer);
+            var length = Query(_commandBuffer);
+            return TryApplyPosition(length, out var position) ? position : (null, null);
+        }
+        catch (TimeoutException)
+        {
+            return (null, null);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     public void Dispose()
     {
         try
