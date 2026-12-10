@@ -4774,6 +4774,9 @@
   <data name="DbMerge.ApplySelected">
     <value>应用所选项</value>
   </data>
+  <data name="DbMerge.Apply">
+    <value>应用</value>
+  </data>
   <data name="DbMerge.NewSatellites">
     <value>新卫星</value>
   </data>
@@ -4823,13 +4826,13 @@
     <value>默认会选中新条目。对于冲突项，请确认您的本地副本，或选择已发布的版本。</value>
   </data>
   <data name="DbMerge.Intro.NoradIds">
-    <value>这些目录编号将添加到本地数据库中尚无编号的卫星。点击“应用所选项”进行更新。</value>
+    <value>这些目录编号将添加到本地数据库中尚无编号的卫星。点击“应用”进行更新。</value>
   </data>
   <data name="DbMerge.Intro.Renames">
-    <value>这些卫星在已发布数据库中有了新的首选名称（例如 OSCAR 编号）。点击“应用所选”以在本地重命名。</value>
+    <value>这些卫星在已发布数据库中有了新的首选名称（例如 OSCAR 编号）。点击“应用”以在本地重命名。</value>
   </data>
   <data name="DbMerge.Intro.Notices">
-    <value>这些操作通知将在您的本地数据库中添加、更新或清除。请点击“应用所选”。</value>
+    <value>这些操作通知将在您的本地数据库中添加、更新或清除。请点击“应用”。</value>
   </data>
   <data name="DbMerge.Summary.Matches">
     <value>您的转发器数据库与 {0} 匹配。</value>
@@ -8352,5 +8355,14 @@
   </data>
   <data name="Sstv.PostProcess.Crop.Note">
     <value>预览会压暗被裁边缘以保持分屏对比对齐；保存的副本将按白框裁剪。</value>
+  </data>
+  <data name="Terminal.Modem.Dwait">
+    <value>DWAIT (毫秒)</value>
+  </data>
+  <data name="Terminal.Modem.TxTwist">
+    <value>1200 AFSK 音调斜率 (dB)</value>
+  </data>
+  <data name="Terminal.Modem.TxTwist.Help">
+    <value>2200 Hz 空号相对于 1200 Hz 传号的增益。平坦音频使用 0 dB，平坦数据口使用 +3 至 +5 dB，若话筒预加重导致高音过调制则使用负值。</value>
   </data>
 </root>

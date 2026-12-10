@@ -4771,6 +4771,9 @@ LOS: {2} UTC
   <data name="DbMerge.ApplySelected">
     <value>選択を適用</value>
   </data>
+  <data name="DbMerge.Apply">
+    <value>適用</value>
+  </data>
   <data name="DbMerge.NewSatellites">
     <value>新しい衛星</value>
   </data>
@@ -4820,13 +4823,13 @@ LOS: {2} UTC
     <value>新規項目は既定で選択されています。競合はローカルの内容を確認するか、公開版を選んでください。</value>
   </data>
   <data name="DbMerge.Intro.NoradIds">
-    <value>これらのカタログ番号は、まだ番号がないローカルデータベースの衛星に追加されます。更新するには「選択を適用」をクリックしてください。</value>
+    <value>これらのカタログ番号は、まだ番号がないローカルデータベースの衛星に追加されます。更新するには「適用」をクリックしてください。</value>
   </data>
   <data name="DbMerge.Intro.Renames">
-    <value>公開データベースでこれらの衛星の表示名が新しくなりました（例: OSCAR 呼称）。「選択を適用」でローカル側も改名します。</value>
+    <value>公開データベースでこれらの衛星の表示名が新しくなりました（例: OSCAR 呼称）。「適用」でローカル側も改名します。</value>
   </data>
   <data name="DbMerge.Intro.Notices">
-    <value>これらの運用告知はローカルデータベースに追加・更新・削除されます。「選択を適用」をクリックしてください。</value>
+    <value>これらの運用告知はローカルデータベースに追加・更新・削除されます。「適用」をクリックしてください。</value>
   </data>
   <data name="DbMerge.Summary.Matches">
     <value>トランスポンダデータベースは {0} と一致しています。</value>
@@ -8352,5 +8355,14 @@ LOS: {2} UTC
   </data>
   <data name="Sstv.PostProcess.Crop.Note">
     <value>分割比較がずれないようプレビューでは外枠を暗く表示し、保存するコピーを白枠で切り抜きます。</value>
+  </data>
+  <data name="Terminal.Modem.Dwait">
+    <value>DWAIT (ms)</value>
+  </data>
+  <data name="Terminal.Modem.TxTwist">
+    <value>1200 AFSK トーンツイスト (dB)</value>
+  </data>
+  <data name="Terminal.Modem.TxTwist.Help">
+    <value>1200 Hz マークに対する 2200 Hz スペースの相対レベル。フラット出力は 0 dB、フラットなデータ端子では +3〜+5 dB、マイクのプリエンファシスで高音が過変調になる場合は負の値を使用します。</value>
   </data>
 </root>

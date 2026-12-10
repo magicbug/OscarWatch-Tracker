@@ -367,4 +367,30 @@ public sealed class AfskChannelSimulationTests
 
         Assert.True(toneDcd, "AFSK carrier should assert EnergyDcd even without HDLC flags");
     }
+
+    [Theory]
+    [InlineData(44100, 4.0)]
+    [InlineData(48000, 4.0)]
+    [InlineData(44100, -4.0)]
+    [InlineData(48000, -4.0)]
+    public void Tx_tone_twist_and_band_limit_stay_within_amplitude_and_decode_cleanly(int rate, double twistDb)
+    {
+        var frame = ModemTestSignals.UiFrame($"twist {twistDb:+0;-0} dB at {rate} Hz");
+        var bits = HdlcEncoder.EncodeBits([frame], HdlcEncoder.FlagsFor(150), HdlcEncoder.FlagsFor(30));
+
+        var stream = new AfskStreamModulator(rate, amplitude: 0.7, twistDb: twistDb, bandLimit: true);
+        var audio = stream.Finish(bits);
+
+        Assert.True(audio.Max(MathF.Abs) <= 0.75f, "band-limited twisted output must not clip");
+        var decoded = AfskReceiver.DecodeAll(audio, rate, AfskBitFixMode.Off);
+        Assert.Equal(frame, Assert.Single(decoded).Ax25);
+
+        // Verify test tone twist scales 2200 Hz space relative to 1200 Hz mark in the expected direction.
+        var markTone = AfskModulator.TestTone(AfskTestTone.Mark, 0.1, rate, 0.7, twistDb);
+        var spaceTone = AfskModulator.TestTone(AfskTestTone.Space, 0.1, rate, 0.7, twistDb);
+        var markRms = Math.Sqrt(markTone.Skip(markTone.Length / 4).Take(markTone.Length / 2).Average(s => s * (double)s));
+        var spaceRms = Math.Sqrt(spaceTone.Skip(spaceTone.Length / 4).Take(spaceTone.Length / 2).Average(s => s * (double)s));
+        var measuredDb = 20 * Math.Log10(spaceRms / markRms);
+        Assert.InRange(measuredDb, twistDb - 0.5, twistDb + 0.5);
+    }
 }

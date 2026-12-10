@@ -358,6 +358,34 @@ public sealed class BuiltInModemTransportTests
         Assert.InRange(peakHz, 1170, 1230);
     }
 
+    [Fact]
+    public async Task Half_duplex_waits_for_dwait_after_receive_dcd_clears()
+    {
+        await using var h = new Harness(s =>
+        {
+            s.BuiltIn.Duplex = TerminalDuplexMode.Half;
+            s.BuiltIn.Persist = 255;
+            s.BuiltIn.SlotTimeMs = 20;
+            s.BuiltIn.DwaitMs = 200;
+            s.BuiltIn.MaxChannelWaitMs = 2000;
+        });
+        await h.StartAsync();
+
+        // Feed a tone burst to assert DCD, then silence so DCD drops and starts the DWAIT timer.
+        var carrier = AfskModulator.TestTone(AfskTestTone.Alternating, 0.25, h.Audio.CaptureSampleRate, 0.5);
+        h.Audio.Feed(carrier);
+        await WaitUntilAsync(() => h.Modem.Dcd);
+
+        h.Audio.Feed(new float[h.Audio.CaptureSampleRate / 2]);
+        await WaitUntilAsync(() => !h.Modem.Dcd);
+
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        await h.Modem.SendAsync(ModemTestSignals.UiFrame("after dwait"), 0, CancellationToken.None).WaitAsync(Timeout);
+        sw.Stop();
+
+        Assert.True(sw.ElapsedMilliseconds >= 150, $"expected DWAIT hold (~200 ms), keyed after {sw.ElapsedMilliseconds} ms");
+    }
+
     /// <summary>
     /// Holds the fake soundcard while the second frame is queued, so a stalled test thread
     /// cannot let the first transmission drain and unkey before the chain is built.

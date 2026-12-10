@@ -4807,6 +4807,9 @@ Continue?</value>
   <data name="DbMerge.ApplySelected">
     <value>Apply selected</value>
   </data>
+  <data name="DbMerge.Apply">
+    <value>Apply</value>
+  </data>
   <data name="DbMerge.NewSatellites">
     <value>New satellites</value>
   </data>
@@ -4856,13 +4859,13 @@ Continue?</value>
     <value>New entries are selected by default. For conflicts, confirm your local copy or choose the published version.</value>
   </data>
   <data name="DbMerge.Intro.NoradIds">
-    <value>These catalogue numbers will be added or corrected on satellites in your local database. Click Apply selected to update.</value>
+    <value>These catalogue numbers will be added or corrected on satellites in your local database. Click Apply to update.</value>
   </data>
   <data name="DbMerge.Intro.Renames">
-    <value>These satellites have a new preferred name in the published database (for example an OSCAR designation). Click Apply selected to rename them locally.</value>
+    <value>These satellites have a new preferred name in the published database (for example an OSCAR designation). Click Apply to rename them locally.</value>
   </data>
   <data name="DbMerge.Intro.Notices">
-    <value>These operating notices will be added, updated, or cleared on satellites in your local database. Click Apply selected to update.</value>
+    <value>These operating notices will be added, updated, or cleared on satellites in your local database. Click Apply to update.</value>
   </data>
   <data name="DbMerge.Summary.Matches">
     <value>Your transponder database matches {0}.</value>
@@ -8352,5 +8355,14 @@ Latest: {1} ({2})</value>
   </data>
   <data name="Sstv.PostProcess.Crop.Note">
     <value>Preview dims trimmed edges so split-wipe comparison stays aligned; the saved copy is cropped to the white frame.</value>
+  </data>
+  <data name="Terminal.Modem.Dwait">
+    <value>DWAIT (ms)</value>
+  </data>
+  <data name="Terminal.Modem.TxTwist">
+    <value>1200 AFSK tone twist (dB)</value>
+  </data>
+  <data name="Terminal.Modem.TxTwist.Help">
+    <value>2200 Hz space tone relative to 1200 Hz mark. Use 0 dB for flat audio, +3 to +5 dB on flat data ports, or negative values if mic pre-emphasis over-drives the high tone.</value>
   </data>
 </root>

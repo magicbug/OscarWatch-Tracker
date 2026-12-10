@@ -55,8 +55,10 @@ public sealed class TerminalBuiltInModemSettingsTests
         var s = new TerminalBuiltInModemSettings
         {
             TxLevel = 5,
+            TxTwistDb = 12,
             Persist = 999,
             SlotTimeMs = 1,
+            DwaitMs = 5000,
             MaxChannelWaitMs = -5,
             TurnaroundGuardMs = 99999,
             WatchdogSeconds = 0,
@@ -71,8 +73,10 @@ public sealed class TerminalBuiltInModemSettingsTests
         s.Normalise();
 
         Assert.Equal(1.0, s.TxLevel);
+        Assert.Equal(AfskModulator.MaxTwistDb, s.TxTwistDb);
         Assert.Equal(255, s.Persist);
         Assert.Equal(10, s.SlotTimeMs);
+        Assert.Equal(TerminalBuiltInModemSettings.MaxDwaitMs, s.DwaitMs);
         Assert.Equal(0, s.MaxChannelWaitMs);
         Assert.Equal(TerminalBuiltInModemSettings.MaxTurnaroundGuardMs, s.TurnaroundGuardMs);
         Assert.Equal(TerminalBuiltInModemSettings.MinWatchdogSeconds, s.WatchdogSeconds);
@@ -85,11 +89,12 @@ public sealed class TerminalBuiltInModemSettingsTests
     }
 
     [Fact]
-    public void Nan_tx_level_falls_back_to_the_default()
+    public void Nan_tx_level_and_twist_fall_back_to_the_defaults()
     {
-        var s = new TerminalBuiltInModemSettings { TxLevel = double.NaN };
+        var s = new TerminalBuiltInModemSettings { TxLevel = double.NaN, TxTwistDb = double.NaN };
         s.Normalise();
         Assert.Equal(TerminalBuiltInModemSettings.DefaultTxLevel, s.TxLevel);
+        Assert.Equal(TerminalBuiltInModemSettings.DefaultTxTwistDb, s.TxTwistDb);
     }
 
     [Fact]

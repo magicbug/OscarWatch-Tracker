@@ -4774,6 +4774,9 @@ Duración: {4}</value>
   <data name="DbMerge.ApplySelected">
     <value>Aplicar seleccionados</value>
   </data>
+  <data name="DbMerge.Apply">
+    <value>Aplicar</value>
+  </data>
   <data name="DbMerge.NewSatellites">
     <value>Satélites nuevos</value>
   </data>
@@ -4823,13 +4826,13 @@ Duración: {4}</value>
     <value>Las entradas nuevas están seleccionadas por defecto. En conflictos, confirma tu copia local o elige la versión publicada.</value>
   </data>
   <data name="DbMerge.Intro.NoradIds">
-    <value>Estos números de catálogo se añadirán a los satélites de su base de datos local que aún no tengan uno. Pulse Aplicar seleccionados para actualizar.</value>
+    <value>Estos números de catálogo se añadirán a los satélites de su base de datos local que aún no tengan uno. Pulse Aplicar para actualizar.</value>
   </data>
   <data name="DbMerge.Intro.Renames">
-    <value>Estos satélites tienen un nuevo nombre preferido en la base publicada (por ejemplo una designación OSCAR). Pulse Aplicar selección para renombrarlos localmente.</value>
+    <value>Estos satélites tienen un nuevo nombre preferido en la base publicada (por ejemplo una designación OSCAR). Pulse Aplicar para renombrarlos localmente.</value>
   </data>
   <data name="DbMerge.Intro.Notices">
-    <value>Estos avisos de operación se añadirán, actualizarán o eliminarán en su base de datos local. Haga clic en Aplicar seleccionados.</value>
+    <value>Estos avisos de operación se añadirán, actualizarán o eliminarán en su base de datos local. Haga clic en Aplicar.</value>
   </data>
   <data name="DbMerge.Summary.Matches">
     <value>Tu base de datos de transpondedores coincide con {0}.</value>
@@ -8352,5 +8355,14 @@ Está utilizando la versión {0}.
   </data>
   <data name="Sstv.PostProcess.Crop.Note">
     <value>La vista previa atenúa los bordes recortados para mantener alineada la comparación; la copia guardada se recorta al marco blanco.</value>
+  </data>
+  <data name="Terminal.Modem.Dwait">
+    <value>DWAIT (ms)</value>
+  </data>
+  <data name="Terminal.Modem.TxTwist">
+    <value>Compensación de tono 1200 AFSK (dB)</value>
+  </data>
+  <data name="Terminal.Modem.TxTwist.Help">
+    <value>Tono espacio de 2200 Hz respecto a la marca de 1200 Hz. Usa 0 dB para audio plano, +3 a +5 dB en puertos de datos planos, o valores negativos si el preénfasis del micrófono satura el tono alto.</value>
   </data>
 </root>

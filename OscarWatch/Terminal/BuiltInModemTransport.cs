@@ -61,6 +61,7 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
     private Task? _rigTask;
     private volatile bool _rxBlank;
     private long _blankUntilTimestamp;
+    private long _dcdDroppedTimestamp;
     private volatile bool _dcd;
     private volatile bool _transmitting;
     private volatile TerminalLinkType _linkType;
@@ -315,7 +316,7 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
                         g3ruh.BitFix = bitFix;
                         g3ruh.Blanked = blanked;
                         g3ruh.Process(buffer.AsSpan(0, n), frames);
-                        _dcd = !g3ruh.Blanked && g3ruh.Dcd;
+                        UpdateDcd(!g3ruh.Blanked && g3ruh.Dcd);
                         Volatile.Write(ref _decoded, g3ruh.FrameCount);
                         Volatile.Write(ref _fixed, g3ruh.FixedCount);
                     }
@@ -324,7 +325,7 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
                         afsk.BitFix = bitFix;
                         afsk.Blanked = blanked;
                         afsk.Process(buffer.AsSpan(0, n), frames);
-                        _dcd = !afsk.Blanked && afsk.Dcd;
+                        UpdateDcd(!afsk.Blanked && afsk.Dcd);
                         Volatile.Write(ref _decoded, afsk.FrameCount);
                         Volatile.Write(ref _fixed, afsk.FixedCount);
                     }
@@ -479,7 +480,7 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
             }
             else
             {
-                var modulator = new AfskStreamModulator(_audio.PlaybackSampleRate, modem.TxLevel);
+                var modulator = new AfskStreamModulator(_audio.PlaybackSampleRate, modem.TxLevel, modem.TxTwistDb, bandLimit: true);
                 _audio.Enqueue(modulator.Append(HdlcEncoder.EncodeBits(
                     batch.Select(b => b.Frame), HdlcEncoder.FlagsFor(txDelayMs), 0)));
                 await EnqueueChainedAsync(modulator, null, batch, settings, watchdogAt, modem, ct, g3ruh: false)
@@ -575,13 +576,13 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
     private static TerminalTransmitException Watchdog(TerminalBuiltInModemSettings modem) =>
         new(TerminalTransmitFailure.Watchdog, $"Transmit watchdog: on the air for {modem.WatchdogSeconds} s");
 
-    /// <summary>p-persistence CSMA: wait for DCD to clear, then key with probability (persist + 1) / 256 per slot.</summary>
+    /// <summary>p-persistence CSMA: wait for DCD, turnaround guard, and DWAIT to clear, then key with probability (persist + 1) / 256 per slot.</summary>
     private async Task<bool> WaitForChannelAsync(TerminalBuiltInModemSettings modem, CancellationToken ct)
     {
         var deadline = Stopwatch.GetTimestamp() + (long)(modem.MaxChannelWaitMs / 1000.0 * Stopwatch.Frequency);
         while (true)
         {
-            if (!_dcd && !InGuard() && _random.Next(256) <= modem.Persist)
+            if (!_dcd && !InGuard() && !InDwait(modem.DwaitMs) && _random.Next(256) <= modem.Persist)
                 return true;
             if (Stopwatch.GetTimestamp() >= deadline)
                 return false;
@@ -589,7 +590,25 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
         }
     }
 
+    private void UpdateDcd(bool active)
+    {
+        if (_dcd && !active)
+            Interlocked.Exchange(ref _dcdDroppedTimestamp, Stopwatch.GetTimestamp());
+        _dcd = active;
+    }
+
     private bool InGuard() => Stopwatch.GetTimestamp() < Interlocked.Read(ref _blankUntilTimestamp);
+
+    private bool InDwait(int dwaitMs)
+    {
+        if (dwaitMs <= 0)
+            return false;
+        var dropped = Interlocked.Read(ref _dcdDroppedTimestamp);
+        if (dropped == 0)
+            return false;
+        var waitTicks = (long)(dwaitMs / 1000.0 * Stopwatch.Frequency);
+        return Stopwatch.GetTimestamp() - dropped < waitTicks;
+    }
 
     private void DrainQueue(List<TxItem> into)
     {

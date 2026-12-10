@@ -355,6 +355,11 @@
                     <NumericUpDown Value="{Binding TurnaroundGuardMs}" Minimum="0" Maximum="1000" Increment="10" FormatString="F0"
                                    AutomationProperties.Name="{loc:Localize Key=Terminal.Modem.Guard}" />
                   </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="4" IsVisible="{Binding ShowHalfDuplexOptions}">
+                    <TextBlock Text="{loc:Localize Key=Terminal.Modem.Dwait}" />
+                    <NumericUpDown Value="{Binding DwaitMs}" Minimum="0" Maximum="1000" Increment="10" FormatString="F0"
+                                   AutomationProperties.Name="{loc:Localize Key=Terminal.Modem.Dwait}" />
+                  </StackPanel>
                 </Grid>
 
                 <TextBlock Classes="ts-section" Text="{loc:Localize Key=Terminal.Modem.Decoding}" Margin="0,12,0,0" />
@@ -423,6 +428,15 @@
               <NumericUpDown Grid.Column="1" Minimum="1" Maximum="100" Value="{Binding TxLevelPercent}" FormatString="F0"
                              AutomationProperties.Name="{loc:Localize Key=Terminal.Modem.TxLevel}" />
             </Grid>
+            <TextBlock Text="{loc:Localize Key=Terminal.Modem.TxTwist}" />
+            <Grid ColumnDefinitions="*,70" ColumnSpacing="8">
+              <Slider Grid.Column="0" Minimum="-6" Maximum="6" Value="{Binding TxTwistDb}"
+                      TickFrequency="0.5" IsSnapToTickEnabled="True"
+                      AutomationProperties.Name="{loc:Localize Key=Terminal.Modem.TxTwist}" />
+              <NumericUpDown Grid.Column="1" Minimum="-6" Maximum="6" Increment="0.5" Value="{Binding TxTwistDb}" FormatString="F1"
+                             AutomationProperties.Name="{loc:Localize Key=Terminal.Modem.TxTwist}" />
+            </Grid>
+            <TextBlock Classes="ts-hint" Text="{loc:Localize Key=Terminal.Modem.TxTwist.Help}" />
             <TextBlock Text="{loc:Localize Key=Terminal.Modem.TxLevel9600}" />
             <Grid ColumnDefinitions="*,70" ColumnSpacing="8">
               <Slider Grid.Column="0" Minimum="1" Maximum="100" Value="{Binding TxLevel9600Percent}"

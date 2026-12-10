@@ -4774,6 +4774,9 @@ Continuare?</value>
   <data name="DbMerge.ApplySelected">
     <value>Applica selezionati</value>
   </data>
+  <data name="DbMerge.Apply">
+    <value>Applica</value>
+  </data>
   <data name="DbMerge.NewSatellites">
     <value>Nuovi satelliti</value>
   </data>
@@ -4823,13 +4826,13 @@ Continuare?</value>
     <value>Le nuove voci sono selezionate per impostazione predefinita. In caso di conflitto, conferma la copia locale oppure scegli la versione pubblicata.</value>
   </data>
   <data name="DbMerge.Intro.NoradIds">
-    <value>Questi numeri di catalogo verranno aggiunti ai satelliti del database locale che ne sono ancora sprovvisti. Fai clic su Applica selezionati per aggiornare.</value>
+    <value>Questi numeri di catalogo verranno aggiunti ai satelliti del database locale che ne sono ancora sprovvisti. Fai clic su Applica per aggiornare.</value>
   </data>
   <data name="DbMerge.Intro.Renames">
-    <value>Questi satelliti hanno un nuovo nome preferito nel database pubblicato (ad esempio una designazione OSCAR). Fare clic su Applica selezionati per rinominarli in locale.</value>
+    <value>Questi satelliti hanno un nuovo nome preferito nel database pubblicato (ad esempio una designazione OSCAR). Fare clic su Applica per rinominarli in locale.</value>
   </data>
   <data name="DbMerge.Intro.Notices">
-    <value>Questi avvisi operativi verranno aggiunti, aggiornati o rimossi nel database locale. Fare clic su Applica selezionati.</value>
+    <value>Questi avvisi operativi verranno aggiunti, aggiornati o rimossi nel database locale. Fare clic su Applica.</value>
   </data>
   <data name="DbMerge.Summary.Matches">
     <value>Il tuo database dei transponder corrisponde a {0}.</value>
@@ -8352,5 +8355,14 @@ Ultima versione: {1} ({2})</value>
   </data>
   <data name="Sstv.PostProcess.Crop.Note">
     <value>L'anteprima oscura i bordi tagliati per mantenere allineato il confronto diviso; la copia salvata è ritagliata al riquadro bianco.</value>
+  </data>
+  <data name="Terminal.Modem.Dwait">
+    <value>DWAIT (ms)</value>
+  </data>
+  <data name="Terminal.Modem.TxTwist">
+    <value>Twist toni 1200 AFSK (dB)</value>
+  </data>
+  <data name="Terminal.Modem.TxTwist.Help">
+    <value>Tono spazio 2200 Hz rispetto al tono mark 1200 Hz. Usa 0 dB per audio piatto, da +3 a +5 dB sulle porte dati piatte, oppure valori negativi se la preenfasi microfonica sovramodula il tono alto.</value>
   </data>
 </root>

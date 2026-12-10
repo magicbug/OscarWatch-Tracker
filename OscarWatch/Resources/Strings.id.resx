@@ -4774,6 +4774,9 @@ Lanjutkan?</value>
   <data name="DbMerge.ApplySelected">
     <value>Terapkan yang dipilih</value>
   </data>
+  <data name="DbMerge.Apply">
+    <value>Terapkan</value>
+  </data>
   <data name="DbMerge.NewSatellites">
     <value>Satelit baru</value>
   </data>
@@ -4823,13 +4826,13 @@ Lanjutkan?</value>
     <value>Entri baru dipilih secara bawaan. Untuk konflik, konfirmasi salinan lokal Anda atau pilih versi terbitan.</value>
   </data>
   <data name="DbMerge.Intro.NoradIds">
-    <value>Nomor katalog ini akan ditambahkan ke satelit di basis data lokal yang belum punya. Klik Terapkan yang dipilih untuk memperbarui.</value>
+    <value>Nomor katalog ini akan ditambahkan ke satelit di basis data lokal yang belum punya. Klik Terapkan untuk memperbarui.</value>
   </data>
   <data name="DbMerge.Intro.Renames">
-    <value>Satelit ini memiliki nama pilihan baru di basis data terbitan (misalnya designation OSCAR). Klik Terapkan yang dipilih untuk mengganti nama secara lokal.</value>
+    <value>Satelit ini memiliki nama pilihan baru di basis data terbitan (misalnya designation OSCAR). Klik Terapkan untuk mengganti nama secara lokal.</value>
   </data>
   <data name="DbMerge.Intro.Notices">
-    <value>Pemberitahuan operasi ini akan ditambahkan, diperbarui, atau dihapus di basis data lokal Anda. Klik Terapkan yang dipilih.</value>
+    <value>Pemberitahuan operasi ini akan ditambahkan, diperbarui, atau dihapus di basis data lokal Anda. Klik Terapkan.</value>
   </data>
   <data name="DbMerge.Summary.Matches">
     <value>Basis data transponder Anda cocok dengan {0}.</value>
@@ -8352,5 +8355,14 @@ Terbaru: {1} ({2})</value>
   </data>
   <data name="Sstv.PostProcess.Crop.Note">
     <value>Pratinjau meredupkan tepi yang dipotong agar perbandingan layar bagi tetap sejajar; salinan yang disimpan dipotong sesuai bingkai putih.</value>
+  </data>
+  <data name="Terminal.Modem.Dwait">
+    <value>DWAIT (ms)</value>
+  </data>
+  <data name="Terminal.Modem.TxTwist">
+    <value>Twist nada 1200 AFSK (dB)</value>
+  </data>
+  <data name="Terminal.Modem.TxTwist.Help">
+    <value>Nada spasi 2200 Hz relatif terhadap nada mark 1200 Hz. Gunakan 0 dB untuk audio datar, +3 hingga +5 dB pada port data datar, atau nilai negatif jika pre-emphasis mikrofon membuat nada tinggi terlalu keras.</value>
   </data>
 </root>

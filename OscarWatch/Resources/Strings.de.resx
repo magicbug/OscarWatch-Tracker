@@ -4774,6 +4774,9 @@ Fortfahren?</value>
   <data name="DbMerge.ApplySelected">
     <value>Ausgewählte übernehmen</value>
   </data>
+  <data name="DbMerge.Apply">
+    <value>Übernehmen</value>
+  </data>
   <data name="DbMerge.NewSatellites">
     <value>Neue Satelliten</value>
   </data>
@@ -4823,13 +4826,13 @@ Fortfahren?</value>
     <value>Neue Einträge sind standardmäßig ausgewählt. Bei Konflikten Ihre lokale Kopie bestätigen oder die veröffentlichte Version wählen.</value>
   </data>
   <data name="DbMerge.Intro.NoradIds">
-    <value>Diese Katalognummern werden Satelliten in Ihrer lokalen Datenbank hinzugefügt, die noch keine haben. Ausgewählte übernehmen klicken, um zu aktualisieren.</value>
+    <value>Diese Katalognummern werden Satelliten in Ihrer lokalen Datenbank hinzugefügt, die noch keine haben. Klicken Sie auf Übernehmen, um zu aktualisieren.</value>
   </data>
   <data name="DbMerge.Intro.Renames">
-    <value>Diese Satelliten haben in der veröffentlichten Datenbank einen neuen Anzeigenamen (z. B. eine OSCAR-Bezeichnung). Klicken Sie auf Auswahl übernehmen, um sie lokal umzubenennen.</value>
+    <value>Diese Satelliten haben in der veröffentlichten Datenbank einen neuen Anzeigenamen (z. B. eine OSCAR-Bezeichnung). Klicken Sie auf Übernehmen, um sie lokal umzubenennen.</value>
   </data>
   <data name="DbMerge.Intro.Notices">
-    <value>Diese Betriebshinweise werden in Ihrer lokalen Datenbank hinzugefügt, aktualisiert oder entfernt. Klicken Sie auf Ausgewählte anwenden.</value>
+    <value>Diese Betriebshinweise werden in Ihrer lokalen Datenbank hinzugefügt, aktualisiert oder entfernt. Klicken Sie auf Übernehmen.</value>
   </data>
   <data name="DbMerge.Summary.Matches">
     <value>Ihre Transponderdatenbank entspricht {0}.</value>
@@ -8352,5 +8355,14 @@ Aktuell: {1} ({2})</value>
   </data>
   <data name="Sstv.PostProcess.Crop.Note">
     <value>Die Vorschau dunkelt abgeschnittene Ränder ab, damit der geteilte Vergleich ausgerichtet bleibt; die gespeicherte Kopie wird auf den weißen Rahmen zugeschnitten.</value>
+  </data>
+  <data name="Terminal.Modem.Dwait">
+    <value>DWAIT (ms)</value>
+  </data>
+  <data name="Terminal.Modem.TxTwist">
+    <value>1200 AFSK Ton-Twist (dB)</value>
+  </data>
+  <data name="Terminal.Modem.TxTwist.Help">
+    <value>2200-Hz-Space-Ton relativ zum 1200-Hz-Mark-Ton. 0 dB für flaches Audio, +3 bis +5 dB an flachen Datenports oder negative Werte, wenn die Mikrofon-Preemphasis den hohen Ton übersteuert.</value>
   </data>
 </root>

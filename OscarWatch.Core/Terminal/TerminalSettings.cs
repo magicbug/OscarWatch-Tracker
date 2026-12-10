@@ -41,8 +41,11 @@ public sealed class TerminalBuiltInModemSettings
 {
     public const double DefaultTxLevel = 0.5;
     public const double DefaultTxLevel9600 = 0.35;
+    public const double DefaultTxTwistDb = 0.0;
     public const int DefaultPersist = 63;
     public const int DefaultSlotTimeMs = 100;
+    public const int DefaultDwaitMs = 0;
+    public const int MaxDwaitMs = 1000;
     public const int DefaultMaxChannelWaitMs = 5000;
     public const int MaxChannelWaitLimitMs = 30000;
     public const int DefaultTurnaroundGuardMs = 150;
@@ -63,6 +66,12 @@ public sealed class TerminalBuiltInModemSettings
     /// <summary>Output level, 0.01 to 1. Set so the radio deviates about 3 kHz.</summary>
     public double TxLevel { get; set; } = DefaultTxLevel;
 
+    /// <summary>
+    /// 1200 AFSK high-tone (2200 Hz) gain relative to 1200 Hz mark in dB (−6 to +6, UZ7HO HiToneRaise style).
+    /// 0 is flat; +3 to +5 dB matches receiver de-emphasis on flat data ports.
+    /// </summary>
+    public double TxTwistDb { get; set; } = DefaultTxTwistDb;
+
     /// <summary>9600 G3RUH data-port output level, 0.01 to 1.</summary>
     public double TxLevel9600 { get; set; } = DefaultTxLevel9600;
 
@@ -78,6 +87,9 @@ public sealed class TerminalBuiltInModemSettings
     public int Persist { get; set; } = DefaultPersist;
 
     public int SlotTimeMs { get; set; } = DefaultSlotTimeMs;
+
+    /// <summary>Mandatory quiet time (ms) after receive DCD clears before p-persistence slot rolls begin.</summary>
+    public int DwaitMs { get; set; } = DefaultDwaitMs;
 
     /// <summary>Give up on a busy channel after this long and report it, rather than wait for the whole pass.</summary>
     public int MaxChannelWaitMs { get; set; } = DefaultMaxChannelWaitMs;
@@ -121,6 +133,7 @@ public sealed class TerminalBuiltInModemSettings
         OutputDeviceDisplayName ??= "";
         SeparatePttPort = (SeparatePttPort ?? "").Trim();
         TxLevel = double.IsFinite(TxLevel) ? Math.Clamp(TxLevel, 0.01, 1.0) : DefaultTxLevel;
+        TxTwistDb = double.IsFinite(TxTwistDb) ? Math.Clamp(TxTwistDb, AfskModulator.MinTwistDb, AfskModulator.MaxTwistDb) : DefaultTxTwistDb;
         TxLevel9600 = double.IsFinite(TxLevel9600) ? Math.Clamp(TxLevel9600, 0.01, 1.0) : DefaultTxLevel9600;
         if (!Enum.IsDefined(RateMode))
             RateMode = BuiltInModemRateMode.Auto;
@@ -134,6 +147,7 @@ public sealed class TerminalBuiltInModemSettings
             PttLine = PttLine.Rts;
         Persist = Math.Clamp(Persist, 0, 255);
         SlotTimeMs = Math.Clamp(SlotTimeMs, 10, 1000);
+        DwaitMs = Math.Clamp(DwaitMs, 0, MaxDwaitMs);
         MaxChannelWaitMs = Math.Clamp(MaxChannelWaitMs, 0, MaxChannelWaitLimitMs);
         TurnaroundGuardMs = Math.Clamp(TurnaroundGuardMs, 0, MaxTurnaroundGuardMs);
         WatchdogSeconds = Math.Clamp(WatchdogSeconds, MinWatchdogSeconds, MaxWatchdogSeconds);

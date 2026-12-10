@@ -115,6 +115,7 @@ public sealed partial class TerminalBuiltInModemViewModel : ObservableObject, ID
         ];
 
         _txLevelPercent = (int)Math.Round(m.TxLevel * 100);
+        _txTwistDb = m.TxTwistDb;
         _txLevel9600Percent = (int)Math.Round(m.TxLevel9600 * 100);
         _selectedRateMode = RateModeOptions.First(o => o.Value == m.RateMode);
         _selectedPttMethod = PttMethodOptions.FirstOrDefault(o => o.Value == m.PttMethod) ?? PttMethodOptions[0];
@@ -132,6 +133,7 @@ public sealed partial class TerminalBuiltInModemViewModel : ObservableObject, ID
         _waitForClearChannelInFullDuplex = m.WaitForClearChannelInFullDuplex;
         _persist = m.Persist;
         _slotTimeMs = m.SlotTimeMs;
+        _dwaitMs = m.DwaitMs;
         _maxChannelWaitMs = m.MaxChannelWaitMs;
         _turnaroundGuardMs = m.TurnaroundGuardMs;
         _selectedBitFix = BitFixOptions.First(o => o.Value == m.BitFix);
@@ -170,6 +172,7 @@ public sealed partial class TerminalBuiltInModemViewModel : ObservableObject, ID
     [ObservableProperty] private Ft4AudioDeviceOption? _selectedInputDevice;
     [ObservableProperty] private Ft4AudioDeviceOption? _selectedOutputDevice;
     [ObservableProperty] private int _txLevelPercent;
+    [ObservableProperty] private double _txTwistDb;
     [ObservableProperty] private int _txLevel9600Percent;
     [ObservableProperty] private TerminalRateModeOption _selectedRateMode;
     [ObservableProperty] private bool _showG3ruhWarning;
@@ -184,6 +187,7 @@ public sealed partial class TerminalBuiltInModemViewModel : ObservableObject, ID
     [ObservableProperty] private bool _waitForClearChannelInFullDuplex;
     [ObservableProperty] private int _persist;
     [ObservableProperty] private int _slotTimeMs;
+    [ObservableProperty] private int _dwaitMs;
     [ObservableProperty] private int _maxChannelWaitMs;
     [ObservableProperty] private int _turnaroundGuardMs;
     [ObservableProperty] private TerminalBitFixOption _selectedBitFix;
@@ -537,7 +541,7 @@ public sealed partial class TerminalBuiltInModemViewModel : ObservableObject, ID
                 ? G3ruhModulator.TestPattern(TestToneLength.TotalSeconds, audio.PlaybackSampleRate,
                     Math.Clamp(TxLevel9600Percent / 100.0, 0.01, 1))
                 : AfskModulator.TestTone(SelectedTestTone.Value, TestToneLength.TotalSeconds, audio.PlaybackSampleRate,
-                    Math.Clamp(TxLevelPercent / 100.0, 0.01, 1));
+                    Math.Clamp(TxLevelPercent / 100.0, 0.01, 1), TxTwistDb);
             await ptt.KeyAsync(cts.Token).ConfigureAwait(true);
             audio.Enqueue(tone);
             await audio.WaitForDrainAsync(cts.Token).WaitAsync(TestToneLength + TimeSpan.FromSeconds(2), cts.Token).ConfigureAwait(true);
@@ -661,6 +665,7 @@ public sealed partial class TerminalBuiltInModemViewModel : ObservableObject, ID
         }
 
         m.TxLevel = TxLevelPercent / 100.0;
+        m.TxTwistDb = TxTwistDb;
         m.TxLevel9600 = TxLevel9600Percent / 100.0;
         m.RateMode = SelectedRateMode.Value;
         m.PttMethod = SelectedPttMethod.Value;
@@ -673,6 +678,7 @@ public sealed partial class TerminalBuiltInModemViewModel : ObservableObject, ID
         m.WaitForClearChannelInFullDuplex = WaitForClearChannelInFullDuplex;
         m.Persist = Persist;
         m.SlotTimeMs = SlotTimeMs;
+        m.DwaitMs = DwaitMs;
         m.MaxChannelWaitMs = MaxChannelWaitMs;
         m.TurnaroundGuardMs = TurnaroundGuardMs;
         m.BitFix = SelectedBitFix.Value;

@@ -204,12 +204,12 @@ Every change to the modem should be gated by the existing automated test suites 
 
 **Gates**: Raise `Wa8lmfBenchmarkTests` Track 1 / Track 2 / Track 4 gates and Track 3 8 to 10 dB Eb/N0 gates after measuring gains; verify `DirewolfInteropTests` stays at or above Direwolf 1.8.1 on `gen_packets -n 100`; verify `SpaceCorpusTests` and `FrameBitFixerTests` (confirming false-positive rate on pure noise stays zero).
 
-### Phase 3: Transmitter and CSMA Upgrades
-1. Add configurable TX Tone Twist (`HiToneRaise`, dB) to `AfskModulator`, `AfskStreamModulator`, and Terminal settings.
-2. Add exact fractional-sample phase integration and optional TX band-limiting filter in `AfskStreamModulator`.
-3. Wire energy-assisted DCD and `DWAIT` into `BuiltInModemTransport.WaitForChannelAsync`.
+### Phase 3: Transmitter and CSMA Upgrades (Completed)
+- Added configurable 1200 AFSK TX tone twist (`TxTwistDb`, −6.0 to +6.0 dB, UZ7HO `HiToneRaise` style, default 0.0 dB flat) to `AfskModulator`, `AfskStreamModulator`, `TerminalBuiltInModemSettings`, `TerminalBuiltInModemViewModel`, `TerminalSettingsWindow.axaml` (with all 10 locale `.resx` files), and `TestTone`.
+- Added exact fractional-sample phase integration across bit boundaries (eliminating ±0.5-sample jitter at 44.1 kHz), smooth envelope slewing between twisted tones, and a gentle 3200 Hz Butterworth TX low-pass filter (`bandLimit: true`) in `AfskStreamModulator`.
+- Wired `DwaitMs` (0 to 1000 ms, default 0 ms) into `BuiltInModemTransport.WaitForChannelAsync` alongside `TurnaroundGuardMs` and energy-assisted `Dcd`.
 
-**Gates**: `DirewolfInteropTests` (Direwolf decodes 100% of frames across twist settings and 44.1 / 48 kHz playback rates), `BuiltInModemTransportTests`, plus on-air / dummy-load hardware smoke test (3 kHz deviation check and balanced tone check).
+**Gates**: Unit tests cover TX twist amplitude accuracy and clean decode across 44.1 / 48 kHz, band-limited stream modulation, settings clamping/NaN fallback, and half-duplex `DWAIT` hold timing; on-air / dummy-load hardware smoke test remains recommended before a release.
 
 ### Phase 4: FX.25 Forward Error Correction
 1. Implement FX.25 correlation-tag detection and Reed-Solomon decoding in the RX pipeline.

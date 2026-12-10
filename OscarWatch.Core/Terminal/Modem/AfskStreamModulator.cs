@@ -10,24 +10,32 @@ public sealed class AfskStreamModulator
     private readonly int _sampleRate;
     private readonly double _samplesPerBit;
     private readonly double _amplitude;
+    private readonly double _markGain;
+    private readonly double _spaceGain;
     private readonly double _markStep;
     private readonly double _spaceStep;
     private readonly int _rampSamples;
+    private readonly AfskDemodulator.BiquadLowPass? _txLpf;
     private bool _tone = true;
+    private double _env;
     private double _phase;
     private long _bits;
     private long _samples;
 
-    public AfskStreamModulator(int sampleRate, double amplitude)
+    public AfskStreamModulator(int sampleRate, double amplitude, double twistDb = 0, bool bandLimit = false)
     {
         if (sampleRate < 8000)
             throw new ArgumentOutOfRangeException(nameof(sampleRate));
         _sampleRate = sampleRate;
         _samplesPerBit = sampleRate / AfskModulator.Baud;
         _amplitude = Math.Clamp(amplitude, 0, 1);
+        (_markGain, _spaceGain) = AfskModulator.TwistGains(twistDb);
+        _env = _markGain;
         _markStep = 2 * Math.PI * AfskModulator.MarkHz / sampleRate;
         _spaceStep = 2 * Math.PI * AfskModulator.SpaceHz / sampleRate;
         _rampSamples = (int)(sampleRate * AfskModulator.RampMs / 1000);
+        if (bandLimit && sampleRate >= 12000)
+            _txLpf = new AfskDemodulator.BiquadLowPass(3200, sampleRate);
     }
 
     /// <summary>Seconds of audio produced so far.</summary>
@@ -44,37 +52,51 @@ public sealed class AfskStreamModulator
         if (hdlcBits.Count == 0)
             return [];
 
+        // Precompute NRZI tone per bit in this piece so fractional-sample boundary integration can look ahead by 1 bit.
+        var pieceTones = new bool[hdlcBits.Count];
+        var t = _tone;
+        for (var b = 0; b < hdlcBits.Count; b++)
+        {
+            if (!hdlcBits[b])
+                t = !t;
+            pieceTones[b] = t;
+        }
+
+        _tone = t;
+
         var firstBit = _bits;
         var endBit = _bits + hdlcBits.Count;
         var endSample = (long)Math.Ceiling(endBit * _samplesPerBit);
         var output = new float[Math.Max(0, endSample - _samples)];
         var startSample = _samples;
 
-        var currentBit = -1L;
         for (var i = 0; i < output.Length; i++)
         {
             var n = startSample + i;
-            var bit = Math.Min(endBit - 1, (long)(n / _samplesPerBit));
-            while (currentBit < bit)
+            var bitStart = Math.Clamp((int)((long)(n / _samplesPerBit) - firstBit), 0, pieceTones.Length - 1);
+            var bitEnd = Math.Clamp((int)((long)((n + 1) / _samplesPerBit) - firstBit), 0, pieceTones.Length - 1);
+
+            var targetGain = pieceTones[bitStart] ? _markGain : _spaceGain;
+            _env += 0.35 * (targetGain - _env);
+            var gain = n < _rampSamples ? 0.5 - 0.5 * Math.Cos(Math.PI * n / _rampSamples) : 1.0;
+            var sample = (float)(_amplitude * _env * gain * Math.Sin(_phase));
+            output[i] = _txLpf is not null ? _txLpf.Push(sample) : sample;
+
+            if (bitEnd == bitStart)
             {
-                currentBit = currentBit < firstBit ? firstBit : currentBit + 1;
-                if (!hdlcBits[(int)(currentBit - firstBit)])
-                    _tone = !_tone;
+                _phase += pieceTones[bitStart] ? _markStep : _spaceStep;
+            }
+            else
+            {
+                var boundary = (firstBit + bitEnd) * _samplesPerBit;
+                var frac = Math.Clamp(boundary - n, 0.0, 1.0);
+                var step0 = pieceTones[bitStart] ? _markStep : _spaceStep;
+                var step1 = pieceTones[bitEnd] ? _markStep : _spaceStep;
+                _phase += frac * step0 + (1.0 - frac) * step1;
             }
 
-            var gain = n < _rampSamples ? 0.5 - 0.5 * Math.Cos(Math.PI * n / _rampSamples) : 1.0;
-            output[i] = (float)(_amplitude * gain * Math.Sin(_phase));
-            _phase += _tone ? _markStep : _spaceStep;
             if (_phase > 2 * Math.PI)
                 _phase -= 2 * Math.PI;
-        }
-
-        // Bits that produced no samples of their own (fractional timing) still advance NRZI.
-        while (currentBit < endBit - 1)
-        {
-            currentBit = currentBit < firstBit ? firstBit : currentBit + 1;
-            if (!hdlcBits[(int)(currentBit - firstBit)])
-                _tone = !_tone;
         }
 
         if (rampOut)

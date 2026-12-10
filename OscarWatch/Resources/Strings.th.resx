@@ -4774,6 +4774,9 @@ LOS: {2}
   <data name="DbMerge.ApplySelected">
     <value>ใช้รายการที่เลือก</value>
   </data>
+  <data name="DbMerge.Apply">
+    <value>ใช้</value>
+  </data>
   <data name="DbMerge.NewSatellites">
     <value>ดาวเทียมใหม่</value>
   </data>
@@ -4823,13 +4826,13 @@ LOS: {2}
     <value>รายการใหม่ถูกเลือกเป็นค่าเริ่มต้น สำหรับความขัดแย้ง ให้ยืนยันสำเนาในเครื่องหรือเลือกรุ่นที่เผยแพร่</value>
   </data>
   <data name="DbMerge.Intro.NoradIds">
-    <value>หมายเลขแคตตาล็อกเหล่านี้จะถูกเพิ่มให้ดาวเทียมในฐานข้อมูลท้องถิ่นที่ยังไม่มี กดใช้รายการที่เลือกเพื่ออัปเดต</value>
+    <value>หมายเลขแคตตาล็อกเหล่านี้จะถูกเพิ่มให้ดาวเทียมในฐานข้อมูลท้องถิ่นที่ยังไม่มี กดใช้เพื่ออัปเดต</value>
   </data>
   <data name="DbMerge.Intro.Renames">
-    <value>ดาวเทียมเหล่านี้มีชื่อที่ต้องการใหม่ในฐานข้อมูลที่เผยแพร่ (เช่น รหัส OSCAR) กดใช้รายการที่เลือกเพื่อเปลี่ยนชื่อในเครื่อง</value>
+    <value>ดาวเทียมเหล่านี้มีชื่อที่ต้องการใหม่ในฐานข้อมูลที่เผยแพร่ (เช่น รหัส OSCAR) กดใช้เพื่อเปลี่ยนชื่อในเครื่อง</value>
   </data>
   <data name="DbMerge.Intro.Notices">
-    <value>ประกาศการใช้งานเหล่านี้จะถูกเพิ่ม อัปเดต หรือลบในฐานข้อมูลในเครื่องของคุณ คลิกใช้รายการที่เลือก</value>
+    <value>ประกาศการใช้งานเหล่านี้จะถูกเพิ่ม อัปเดต หรือลบในฐานข้อมูลในเครื่องของคุณ คลิกใช้</value>
   </data>
   <data name="DbMerge.Summary.Matches">
     <value>ฐานข้อมูลทรานสปอนเดอร์ของคุณตรงกับ {0}</value>
@@ -8352,5 +8355,14 @@ LOS: {2}
   </data>
   <data name="Sstv.PostProcess.Crop.Note">
     <value>ตัวอย่างจะหรี่แสงขอบที่ถูกตัดเพื่อให้การเปรียบเทียบแบบแบ่งหน้าจอยังตรงกัน สำเนาที่บันทึกจะถูกตัดตามกรอบสีขาว</value>
+  </data>
+  <data name="Terminal.Modem.Dwait">
+    <value>DWAIT (มิลลิวินาที)</value>
+  </data>
+  <data name="Terminal.Modem.TxTwist">
+    <value>ปรับสมดุลโทน 1200 AFSK (dB)</value>
+  </data>
+  <data name="Terminal.Modem.TxTwist.Help">
+    <value>ระดับโทน Space 2200 Hz เทียบกับ Mark 1200 Hz ใช้ 0 dB สำหรับเสียงปกติ +3 ถึง +5 dB สำหรับพอร์ตข้อมูลแบบแฟลต หรือค่าติดลบหากปรีเอ็มฟาซิสของไมโครโฟนทำให้โทนสูงเกินระดับ</value>
   </data>
 </root>
