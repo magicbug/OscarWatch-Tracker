@@ -21,6 +21,11 @@ public abstract class ReceiveAudioCapture : IDisposable
     private const int FramesPerBuffer = 1024;
     /// <summary>Host buffer, in callback buffers. A smaller one overruns on some ALSA devices.</summary>
     private const int HostBuffers = 4;
+    /// <summary>
+    /// Floor for the shared-device retry. Matches FT4: a second open of a card that pass recording
+    /// already holds (PulseAudio, PipeWire, ALSA dsnoop) rejects a large fixed buffer.
+    /// </summary>
+    private const double MinSharedInputLatencySeconds = 0.03;
     private int _captureSampleRate = 48000;
     private float _peak;
     private int _overflows;
@@ -165,40 +170,110 @@ public abstract class ReceiveAudioCapture : IDisposable
         if (_captureSampleRate < 8000)
             _captureSampleRate = 48000;
 
-        var param = new StreamParameters
-        {
-            device = deviceIndex,
-            channelCount = 1,
-            sampleFormat = SampleFormat.Float32,
-            suggestedLatency = Math.Max(info.defaultHighInputLatency, HostBuffers * FramesPerBuffer / (double)_captureSampleRate),
-            hostApiSpecificStreamInfo = IntPtr.Zero,
-        };
         Interlocked.Exchange(ref _overflows, 0);
         Interlocked.Exchange(ref _droppedSamples, 0);
 
-        try
+        var attempts = BuildOpenAttempts(
+            info.defaultLowInputLatency,
+            info.defaultHighInputLatency,
+            _captureSampleRate);
+        Exception? lastError = null;
+        var failed = new List<string>();
+        foreach (var attempt in attempts)
         {
-            _input = new PaStream(
-                inParams: param,
-                outParams: null,
-                sampleRate: _captureSampleRate,
-                framesPerBuffer: FramesPerBuffer,
-                streamFlags: StreamFlags.ClipOff,
-                callback: OnInput,
-                userData: IntPtr.Zero);
-            _input.Start();
-            PortAudioRuntime.NotifyStreamOpened();
-        }
-        catch
-        {
-            try { _input?.Dispose(); } catch { /* ignore */ }
-            _input = null;
-            throw;
+            var param = new StreamParameters
+            {
+                device = deviceIndex,
+                channelCount = 1,
+                sampleFormat = SampleFormat.Float32,
+                suggestedLatency = attempt.SuggestedLatencySeconds,
+                hostApiSpecificStreamInfo = IntPtr.Zero,
+            };
+
+            try
+            {
+                _input = new PaStream(
+                    inParams: param,
+                    outParams: null,
+                    sampleRate: _captureSampleRate,
+                    framesPerBuffer: attempt.FramesPerBuffer,
+                    streamFlags: StreamFlags.ClipOff,
+                    callback: OnInput,
+                    userData: IntPtr.Zero);
+                _input.Start();
+                PortAudioRuntime.NotifyStreamOpened();
+                Log.Information(
+                    "{Decoder} capture started on '{Device}' (index {Index}) at {Rate} Hz, {Attempt}{Fallback}",
+                    _label,
+                    info.name,
+                    deviceIndex,
+                    _captureSampleRate,
+                    DescribeOpenAttempt(attempt),
+                    failed.Count == 0 ? "" : $" (after {failed.Count} rejected open(s): {string.Join("; ", failed)})");
+                return;
+            }
+            catch (Exception ex)
+            {
+                lastError = ex;
+                failed.Add(DescribeOpenAttempt(attempt));
+                Log.Debug(
+                    ex,
+                    "{Decoder} capture open failed on '{Device}' with {Attempt}",
+                    _label,
+                    info.name,
+                    failed[^1]);
+                try { _input?.Dispose(); } catch { /* ignore */ }
+                _input = null;
+            }
         }
 
-        Log.Information(
-            "{Decoder} capture started on '{Device}' (index {Index}) at {Rate} Hz, latency asked {Latency:0} ms",
-            _label, info.name, deviceIndex, _captureSampleRate, param.suggestedLatency * 1000);
+        throw lastError ?? new InvalidOperationException($"Could not open the {_label} input on '{info.name}'.");
+    }
+
+    /// <summary>
+    /// First the generous fixed buffer (avoids ALSA overruns when this is the only client).
+    /// Then the host-chosen buffer, which is what a card already opened by pass recording will accept.
+    /// </summary>
+    internal static IReadOnlyList<CaptureOpenAttempt> BuildOpenAttempts(
+        double defaultLowInputLatency,
+        double defaultHighInputLatency,
+        int sampleRate)
+    {
+        var rate = sampleRate < 8000 ? 48000 : sampleRate;
+        var generous = Math.Max(
+            PositiveOrZero(defaultHighInputLatency),
+            HostBuffers * FramesPerBuffer / (double)rate);
+        var shared = Math.Max(PositiveOrZero(defaultLowInputLatency), MinSharedInputLatencySeconds);
+        var attempts = new List<CaptureOpenAttempt>(3)
+        {
+            new(FramesPerBuffer, generous),
+        };
+        AddDistinct(attempts, new CaptureOpenAttempt(PortAudio.FramesPerBufferUnspecified, generous));
+        AddDistinct(attempts, new CaptureOpenAttempt(PortAudio.FramesPerBufferUnspecified, shared));
+        return attempts;
+    }
+
+    private static void AddDistinct(List<CaptureOpenAttempt> attempts, CaptureOpenAttempt candidate)
+    {
+        foreach (var existing in attempts)
+        {
+            if (existing.FramesPerBuffer == candidate.FramesPerBuffer
+                && Math.Abs(existing.SuggestedLatencySeconds - candidate.SuggestedLatencySeconds) < 0.0005)
+                return;
+        }
+
+        attempts.Add(candidate);
+    }
+
+    private static double PositiveOrZero(double seconds) =>
+        double.IsFinite(seconds) && seconds > 0 ? seconds : 0;
+
+    private static string DescribeOpenAttempt(CaptureOpenAttempt attempt)
+    {
+        var frames = attempt.FramesPerBuffer == PortAudio.FramesPerBufferUnspecified
+            ? "host buffer"
+            : $"{attempt.FramesPerBuffer}-frame buffer";
+        return $"{frames} at {attempt.SuggestedLatencySeconds * 1000:0} ms";
     }
 
     private StreamCallbackResult OnInput(
@@ -279,3 +354,6 @@ public abstract class ReceiveAudioCapture : IDisposable
         GC.SuppressFinalize(this);
     }
 }
+
+/// <summary>One PortAudio capture open to try, in order, until the soundcard accepts it.</summary>
+internal readonly record struct CaptureOpenAttempt(uint FramesPerBuffer, double SuggestedLatencySeconds);
