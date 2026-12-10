@@ -31,7 +31,15 @@ public partial class SatellitePickerViewModel : ViewModelBase
 
     public ObservableCollection<SatelliteItemViewModel> Satellites { get; } = [];
 
+    /// <summary>Visible satellite rows used by Select All.</summary>
     public ObservableCollection<SatelliteItemViewModel> FilteredSatellites { get; } = [];
+
+    /// <summary>
+    /// List rows for the dialogue (section headers plus satellites, selected first).
+    /// Grouping is taken when the dialogue opens, and again when the search or Show filter changes.
+    /// Ticking a box does not rebuild this list, so a row stays where it is while you work down it.
+    /// </summary>
+    public ObservableCollection<ISatellitePickerListItem> DisplayedItems { get; } = [];
 
     public SatellitePickerViewModel(
         ISettingsService settings,
@@ -72,7 +80,6 @@ public partial class SatellitePickerViewModel : ViewModelBase
                 IsStale = ElementAgeWarning.IsOldEnough(sat.EpochUtc, utcNow, warningDays),
                 EpochText = sat.EpochUtc?.ToString("yyyy-MM-dd") ?? "?"
             };
-            item.EnabledChanged += ApplyFilters;
             Satellites.Add(item);
         }
 
@@ -102,8 +109,47 @@ public partial class SatellitePickerViewModel : ViewModelBase
         }
 
         FilteredSatellites.Clear();
-        foreach (var s in Satellites.Where(x => x.IsVisible))
+        var visible = Satellites.Where(x => x.IsVisible).ToList();
+        foreach (var s in visible)
             FilteredSatellites.Add(s);
+
+        RebuildDisplayedItems(visible);
+    }
+
+    private void RebuildDisplayedItems(IReadOnlyList<SatelliteItemViewModel> visible)
+    {
+        DisplayedItems.Clear();
+        var selected = visible
+            .Where(x => x.IsEnabled)
+            .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var notSelected = visible
+            .Where(x => !x.IsEnabled)
+            .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (selected.Count == 0 || notSelected.Count == 0)
+        {
+            foreach (var s in selected.Concat(notSelected))
+                DisplayedItems.Add(s);
+            return;
+        }
+
+        DisplayedItems.Add(new SatellitePickerSectionHeaderViewModel
+        {
+            Title = _l.Get("Picker.Filter.Selected"),
+            ShowTopDivider = false
+        });
+        foreach (var s in selected)
+            DisplayedItems.Add(s);
+
+        DisplayedItems.Add(new SatellitePickerSectionHeaderViewModel
+        {
+            Title = _l.Get("Picker.Filter.NotSelected"),
+            ShowTopDivider = true
+        });
+        foreach (var s in notSelected)
+            DisplayedItems.Add(s);
     }
 
     [RelayCommand]
@@ -155,7 +201,15 @@ public partial class SatellitePickerViewModel : ViewModelBase
     }
 }
 
-public partial class SatelliteItemViewModel : ObservableObject
+public interface ISatellitePickerListItem;
+
+public sealed class SatellitePickerSectionHeaderViewModel : ISatellitePickerListItem
+{
+    public string Title { get; init; } = "";
+    public bool ShowTopDivider { get; init; }
+}
+
+public partial class SatelliteItemViewModel : ObservableObject, ISatellitePickerListItem
 {
     [ObservableProperty]
     private bool _isEnabled;
@@ -167,10 +221,6 @@ public partial class SatelliteItemViewModel : ObservableObject
     public string NoradId { get; init; } = "";
     public bool IsStale { get; init; }
     public string EpochText { get; init; } = "";
-
-    public event Action? EnabledChanged;
-
-    partial void OnIsEnabledChanged(bool value) => EnabledChanged?.Invoke();
 }
 
 public sealed record SatellitePickerFilterOption(SatellitePickerSelectionFilter Value, string Label);

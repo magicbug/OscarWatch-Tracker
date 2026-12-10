@@ -74,7 +74,10 @@ public sealed class BuiltInModemTransportTests
         await using var h = new Harness();
         await h.StartAsync();
         h.Rig.Connected = false;
-        await Task.Delay(1300);
+        // The reconnect watch polls about once a second. A fixed pause can close
+        // before that poll runs on a busy CI agent, so the rig stays down until a
+        // poll has seen it drop.
+        await WaitUntilAsync(() => h.Rig.DisconnectedStatusReads >= 1);
         h.Rig.Connected = true;
 
         await WaitUntilAsync(() => h.Rig.Calls.Count(c => c == "ptt:off") >= 2);

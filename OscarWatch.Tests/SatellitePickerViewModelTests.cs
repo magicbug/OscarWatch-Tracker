@@ -80,6 +80,149 @@ public class SatellitePickerViewModelTests
     }
 
     [Fact]
+    public void DisplayedItems_lists_selected_satellites_first_with_section_headers()
+    {
+        using var _ = TestUiCulture.Apply(DefaultLanguage);
+
+        var ao73 = Entry("AO-73", "39444");
+        var fo29 = Entry("FO-29", "24278");
+        var iss = Entry("ISS", "25544");
+        var settings = NameOnlySettings(["AO-73", "FO-29"]);
+        var tle = new StubTleService([ao73, fo29, iss]);
+        var vm = new SatellitePickerViewModel(settings, tle, LocalizationService.Instance);
+
+        Assert.Equal(
+            ["Selected", "AO-73", "FO-29", "Not Selected", "ISS"],
+            vm.DisplayedItems.Select(RowLabel).ToList());
+    }
+
+    [Fact]
+    public void Checking_a_box_leaves_the_row_under_its_current_heading()
+    {
+        using var _ = TestUiCulture.Apply(DefaultLanguage);
+
+        var ao73 = Entry("AO-73", "39444");
+        var iss = Entry("ISS", "25544");
+        var settings = NameOnlySettings(["AO-73"]);
+        var tle = new StubTleService([ao73, iss]);
+        var vm = new SatellitePickerViewModel(settings, tle, LocalizationService.Instance);
+
+        Assert.Single(vm.Satellites, s => s.Name == "ISS").IsEnabled = true;
+        Assert.Single(vm.Satellites, s => s.Name == "AO-73").IsEnabled = false;
+
+        Assert.Equal(
+            ["Selected", "AO-73", "Not Selected", "ISS"],
+            vm.DisplayedItems.Select(RowLabel).ToList());
+        Assert.Equal(["AO-73", "ISS"], vm.FilteredSatellites.Select(s => s.Name).ToList());
+    }
+
+    [Fact]
+    public void Select_all_checks_the_current_rows_without_regrouping()
+    {
+        using var _ = TestUiCulture.Apply(DefaultLanguage);
+
+        var ao73 = Entry("AO-73", "39444");
+        var fo29 = Entry("FO-29", "24278");
+        var iss = Entry("ISS", "25544");
+        var settings = NameOnlySettings(["AO-73"]);
+        var tle = new StubTleService([ao73, fo29, iss]);
+        var vm = new SatellitePickerViewModel(settings, tle, LocalizationService.Instance);
+
+        vm.SearchText = "O";
+        Assert.Equal(
+            ["Selected", "AO-73", "Not Selected", "FO-29"],
+            vm.DisplayedItems.Select(RowLabel).ToList());
+
+        vm.SelectAllCommand.Execute(null);
+
+        Assert.Equal(
+            ["Selected", "AO-73", "Not Selected", "FO-29"],
+            vm.DisplayedItems.Select(RowLabel).ToList());
+        Assert.True(Assert.Single(vm.Satellites, s => s.Name == "AO-73").IsEnabled);
+        Assert.True(Assert.Single(vm.Satellites, s => s.Name == "FO-29").IsEnabled);
+        Assert.False(Assert.Single(vm.Satellites, s => s.Name == "ISS").IsEnabled);
+    }
+
+    [Fact]
+    public void Select_none_clears_checks_without_regrouping()
+    {
+        using var _ = TestUiCulture.Apply(DefaultLanguage);
+
+        var ao73 = Entry("AO-73", "39444");
+        var iss = Entry("ISS", "25544");
+        var settings = NameOnlySettings(["AO-73"]);
+        var tle = new StubTleService([ao73, iss]);
+        var vm = new SatellitePickerViewModel(settings, tle, LocalizationService.Instance);
+
+        vm.SelectNoneCommand.Execute(null);
+
+        Assert.Equal(
+            ["Selected", "AO-73", "Not Selected", "ISS"],
+            vm.DisplayedItems.Select(RowLabel).ToList());
+        Assert.All(vm.Satellites, s => Assert.False(s.IsEnabled));
+    }
+
+    [Fact]
+    public void Show_filter_change_regroups_from_checks_made_while_the_list_was_open()
+    {
+        using var _ = TestUiCulture.Apply(DefaultLanguage);
+
+        var ao73 = Entry("AO-73", "39444");
+        var fo29 = Entry("FO-29", "24278");
+        var iss = Entry("ISS", "25544");
+        var settings = NameOnlySettings(["AO-73"]);
+        var tle = new StubTleService([ao73, fo29, iss]);
+        var vm = new SatellitePickerViewModel(settings, tle, LocalizationService.Instance);
+
+        Assert.Single(vm.Satellites, s => s.Name == "ISS").IsEnabled = true;
+        vm.SelectedSelectionFilterChoice = vm.SelectionFilterChoices
+            .Single(c => c.Value == SatellitePickerSelectionFilter.Selected);
+
+        Assert.Equal(["AO-73", "ISS"], vm.DisplayedItems.Select(RowLabel).ToList());
+    }
+
+    [Fact]
+    public void Search_change_regroups_from_checks_made_while_the_list_was_open()
+    {
+        using var _ = TestUiCulture.Apply(DefaultLanguage);
+
+        var ao07 = Entry("AO-07", "07530");
+        var ao91 = Entry("AO-91", "43017");
+        var ao92 = Entry("AO-92", "43137");
+        var settings = NameOnlySettings(["AO-91"]);
+        var tle = new StubTleService([ao07, ao91, ao92]);
+        var vm = new SatellitePickerViewModel(settings, tle, LocalizationService.Instance);
+
+        Assert.Single(vm.Satellites, s => s.Name == "AO-92").IsEnabled = true;
+        Assert.Equal(
+            ["Selected", "AO-91", "Not Selected", "AO-07", "AO-92"],
+            vm.DisplayedItems.Select(RowLabel).ToList());
+
+        vm.SearchText = "AO";
+
+        Assert.Equal(
+            ["Selected", "AO-91", "AO-92", "Not Selected", "AO-07"],
+            vm.DisplayedItems.Select(RowLabel).ToList());
+    }
+
+    [Fact]
+    public void DisplayedItems_omits_section_headers_when_only_one_group_is_visible()
+    {
+        using var _ = TestUiCulture.Apply(DefaultLanguage);
+
+        var ao73 = Entry("AO-73", "39444");
+        var fo29 = Entry("FO-29", "24278");
+        var settings = NameOnlySettings(["AO-73", "FO-29"]);
+        var tle = new StubTleService([ao73, fo29]);
+        var vm = new SatellitePickerViewModel(settings, tle, LocalizationService.Instance);
+
+        vm.SelectedSelectionFilterChoice = vm.SelectionFilterChoices
+            .Single(c => c.Value == SatellitePickerSelectionFilter.Selected);
+
+        Assert.Equal(["AO-73", "FO-29"], vm.DisplayedItems.Select(RowLabel).ToList());
+    }
+
+    [Fact]
     public void Selected_filter_excludes_unchecked_satellites_from_the_list()
     {
         using var _ = TestUiCulture.Apply(DefaultLanguage);
@@ -203,6 +346,14 @@ public class SatellitePickerViewModelTests
         Assert.Equal(["AO-07", "ISS"], settings.Current.EnabledSatelliteNames.OrderBy(n => n).ToList());
         Assert.Equal(["07530", "25544"], settings.Current.EnabledSatelliteNoradIds.OrderBy(id => id).ToList());
     }
+
+    private static string RowLabel(ISatellitePickerListItem item) =>
+        item switch
+        {
+            SatellitePickerSectionHeaderViewModel header => header.Title,
+            SatelliteItemViewModel satellite => satellite.Name,
+            _ => throw new InvalidOperationException("Unknown picker row type.")
+        };
 
     private static TestSettingsService NameOnlySettings(List<string> names)
     {
