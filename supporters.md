@@ -46,6 +46,7 @@ Thank you to everyone who has donated to support OscarWatch development.
 | Dario                    | IW0DYI         |
 | Andreas                  | DL1CMM         |
 | Simon                    | M0YKS          |
+| George                   | M1GEO          |
 
 
 If you donate and would like to be listed here, let Peter know your name and callsign.
