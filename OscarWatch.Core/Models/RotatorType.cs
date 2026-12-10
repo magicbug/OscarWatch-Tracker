@@ -20,5 +20,10 @@ public enum RotatorType
     /// <summary>
     /// MuseLab AntRunner: GRBL 1.1 on ESP32 over serial (115200). X azimuth, Y elevation, 360° = 40 mm.
     /// </summary>
-    AntRunner
+    AntRunner,
+    /// <summary>
+    /// Hamlib rotctld over TCP (default port 4533), including compatible network adaptors
+    /// such as the G-5500 Hamlib Adaptor.
+    /// </summary>
+    RotCtlTcp
 }

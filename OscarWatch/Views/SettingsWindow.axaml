@@ -1451,6 +1451,11 @@
               <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
                          FontSize="11"
                          TextWrapping="Wrap"
+                         IsVisible="{Binding ShowRotatorRotCtlNetworkNote}"
+                         Text="{loc:Localize Key=Settings.Rotator.NetworkNoteRotCtlTcp}" />
+              <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                         FontSize="11"
+                         TextWrapping="Wrap"
                          IsVisible="{Binding ShowRotatorTcpSerialNetworkNote}"
                          Text="{loc:Localize Key=Settings.Rotator.NetworkNoteTcpSerial}" />
             </StackPanel>

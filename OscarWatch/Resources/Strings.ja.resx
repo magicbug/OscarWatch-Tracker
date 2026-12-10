@@ -2035,6 +2035,9 @@ LOS: {2} UTC
   <data name="Settings.Rotator.TypeNote.AntRunner">
     <value>MuseLab AntRunner（USB）。電源投入前に北へ向けて水平にしてください。</value>
   </data>
+  <data name="Settings.Rotator.TypeNote.RotCtlTcp">
+    <value>TCP 経由の Hamlib rotctld（既定ポート 4533）。G-5500 Hamlib Adaptor などの互換ネットワークアダプターにも対応します。</value>
+  </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>アジマスのみ</value>
   </data>
@@ -2088,6 +2091,9 @@ LOS: {2} UTC
   </data>
   <data name="Settings.Rotator.AzimuthEndStopNote">
     <value>反時計回りに機械的な限界まで回したときのコンパス方位です（北は0°、南は180°）。校正用のオフセットではありません。</value>
+  </data>
+  <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
+    <value>OscarWatch は Hamlib rotctld プロトコル（p / P / S）の TCP クライアントとして接続します。既定の TCP ポートは 4533 です。Hamlib rotctld および G-5500 Hamlib Adaptor などの互換ネットワークアダプターで動作します。</value>
   </data>
   <data name="Settings.Rotator.SmartAzimuth">
     <value>スマート450°方位</value>

@@ -3715,6 +3715,9 @@ LOS: {2}
   <data name="Settings.Rotator.TypeNote.AntRunner">
     <value>MuseLab AntRunner ผ่าน USB หันไปทางทิศเหนือและปรับให้ได้ระดับก่อนเปิดเครื่อง</value>
   </data>
+  <data name="Settings.Rotator.TypeNote.RotCtlTcp">
+    <value>Hamlib rotctld ผ่าน TCP (พอร์ตเริ่มต้น 4533) รวมถึงอะแดปเตอร์เครือข่ายที่เข้ากันได้ เช่น G-5500 Hamlib Adaptor</value>
+  </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>อะซิมัทเท่านั้น</value>
   </data>
@@ -3768,6 +3771,9 @@ LOS: {2}
   </data>
   <data name="Settings.Rotator.AzimuthEndStopNote">
     <value>ทิศบนเข็มทิศเมื่อหมุนทวนเข็มนาฬิกาจนถึงขีดจำกัดทางกล (0° คือทิศเหนือ 180° คือทิศใต้) ค่านี้ไม่ใช่ค่าชดเชยสำหรับการสอบเทียบ</value>
+  </data>
+  <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
+    <value>OscarWatch เชื่อมต่อเป็นไคลเอนต์ TCP โดยใช้โปรโตคอล Hamlib rotctld (p / P / S) พอร์ต TCP เริ่มต้นคือ 4533 ใช้งานได้กับ Hamlib rotctld และอะแดปเตอร์เครือข่ายที่เข้ากันได้ เช่น G-5500 Hamlib Adaptor</value>
   </data>
   <data name="Settings.Rotator.SmartAzimuth">
     <value>อะซิมัทอัจฉริยะ 450°</value>

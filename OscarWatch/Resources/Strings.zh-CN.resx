@@ -3715,6 +3715,9 @@
   <data name="Settings.Rotator.TypeNote.AntRunner">
     <value>MuseLab AntRunner，通过 USB 连接。通电前请指向正北并调平。</value>
   </data>
+  <data name="Settings.Rotator.TypeNote.RotCtlTcp">
+    <value>通过 TCP 的 Hamlib rotctld（默认端口 4533），包括 G-5500 Hamlib Adaptor 等兼容网络适配器。</value>
+  </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>仅方位角</value>
   </data>
@@ -3768,6 +3771,9 @@
   </data>
   <data name="Settings.Rotator.AzimuthEndStopNote">
     <value>逆时针转到机械限位时的罗盘方位角（0° 为北，180° 为南）。这不是校准偏移量。</value>
+  </data>
+  <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
+    <value>OscarWatch 作为 TCP 客户端使用 Hamlib rotctld 协议（p / P / S）连接。默认 TCP 端口为 4533。兼容 Hamlib rotctld 以及 G-5500 Hamlib Adaptor 等网络适配器。</value>
   </data>
   <data name="Settings.Rotator.SmartAzimuth">
     <value>智能 450° 方位角</value>

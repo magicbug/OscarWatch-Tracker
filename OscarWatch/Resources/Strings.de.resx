@@ -3715,6 +3715,9 @@ Fortfahren?</value>
   <data name="Settings.Rotator.TypeNote.AntRunner">
     <value>MuseLab AntRunner über USB. Vor dem Einschalten nach Norden ausrichten und waagerecht stellen.</value>
   </data>
+  <data name="Settings.Rotator.TypeNote.RotCtlTcp">
+    <value>Hamlib rotctld über TCP (Standardport 4533), einschließlich kompatibler Netzwerkadapter wie dem G-5500 Hamlib Adaptor.</value>
+  </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>Nur Azimut</value>
   </data>
@@ -3768,6 +3771,9 @@ Fortfahren?</value>
   </data>
   <data name="Settings.Rotator.AzimuthEndStopNote">
     <value>Kompassrichtung am mechanischen Anschlag bei Drehung gegen den Uhrzeigersinn (0° Nord, 180° Süd). Dies ist kein Kalibrierungsversatz.</value>
+  </data>
+  <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
+    <value>OscarWatch verbindet sich als TCP-Client über das Hamlib-rotctld-Protokoll (p / P / S). Standard-TCP-Port ist 4533. Funktioniert mit Hamlib rotctld und kompatiblen Netzwerkadaptern wie dem G-5500 Hamlib Adaptor.</value>
   </data>
   <data name="Settings.Rotator.SmartAzimuth">
     <value>Intelligentes 450°-Azimut</value>

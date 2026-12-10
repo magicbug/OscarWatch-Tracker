@@ -3715,6 +3715,9 @@ Lanjutkan?</value>
   <data name="Settings.Rotator.TypeNote.AntRunner">
     <value>MuseLab AntRunner lewat USB. Arahkan ke utara dan datarkan sebelum dinyalakan.</value>
   </data>
+  <data name="Settings.Rotator.TypeNote.RotCtlTcp">
+    <value>Hamlib rotctld melalui TCP (port default 4533), termasuk adaptor jaringan yang kompatibel seperti G-5500 Hamlib Adaptor.</value>
+  </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>Hanya azimut</value>
   </data>
@@ -3768,6 +3771,9 @@ Lanjutkan?</value>
   </data>
   <data name="Settings.Rotator.AzimuthEndStopNote">
     <value>Arah kompas pada batas fisik putaran berlawanan arah jarum jam (0° utara, 180° selatan). Nilai ini bukan koreksi kalibrasi.</value>
+  </data>
+  <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
+    <value>OscarWatch terhubung sebagai klien TCP menggunakan protokol Hamlib rotctld (p / P / S). Port TCP default adalah 4533. Kompatibel dengan Hamlib rotctld dan adaptor jaringan seperti G-5500 Hamlib Adaptor.</value>
   </data>
   <data name="Settings.Rotator.SmartAzimuth">
     <value>Azimut cerdas 450°</value>

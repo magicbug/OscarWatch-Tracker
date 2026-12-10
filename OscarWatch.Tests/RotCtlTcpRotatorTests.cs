@@ -1,0 +1,367 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using OscarWatch.Core.Models;
+using OscarWatch.Rotator;
+
+namespace OscarWatch.Tests;
+
+public sealed class RotCtlTcpRotatorTests
+{
+    [Fact]
+    public void BuildSetPositionCommand_formats_invariant_two_decimals()
+    {
+        Assert.Equal("P 180.25 45.50\n", RotCtlCodec.BuildSetPositionCommand(180.25, 45.5));
+        Assert.Equal("P 0.00 0.00\n", RotCtlCodec.BuildSetPositionCommand(0, 0));
+        Assert.Equal("P 450.00 180.00\n", RotCtlCodec.BuildSetPositionCommand(450, 180));
+    }
+
+    [Fact]
+    public void TryParsePosition_handles_standard_and_nul_padded_g5500_replies()
+    {
+        Assert.True(RotCtlCodec.TryParsePosition("180.000000\n45.000000\n", out var az1, out var el1));
+        Assert.Equal(180.0, az1, precision: 6);
+        Assert.Equal(45.0, el1, precision: 6);
+
+        // Matches g5500-hamlib-adaptor-fork firmware/src/main.rs fixed [0u8; 15] buffer.
+        Assert.True(RotCtlCodec.TryParsePosition("5.00\n0.00\n\0\0\0\0\0", out var az2, out var el2));
+        Assert.Equal(5.0, az2, precision: 2);
+        Assert.Equal(0.0, el2, precision: 2);
+
+        // Extended labeled reply format.
+        Assert.True(RotCtlCodec.TryParsePosition("Azimuth: 270.40\r\nElevation: 31.80\r\nRPRT 0\r\n", out var az3, out var el3));
+        Assert.Equal(270.4, az3, precision: 2);
+        Assert.Equal(31.8, el3, precision: 2);
+
+        // Negative azimuths from standard rotctld.
+        Assert.True(RotCtlCodec.TryParsePosition("-45.50\n12.30\n", out var az4, out var el4));
+        Assert.Equal(-45.5, az4, precision: 2);
+        Assert.Equal(12.3, el4, precision: 2);
+    }
+
+    [Fact]
+    public void TryParsePosition_rejects_errors_and_invalid_replies()
+    {
+        Assert.False(RotCtlCodec.TryParsePosition("", out _, out _));
+        Assert.False(RotCtlCodec.TryParsePosition("180.00\n", out _, out _));
+        Assert.False(RotCtlCodec.TryParsePosition("RPRT -1\n", out _, out _));
+        Assert.False(RotCtlCodec.TryParsePosition("RPRT 1\n", out _, out _));
+        Assert.False(RotCtlCodec.TryParsePosition("NaN\n10.00\n", out _, out _));
+        Assert.False(RotCtlCodec.TryParsePosition("garbage\nmore\n", out _, out _));
+    }
+
+    [Fact]
+    public void Report_and_position_completeness_checks_detect_boundaries()
+    {
+        Assert.False(RotCtlCodec.HasCompleteReportReply("RPRT 0"));
+        Assert.True(RotCtlCodec.HasCompleteReportReply("RPRT 0\n"));
+        Assert.True(RotCtlCodec.HasCompleteReportReply("RPRT -5\r\n"));
+
+        Assert.True(RotCtlCodec.IsReportSuccess("RPRT 0\n"));
+        Assert.False(RotCtlCodec.IsReportSuccess("RPRT 1\n"));
+        Assert.False(RotCtlCodec.IsReportSuccess("RPRT -1\n"));
+
+        Assert.False(RotCtlCodec.HasCompletePositionReply("123.45\n"));
+        Assert.False(RotCtlCodec.HasCompletePositionReply("123.45\n67.89"));
+        Assert.True(RotCtlCodec.HasCompletePositionReply("123.45\n67.89\n"));
+        Assert.True(RotCtlCodec.HasCompletePositionReply("RPRT 1\n"));
+    }
+
+    [Fact]
+    public void Factory_creates_RotCtlTcpRotator()
+    {
+        var settings = new RotatorSettings
+        {
+            Type = RotatorType.RotCtlTcp,
+            NetworkHost = "127.0.0.1",
+            NetworkPort = 0
+        };
+
+        using var driver = RotatorDriverFactory.Create(settings);
+        Assert.IsType<RotCtlTcpRotator>(driver);
+    }
+
+    [Fact]
+    public void RotCtlTcpRotator_drives_g5500_nul_padded_protocol_and_sends_quit_on_dispose()
+    {
+        using var server = new RotCtlTcpStubServer(padGetPosTo15BytesWithNuls: true);
+        var settings = new RotatorSettings
+        {
+            Type = RotatorType.RotCtlTcp,
+            NetworkHost = "127.0.0.1",
+            NetworkPort = server.Port,
+            AzimuthRange = RotatorAzimuthRange.Deg450,
+            ElevationRange = RotatorElevationRange.Deg180
+        };
+
+        using (var rotator = new RotCtlTcpRotator("127.0.0.1", server.Port))
+        {
+            rotator.Open();
+
+            // First poll returns short values padded with trailing 0x00 bytes to 15 bytes.
+            server.SetCurrentPosition(5.0, 0.0);
+            var (az0, el0) = rotator.GetPosition();
+            Assert.Equal(5, az0);
+            Assert.Equal(0, el0);
+
+            // Subsequent SetPosition must not be corrupted by trailing NUL bytes from previous GetPos.
+            rotator.SetPosition(500.0, 210.0, settings);
+            Assert.Equal(450.0, server.LastCommandedAzimuth, precision: 2);
+            Assert.Equal(180.0, server.LastCommandedElevation, precision: 2);
+
+            rotator.SetPosition(215.4, 62.6, settings);
+            Assert.Equal(215.4, server.LastCommandedAzimuth, precision: 2);
+            Assert.Equal(62.6, server.LastCommandedElevation, precision: 2);
+
+            var (az1, el1) = rotator.GetPosition();
+            Assert.Equal(215, az1);
+            Assert.Equal(63, el1);
+
+            rotator.Stop();
+            Assert.True(server.StopCount >= 1);
+        }
+
+        Assert.True(server.WaitForQuit(TimeSpan.FromSeconds(2)));
+    }
+
+    [Fact]
+    public void RotCtlTcpRotator_reconnects_once_after_idle_peer_disconnect()
+    {
+        using var server = new RotCtlTcpStubServer(padGetPosTo15BytesWithNuls: true);
+        server.SetCurrentPosition(120.0, 30.0);
+        var settings = new RotatorSettings
+        {
+            Type = RotatorType.RotCtlTcp,
+            NetworkHost = "127.0.0.1",
+            NetworkPort = server.Port,
+            AzimuthRange = RotatorAzimuthRange.Deg450,
+            ElevationRange = RotatorElevationRange.Deg180
+        };
+
+        using var rotator = new RotCtlTcpRotator("127.0.0.1", server.Port);
+        rotator.Open();
+
+        var (az1, el1) = rotator.GetPosition();
+        Assert.Equal(120, az1);
+        Assert.Equal(30, el1);
+
+        // Simulate g5500-hamlib-adaptor's 60 s idle socket close.
+        server.DropCurrentClient();
+
+        // Next SetPosition + GetPosition should transparently reconnect once and succeed.
+        rotator.SetPosition(310.0, 45.0, settings);
+        var (az2, el2) = rotator.GetPosition();
+        Assert.Equal(310, az2);
+        Assert.Equal(45, el2);
+        Assert.True(server.AcceptedConnections >= 2);
+    }
+
+    [Fact]
+    public void RotCtlTcpRotator_returns_null_position_immediately_on_error_report()
+    {
+        using var server = new RotCtlTcpStubServer(padGetPosTo15BytesWithNuls: false)
+        {
+            FailGetPosWithError = true
+        };
+
+        using var rotator = new RotCtlTcpRotator("127.0.0.1", server.Port, commandTimeoutMs: 2000);
+        rotator.Open();
+
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var (az, el) = rotator.GetPosition();
+        sw.Stop();
+
+        Assert.Null(az);
+        Assert.Null(el);
+        Assert.True(sw.ElapsedMilliseconds < 1000, $"Expected fast error reply, took {sw.ElapsedMilliseconds}ms");
+    }
+
+    /// <summary>
+    /// Minimal loopback rotctld stub server that can emulate both standard Hamlib rotctld
+    /// and g5500-hamlib-adaptor-fork's 15-byte NUL-padded GetPos replies and idle disconnects.
+    /// </summary>
+    private sealed class RotCtlTcpStubServer : IDisposable
+    {
+        private readonly TcpListener _listener;
+        private readonly CancellationTokenSource _cts = new();
+        private readonly bool _padGetPosTo15BytesWithNuls;
+        private readonly Task _acceptLoop;
+        private readonly ManualResetEventSlim _quitReceived = new(false);
+        private readonly object _stateGate = new();
+        private TcpClient? _activeClient;
+        private double _az;
+        private double _el;
+        private int _acceptedConnections;
+        private int _stopCount;
+
+        public RotCtlTcpStubServer(bool padGetPosTo15BytesWithNuls)
+        {
+            _padGetPosTo15BytesWithNuls = padGetPosTo15BytesWithNuls;
+            _listener = new TcpListener(IPAddress.Loopback, 0);
+            _listener.Start();
+            Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
+            _acceptLoop = Task.Run(AcceptLoopAsync);
+        }
+
+        public int Port { get; }
+        public bool FailGetPosWithError { get; set; }
+        public int AcceptedConnections => Volatile.Read(ref _acceptedConnections);
+        public int StopCount => Volatile.Read(ref _stopCount);
+        public double LastCommandedAzimuth { get { lock (_stateGate) return _az; } }
+        public double LastCommandedElevation { get { lock (_stateGate) return _el; } }
+        public ConcurrentQueue<string> Commands { get; } = new();
+
+        public void SetCurrentPosition(double az, double el)
+        {
+            lock (_stateGate)
+            {
+                _az = az;
+                _el = el;
+            }
+        }
+
+        public void DropCurrentClient()
+        {
+            TcpClient? client;
+            lock (_stateGate)
+                client = _activeClient;
+
+            try { client?.Close(); } catch { /* ignore */ }
+            // Give the TCP FIN a moment to propagate on loopback.
+            Thread.Sleep(50);
+        }
+
+        public bool WaitForQuit(TimeSpan timeout) => _quitReceived.Wait(timeout);
+
+        private async Task AcceptLoopAsync()
+        {
+            while (!_cts.IsCancellationRequested)
+            {
+                TcpClient client;
+                try
+                {
+                    client = await _listener.AcceptTcpClientAsync(_cts.Token);
+                }
+                catch
+                {
+                    break;
+                }
+
+                Interlocked.Increment(ref _acceptedConnections);
+                lock (_stateGate)
+                    _activeClient = client;
+
+                _ = Task.Run(() => HandleClientAsync(client));
+            }
+        }
+
+        private async Task HandleClientAsync(TcpClient client)
+        {
+            using (client)
+            {
+                var stream = client.GetStream();
+                var buffer = new byte[512];
+                while (!_cts.IsCancellationRequested)
+                {
+                    int read;
+                    try
+                    {
+                        read = await stream.ReadAsync(buffer, _cts.Token);
+                    }
+                    catch
+                    {
+                        break;
+                    }
+
+                    if (read <= 0)
+                        break;
+
+                    var text = Encoding.ASCII.GetString(buffer, 0, read).Trim();
+                    Commands.Enqueue(text);
+
+                    if (text is "q" or "\\quit")
+                    {
+                        _quitReceived.Set();
+                        break;
+                    }
+
+                    byte[] replyBytes;
+                    if (text is "p" or "\\get_pos")
+                    {
+                        if (FailGetPosWithError)
+                        {
+                            replyBytes = Encoding.ASCII.GetBytes("RPRT 1\n");
+                        }
+                        else
+                        {
+                            double az, el;
+                            lock (_stateGate)
+                            {
+                                az = _az;
+                                el = _el;
+                            }
+
+                            var formatted = string.Create(CultureInfo.InvariantCulture, $"{az:F2}\n{el:F2}\n");
+                            if (_padGetPosTo15BytesWithNuls)
+                            {
+                                var padded = new byte[15];
+                                Encoding.ASCII.GetBytes(formatted, padded);
+                                replyBytes = padded;
+                            }
+                            else
+                            {
+                                replyBytes = Encoding.ASCII.GetBytes(formatted);
+                            }
+                        }
+                    }
+                    else if (text.StartsWith("P ", StringComparison.Ordinal))
+                    {
+                        var parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                        if (parts.Length >= 3
+                            && double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var az)
+                            && double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var el))
+                        {
+                            SetCurrentPosition(az, el);
+                            replyBytes = Encoding.ASCII.GetBytes("RPRT 0\n");
+                        }
+                        else
+                        {
+                            replyBytes = Encoding.ASCII.GetBytes("RPRT 1\n");
+                        }
+                    }
+                    else if (text is "S" or "\\stop")
+                    {
+                        Interlocked.Increment(ref _stopCount);
+                        replyBytes = Encoding.ASCII.GetBytes("RPRT 0\n");
+                    }
+                    else
+                    {
+                        replyBytes = Encoding.ASCII.GetBytes("RPRT 1\n");
+                    }
+
+                    try
+                    {
+                        await stream.WriteAsync(replyBytes, _cts.Token);
+                        await stream.FlushAsync(_cts.Token);
+                    }
+                    catch
+                    {
+                        break;
+                    }
+                }
+            }
+        }
+
+        public void Dispose()
+        {
+            _cts.Cancel();
+            try { _listener.Stop(); } catch { /* ignore */ }
+            DropCurrentClient();
+            try { _acceptLoop.Wait(500); } catch { /* ignore */ }
+            _cts.Dispose();
+            _quitReceived.Dispose();
+        }
+    }
+}
