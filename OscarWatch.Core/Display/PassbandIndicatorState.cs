@@ -228,6 +228,27 @@ public static class PassbandIndicatorCalculator
     }
 
     /// <summary>
+    /// Maps a horizontal click or drag on the passband bar (0 to 1 across the control) to a
+    /// satellite-frame downlink frequency. Clicks in the gutters clamp to the passband edges.
+    /// </summary>
+    public static bool TryMapNormalizedPositionToDownlinkKHz(
+        PassbandIndicatorState state,
+        double normalizedX,
+        out double downlinkKHz)
+    {
+        downlinkKHz = 0;
+        if (state.WidthKHz <= 0)
+            return false;
+
+        var passLeft = GutterFraction;
+        var passRight = 1.0 - GutterFraction;
+        var clamped = Math.Clamp(normalizedX, passLeft, passRight);
+        var dlNorm = (clamped - passLeft) / PassbandFraction;
+        downlinkKHz = state.DownlinkMinKHz + (dlNorm * state.WidthKHz);
+        return true;
+    }
+
+    /// <summary>
     /// FT4 and FT8 are narrow watering holes. Other DATA modes (packet, DATV, digipeaters) are not a 2.5 kHz slice.
     /// </summary>
     private static bool IsDigitalSpotMode(SatelliteTransponderMode mode) =>

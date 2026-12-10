@@ -2468,6 +2468,214 @@ public class RigControllerTests
     }
 
     [Fact]
+    public void On_screen_passband_nudge_uses_the_same_rev_pairing_as_the_main_dial()
+    {
+        var rig = new RecordingRigDriver();
+        var controller = new RigController(_ => rig);
+        var settings = new RigSettings
+        {
+            Enabled = true,
+            Type = RigType.Dummy,
+            DopplerThresholdLinearHz = 50,
+            CatDelayMs = 0
+        };
+
+        var mode = new SatelliteTransponderMode
+        {
+            DownlinkKHz = 145_865,
+            UplinkKHz = 435_110.1,
+            DownlinkMode = "USB",
+            UplinkMode = "LSB",
+            Doppler = "REV"
+        };
+
+        var ctx = new RigTrackingContext
+        {
+            TrackState = new SatelliteTrackState
+            {
+                Name = "JO-97",
+                NoradId = "22222",
+                Subpoint = new GeoCoordinate(0, 0),
+                LookAngles = new LookAngles(180, 20, 800, 0)
+            },
+            Mode = mode,
+            Corrected = DopplerFrequencyCalculator.Compute(mode, 0, 0),
+            TransmitOffsetKHz = 0,
+            ReceiveOffsetKHz = 0
+        };
+
+        controller.Update(settings, ctx);
+        Thread.Sleep(650);
+        var rxAfterInit = rig.MainHz;
+        var txAfterInit = rig.SubHz;
+        Assert.True(rxAfterInit > 0);
+
+        controller.NudgePassbandTrimKHz(2.5);
+        controller.DrainCommandQueueForTests();
+
+        var status = controller.GetStatus();
+        Assert.InRange(status.ManualReceiveAdjustKHz, 2.4, 2.6);
+        Assert.InRange(status.ManualTransmitAdjustKHz, -2.6, -2.4);
+        Assert.True(rig.MainHz > rxAfterInit, "REV downlink should rise after a positive nudge");
+        Assert.True(rig.SubHz < txAfterInit, "REV uplink should fall after a positive downlink nudge");
+    }
+
+    [Fact]
+    public void On_screen_passband_nudge_moves_both_legs_together_on_normal_doppler()
+    {
+        var rig = new RecordingRigDriver();
+        var controller = new RigController(_ => rig);
+        var settings = new RigSettings
+        {
+            Enabled = true,
+            Type = RigType.Dummy,
+            DopplerThresholdLinearHz = 50,
+            CatDelayMs = 0
+        };
+
+        var mode = new SatelliteTransponderMode
+        {
+            DownlinkKHz = 435_640,
+            UplinkKHz = 145_960,
+            DownlinkMode = "USB",
+            UplinkMode = "USB",
+            Doppler = "NOR"
+        };
+
+        var ctx = new RigTrackingContext
+        {
+            TrackState = new SatelliteTrackState
+            {
+                Name = "AO-73",
+                NoradId = "39444",
+                Subpoint = new GeoCoordinate(0, 0),
+                LookAngles = new LookAngles(180, 20, 800, 0)
+            },
+            Mode = mode,
+            Corrected = DopplerFrequencyCalculator.Compute(mode, 0, 0),
+            TransmitOffsetKHz = 0,
+            ReceiveOffsetKHz = 0
+        };
+
+        controller.Update(settings, ctx);
+        Thread.Sleep(650);
+        Assert.True(rig.MainHz > 0);
+
+        controller.NudgePassbandTrimKHz(1.0);
+        controller.DrainCommandQueueForTests();
+
+        var status = controller.GetStatus();
+        Assert.InRange(status.ManualReceiveAdjustKHz, 0.9, 1.1);
+        Assert.InRange(status.ManualTransmitAdjustKHz, 0.9, 1.1);
+    }
+
+    [Fact]
+    public void On_screen_passband_nudges_coalesce_so_hold_does_not_stack_backlog()
+    {
+        var rig = new RecordingRigDriver();
+        var controller = new RigController(_ => rig);
+        var settings = new RigSettings
+        {
+            Enabled = true,
+            Type = RigType.Dummy,
+            DopplerThresholdLinearHz = 50,
+            CatDelayMs = 0
+        };
+
+        var mode = new SatelliteTransponderMode
+        {
+            DownlinkKHz = 435_640,
+            UplinkKHz = 145_960,
+            DownlinkMode = "USB",
+            UplinkMode = "USB",
+            Doppler = "NOR"
+        };
+
+        var ctx = new RigTrackingContext
+        {
+            TrackState = new SatelliteTrackState
+            {
+                Name = "AO-73",
+                NoradId = "39444",
+                Subpoint = new GeoCoordinate(0, 0),
+                LookAngles = new LookAngles(180, 20, 800, 0)
+            },
+            Mode = mode,
+            Corrected = DopplerFrequencyCalculator.Compute(mode, 0, 0),
+            TransmitOffsetKHz = 0,
+            ReceiveOffsetKHz = 0
+        };
+
+        controller.Update(settings, ctx);
+        Thread.Sleep(650);
+
+        for (var i = 0; i < 40; i++)
+            controller.NudgePassbandTrimKHz(0.1);
+
+        controller.DrainCommandQueueForTests();
+
+        // Forty 0.1 kHz steps must fold into one 4.0 kHz trim, not a backlog of CAT writes.
+        Assert.InRange(controller.GetStatus().ManualReceiveAdjustKHz, 3.9, 4.1);
+        Assert.InRange(controller.GetStatus().ManualTransmitAdjustKHz, 3.9, 4.1);
+    }
+
+    [Fact]
+    public void On_screen_passband_absolute_tune_uses_rig_trim_not_stacked_deltas()
+    {
+        var rig = new RecordingRigDriver();
+        var controller = new RigController(_ => rig);
+        var settings = new RigSettings
+        {
+            Enabled = true,
+            Type = RigType.Dummy,
+            DopplerThresholdLinearHz = 50,
+            CatDelayMs = 0
+        };
+
+        // RS-44 style: REV, SSB nominal near the top of a 60 kHz passband.
+        var mode = new SatelliteTransponderMode
+        {
+            DownlinkKHz = 435_667,
+            UplinkKHz = 145_937.61,
+            DownlinkMode = "USB",
+            UplinkMode = "LSB",
+            Doppler = "REV"
+        };
+
+        var ctx = new RigTrackingContext
+        {
+            TrackState = new SatelliteTrackState
+            {
+                Name = "RS-44",
+                NoradId = "44909",
+                Subpoint = new GeoCoordinate(0, 0),
+                LookAngles = new LookAngles(180, 20, 800, 0)
+            },
+            Mode = mode,
+            Corrected = DopplerFrequencyCalculator.Compute(mode, 0, 0),
+            TransmitOffsetKHz = 0,
+            ReceiveOffsetKHz = 0
+        };
+
+        controller.Update(settings, ctx);
+        Thread.Sleep(650);
+        Assert.True(rig.MainHz > 0);
+
+        // Dial (or a prior relative nudge) already parked near the bottom.
+        controller.NudgePassbandTrimKHz(-50);
+        controller.DrainCommandQueueForTests();
+        Assert.InRange(controller.GetStatus().ManualReceiveAdjustKHz, -50.1, -49.9);
+
+        // Click the middle of the passband (435640). Must land on centre, not stack another −27 kHz.
+        controller.SetPassbandSatelliteDownlinkKHz(435_640);
+        controller.DrainCommandQueueForTests();
+
+        var status = controller.GetStatus();
+        Assert.InRange(status.ManualReceiveAdjustKHz, -27.1, -26.9);
+        Assert.InRange(status.ManualTransmitAdjustKHz, 26.9, 27.1);
+    }
+
+    [Fact]
     public void Rev_linear_sub_threshold_dial_jitter_does_not_capture_passband()
     {
         var rig = new RecordingRigDriver();

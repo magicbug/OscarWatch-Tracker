@@ -3508,6 +3508,12 @@ LOS: {2}
   <data name="Settings.Radio.DialSettleNote">
     <value>บน USB, LSB และ CW เชิงเส้น ลูกบิดรับต้องนิ่งนานเท่าใดก่อน OscarWatch จะกลับใช้ CAT ดอปเพลอร์ ค่าเริ่มต้น 800 ms เพิ่มหาก CAT ดึง VFO กลับขณะคุณยังจูน; ลดหากต้องการให้ติดตามกลับเร็วขึ้น</value>
   </data>
+  <data name="Settings.Radio.PassbandOnScreenTune">
+    <value>จูนพาสแบนด์บนหน้าจอ</value>
+  </data>
+  <data name="Settings.Radio.PassbandOnScreenTuneNote">
+    <value>แสดงปุ่มลบและบวกใต้แผนภาพพาสแบนด์ และลากตัวทำเครื่องหมายหรือใช้ซ้ายและขวาเมื่อแถบมีโฟกัส ใช้การชดเชยคู่แบบเดียวกับลูกบิดรับ ปิดเป็นค่าเริ่มต้น</value>
+  </data>
   <data name="Settings.Radio.UplinkResume">
     <value>รอ CAT อัปลิงก์หลังหมุนลูกบิด (ms)</value>
   </data>
@@ -7518,6 +7524,21 @@ LOS: {2}
   </data>
   <data name="Freq.PassbandShowToolTip">
     <value>แสดงแผนภาพพาสแบนด์ของทรานสปอนเดอร์เชิงเส้นนี้</value>
+  </data>
+  <data name="Freq.PassbandTuneDown">
+    <value>ลดพาสแบนด์</value>
+  </data>
+  <data name="Freq.PassbandTuneUp">
+    <value>เพิ่มพาสแบนด์</value>
+  </data>
+  <data name="Freq.PassbandTuneDownToolTip">
+    <value>เลื่อนพาสแบนด์ลง 100 Hz กด Shift+ซ้าย สำหรับ 1 kHz ลากตัวทำเครื่องหมายเพื่อกระโดด</value>
+  </data>
+  <data name="Freq.PassbandTuneUpToolTip">
+    <value>เลื่อนพาสแบนด์ขึ้น 100 Hz กด Shift+ขวา สำหรับ 1 kHz ลากตัวทำเครื่องหมายเพื่อกระโดด</value>
+  </data>
+  <data name="Freq.PassbandTuneHint">
+    <value>ลากตัวทำเครื่องหมาย หรือซ้าย / ขวาเมื่อแถบมีโฟกัส (Shift สำหรับ 1 kHz)</value>
   </data>
   <data name="Menu.Window.Moon">
     <value>ดวงจันทร์ (EME)(_M)</value>

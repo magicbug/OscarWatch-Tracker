@@ -556,6 +556,12 @@ public partial class MainViewModel : ViewModelBase
             UpdateCommunityStatusDisplays();
             _ = RefreshCommunityStatusAsync();
         };
+        Frequencies.PassbandNudgeRequested += (_, downlinkDeltaKHz) =>
+            _rig.NudgePassbandTrimKHz(downlinkDeltaKHz);
+        Frequencies.PassbandTuneToDownlinkRequested += (_, targetSatelliteDownlinkKHz) =>
+            _rig.SetPassbandSatelliteDownlinkKHz(targetSatelliteDownlinkKHz);
+        Frequencies.PassbandTuneCancelRequested += (_, _) =>
+            _rig.CancelPendingPassbandTunes();
         Frequencies.CommunityStatusContextChanged += (_, _) =>
         {
             UpdateCommunityStatusDisplays();

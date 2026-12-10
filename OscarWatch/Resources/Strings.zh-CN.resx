@@ -3508,6 +3508,12 @@
   <data name="Settings.Radio.DialSettleNote">
     <value>线性 USB、LSB 和 CW 下，接收旋钮需保持静止多久后 OscarWatch 才恢复多普勒 CAT。默认 800 毫秒。若调谐时 CAT 抢回 VFO，请增大；若希望更快恢复跟踪，请减小。</value>
   </data>
+  <data name="Settings.Radio.PassbandOnScreenTune">
+    <value>屏幕通带调谐</value>
+  </data>
+  <data name="Settings.Radio.PassbandOnScreenTuneNote">
+    <value>在通带图下方显示减号和加号，并可拖动标记，或在条带获得焦点时用左右键调谐。与接收旋钮相同的成对微调。默认关闭。</value>
+  </data>
   <data name="Settings.Radio.UplinkResume">
     <value>旋钮停止后上行 CAT 等待（毫秒）</value>
   </data>
@@ -7518,6 +7524,21 @@
   </data>
   <data name="Freq.PassbandShowToolTip">
     <value>显示此线性转发器的通带图。</value>
+  </data>
+  <data name="Freq.PassbandTuneDown">
+    <value>通带下调</value>
+  </data>
+  <data name="Freq.PassbandTuneUp">
+    <value>通带上调</value>
+  </data>
+  <data name="Freq.PassbandTuneDownToolTip">
+    <value>在通带中下移 100 Hz。Shift+左为 1 kHz。拖动标记以跳转。</value>
+  </data>
+  <data name="Freq.PassbandTuneUpToolTip">
+    <value>在通带中上移 100 Hz。Shift+右为 1 kHz。拖动标记以跳转。</value>
+  </data>
+  <data name="Freq.PassbandTuneHint">
+    <value>拖动标记，或在条带有焦点时用左右键（Shift 为 1 kHz）。</value>
   </data>
   <data name="Menu.Window.Moon">
     <value>月球 (EME)(_M)</value>

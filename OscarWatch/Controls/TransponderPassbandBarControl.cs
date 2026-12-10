@@ -1,6 +1,8 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using OscarWatch.Core.Display;
 
@@ -9,7 +11,8 @@ namespace OscarWatch.Controls;
 /// <summary>
 /// Compact horizontal transponder passband visualiser for the dark frequency overlay.
 /// Renders the active passband between out-of-band gutters, sibling mode spots (such as FT4 or CW TLM),
-/// and the live satellite-frame tuning cursor.
+/// and the live satellite-frame tuning cursor. When <see cref="TuneEnabled"/> is true, a click or drag
+/// raises <see cref="PassbandTuned"/> with the normalised horizontal position (0 to 1).
 /// </summary>
 public sealed class TransponderPassbandBarControl : Control
 {
@@ -45,6 +48,18 @@ public sealed class TransponderPassbandBarControl : Control
     public static readonly StyledProperty<PassbandIndicatorState?> PassbandStateProperty =
         AvaloniaProperty.Register<TransponderPassbandBarControl, PassbandIndicatorState?>(nameof(PassbandState));
 
+    public static readonly StyledProperty<bool> TuneEnabledProperty =
+        AvaloniaProperty.Register<TransponderPassbandBarControl, bool>(nameof(TuneEnabled));
+
+    public static readonly RoutedEvent<PassbandTunedEventArgs> PassbandTunedEvent =
+        RoutedEvent.Register<TransponderPassbandBarControl, PassbandTunedEventArgs>(
+            nameof(PassbandTuned),
+            RoutingStrategies.Bubble);
+
+    private bool _tuneDragging;
+    private bool _tuneDragMoved;
+    private double _lastRaisedNormalized = double.NaN;
+
     static TransponderPassbandBarControl()
     {
         AffectsRender<TransponderPassbandBarControl>(PassbandStateProperty);
@@ -54,6 +69,97 @@ public sealed class TransponderPassbandBarControl : Control
     {
         get => GetValue(PassbandStateProperty);
         set => SetValue(PassbandStateProperty, value);
+    }
+
+    /// <summary>When true, click and drag move the passband marker via <see cref="PassbandTuned"/>.</summary>
+    public bool TuneEnabled
+    {
+        get => GetValue(TuneEnabledProperty);
+        set => SetValue(TuneEnabledProperty, value);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == TuneEnabledProperty)
+            Cursor = TuneEnabled ? new Cursor(StandardCursorType.Hand) : Cursor.Default;
+    }
+
+    public event EventHandler<PassbandTunedEventArgs> PassbandTuned
+    {
+        add => AddHandler(PassbandTunedEvent, value);
+        remove => RemoveHandler(PassbandTunedEvent, value);
+    }
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        if (!TuneEnabled || PassbandState is null || Bounds.Width <= 0)
+            return;
+
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            return;
+
+        _tuneDragging = true;
+        _tuneDragMoved = false;
+        _lastRaisedNormalized = double.NaN;
+        e.Pointer.Capture(this);
+        Focus();
+        RaiseTune(e.GetPosition(this).X, force: true);
+        e.Handled = true;
+    }
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        if (!_tuneDragging || !TuneEnabled)
+            return;
+
+        _tuneDragMoved = true;
+        // Skip tiny moves so drag does not flood the rig thread.
+        RaiseTune(e.GetPosition(this).X, force: false);
+        e.Handled = true;
+    }
+
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+        if (!_tuneDragging)
+            return;
+
+        // Clicks already raised on press; only force a final sample after a drag.
+        RaiseTune(e.GetPosition(this).X, force: _tuneDragMoved);
+        _tuneDragging = false;
+        _tuneDragMoved = false;
+        _lastRaisedNormalized = double.NaN;
+        e.Pointer.Capture(null);
+        e.Handled = true;
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        _tuneDragging = false;
+        _tuneDragMoved = false;
+        _lastRaisedNormalized = double.NaN;
+    }
+
+    private void RaiseTune(double x, bool force)
+    {
+        if (Bounds.Width <= 0)
+            return;
+
+        var normalized = Math.Clamp(x / Bounds.Width, 0, 1);
+        // About 0.2% of the bar (~120 Hz on a 60 kHz RS-44 passband).
+        if (!force
+            && !double.IsNaN(_lastRaisedNormalized)
+            && Math.Abs(normalized - _lastRaisedNormalized) < 0.002)
+        {
+            return;
+        }
+
+        _lastRaisedNormalized = normalized;
+        RaiseEvent(new PassbandTunedEventArgs(PassbandTunedEvent, this, normalized));
     }
 
     public override void Render(DrawingContext context)
@@ -167,4 +273,16 @@ public sealed class TransponderPassbandBarControl : Control
             lastLabelRight = labelX + text.Width;
         }
     }
+}
+
+/// <summary>Normalised horizontal position (0 to 1) from a passband bar click or drag.</summary>
+public sealed class PassbandTunedEventArgs : RoutedEventArgs
+{
+    public PassbandTunedEventArgs(RoutedEvent routedEvent, object source, double normalizedX)
+        : base(routedEvent, source)
+    {
+        NormalizedX = normalizedX;
+    }
+
+    public double NormalizedX { get; }
 }

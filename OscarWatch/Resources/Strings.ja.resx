@@ -1960,6 +1960,12 @@ LOS: {2} UTC
   <data name="Settings.Radio.DialSettleNote">
     <value>リニアUSB/LSB/CWで、受信ダイヤルが止まってからドップラーCATを再開するまでの待ち時間。既定800 ms。まだ回しているのにCATがVFOを戻すときは長くし、早く追尾を再開したいときは短くします。</value>
   </data>
+  <data name="Settings.Radio.PassbandOnScreenTune">
+    <value>画面上のパスバンド同調</value>
+  </data>
+  <data name="Settings.Radio.PassbandOnScreenTuneNote">
+    <value>パスバンド図の下にマイナスとプラスを表示し、マーカーのドラッグやバーにフォーカスがあるときの左右キーで同調できます。受信ダイヤルと同じ連動トリムです。既定はオフです。</value>
+  </data>
   <data name="Settings.Radio.UplinkResume">
     <value>ダイヤル後のアップリンクCAT待ち（ms）</value>
   </data>
@@ -7518,6 +7524,21 @@ LOS: {2} UTC
   </data>
   <data name="Freq.PassbandShowToolTip">
     <value>このリニアトランスポンダーのパスバンド図を表示します。</value>
+  </data>
+  <data name="Freq.PassbandTuneDown">
+    <value>パスバンドを下げる</value>
+  </data>
+  <data name="Freq.PassbandTuneUp">
+    <value>パスバンドを上げる</value>
+  </data>
+  <data name="Freq.PassbandTuneDownToolTip">
+    <value>パスバンドを 100 Hz 下げます。Shift+左で 1 kHz。マーカーをドラッグしてジャンプ。</value>
+  </data>
+  <data name="Freq.PassbandTuneUpToolTip">
+    <value>パスバンドを 100 Hz 上げます。Shift+右で 1 kHz。マーカーをドラッグしてジャンプ。</value>
+  </data>
+  <data name="Freq.PassbandTuneHint">
+    <value>マーカーをドラッグするか、バーにフォーカスがあるとき左右キー（Shift で 1 kHz）。</value>
   </data>
   <data name="Menu.Window.Moon">
     <value>月 (EME)(_M)</value>

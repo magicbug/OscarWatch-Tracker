@@ -68,7 +68,7 @@
       <Setter Property="VerticalAlignment" Value="Stretch" />
       <Setter Property="Height" Value="36" />
     </Style>
-    <Style Selector="Button.offset-step">
+    <Style Selector="Button.offset-step, RepeatButton.offset-step">
       <Setter Property="MinHeight" Value="36" />
       <Setter Property="MinWidth" Value="0" />
       <Setter Property="Padding" Value="4,0" />
@@ -82,19 +82,33 @@
       <Setter Property="BorderBrush" Value="#FF505050" />
       <Setter Property="Foreground" Value="#FFFFFFFF" />
     </Style>
-    <Style Selector="Button.offset-step /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="Button.offset-step /template/ ContentPresenter#PART_ContentPresenter, RepeatButton.offset-step /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
-    <Style Selector="Button.offset-step:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="Button.offset-step:pointerover /template/ ContentPresenter#PART_ContentPresenter, RepeatButton.offset-step:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="#FF354535" />
       <Setter Property="BorderBrush" Value="#FF609060" />
       <Setter Property="Foreground" Value="#FFE0FFE0" />
     </Style>
-    <Style Selector="Button.offset-step:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="Button.offset-step:pressed /template/ ContentPresenter#PART_ContentPresenter, RepeatButton.offset-step:pressed /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="#FF243024" />
       <Setter Property="BorderBrush" Value="#FF507050" />
       <Setter Property="Foreground" Value="#FFE0FFE0" />
+    </Style>
+    <Style Selector="RepeatButton.passband-tune">
+      <Setter Property="MinWidth" Value="48" />
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="Width" Value="48" />
+      <Setter Property="Height" Value="36" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontFamily" Value="Segoe UI, sans-serif" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.store-offset">
       <Setter Property="MinHeight" Value="36" />
@@ -910,10 +924,15 @@
               </Grid>
             </Grid>
 
-            <controls:TransponderPassbandBarControl PassbandState="{Binding PassbandState}"
+            <controls:TransponderPassbandBarControl x:Name="PassbandBar"
+                                                    PassbandState="{Binding PassbandState}"
+                                                    TuneEnabled="{Binding ShowPassbandTuneControls}"
                                                     Height="32"
                                                     HorizontalAlignment="Stretch"
-                                                    AutomationProperties.Name="{Binding PassbandStatusText}" />
+                                                    Focusable="{Binding ShowPassbandTuneControls}"
+                                                    AutomationProperties.Name="{Binding PassbandStatusText}"
+                                                    PassbandTuned="OnPassbandBarTuned"
+                                                    KeyDown="OnPassbandBarKeyDown" />
 
             <Grid ColumnDefinitions="12*,76*,12*"
                   IsVisible="{Binding ShowPassbandUplinkScale}">
@@ -923,6 +942,27 @@
                 <TextBlock Grid.Column="2" Classes="passband-scale" Text="{Binding PassbandUplinkRightText}" HorizontalAlignment="Right" />
               </Grid>
             </Grid>
+
+            <StackPanel Orientation="Horizontal"
+                        Spacing="10"
+                        HorizontalAlignment="Center"
+                        IsVisible="{Binding ShowPassbandTuneControls}"
+                        Margin="0,4,0,0">
+              <RepeatButton Classes="offset-step passband-tune"
+                            Content="−"
+                            Delay="250"
+                            Interval="40"
+                            Command="{Binding NudgePassbandDownCommand}"
+                            ToolTip.Tip="{loc:Localize Key=Freq.PassbandTuneDownToolTip}"
+                            AutomationProperties.Name="{loc:Localize Key=Freq.PassbandTuneDown}" />
+              <RepeatButton Classes="offset-step passband-tune"
+                            Content="+"
+                            Delay="250"
+                            Interval="40"
+                            Command="{Binding NudgePassbandUpCommand}"
+                            ToolTip.Tip="{loc:Localize Key=Freq.PassbandTuneUpToolTip}"
+                            AutomationProperties.Name="{loc:Localize Key=Freq.PassbandTuneUp}" />
+            </StackPanel>
           </StackPanel>
         </Border>
 

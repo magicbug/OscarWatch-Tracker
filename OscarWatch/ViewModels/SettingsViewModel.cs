@@ -438,6 +438,9 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     private bool _rigDopplerPassLogEnabled;
 
     [ObservableProperty]
+    private bool _rigPassbandOnScreenTuneEnabled;
+
+    [ObservableProperty]
     private int _rigCatDelayMs = 50;
 
     [ObservableProperty]
@@ -1527,6 +1530,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             InteractiveUplinkResumeMs = InteractiveDialResumePolicy.ResolveUplinkResumeMs(RigInteractiveUplinkResumeMs),
             DopplerAdaptiveThresholdEnabled = RigDopplerAdaptiveThresholdEnabled,
             DopplerPassLogEnabled = RigDopplerPassLogEnabled,
+            PassbandOnScreenTuneEnabled = RigPassbandOnScreenTuneEnabled,
             CatDelayMs = RigCatDelayMs,
             KenwoodHardwareRtsEnabled = RigKenwoodHardwareRtsEnabled,
             KenwoodTraceEnabled = RigKenwoodTraceEnabled,
@@ -1870,6 +1874,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             RigInteractiveUplinkResumeMs = InteractiveDialResumePolicy.ResolveUplinkResumeMs(rig.InteractiveUplinkResumeMs);
             RigDopplerAdaptiveThresholdEnabled = rig.DopplerAdaptiveThresholdEnabled;
             RigDopplerPassLogEnabled = rig.DopplerPassLogEnabled;
+            RigPassbandOnScreenTuneEnabled = rig.PassbandOnScreenTuneEnabled;
             RigCatDelayMs = rig.CatDelayMs;
             RigKenwoodHardwareRtsEnabled = rig.KenwoodHardwareRtsEnabled;
             RigKenwoodTraceEnabled = rig.KenwoodTraceEnabled;

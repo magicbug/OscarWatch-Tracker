@@ -3508,6 +3508,12 @@ Continuare?</value>
   <data name="Settings.Radio.DialSettleNote">
     <value>In USB, LSB e CW lineari, indica per quanto tempo la manopola di ricezione deve restare ferma prima che OscarWatch riprenda il controllo Doppler tramite CAT. Predefinito: 800 ms. Aumenta il valore se CAT riprende il controllo del VFO mentre stai ancora regolando; riducilo se vuoi ripristinare prima l'inseguimento.</value>
   </data>
+  <data name="Settings.Radio.PassbandOnScreenTune">
+    <value>Sintonizzazione passband a schermo</value>
+  </data>
+  <data name="Settings.Radio.PassbandOnScreenTuneNote">
+    <value>Mostra meno e più sotto il diagramma di passband e consente di trascinare il cursore o usare Sinistra e Destra mentre la barra ha il focus. Usa la stessa trim accoppiata della manopola di ricezione. Disattivata di default.</value>
+  </data>
   <data name="Settings.Radio.UplinkResume">
     <value>Attesa CAT uplink dopo la manopola (ms)</value>
   </data>
@@ -7518,6 +7524,21 @@ Ultima versione: {1} ({2})</value>
   </data>
   <data name="Freq.PassbandShowToolTip">
     <value>Mostra il diagramma della banda passante di questo transponder lineare.</value>
+  </data>
+  <data name="Freq.PassbandTuneDown">
+    <value>Abbassa passband</value>
+  </data>
+  <data name="Freq.PassbandTuneUp">
+    <value>Alza passband</value>
+  </data>
+  <data name="Freq.PassbandTuneDownToolTip">
+    <value>Sposta di 100 Hz verso il basso nella passband. Maiusc+Sinistra per 1 kHz. Trascina il cursore per saltare.</value>
+  </data>
+  <data name="Freq.PassbandTuneUpToolTip">
+    <value>Sposta di 100 Hz verso l'alto nella passband. Maiusc+Destra per 1 kHz. Trascina il cursore per saltare.</value>
+  </data>
+  <data name="Freq.PassbandTuneHint">
+    <value>Trascina il cursore, oppure Sinistra / Destra con la barra in focus (Maiusc per 1 kHz).</value>
   </data>
   <data name="Menu.Window.Moon">
     <value>_Luna (EME)</value>

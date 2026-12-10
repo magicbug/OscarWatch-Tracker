@@ -114,6 +114,11 @@ public sealed class RigController : IRigController, IDisposable
     private int _handsOffMainPollMissStreak;
     private double _passbandDownlinkAdjustKHz;
     private double _passbandUplinkAdjustKHz;
+    private readonly object _passbandTuneLock = new();
+    private double _pendingPassbandNudgeKHz;
+    private bool _passbandNudgeCommandQueued;
+    private double? _pendingPassbandAbsoluteDownlinkKHz;
+    private bool _passbandAbsoluteCommandQueued;
     private RigStatusKind _statusKind = RigStatusKind.None;
     private string? _statusPort;
     private string? _statusDetail;
@@ -225,6 +230,66 @@ public sealed class RigController : IRigController, IDisposable
             AbsorbReceiveKHz = absorbReceiveKHz,
             AbsorbTransmitKHz = absorbTransmitKHz
         });
+
+    /// <summary>
+    /// Nudge the linear passband trim by a downlink delta in kHz (same NOR/REV pairing as the Main dial).
+    /// Forces an immediate CAT write when tracking so the radio follows without waiting for the next Doppler step.
+    /// </summary>
+    public void NudgePassbandTrimKHz(double downlinkDeltaKHz)
+    {
+        if (Math.Abs(downlinkDeltaKHz) < 1e-9)
+            return;
+
+        var shouldEnqueue = false;
+        lock (_passbandTuneLock)
+        {
+            // A relative step replaces a stale absolute jump still waiting in the queue.
+            _pendingPassbandAbsoluteDownlinkKHz = null;
+            _passbandAbsoluteCommandQueued = false;
+            _pendingPassbandNudgeKHz += downlinkDeltaKHz;
+            if (!_passbandNudgeCommandQueued)
+            {
+                _passbandNudgeCommandQueued = true;
+                shouldEnqueue = true;
+            }
+        }
+
+        if (shouldEnqueue)
+            Enqueue(new RigCommand(RigCommandKind.NudgePassbandTrim));
+    }
+
+    public void SetPassbandSatelliteDownlinkKHz(double targetSatelliteDownlinkKHz)
+    {
+        if (targetSatelliteDownlinkKHz <= 0)
+            return;
+
+        var shouldEnqueue = false;
+        lock (_passbandTuneLock)
+        {
+            // Absolute target wins; drop relative backlog so a click is not followed by old arrow steps.
+            _pendingPassbandNudgeKHz = 0;
+            _passbandNudgeCommandQueued = false;
+            _pendingPassbandAbsoluteDownlinkKHz = targetSatelliteDownlinkKHz;
+            if (!_passbandAbsoluteCommandQueued)
+            {
+                _passbandAbsoluteCommandQueued = true;
+                shouldEnqueue = true;
+            }
+        }
+
+        if (shouldEnqueue)
+            Enqueue(new RigCommand(RigCommandKind.SetPassbandSatelliteDownlink));
+    }
+
+    public void CancelPendingPassbandTunes()
+    {
+        lock (_passbandTuneLock)
+        {
+            _pendingPassbandNudgeKHz = 0;
+            _pendingPassbandAbsoluteDownlinkKHz = null;
+            // Leave queued flags as-is: the in-flight command will take an empty/no-op pending value.
+        }
+    }
 
     /// <summary>Enqueue latest pass/settings for the rig thread (~1–4 Hz from UI).</summary>
     public void PublishContext(RigSettings settings, RigTrackingContext? context, bool reinitializePass = false, bool? catPausedOverride = null) =>
@@ -580,6 +645,14 @@ public sealed class RigController : IRigController, IDisposable
                     _passbandDownlinkAdjustKHz = ClampPassbandTrimKHz(_passbandDownlinkAdjustKHz - command.AbsorbReceiveKHz);
                     _passbandUplinkAdjustKHz = ClampPassbandTrimKHz(_passbandUplinkAdjustKHz - command.AbsorbTransmitKHz);
                     ApplyPublishState(_cachedSettings, command.Context, catPausedOverride: command.CatPausedOverride);
+                    break;
+
+                case RigCommandKind.NudgePassbandTrim:
+                    ApplyCoalescedPassbandNudge();
+                    break;
+
+                case RigCommandKind.SetPassbandSatelliteDownlink:
+                    ApplyCoalescedPassbandAbsolute();
                     break;
 
                 case RigCommandKind.UpdateSynchronously:
@@ -1233,10 +1306,145 @@ public sealed class RigController : IRigController, IDisposable
     /// Largest manual passband trim (per leg) that knob tuning can add. Larger values mean the
     /// dial reading is not a real tune, and the trim would push the CAT frequency out of range.
     /// </summary>
-    internal const double PassbandTrimLimitKHz = 100.0;
+    internal const double PassbandTrimLimitKHz = PassbandTrimMath.LimitKHz;
 
     internal static double ClampPassbandTrimKHz(double trimKHz) =>
         Math.Clamp(trimKHz, -PassbandTrimLimitKHz, PassbandTrimLimitKHz);
+
+    /// <summary>
+    /// Minimum gap between CAT writes from on-screen passband drag. Trim still updates every nudge;
+    /// a forced write on the next loop covers the final position after the drag stops.
+    /// </summary>
+    private const int PassbandNudgeCatMinIntervalMs = 100;
+
+    private DateTime _lastPassbandNudgeCatWriteUtc = DateTime.MinValue;
+
+    private void ApplyCoalescedPassbandNudge()
+    {
+        double delta;
+        lock (_passbandTuneLock)
+        {
+            delta = _pendingPassbandNudgeKHz;
+            _pendingPassbandNudgeKHz = 0;
+            _passbandNudgeCommandQueued = false;
+        }
+
+        ApplyPassbandNudge(delta);
+
+        var requeue = false;
+        lock (_passbandTuneLock)
+        {
+            if (Math.Abs(_pendingPassbandNudgeKHz) >= 1e-9 && !_passbandNudgeCommandQueued)
+            {
+                _passbandNudgeCommandQueued = true;
+                requeue = true;
+            }
+        }
+
+        if (requeue)
+            Enqueue(new RigCommand(RigCommandKind.NudgePassbandTrim));
+    }
+
+    private void ApplyCoalescedPassbandAbsolute()
+    {
+        double? target;
+        lock (_passbandTuneLock)
+        {
+            target = _pendingPassbandAbsoluteDownlinkKHz;
+            _pendingPassbandAbsoluteDownlinkKHz = null;
+            _passbandAbsoluteCommandQueued = false;
+        }
+
+        if (target is > 0)
+            ApplyPassbandAbsoluteSatelliteDownlink(target.Value);
+
+        var requeue = false;
+        lock (_passbandTuneLock)
+        {
+            if (_pendingPassbandAbsoluteDownlinkKHz is > 0 && !_passbandAbsoluteCommandQueued)
+            {
+                _passbandAbsoluteCommandQueued = true;
+                requeue = true;
+            }
+        }
+
+        if (requeue)
+            Enqueue(new RigCommand(RigCommandKind.SetPassbandSatelliteDownlink));
+    }
+
+    /// <summary>
+    /// Move trim so satellite-frame downlink equals <paramref name="targetSatelliteDownlinkKHz"/>.
+    /// Uses the rig thread's own trim (not the UI copy) so a stale overlay cannot overshoot.
+    /// </summary>
+    private void ApplyPassbandAbsoluteSatelliteDownlink(double targetSatelliteDownlinkKHz)
+    {
+        if (_cachedContext is null || targetSatelliteDownlinkKHz <= 0)
+            return;
+
+        var (rxRangeRate, txRangeRate) = ResolveRangeRatesForDoppler(_cachedContext);
+        var bare = DopplerFrequencyCalculator.Compute(
+            _cachedContext.Mode,
+            rxRangeRate,
+            _cachedContext.ReceiveOffsetKHz,
+            _cachedContext.TransmitOffsetKHz,
+            passbandDownlinkAdjustKHz: 0,
+            passbandUplinkAdjustKHz: 0,
+            _cachedContext.DopplerStrategy,
+            txRangeRate);
+        var neededDown = Math.Clamp(
+            targetSatelliteDownlinkKHz - bare.SatelliteReceiveKHz,
+            -PassbandTrimMath.LimitKHz,
+            PassbandTrimMath.LimitKHz);
+        ApplyPassbandNudge(neededDown - _passbandDownlinkAdjustKHz);
+    }
+
+    private void ApplyPassbandNudge(double downlinkDeltaKHz)
+    {
+        if (_cachedContext is null || Math.Abs(downlinkDeltaKHz) < 1e-9)
+            return;
+
+        var reverse = _cachedContext.Mode.DopplerCorrection == DopplerCorrection.Reverse;
+        var (newDown, newUp) = PassbandTrimMath.ApplyDownlinkNudge(
+            _passbandDownlinkAdjustKHz,
+            _passbandUplinkAdjustKHz,
+            downlinkDeltaKHz,
+            reverse);
+
+        if (NearlyEqual(newDown, _passbandDownlinkAdjustKHz) && NearlyEqual(newUp, _passbandUplinkAdjustKHz))
+            return;
+
+        _passbandDownlinkAdjustKHz = newDown;
+        _passbandUplinkAdjustKHz = newUp;
+        _forceFrequencyApply = true;
+        // Hold dial capture even when the CAT write is throttled or delayed, otherwise
+        // SyncManualFromMainDial treats the old dial as a knob tune and undoes the jump.
+        MarkProgrammaticFrequencySettle();
+        LogDopplerEvent(
+            _cachedSettings,
+            _cachedContext,
+            ComputeDoppler(_cachedContext),
+            _thresholdHz,
+            ResolveWriteThresholdHz(_cachedSettings, _cachedContext),
+            "passband_nudge",
+            notes: $"delta_khz={downlinkDeltaKHz:0.000}");
+        SyncDisplayFrequencies(ComputeDoppler(_cachedContext));
+
+        if (!_cachedSettings.Enabled
+            || (_cachedCatPausedOverride ?? _cachedSettings.CatUpdatesPaused)
+            || !_isTracking)
+        {
+            return;
+        }
+
+        var now = DateTime.UtcNow;
+        if ((now - _lastPassbandNudgeCatWriteUtc).TotalMilliseconds < PassbandNudgeCatMinIntervalMs)
+            return;
+
+        _lastPassbandNudgeCatWriteUtc = now;
+        WriteDopplerFrequencies(_cachedSettings, _cachedContext);
+        SyncDisplayFrequencies(ComputeDoppler(_cachedContext));
+        ArmDialMatchBeforePassbandCapture();
+    }
 
     private void ProcessAutomaticDoppler(RigSettings settings, RigTrackingContext context)
     {
@@ -1300,9 +1508,13 @@ public sealed class RigController : IRigController, IDisposable
         var deltaFromBaselineHz = dialHz - expectedMainHz;
         var threshold = KnobTuneThresholdHz();
 
+        // Operator returned the dial to the pure Doppler baseline: drop phantom trim.
+        // Do not clear when the dial still shows the old frequency after an on-screen / CAT
+        // trim write (_lastRigRxHz already moved); that is lag, not a return-to-centre.
         if (Math.Abs(dialHz - pureBaselineHz) < threshold
             && (Math.Abs(_passbandDownlinkAdjustKHz) > 0.0001
-                || Math.Abs(_passbandUplinkAdjustKHz) > 0.0001))
+                || Math.Abs(_passbandUplinkAdjustKHz) > 0.0001)
+            && (_lastRigRxHz <= 0 || Math.Abs(dialHz - _lastRigRxHz) < threshold))
         {
             _passbandDownlinkAdjustKHz = 0;
             _passbandUplinkAdjustKHz = 0;
@@ -1318,23 +1530,11 @@ public sealed class RigController : IRigController, IDisposable
             return;
 
         var deltaKhz = deltaFromBaselineHz / 1000.0;
-        double newDown;
-        double newUp;
-        if (context.Mode.DopplerCorrection == DopplerCorrection.Reverse)
-        {
-            // REV: Main dial up → downlink nominal up, uplink nominal down (single and dual radio).
-            newDown = _passbandDownlinkAdjustKHz + deltaKhz;
-            newUp = _passbandUplinkAdjustKHz - deltaKhz;
-        }
-        else
-        {
-            // NOR: both nominals move with Main dial (single and dual radio).
-            newDown = _passbandDownlinkAdjustKHz + deltaKhz;
-            newUp = _passbandUplinkAdjustKHz + deltaKhz;
-        }
-
-        newDown = ClampPassbandTrimKHz(newDown);
-        newUp = ClampPassbandTrimKHz(newUp);
+        var (newDown, newUp) = PassbandTrimMath.ApplyDownlinkNudge(
+            _passbandDownlinkAdjustKHz,
+            _passbandUplinkAdjustKHz,
+            deltaKhz,
+            reverse: context.Mode.DopplerCorrection == DopplerCorrection.Reverse);
 
         if (NearlyEqual(newDown, _passbandDownlinkAdjustKHz) && NearlyEqual(newUp, _passbandUplinkAdjustKHz))
             return;
@@ -3944,6 +4144,8 @@ public sealed class RigController : IRigController, IDisposable
     {
         PublishContext,
         PublishMoonContextAbsorbingTrim,
+        NudgePassbandTrim,
+        SetPassbandSatelliteDownlink,
         UpdateSynchronously,
         RunTrackingLoopOnce,
         ApplySelectedCtcss,

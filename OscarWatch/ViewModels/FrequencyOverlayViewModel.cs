@@ -45,6 +45,7 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
     private double _rigPassbandDownlinkAdjustKHz;
     private double _rigPassbandUplinkAdjustKHz;
     private bool _passbandSyncSuspended;
+    private DateTime _optimisticPassbandUntilUtc = DateTime.MinValue;
     private bool _dopplerLeadActiveLatched;
 
     [ObservableProperty]
@@ -54,6 +55,7 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(ShowLeadTuningPanelVisible))]
     [NotifyPropertyChangedFor(nameof(ShowPassbandIndicator))]
     [NotifyPropertyChangedFor(nameof(ShowPassbandReveal))]
+    [NotifyPropertyChangedFor(nameof(ShowPassbandTuneControls))]
     private bool _hasTransponderData;
 
     [ObservableProperty]
@@ -86,6 +88,7 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowPassbandIndicator))]
     [NotifyPropertyChangedFor(nameof(ShowPassbandReveal))]
+    [NotifyPropertyChangedFor(nameof(ShowPassbandTuneControls))]
     [NotifyPropertyChangedFor(nameof(PassbandIsInBand))]
     [NotifyPropertyChangedFor(nameof(PassbandIsNearEdge))]
     [NotifyPropertyChangedFor(nameof(PassbandIsOutOfBand))]
@@ -94,6 +97,7 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowPassbandIndicator))]
     [NotifyPropertyChangedFor(nameof(ShowPassbandReveal))]
+    [NotifyPropertyChangedFor(nameof(ShowPassbandTuneControls))]
     private bool _showPassbandVisual = true;
 
     [ObservableProperty]
@@ -125,6 +129,13 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
 
     public bool ShowPassbandIndicator =>
         ShowPassbandVisual && HasTransponderData && PassbandState is not null;
+
+    /// <summary>
+    /// Minus and plus under the passband bar, drag, and focused left/right. Off until the operator
+    /// enables it under Settings, Radio.
+    /// </summary>
+    public bool ShowPassbandTuneControls =>
+        ShowPassbandIndicator && _settings.Current.Rig.PassbandOnScreenTuneEnabled;
 
     /// <summary>One-line control that brings the passband diagram back after the operator hides it.</summary>
     public bool ShowPassbandReveal =>
@@ -580,6 +591,7 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         ShowPassbandVisual = _settings.Current.ShowFrequencyPassband;
         SetMoonMode(_settings.Current.Eme.TrackMoon);
         OnPropertyChanged(nameof(OverlayMargin));
+        OnPropertyChanged(nameof(ShowPassbandTuneControls));
         RequestOverlayReclamp();
     }
 
@@ -822,6 +834,15 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
     /// <summary>Height may change when modes load; view reclamps on next layout pass.</summary>
     public event EventHandler? OverlayLayoutChanged;
 
+    /// <summary>Downlink passband nudge in kHz for the rig thread (same NOR/REV pairing as the Main dial).</summary>
+    public event EventHandler<double>? PassbandNudgeRequested;
+
+    /// <summary>Absolute satellite-frame downlink (kHz) from a passband bar click or drag.</summary>
+    public event EventHandler<double>? PassbandTuneToDownlinkRequested;
+
+    /// <summary>Drop coalesced arrow / button passband nudges that have not reached the radio yet.</summary>
+    public event EventHandler? PassbandTuneCancelRequested;
+
     /// <summary>TX/RX micro-adjust offsets changed — rig should refresh CAT promptly.</summary>
     /// <remarks>Event arg is <c>true</c> when transponder mode changed (full pass re-init); <c>false</c> for RX offset edits only.</remarks>
     public event EventHandler<bool>? OffsetsChanged;
@@ -962,6 +983,122 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
     public void AdjustActiveOffsetHz(int deltaHz)
     {
         ActiveOffsetKHz = Math.Clamp(ActiveOffsetKHz + deltaHz / 1000.0, OffsetMinKHz, OffsetMaxKHz);
+    }
+
+    /// <summary>Fine step for the on-screen passband tune (100 Hz on the downlink).</summary>
+    public const int PassbandTuneStepHz = 100;
+
+    /// <summary>Coarse step when Shift is held (1 kHz on the downlink).</summary>
+    public const int PassbandTuneCoarseStepHz = 1000;
+
+    [RelayCommand]
+    private void NudgePassbandDown() => NudgePassbandHz(-PassbandTuneStepHz);
+
+    [RelayCommand]
+    private void NudgePassbandUp() => NudgePassbandHz(PassbandTuneStepHz);
+
+    [RelayCommand]
+    private void NudgePassbandDownCoarse() => NudgePassbandHz(-PassbandTuneCoarseStepHz);
+
+    [RelayCommand]
+    private void NudgePassbandUpCoarse() => NudgePassbandHz(PassbandTuneCoarseStepHz);
+
+    /// <summary>Nudge the paired passband trim by a downlink delta in hertz.</summary>
+    public void NudgePassbandHz(int deltaHz)
+    {
+        if (!ShowPassbandTuneControls || deltaHz == 0)
+            return;
+
+        ApplyOptimisticPassbandNudge(deltaHz / 1000.0);
+        PassbandNudgeRequested?.Invoke(this, deltaHz / 1000.0);
+    }
+
+    /// <summary>
+    /// Stop a held Left/Right key-repeat backlog and freeze the radio at the current marker.
+    /// </summary>
+    public void StopPassbandArrowTune()
+    {
+        if (!ShowPassbandTuneControls)
+            return;
+
+        PassbandTuneCancelRequested?.Invoke(this, EventArgs.Empty);
+        if (PassbandState is null)
+            return;
+
+        // Commit the overlay's current satellite-frame downlink so pending steps do not keep walking.
+        PassbandTuneToDownlinkRequested?.Invoke(this, PassbandState.SatelliteDownlinkKHz);
+        _optimisticPassbandUntilUtc = DateTime.UtcNow.AddMilliseconds(2000);
+    }
+
+    /// <summary>
+    /// Move the satellite-frame downlink marker to a frequency from a click or drag on the passband bar.
+    /// Uses an absolute target (not a delta from the overlay's trim copy) so a stale UI trim cannot overshoot.
+    /// </summary>
+    public void TunePassbandToSatelliteDownlinkKHz(double targetDownlinkKHz)
+    {
+        if (!ShowPassbandTuneControls || SelectedMode is null || targetDownlinkKHz <= 0)
+            return;
+
+        var bare = DopplerFrequencyCalculator.Compute(
+            SelectedMode,
+            _lastRangeRateKmPerSec,
+            ReceiveOffsetKHz,
+            GetEffectiveTransmitOffsetKHz(),
+            passbandDownlinkAdjustKHz: 0,
+            passbandUplinkAdjustKHz: 0,
+            DopplerStrategy);
+        var neededDown = Math.Clamp(
+            targetDownlinkKHz - bare.SatelliteReceiveKHz,
+            -PassbandTrimMath.LimitKHz,
+            PassbandTrimMath.LimitKHz);
+        if (Math.Abs(neededDown - _rigPassbandDownlinkAdjustKHz) < 0.00005)
+            return;
+
+        ApplyOptimisticPassbandAbsolute(neededDown);
+        PassbandTuneToDownlinkRequested?.Invoke(this, targetDownlinkKHz);
+    }
+
+    /// <summary>
+    /// Move the marker and frequency readouts immediately so drag does not wait on CAT.
+    /// The rig thread still applies the same delta and writes the radio when it can.
+    /// </summary>
+    private void ApplyOptimisticPassbandNudge(double downlinkDeltaKHz)
+    {
+        if (Math.Abs(downlinkDeltaKHz) < 1e-9)
+            return;
+
+        var reverse = PassbandState?.IsInverting == true
+            || SelectedMode?.DopplerCorrection == DopplerCorrection.Reverse;
+        (_rigPassbandDownlinkAdjustKHz, _rigPassbandUplinkAdjustKHz) = PassbandTrimMath.ApplyDownlinkNudge(
+            _rigPassbandDownlinkAdjustKHz,
+            _rigPassbandUplinkAdjustKHz,
+            downlinkDeltaKHz,
+            reverse);
+        _optimisticPassbandUntilUtc = DateTime.UtcNow.AddMilliseconds(2000);
+        RefreshFrequencyDisplay();
+    }
+
+    private void ApplyOptimisticPassbandAbsolute(double neededDownlinkAdjustKHz)
+    {
+        var reverse = PassbandState?.IsInverting == true
+            || SelectedMode?.DopplerCorrection == DopplerCorrection.Reverse;
+        _rigPassbandDownlinkAdjustKHz = neededDownlinkAdjustKHz;
+        _rigPassbandUplinkAdjustKHz = reverse ? -neededDownlinkAdjustKHz : neededDownlinkAdjustKHz;
+        _optimisticPassbandUntilUtc = DateTime.UtcNow.AddMilliseconds(2000);
+        RefreshFrequencyDisplay();
+    }
+
+    /// <summary>Maps a 0–1 horizontal position on the passband bar to a tune.</summary>
+    public void TunePassbandFromNormalizedBarPosition(double normalizedX)
+    {
+        if (PassbandState is null)
+            return;
+
+        if (!PassbandIndicatorCalculator.TryMapNormalizedPositionToDownlinkKHz(
+                PassbandState, normalizedX, out var downlinkKHz))
+            return;
+
+        TunePassbandToSatelliteDownlinkKHz(downlinkKHz);
     }
 
     /// <summary>Receive offset nudge in Hz (applied to downlink nominal before doppler).</summary>
@@ -1152,10 +1289,16 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         if (Math.Abs(_rigPassbandDownlinkAdjustKHz - downlinkAdjustKHz) < 0.0001
             && Math.Abs(_rigPassbandUplinkAdjustKHz - uplinkAdjustKHz) < 0.0001)
         {
+            _optimisticPassbandUntilUtc = DateTime.MinValue;
             // Moon may have been idle while satellite already held this trim; still push through.
             Moon.SyncRigPassbandAdjustments(downlinkAdjustKHz, uplinkAdjustKHz);
             return;
         }
+
+        // On-screen tune updates the overlay first; ignore stale rig status until it catches up
+        // (or the hold expires). Prevents the marker snapping back for a frame mid-click.
+        if (DateTime.UtcNow < _optimisticPassbandUntilUtc)
+            return;
 
         _rigPassbandDownlinkAdjustKHz = downlinkAdjustKHz;
         _rigPassbandUplinkAdjustKHz = uplinkAdjustKHz;

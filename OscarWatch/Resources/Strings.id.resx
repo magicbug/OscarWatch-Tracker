@@ -3508,6 +3508,12 @@ Lanjutkan?</value>
   <data name="Settings.Radio.DialSettleNote">
     <value>Pada USB, LSB, dan CW linear, berapa lama dial terima harus diam sebelum OscarWatch melanjutkan CAT Doppler. Bawaan 800 ms. Naikkan jika CAT menarik VFO kembali saat Anda masih menyetel; turunkan jika ingin pelacakan kembali lebih cepat.</value>
   </data>
+  <data name="Settings.Radio.PassbandOnScreenTune">
+    <value>Penyetelan passband di layar</value>
+  </data>
+  <data name="Settings.Radio.PassbandOnScreenTuneNote">
+    <value>Menampilkan minus dan plus di bawah diagram passband, dan memungkinkan menyeret penanda atau memakai Kiri dan Kanan saat bilah fokus. Memakai trim berpasangan yang sama seperti dial penerima. Nonaktif secara bawaan.</value>
+  </data>
   <data name="Settings.Radio.UplinkResume">
     <value>Tunggu CAT uplink setelah dial (ms)</value>
   </data>
@@ -7518,6 +7524,21 @@ Terbaru: {1} ({2})</value>
   </data>
   <data name="Freq.PassbandShowToolTip">
     <value>Tampilkan diagram pita lolos untuk transponder linear ini.</value>
+  </data>
+  <data name="Freq.PassbandTuneDown">
+    <value>Turunkan passband</value>
+  </data>
+  <data name="Freq.PassbandTuneUp">
+    <value>Naikkan passband</value>
+  </data>
+  <data name="Freq.PassbandTuneDownToolTip">
+    <value>Geser 100 Hz ke bawah di passband. Shift+Kiri untuk 1 kHz. Seret penanda untuk lompat.</value>
+  </data>
+  <data name="Freq.PassbandTuneUpToolTip">
+    <value>Geser 100 Hz ke atas di passband. Shift+Kanan untuk 1 kHz. Seret penanda untuk lompat.</value>
+  </data>
+  <data name="Freq.PassbandTuneHint">
+    <value>Seret penanda, atau Kiri / Kanan saat bilah fokus (Shift untuk 1 kHz).</value>
   </data>
   <data name="Menu.Window.Moon">
     <value>_Bulan (EME)</value>

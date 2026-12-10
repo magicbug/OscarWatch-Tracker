@@ -238,6 +238,12 @@ public sealed class RigSettings
     public bool DopplerPassLogEnabled { get; set; }
 
     /// <summary>
+    /// When true, the frequency panel shows on-screen passband tune controls under the passband bar
+    /// (minus and plus, drag the marker, left and right while the bar is focused). Off by default.
+    /// </summary>
+    public bool PassbandOnScreenTuneEnabled { get; set; }
+
+    /// <summary>
     /// Lead time in ms (0 = automatic: half CAT delay, capped internally).
     /// Does not change CAT pacing delay.
     /// </summary>

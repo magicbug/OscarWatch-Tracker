@@ -75,6 +75,14 @@ public class PassbandIndicatorTests
         Assert.False(state.Spots[1].IsBeacon);
         Assert.NotNull(state.Spots[1].SpanNormalized);
         Assert.True(state.Spots[1].NormalizedPosition > PassbandIndicatorCalculator.GutterFraction);
+
+        Assert.True(PassbandIndicatorCalculator.TryMapNormalizedPositionToDownlinkKHz(
+            state, state.DownlinkMarkerPosition, out var mappedCentre));
+        Assert.InRange(mappedCentre, 435_639.5, 435_640.5);
+
+        Assert.True(PassbandIndicatorCalculator.TryMapNormalizedPositionToDownlinkKHz(
+            state, PassbandIndicatorCalculator.GutterFraction, out var mappedLow));
+        Assert.InRange(mappedLow, 435_609.5, 435_610.5);
     }
 
     [Fact]

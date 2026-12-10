@@ -30,11 +30,14 @@ public partial class MainWindow : Window
     private double _timelineResizeStartHeight;
     private IPointer? _timelineResizePointer;
     private bool _hardwareShutdownComplete;
+    /// <summary>−1 while Left is driving passband tune, +1 for Right, 0 when idle.</summary>
+    private int _passbandArrowDirection;
 
     public MainWindow()
     {
         InitializeComponent();
         AddHandler(KeyDownEvent, OnGlobalKeyDown, RoutingStrategies.Tunnel);
+        AddHandler(KeyUpEvent, OnGlobalKeyUp, RoutingStrategies.Tunnel);
         AddHandler(PointerMovedEvent, OnResizePointerMoved, RoutingStrategies.Tunnel);
         AddHandler(PointerReleasedEvent, OnResizePointerReleased, RoutingStrategies.Tunnel);
         AddHandler(PointerCaptureLostEvent, OnResizePointerCaptureLost, RoutingStrategies.Tunnel);
@@ -368,6 +371,43 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (e.Key is Key.Left or Key.Right)
+        {
+            if (IsTextEntryFocused(TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement()))
+                return;
+
+            if (DataContext is not MainViewModel passbandMain
+                || !passbandMain.Frequencies.ShowPassbandTuneControls)
+            {
+                return;
+            }
+
+            // Plain Left/Right (and Shift for 1 kHz) step the on-screen passband trim.
+            // When that setting is off, leave the keys for map pan and other controls.
+            var modifiers = e.KeyModifiers & ~KeyModifiers.Shift;
+            if (modifiers != KeyModifiers.None)
+                return;
+
+            var direction = e.Key == Key.Right ? 1 : -1;
+            // Opposite arrow while the other was repeating: drop the backlog and freeze here.
+            if (_passbandArrowDirection != 0 && _passbandArrowDirection != direction)
+            {
+                passbandMain.Frequencies.StopPassbandArrowTune();
+                _passbandArrowDirection = 0;
+                e.Handled = true;
+                return;
+            }
+
+            _passbandArrowDirection = direction;
+            var coarse = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+            var passbandStepHz = coarse
+                ? FrequencyOverlayViewModel.PassbandTuneCoarseStepHz
+                : FrequencyOverlayViewModel.PassbandTuneStepHz;
+            passbandMain.Frequencies.NudgePassbandHz(direction * passbandStepHz);
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key is not (Key.Add or Key.Subtract))
             return;
 
@@ -380,6 +420,16 @@ public partial class MainWindow : Window
         const int stepHz = 10;
         main.Frequencies.AdjustActiveOffsetHz(e.Key == Key.Add ? stepHz : -stepHz);
         e.Handled = true;
+    }
+
+    private void OnGlobalKeyUp(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Left or Key.Right))
+            return;
+
+        var direction = e.Key == Key.Right ? 1 : -1;
+        if (_passbandArrowDirection == direction)
+            _passbandArrowDirection = 0;
     }
 
     private static bool IsTextEntryFocused(IInputElement? focused)

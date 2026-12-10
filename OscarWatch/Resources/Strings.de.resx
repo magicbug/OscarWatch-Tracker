@@ -3508,6 +3508,12 @@ Fortfahren?</value>
   <data name="Settings.Radio.DialSettleNote">
     <value>Bei linearem USB, LSB und CW: wie lange der Empfangs-VFO stillstehen muss, bevor OscarWatch die Doppler-CAT fortsetzt. Standard 800 ms. Erhöhen, wenn CAT den VFO zurückholt, während Sie noch abstimmen; verringern, wenn die Nachführung früher zurückkehren soll.</value>
   </data>
+  <data name="Settings.Radio.PassbandOnScreenTune">
+    <value>Passband-Abstimmung auf dem Bildschirm</value>
+  </data>
+  <data name="Settings.Radio.PassbandOnScreenTuneNote">
+    <value>Zeigt Minus und Plus unter dem Passband-Diagramm und lässt die Markierung ziehen oder Links und Rechts nutzen, solange die Leiste Fokus hat. Dieselbe gekoppelte Trim-Einstellung wie am Empfangs-VFO. Standardmäßig aus.</value>
+  </data>
   <data name="Settings.Radio.UplinkResume">
     <value>Uplink-CAT-Wartezeit nach VFO (ms)</value>
   </data>
@@ -7518,6 +7524,21 @@ Aktuell: {1} ({2})</value>
   </data>
   <data name="Freq.PassbandShowToolTip">
     <value>Passband-Diagramm für diesen linearen Transponder anzeigen.</value>
+  </data>
+  <data name="Freq.PassbandTuneDown">
+    <value>Passband nach unten</value>
+  </data>
+  <data name="Freq.PassbandTuneUp">
+    <value>Passband nach oben</value>
+  </data>
+  <data name="Freq.PassbandTuneDownToolTip">
+    <value>100 Hz im Passband nach unten. Umschalt+Links für 1 kHz. Markierung ziehen zum Springen.</value>
+  </data>
+  <data name="Freq.PassbandTuneUpToolTip">
+    <value>100 Hz im Passband nach oben. Umschalt+Rechts für 1 kHz. Markierung ziehen zum Springen.</value>
+  </data>
+  <data name="Freq.PassbandTuneHint">
+    <value>Markierung ziehen, oder Links / Rechts bei Fokus auf der Leiste (Umschalt für 1 kHz).</value>
   </data>
   <data name="Menu.Window.Moon">
     <value>_Mond (EME)</value>

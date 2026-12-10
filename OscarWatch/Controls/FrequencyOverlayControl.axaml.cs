@@ -367,6 +367,37 @@ public partial class FrequencyOverlayControl : UserControl
       vm.AdjustActiveOffsetHz(deltaHz);
   }
 
+  private void OnPassbandBarTuned(object? sender, PassbandTunedEventArgs e)
+  {
+    if (DataContext is not FrequencyOverlayViewModel vm)
+      return;
+
+    vm.TunePassbandFromNormalizedBarPosition(e.NormalizedX);
+  }
+
+  private void OnPassbandBarKeyDown(object? sender, KeyEventArgs e)
+  {
+    if (DataContext is not FrequencyOverlayViewModel vm || !vm.ShowPassbandTuneControls)
+      return;
+
+    var coarse = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+    switch (e.Key)
+    {
+      case Key.Left:
+        vm.NudgePassbandHz(coarse
+            ? -FrequencyOverlayViewModel.PassbandTuneCoarseStepHz
+            : -FrequencyOverlayViewModel.PassbandTuneStepHz);
+        e.Handled = true;
+        break;
+      case Key.Right:
+        vm.NudgePassbandHz(coarse
+            ? FrequencyOverlayViewModel.PassbandTuneCoarseStepHz
+            : FrequencyOverlayViewModel.PassbandTuneStepHz);
+        e.Handled = true;
+        break;
+    }
+  }
+
   private static (double X, double Y) ClampPosition(
     double x,
     double y,

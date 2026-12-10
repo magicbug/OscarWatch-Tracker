@@ -2881,6 +2881,21 @@ Continue?</value>
   <data name="Freq.PassbandShowToolTip">
     <value>Show the passband diagram for this linear transponder.</value>
   </data>
+  <data name="Freq.PassbandTuneDown">
+    <value>Tune passband down</value>
+  </data>
+  <data name="Freq.PassbandTuneUp">
+    <value>Tune passband up</value>
+  </data>
+  <data name="Freq.PassbandTuneDownToolTip">
+    <value>Move 100 Hz down the passband. Shift+Left for 1 kHz. Drag the marker to jump.</value>
+  </data>
+  <data name="Freq.PassbandTuneUpToolTip">
+    <value>Move 100 Hz up the passband. Shift+Right for 1 kHz. Drag the marker to jump.</value>
+  </data>
+  <data name="Freq.PassbandTuneHint">
+    <value>Drag the marker, or Left / Right while the bar is focused (Shift for 1 kHz).</value>
+  </data>
   <data name="Settings.Station.DisplayName">
     <value>Display name</value>
   </data>
@@ -3540,6 +3555,12 @@ Continue?</value>
   </data>
   <data name="Settings.Radio.DialSettleNote">
     <value>On linear USB, LSB, and CW, how long the receive dial must stay still before OscarWatch resumes Doppler CAT. Default 800 ms. Increase if CAT takes the VFO back while you are still tuning; decrease if you want tracking back sooner.</value>
+  </data>
+  <data name="Settings.Radio.PassbandOnScreenTune">
+    <value>On-screen passband tune</value>
+  </data>
+  <data name="Settings.Radio.PassbandOnScreenTuneNote">
+    <value>Shows minus and plus under the passband diagram, and lets you drag the marker or use Left and Right while the bar is focused. Uses the same paired trim as turning the radio dial. Off by default.</value>
   </data>
   <data name="Settings.Radio.UplinkResume">
     <value>Uplink CAT wait after dial (ms)</value>

@@ -1235,6 +1235,13 @@
                        FontSize="11"
                        TextWrapping="Wrap"
                        Text="{loc:Localize Key=Settings.Radio.DialSettleNote}" />
+            <CheckBox Content="{loc:Localize Key=Settings.Radio.PassbandOnScreenTune}"
+                      IsChecked="{Binding RigPassbandOnScreenTuneEnabled, Mode=TwoWay}"
+                      Margin="0,8,0,0" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Text="{loc:Localize Key=Settings.Radio.PassbandOnScreenTuneNote}" />
             <TextBlock Text="{loc:Localize Key=Settings.Radio.UplinkResume}" Margin="0,8,0,0" />
             <NumericUpDown Value="{Binding RigInteractiveUplinkResumeMs, Mode=TwoWay}"
                            Minimum="500" Maximum="10000"

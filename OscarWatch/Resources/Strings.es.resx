@@ -3508,6 +3508,12 @@ Duración: {4}</value>
   <data name="Settings.Radio.DialSettleNote">
     <value>En USB, LSB y CW lineal, cuánto debe permanecer quieto el dial de recepción antes de que OscarWatch reanude el CAT Doppler. Predeterminado 800 ms. Aumente si el CAT recupera el VFO mientras aún sintoniza; reduzca si quiere el seguimiento de nuevo antes.</value>
   </data>
+  <data name="Settings.Radio.PassbandOnScreenTune">
+    <value>Sintonía de pasabanda en pantalla</value>
+  </data>
+  <data name="Settings.Radio.PassbandOnScreenTuneNote">
+    <value>Muestra menos y más bajo el diagrama de pasabanda, y permite arrastrar el marcador o usar Izquierda y Derecha mientras la barra tiene el foco. Usa el mismo ajuste emparejado que el dial de recepción. Desactivado por defecto.</value>
+  </data>
   <data name="Settings.Radio.UplinkResume">
     <value>Espera CAT de subida tras el dial (ms)</value>
   </data>
@@ -7518,6 +7524,21 @@ Está utilizando la versión {0}.
   </data>
   <data name="Freq.PassbandShowToolTip">
     <value>Muestra el diagrama de pasobanda de este transpondedor lineal.</value>
+  </data>
+  <data name="Freq.PassbandTuneDown">
+    <value>Bajar pasabanda</value>
+  </data>
+  <data name="Freq.PassbandTuneUp">
+    <value>Subir pasabanda</value>
+  </data>
+  <data name="Freq.PassbandTuneDownToolTip">
+    <value>Mueve 100 Hz hacia abajo en la pasabanda. Mayús+Izquierda para 1 kHz. Arrastre el marcador para saltar.</value>
+  </data>
+  <data name="Freq.PassbandTuneUpToolTip">
+    <value>Mueve 100 Hz hacia arriba en la pasabanda. Mayús+Derecha para 1 kHz. Arrastre el marcador para saltar.</value>
+  </data>
+  <data name="Freq.PassbandTuneHint">
+    <value>Arrastre el marcador, o Izquierda / Derecha con la barra enfocada (Mayús para 1 kHz).</value>
   </data>
   <data name="Menu.Window.Moon">
     <value>_Luna (EME)</value>

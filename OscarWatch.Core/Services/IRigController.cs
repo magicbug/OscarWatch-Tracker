@@ -19,6 +19,31 @@ public interface IRigController
     void PublishMoonContextAbsorbingTrim(RigSettings settings, RigTrackingContext? context, double absorbReceiveKHz, double absorbTransmitKHz, bool? catPausedOverride = null) =>
         PublishContext(settings, context, false, catPausedOverride);
 
+    /// <summary>
+    /// Nudge the linear passband trim by a downlink delta in kHz (same NOR/REV pairing as the Main dial).
+    /// Implementations without trim tracking ignore the call.
+    /// </summary>
+    void NudgePassbandTrimKHz(double downlinkDeltaKHz)
+    {
+    }
+
+    /// <summary>
+    /// Set the linear passband trim so the satellite-frame downlink matches
+    /// <paramref name="targetSatelliteDownlinkKHz"/> (same NOR/REV pairing as the Main dial).
+    /// Implementations without trim tracking ignore the call.
+    /// </summary>
+    void SetPassbandSatelliteDownlinkKHz(double targetSatelliteDownlinkKHz)
+    {
+    }
+
+    /// <summary>
+    /// Drop coalesced on-screen passband nudge / absolute tune commands that have not run yet.
+    /// Useful when the operator reverses direction while key-repeat had queued a backlog.
+    /// </summary>
+    void CancelPendingPassbandTunes()
+    {
+    }
+
     /// <summary>Synchronous publish + doppler tick on the rig thread (unit tests).</summary>
     void Update(RigSettings settings, RigTrackingContext? context);
 

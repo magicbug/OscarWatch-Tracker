@@ -3508,6 +3508,12 @@ LOS: {2}
   <data name="Settings.Radio.DialSettleNote">
     <value>На линейных USB, LSB и CW: сколько приёмный диск должен стоять неподвижно, прежде чем OscarWatch вернёт доплеровский CAT. По умолчанию 800 мс. Увеличьте, если CAT забирает VFO, пока вы ещё крутите; уменьшите, если хотите сопровождение обратно быстрее.</value>
   </data>
+  <data name="Settings.Radio.PassbandOnScreenTune">
+    <value>Настройка полосы на экране</value>
+  </data>
+  <data name="Settings.Radio.PassbandOnScreenTuneNote">
+    <value>Показывает минус и плюс под диаграммой полосы и позволяет перетаскивать маркер или использовать Влево и Вправо, пока полоска в фокусе. Тот же парный подстрой, что и у приёмного диска. По умолчанию выключено.</value>
+  </data>
   <data name="Settings.Radio.UplinkResume">
     <value>Пауза CAT аплинка после диска (мс)</value>
   </data>
@@ -7518,6 +7524,21 @@ LOS: {2}
   </data>
   <data name="Freq.PassbandShowToolTip">
     <value>Показать диаграмму полосы этого линейного транспондера.</value>
+  </data>
+  <data name="Freq.PassbandTuneDown">
+    <value>Полосу вниз</value>
+  </data>
+  <data name="Freq.PassbandTuneUp">
+    <value>Полосу вверх</value>
+  </data>
+  <data name="Freq.PassbandTuneDownToolTip">
+    <value>Сдвинуть полосу на 100 Гц вниз. Shift+Влево для 1 кГц. Перетащите маркер, чтобы перейти.</value>
+  </data>
+  <data name="Freq.PassbandTuneUpToolTip">
+    <value>Сдвинуть полосу на 100 Гц вверх. Shift+Вправо для 1 кГц. Перетащите маркер, чтобы перейти.</value>
+  </data>
+  <data name="Freq.PassbandTuneHint">
+    <value>Перетащите маркер или Влево / Вправо при фокусе на полоске (Shift для 1 кГц).</value>
   </data>
   <data name="Menu.Window.Moon">
     <value>_Луна (EME)</value>
