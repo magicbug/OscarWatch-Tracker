@@ -21,4 +21,11 @@ public interface IRotatorController
     /// <summary>Supply the active pass for keyhole planning and Smart450 north-cross detection.</summary>
     void SetActivePass(PassInfo? pass);
     RotatorPositionStatus GetPositionStatus();
+
+    /// <summary>
+    /// Probes a network rotator endpoint by reusing the active worker connection when it already
+    /// targets the same type and host/port, avoiding competing sessions on single-client controllers.
+    /// Returns <see langword="null"/> when no active session matches so callers can run a standalone probe.
+    /// </summary>
+    RotatorConnectionTestResult? TryProbeActiveNetworkConnection(RotatorSettings settings) => null;
 }

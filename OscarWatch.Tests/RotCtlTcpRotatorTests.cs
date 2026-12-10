@@ -251,6 +251,7 @@ public sealed class RotCtlTcpRotatorTests
         Assert.Equal(RotatorConnectionTestOutcome.ConnectedWithPosition, ok.Outcome);
         Assert.Equal(142, ok.AzimuthDeg);
         Assert.Equal(29, ok.ElevationDeg);
+        Assert.Equal(0, server.StopCount);
         Assert.True(server.WaitForQuit(TimeSpan.FromSeconds(2)));
 
         server.FailGetPosWithError = true;
@@ -288,6 +289,165 @@ public sealed class RotCtlTcpRotatorTests
         Assert.Equal(RotatorConnectionTestOutcome.ConnectedWithPosition, azOnly.Outcome);
         Assert.Equal(215, azOnly.AzimuthDeg);
         Assert.Null(azOnly.ElevationDeg);
+    }
+
+    [Fact]
+    public void RotCtlTcpRotator_control_session_sends_stop_before_quit_on_dispose()
+    {
+        using var server = new RotCtlTcpStubServer(padGetPosTo15BytesWithNuls: true);
+        var settings = new RotatorSettings
+        {
+            Type = RotatorType.RotCtlTcp,
+            NetworkHost = "127.0.0.1",
+            NetworkPort = server.Port
+        };
+
+        using (var rotator = new RotCtlTcpRotator("127.0.0.1", server.Port))
+        {
+            rotator.Open();
+            rotator.SetPosition(180.0, 45.0, settings);
+            Assert.Equal(0, server.StopCount);
+        }
+
+        Assert.True(server.WaitForQuit(TimeSpan.FromSeconds(2)));
+        Assert.Equal(1, server.StopCount);
+        var commands = server.Commands.ToArray();
+        var stopIndex = Array.LastIndexOf(commands, "S");
+        var quitIndex = Array.LastIndexOf(commands, "q");
+        Assert.True(stopIndex >= 0 && quitIndex > stopIndex, $"Expected S before q, got: [{string.Join(", ", commands)}]");
+    }
+
+    [Fact]
+    public void Probe_drivers_do_not_send_stop_during_open_or_dispose()
+    {
+        // GS-232 probe: only queries C2, never sends S on Dispose.
+        var gs232Transport = new RecordingSerialTransport(["+0180+0045"]);
+        using (var gs232 = new Gs232Rotator(gs232Transport, stopOnDispose: false))
+        {
+            gs232.Open();
+            var (az, el) = gs232.GetPosition();
+            Assert.Equal(180, az);
+            Assert.Equal(45, el);
+        }
+        Assert.DoesNotContain(gs232Transport.Writes, w => w.StartsWith("S", StringComparison.Ordinal));
+
+        // EasyComm probe: only queries AZ/EL, never sends SA SE on Dispose.
+        var easyTransport = new RecordingSerialTransport(["AZ120.0", "EL35.0"]);
+        using (var easy = new EasyCommRotator(easyTransport, stopOnDispose: false))
+        {
+            easy.Open();
+            var (az, el) = easy.GetPosition();
+            Assert.Equal(120, az);
+            Assert.Equal(35, el);
+        }
+        Assert.DoesNotContain(easyTransport.Writes, w => w.Contains("SA", StringComparison.Ordinal));
+
+        // SPID MD-01 probe: Open() and Dispose() must not transmit the 0x0F stop command byte.
+        var spidStatusFrame = new byte[] { 0x57, 0x05, 0x04, 0x00, 0x00, 0x02, 0x04, 0x00, 0x05, 0x00, 0x02, 0x20 };
+        var spidTransport = new RecordingSerialTransport([], binaryReply: spidStatusFrame);
+        using (var spid = new SpidRotator(spidTransport, expectSetPositionResponse: true, stopOnOpen: false, stopOnDispose: false))
+        {
+            spid.Open();
+            var (az, el) = spid.GetPosition();
+            Assert.NotNull(az);
+            Assert.NotNull(el);
+        }
+        Assert.DoesNotContain(spidTransport.BinaryWrites, frame => frame.Length >= 12 && frame[11] == 0x0F);
+    }
+
+    [Fact]
+    public void RotatorController_TryProbeActiveNetworkConnection_reuses_active_session()
+    {
+        var created = 0;
+        var stopCalls = 0;
+        using var controller = new RotatorController(driverFactory: _ =>
+        {
+            Interlocked.Increment(ref created);
+            return new CountingFakeDriver(185, 42, () => Interlocked.Increment(ref stopCalls));
+        });
+
+        var activeSettings = new RotatorSettings
+        {
+            Enabled = true,
+            Type = RotatorType.SpidMd01,
+            NetworkHost = "192.168.1.50",
+            NetworkPort = 23
+        };
+
+        // Connect the active controller worker once.
+        controller.Update(activeSettings, null);
+        controller.Update(activeSettings, null);
+        // Wait for worker to establish the connection.
+        var deadline = DateTime.UtcNow.AddSeconds(3);
+        while (DateTime.UtcNow < deadline && !controller.GetPositionStatus().IsConnected)
+            Thread.Sleep(20);
+
+        Assert.True(controller.GetPositionStatus().IsConnected);
+        Assert.Equal(1, Volatile.Read(ref created));
+
+        // Probing the same endpoint must reuse the live driver without creating a second session or stopping.
+        var sameResult = controller.TryProbeActiveNetworkConnection(new RotatorSettings
+        {
+            Type = RotatorType.SpidMd01,
+            NetworkHost = " 192.168.1.50 ",
+            NetworkPort = 23
+        });
+        Assert.NotNull(sameResult);
+        Assert.Equal(RotatorConnectionTestOutcome.ConnectedWithPosition, sameResult.Value.Outcome);
+        Assert.Equal(185, sameResult.Value.AzimuthDeg);
+        Assert.Equal(42, sameResult.Value.ElevationDeg);
+        Assert.Equal(1, Volatile.Read(ref created));
+        Assert.Equal(0, Volatile.Read(ref stopCalls));
+
+        // Probing a different endpoint returns null so Settings falls back to a standalone read-only probe.
+        var otherResult = controller.TryProbeActiveNetworkConnection(new RotatorSettings
+        {
+            Type = RotatorType.SpidMd01,
+            NetworkHost = "192.168.1.99",
+            NetworkPort = 23
+        });
+        Assert.Null(otherResult);
+    }
+
+    private sealed class CountingFakeDriver(int az, int el, Action onStop) : IRotatorDriver
+    {
+        public void Open() { }
+        public void SetPosition(double azimuthDeg, double elevationDeg, RotatorSettings settings) { }
+        public void Stop() => onStop();
+        public (int? Azimuth, int? Elevation) GetPosition() => (az, el);
+        public void Dispose() { }
+    }
+
+    private sealed class RecordingSerialTransport(IEnumerable<string> lineReplies, byte[]? binaryReply = null) : IRotatorSerialTransport
+    {
+        private readonly Queue<string> _lines = new(lineReplies);
+        private int _binaryOffset;
+
+        public bool IsOpen { get; private set; }
+        public bool DtrEnable { get; set; }
+        public bool RtsEnable { get; set; }
+        public List<string> Writes { get; } = [];
+        public List<byte[]> BinaryWrites { get; } = [];
+
+        public void Open() => IsOpen = true;
+        public void Write(string text) => Writes.Add(text);
+        public void Write(byte[] buffer, int offset, int count) => BinaryWrites.Add(buffer.AsSpan(offset, count).ToArray());
+        public void DiscardInBuffer() { }
+        public void DiscardOutBuffer() { }
+        public string ReadLine() => _lines.Count > 0 ? _lines.Dequeue() : throw new TimeoutException();
+        public string ReadExisting() => _lines.Count > 0 ? _lines.Dequeue() : "";
+
+        public int Read(byte[] buffer, int offset, int count)
+        {
+            if (binaryReply is null || _binaryOffset >= binaryReply.Length)
+                throw new TimeoutException();
+            var toCopy = Math.Min(count, binaryReply.Length - _binaryOffset);
+            Array.Copy(binaryReply, _binaryOffset, buffer, offset, toCopy);
+            _binaryOffset += toCopy;
+            return toCopy;
+        }
+
+        public void Dispose() => IsOpen = false;
     }
 
     private sealed class FakeAzOnlyDriver(int az) : IRotatorDriver

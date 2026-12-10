@@ -9,6 +9,7 @@ public sealed class EasyCommRotator : IRotatorDriver
     private const string LineEnding = "\n";
 
     private readonly IRotatorSerialTransport _port;
+    private readonly bool _stopOnDispose;
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     /// <summary>
@@ -22,9 +23,10 @@ public sealed class EasyCommRotator : IRotatorDriver
     {
     }
 
-    internal EasyCommRotator(IRotatorSerialTransport transport)
+    internal EasyCommRotator(IRotatorSerialTransport transport, bool stopOnDispose = true)
     {
         _port = transport;
+        _stopOnDispose = stopOnDispose;
     }
 
     public void Open() => _port.Open();
@@ -65,7 +67,7 @@ public sealed class EasyCommRotator : IRotatorDriver
     {
         try
         {
-            if (_port.IsOpen)
+            if (_stopOnDispose && _port.IsOpen)
             {
                 try { Stop(); } catch { /* ignore */ }
             }

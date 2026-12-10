@@ -70,10 +70,20 @@ internal sealed class RotCtlTcpClient : IDisposable
     public string SendExpectPosition(string command) =>
         SendWithSingleReconnect(command, RotCtlCodec.HasCompletePositionReply);
 
-    public void Dispose()
+    public void Dispose() => Close(sendStop: false);
+
+    /// <summary>
+    /// Closes the TCP connection. When <paramref name="sendStop"/> is true and the socket is
+    /// currently connected, sends a best-effort <c>S\n</c> stop command before <c>q\n</c> so
+    /// controllers such as the G-5500 Hamlib Adaptor halt any in-progress slew on disconnect.
+    /// </summary>
+    public void Close(bool sendStop)
     {
         lock (_gate)
         {
+            if (sendStop && _client?.Connected == true && _stream is not null)
+                SendBestEffortStopUnlocked();
+
             if (_client is not null || _stream is not null)
                 Trace("CLOSE", "Closed");
             DisconnectUnlocked(sendQuit: true);
@@ -258,6 +268,43 @@ internal sealed class RotCtlTcpClient : IDisposable
         _stream.ReadTimeout = _commandTimeoutMs;
         _stream.WriteTimeout = _commandTimeoutMs;
         _rxBuffer.Clear();
+    }
+
+    private void SendBestEffortStopUnlocked()
+    {
+        if (_stream is null)
+            return;
+
+        try
+        {
+            _stream.WriteTimeout = QuitWriteTimeoutMs;
+            var stopBytes = Encoding.ASCII.GetBytes(RotCtlCodec.StopCommand);
+            _stream.Write(stopBytes, 0, stopBytes.Length);
+            _stream.Flush();
+
+            if (RotatorTrace.IsActive)
+                Trace("TX", RotatorTrace.DescribeText(RotCtlCodec.StopCommand));
+
+            // Wait briefly for RPRT so embedded servers that parse one command per TCP read
+            // (e.g. g5500-hamlib-adaptor) do not coalesce S\n and q\n into a single read.
+            _rxBuffer.Clear();
+            var deadline = DateTime.UtcNow.AddMilliseconds(QuitWriteTimeoutMs);
+            while (DateTime.UtcNow < deadline)
+            {
+                var remainingMs = (int)Math.Max(1, (deadline - DateTime.UtcNow).TotalMilliseconds);
+                _stream.ReadTimeout = remainingMs;
+                var read = _stream.Read(_readBuffer, 0, _readBuffer.Length);
+                if (read <= 0)
+                    break;
+                if (AppendAsciiWithoutNuls(_rxBuffer, _readBuffer, read)
+                    && RotCtlCodec.HasCompleteReportReply(_rxBuffer.ToString()))
+                    break;
+            }
+        }
+        catch
+        {
+            // Best-effort stop during teardown; proceed to close the socket regardless.
+        }
     }
 
     private void DisconnectUnlocked(bool sendQuit)

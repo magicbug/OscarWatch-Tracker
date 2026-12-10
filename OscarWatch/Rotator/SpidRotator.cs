@@ -16,6 +16,8 @@ public sealed class SpidRotator : IRotatorDriver
 
     private readonly IRotatorSerialTransport _port;
     private readonly bool _expectSetPositionResponse;
+    private readonly bool _stopOnOpen;
+    private readonly bool _stopOnDispose;
     private readonly int _commandPacingMs;
     private readonly Func<long> _clockMs;
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -41,10 +43,14 @@ public sealed class SpidRotator : IRotatorDriver
         IRotatorSerialTransport transport,
         bool expectSetPositionResponse = false,
         int baudRate = 0,
-        Func<long>? clockMs = null)
+        Func<long>? clockMs = null,
+        bool stopOnOpen = true,
+        bool stopOnDispose = true)
     {
         _port = transport;
         _expectSetPositionResponse = expectSetPositionResponse;
+        _stopOnOpen = stopOnOpen;
+        _stopOnDispose = stopOnDispose;
         _commandPacingMs = CommandPacingMs(baudRate);
         _clockMs = clockMs ?? (() => Environment.TickCount64);
     }
@@ -58,7 +64,7 @@ public sealed class SpidRotator : IRotatorDriver
     public void Open()
     {
         _port.Open();
-        if (_expectSetPositionResponse)
+        if (_expectSetPositionResponse && _stopOnOpen)
         {
             // Cancel any leftover motion from a previous TCP client session.
             try { Stop(); } catch { /* ignore */ }
@@ -142,7 +148,7 @@ public sealed class SpidRotator : IRotatorDriver
     {
         try
         {
-            if (_port.IsOpen)
+            if (_stopOnDispose && _port.IsOpen)
             {
                 try { Stop(); } catch { /* ignore */ }
             }

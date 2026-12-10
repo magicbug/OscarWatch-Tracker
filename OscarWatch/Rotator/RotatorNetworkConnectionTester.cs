@@ -2,22 +2,9 @@ using OscarWatch.Core.Models;
 
 namespace OscarWatch.Rotator;
 
-public enum RotatorConnectionTestOutcome
-{
-    ConnectedWithPosition,
-    ConnectedNoPosition,
-    Failed
-}
-
-public readonly record struct RotatorConnectionTestResult(
-    RotatorConnectionTestOutcome Outcome,
-    int? AzimuthDeg,
-    int? ElevationDeg,
-    string? ErrorMessage);
-
 /// <summary>
 /// Performs a read-only connection probe (<c>Open()</c> + <c>GetPosition()</c>) against a
-/// network rotator endpoint without commanding any movement.
+/// network rotator endpoint without issuing stop or motion-control commands.
 /// </summary>
 public static class RotatorNetworkConnectionTester
 {
@@ -38,26 +25,11 @@ public static class RotatorNetworkConnectionTester
 
         try
         {
-            var factory = driverFactory ?? RotatorDriverFactory.Create;
+            var factory = driverFactory ?? RotatorDriverFactory.CreateForProbe;
             using var driver = factory(settings);
             driver.Open();
             var (az, el) = driver.GetPosition();
-
-            var hasPosition = settings.IsAzimuthOnly
-                ? az is not null
-                : az is not null && el is not null;
-
-            return hasPosition
-                ? new RotatorConnectionTestResult(
-                    RotatorConnectionTestOutcome.ConnectedWithPosition,
-                    az,
-                    settings.IsAzimuthOnly ? null : el,
-                    null)
-                : new RotatorConnectionTestResult(
-                    RotatorConnectionTestOutcome.ConnectedNoPosition,
-                    az,
-                    el,
-                    null);
+            return BuildPositionResult(settings, az, el);
         }
         catch (Exception ex)
         {
@@ -67,5 +39,27 @@ public static class RotatorNetworkConnectionTester
                 null,
                 ex.Message);
         }
+    }
+
+    internal static RotatorConnectionTestResult BuildPositionResult(
+        RotatorSettings settings,
+        int? azimuthDeg,
+        int? elevationDeg)
+    {
+        var hasPosition = settings.IsAzimuthOnly
+            ? azimuthDeg is not null
+            : azimuthDeg is not null && elevationDeg is not null;
+
+        return hasPosition
+            ? new RotatorConnectionTestResult(
+                RotatorConnectionTestOutcome.ConnectedWithPosition,
+                azimuthDeg,
+                settings.IsAzimuthOnly ? null : elevationDeg,
+                null)
+            : new RotatorConnectionTestResult(
+                RotatorConnectionTestOutcome.ConnectedNoPosition,
+                azimuthDeg,
+                elevationDeg,
+                null);
     }
 }

@@ -14,10 +14,12 @@ public sealed class RotCtlTcpRotator : IRotatorDriver
     private static readonly ILogger Log = Serilog.Log.ForContext<RotCtlTcpRotator>();
 
     private readonly RotCtlTcpClient _client;
+    private readonly bool _stopOnDispose;
 
-    public RotCtlTcpRotator(string host, int port, int commandTimeoutMs = 1500)
+    public RotCtlTcpRotator(string host, int port, int commandTimeoutMs = 1500, bool stopOnDispose = true)
     {
         _client = new RotCtlTcpClient(host, port, commandTimeoutMs);
+        _stopOnDispose = stopOnDispose;
     }
 
     public void Open() => _client.Open();
@@ -70,7 +72,7 @@ public sealed class RotCtlTcpRotator : IRotatorDriver
     {
         try
         {
-            _client.Dispose();
+            _client.Close(sendStop: _stopOnDispose);
         }
         catch
         {

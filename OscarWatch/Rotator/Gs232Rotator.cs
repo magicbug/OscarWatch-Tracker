@@ -8,6 +8,7 @@ public sealed class Gs232Rotator : IRotatorDriver
     private readonly IRotatorSerialTransport _port;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly bool _azimuthOnly;
+    private readonly bool _stopOnDispose;
     private readonly Func<long> _nowMs;
     private readonly Action<int> _sleep;
 
@@ -43,10 +44,12 @@ public sealed class Gs232Rotator : IRotatorDriver
         bool azimuthOnly = false,
         int commandGapMs = 200,
         Func<long>? nowMs = null,
-        Action<int>? sleep = null)
+        Action<int>? sleep = null,
+        bool stopOnDispose = true)
     {
         _port = transport;
         _azimuthOnly = azimuthOnly;
+        _stopOnDispose = stopOnDispose;
         CommandGapMs = commandGapMs;
         _nowMs = nowMs ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         _sleep = sleep ?? Thread.Sleep;
@@ -134,7 +137,7 @@ public sealed class Gs232Rotator : IRotatorDriver
     {
         try
         {
-            if (_port.IsOpen)
+            if (_stopOnDispose && _port.IsOpen)
             {
                 try { Stop(); } catch { /* ignore */ }
             }
