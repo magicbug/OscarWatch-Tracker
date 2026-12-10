@@ -24,6 +24,9 @@ public partial class SatelliteDatabaseMergeViewModel : ViewModelBase
             : _l.Get("DbMerge.Title.Remote");
         SummaryText = BuildSummary(plan, presentation);
         IntroHintText = BuildIntroHint(plan, presentation);
+        ApplyButtonText = HasOptionalChoices(plan)
+            ? _l.Get("DbMerge.ApplySelected")
+            : _l.Get("DbMerge.Apply");
         ConflictRemoteLabel = presentation == SatelliteDatabaseMergePresentation.FileImport
             ? _l.Get("DbMerge.UseImported")
             : _l.Get("DbMerge.UsePublished");
@@ -90,6 +93,9 @@ public partial class SatelliteDatabaseMergeViewModel : ViewModelBase
     public string SummaryText { get; }
 
     public string IntroHintText { get; }
+
+    /// <summary>Apply when every listed change is taken together. Apply selected when some rows have tick boxes.</summary>
+    public string ApplyButtonText { get; }
 
     public string ConflictRemoteLabel { get; }
 
@@ -194,6 +200,9 @@ public partial class SatelliteDatabaseMergeViewModel : ViewModelBase
             ? _l.Get("DbMerge.Summary.Matches", source)
             : string.Join(", ", parts) + _l.Get("DbMerge.Summary.FromSuffix", source);
     }
+
+    private static bool HasOptionalChoices(SatelliteDatabaseMergePlan plan) =>
+        plan.NewSatellites.Count > 0 || plan.NewModes.Count > 0 || plan.Conflicts.Count > 0;
 
     private string BuildIntroHint(SatelliteDatabaseMergePlan plan, SatelliteDatabaseMergePresentation presentation)
     {

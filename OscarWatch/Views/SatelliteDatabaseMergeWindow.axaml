@@ -24,7 +24,7 @@
                 Spacing="8"
                 Margin="0,8,0,0">
       <Button Content="{loc:Localize Key=Common.Cancel}" Classes="dialog-footer" Click="OnCancelClick" />
-      <Button Content="{loc:Localize Key=DbMerge.ApplySelected}" Classes="dialog-footer accent" Click="OnApplyClick" />
+      <Button Content="{Binding ApplyButtonText}" Classes="dialog-footer accent" Click="OnApplyClick" />
     </StackPanel>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
