@@ -67,6 +67,11 @@ public sealed class RotCtlTcpRotatorTests
         Assert.False(RotCtlCodec.HasCompletePositionReply("123.45\n67.89"));
         Assert.True(RotCtlCodec.HasCompletePositionReply("123.45\n67.89\n"));
         Assert.True(RotCtlCodec.HasCompletePositionReply("RPRT 1\n"));
+
+        // Labeled extended replies must wait for the terminating RPRT line.
+        Assert.False(RotCtlCodec.HasCompletePositionReply("Azimuth: 180.00\nElevation: 45.00\n"));
+        Assert.False(RotCtlCodec.HasCompletePositionReply("get_pos:\nAzimuth: 180.00\nElevation: 45.00\n"));
+        Assert.True(RotCtlCodec.HasCompletePositionReply("Azimuth: 180.00\nElevation: 45.00\nRPRT 0\n"));
     }
 
     [Fact]
@@ -178,6 +183,122 @@ public sealed class RotCtlTcpRotatorTests
         Assert.True(sw.ElapsedMilliseconds < 1000, $"Expected fast error reply, took {sw.ElapsedMilliseconds}ms");
     }
 
+    [Fact]
+    public void RotCtlTcpRotator_consumes_split_rprt_trailer_on_labeled_position_reply()
+    {
+        using var server = new RotCtlTcpStubServer(padGetPosTo15BytesWithNuls: false)
+        {
+            UseLabeledGetPosWithDelayedRprt = true,
+            FailSetPosWithError = true
+        };
+        server.SetCurrentPosition(225.0, 42.0);
+        var settings = new RotatorSettings
+        {
+            Type = RotatorType.RotCtlTcp,
+            NetworkHost = "127.0.0.1",
+            NetworkPort = server.Port,
+            AzimuthRange = RotatorAzimuthRange.Deg450,
+            ElevationRange = RotatorElevationRange.Deg180
+        };
+
+        using var rotator = new RotCtlTcpRotator("127.0.0.1", server.Port, commandTimeoutMs: 2000);
+        rotator.Open();
+
+        var (az, el) = rotator.GetPosition();
+        Assert.Equal(225, az);
+        Assert.Equal(42, el);
+
+        // If GetPosition had not consumed the delayed "RPRT 0\n", SetPosition would misread it
+        // as success instead of receiving the server's "RPRT 1\n" rejection.
+        Assert.Throws<InvalidOperationException>(() => rotator.SetPosition(100.0, 20.0, settings));
+    }
+
+    [Fact]
+    public void RotCtlTcpRotator_throws_when_set_position_or_stop_is_rejected()
+    {
+        using var server = new RotCtlTcpStubServer(padGetPosTo15BytesWithNuls: false)
+        {
+            FailSetPosWithError = true,
+            FailStopWithError = true
+        };
+        var settings = new RotatorSettings
+        {
+            Type = RotatorType.RotCtlTcp,
+            NetworkHost = "127.0.0.1",
+            NetworkPort = server.Port
+        };
+
+        using var rotator = new RotCtlTcpRotator("127.0.0.1", server.Port);
+        rotator.Open();
+
+        Assert.Throws<InvalidOperationException>(() => rotator.SetPosition(90.0, 30.0, settings));
+        Assert.Throws<InvalidOperationException>(() => rotator.Stop());
+    }
+
+    [Fact]
+    public void RotatorNetworkConnectionTester_reports_position_no_position_and_failure()
+    {
+        using var server = new RotCtlTcpStubServer(padGetPosTo15BytesWithNuls: true);
+        server.SetCurrentPosition(142.4, 28.6);
+        var settings = new RotatorSettings
+        {
+            Type = RotatorType.RotCtlTcp,
+            NetworkHost = "127.0.0.1",
+            NetworkPort = server.Port
+        };
+
+        var ok = RotatorNetworkConnectionTester.Test(settings);
+        Assert.Equal(RotatorConnectionTestOutcome.ConnectedWithPosition, ok.Outcome);
+        Assert.Equal(142, ok.AzimuthDeg);
+        Assert.Equal(29, ok.ElevationDeg);
+        Assert.True(server.WaitForQuit(TimeSpan.FromSeconds(2)));
+
+        server.FailGetPosWithError = true;
+        var noPos = RotatorNetworkConnectionTester.Test(settings);
+        Assert.Equal(RotatorConnectionTestOutcome.ConnectedNoPosition, noPos.Outcome);
+
+        // Unreachable port fails cleanly.
+        int closedPort;
+        using (var tempListener = new TcpListener(IPAddress.Loopback, 0))
+        {
+            tempListener.Start();
+            closedPort = ((IPEndPoint)tempListener.LocalEndpoint).Port;
+        }
+
+        var failed = RotatorNetworkConnectionTester.Test(new RotatorSettings
+        {
+            Type = RotatorType.RotCtlTcp,
+            NetworkHost = "127.0.0.1",
+            NetworkPort = closedPort
+        });
+        Assert.Equal(RotatorConnectionTestOutcome.Failed, failed.Outcome);
+        Assert.False(string.IsNullOrWhiteSpace(failed.ErrorMessage));
+
+        // Azimuth-only GS-232 over TCP reports Az without requiring El.
+        var azOnly = RotatorNetworkConnectionTester.Test(
+            new RotatorSettings
+            {
+                Type = RotatorType.YaesuGs232,
+                TransportKind = RotatorTransportKind.Tcp,
+                NetworkHost = "127.0.0.1",
+                NetworkPort = 4001,
+                AzimuthOnly = true
+            },
+            _ => new FakeAzOnlyDriver(215));
+        Assert.Equal(RotatorConnectionTestOutcome.ConnectedWithPosition, azOnly.Outcome);
+        Assert.Equal(215, azOnly.AzimuthDeg);
+        Assert.Null(azOnly.ElevationDeg);
+    }
+
+    private sealed class FakeAzOnlyDriver(int az) : IRotatorDriver
+    {
+        public void Open() { }
+        public void SetPosition(double azimuthDeg, double elevationDeg, RotatorSettings settings) { }
+        public void Stop() { }
+        public (int? Azimuth, int? Elevation) GetPosition() => (az, null);
+        public void Dispose() { }
+    }
+
     /// <summary>
     /// Minimal loopback rotctld stub server that can emulate both standard Hamlib rotctld
     /// and g5500-hamlib-adaptor-fork's 15-byte NUL-padded GetPos replies and idle disconnects.
@@ -207,6 +328,9 @@ public sealed class RotCtlTcpRotatorTests
 
         public int Port { get; }
         public bool FailGetPosWithError { get; set; }
+        public bool FailSetPosWithError { get; set; }
+        public bool FailStopWithError { get; set; }
+        public bool UseLabeledGetPosWithDelayedRprt { get; set; }
         public int AcceptedConnections => Volatile.Read(ref _acceptedConnections);
         public int StopCount => Volatile.Read(ref _stopCount);
         public double LastCommandedAzimuth { get { lock (_stateGate) return _az; } }
@@ -288,6 +412,7 @@ public sealed class RotCtlTcpRotatorTests
                     }
 
                     byte[] replyBytes;
+                    byte[]? delayedTrailer = null;
                     if (text is "p" or "\\get_pos")
                     {
                         if (FailGetPosWithError)
@@ -303,23 +428,35 @@ public sealed class RotCtlTcpRotatorTests
                                 el = _el;
                             }
 
-                            var formatted = string.Create(CultureInfo.InvariantCulture, $"{az:F2}\n{el:F2}\n");
-                            if (_padGetPosTo15BytesWithNuls)
+                            if (UseLabeledGetPosWithDelayedRprt)
                             {
-                                var padded = new byte[15];
-                                Encoding.ASCII.GetBytes(formatted, padded);
-                                replyBytes = padded;
+                                var body = string.Create(
+                                    CultureInfo.InvariantCulture,
+                                    $"Azimuth: {az:F2}\nElevation: {el:F2}\n");
+                                replyBytes = Encoding.ASCII.GetBytes(body);
+                                delayedTrailer = Encoding.ASCII.GetBytes("RPRT 0\n");
                             }
                             else
                             {
-                                replyBytes = Encoding.ASCII.GetBytes(formatted);
+                                var formatted = string.Create(CultureInfo.InvariantCulture, $"{az:F2}\n{el:F2}\n");
+                                if (_padGetPosTo15BytesWithNuls)
+                                {
+                                    var padded = new byte[15];
+                                    Encoding.ASCII.GetBytes(formatted, padded);
+                                    replyBytes = padded;
+                                }
+                                else
+                                {
+                                    replyBytes = Encoding.ASCII.GetBytes(formatted);
+                                }
                             }
                         }
                     }
                     else if (text.StartsWith("P ", StringComparison.Ordinal))
                     {
                         var parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                        if (parts.Length >= 3
+                        if (!FailSetPosWithError
+                            && parts.Length >= 3
                             && double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var az)
                             && double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var el))
                         {
@@ -334,7 +471,7 @@ public sealed class RotCtlTcpRotatorTests
                     else if (text is "S" or "\\stop")
                     {
                         Interlocked.Increment(ref _stopCount);
-                        replyBytes = Encoding.ASCII.GetBytes("RPRT 0\n");
+                        replyBytes = Encoding.ASCII.GetBytes(FailStopWithError ? "RPRT 1\n" : "RPRT 0\n");
                     }
                     else
                     {
@@ -345,6 +482,12 @@ public sealed class RotCtlTcpRotatorTests
                     {
                         await stream.WriteAsync(replyBytes, _cts.Token);
                         await stream.FlushAsync(_cts.Token);
+                        if (delayedTrailer is not null)
+                        {
+                            await Task.Delay(30, _cts.Token);
+                            await stream.WriteAsync(delayedTrailer, _cts.Token);
+                            await stream.FlushAsync(_cts.Token);
+                        }
                     }
                     catch
                     {

@@ -3775,6 +3775,27 @@
   <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
     <value>OscarWatch 作为 TCP 客户端使用 Hamlib rotctld 协议（p / P / S）连接。默认 TCP 端口为 4533。兼容 Hamlib rotctld 以及 G-5500 Hamlib Adaptor 等网络适配器。</value>
   </data>
+  <data name="Settings.Rotator.TestConnection">
+    <value>测试连接</value>
+  </data>
+  <data name="Settings.Rotator.NetworkTesting">
+    <value>正在测试连接…</value>
+  </data>
+  <data name="Settings.Rotator.NetworkEnterHostPort">
+    <value>请输入主机和有效的 TCP 端口（1–65535）。</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionOkPosition">
+    <value>已连接（方位 {0}°，仰角 {1}°）。</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionOkAzOnly">
+    <value>已连接（方位 {0}°）。</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionNoPosition">
+    <value>已连接，但未收到位置响应。</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionFailed">
+    <value>连接失败：{0}</value>
+  </data>
   <data name="Settings.Rotator.SmartAzimuth">
     <value>智能 450° 方位角</value>
   </data>

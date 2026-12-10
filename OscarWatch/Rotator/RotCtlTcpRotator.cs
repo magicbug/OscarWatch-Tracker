@@ -1,3 +1,4 @@
+using System.Globalization;
 using OscarWatch.Core.Models;
 using Serilog;
 
@@ -28,12 +29,16 @@ public sealed class RotCtlTcpRotator : IRotatorDriver
         var reply = _client.SendExpectReport(RotCtlCodec.BuildSetPositionCommand(az, el));
         if (!RotCtlCodec.IsReportSuccess(reply))
         {
+            var trimmed = reply.Trim();
             Log.Warning(
-                "rotctld SetPosition({Az:F2}, {El:F2}) on {Endpoint} returned non-zero status: {Reply}",
+                "rotctld SetPosition({Az:F2}, {El:F2}) on {Endpoint} rejected: {Reply}",
                 az,
                 el,
                 _client.EndpointDisplay,
-                reply.Trim());
+                trimmed);
+            throw new InvalidOperationException(string.Create(
+                CultureInfo.InvariantCulture,
+                $"rotctld SetPosition({az:F2}, {el:F2}) on {_client.EndpointDisplay} failed: {trimmed}"));
         }
     }
 
@@ -42,10 +47,13 @@ public sealed class RotCtlTcpRotator : IRotatorDriver
         var reply = _client.SendExpectReport(RotCtlCodec.StopCommand);
         if (!RotCtlCodec.IsReportSuccess(reply))
         {
+            var trimmed = reply.Trim();
             Log.Warning(
-                "rotctld Stop on {Endpoint} returned non-zero status: {Reply}",
+                "rotctld Stop on {Endpoint} rejected: {Reply}",
                 _client.EndpointDisplay,
-                reply.Trim());
+                trimmed);
+            throw new InvalidOperationException(
+                $"rotctld Stop on {_client.EndpointDisplay} failed: {trimmed}");
         }
     }
 

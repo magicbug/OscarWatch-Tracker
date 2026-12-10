@@ -3775,6 +3775,27 @@ LOS: {2}
   <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
     <value>OscarWatch เชื่อมต่อเป็นไคลเอนต์ TCP โดยใช้โปรโตคอล Hamlib rotctld (p / P / S) พอร์ต TCP เริ่มต้นคือ 4533 ใช้งานได้กับ Hamlib rotctld และอะแดปเตอร์เครือข่ายที่เข้ากันได้ เช่น G-5500 Hamlib Adaptor</value>
   </data>
+  <data name="Settings.Rotator.TestConnection">
+    <value>ทดสอบการเชื่อมต่อ</value>
+  </data>
+  <data name="Settings.Rotator.NetworkTesting">
+    <value>กำลังทดสอบการเชื่อมต่อ…</value>
+  </data>
+  <data name="Settings.Rotator.NetworkEnterHostPort">
+    <value>ป้อนโฮสต์และพอร์ต TCP ที่ถูกต้อง (1–65535)</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionOkPosition">
+    <value>เชื่อมต่อแล้ว (Az {0}°, El {1}°)</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionOkAzOnly">
+    <value>เชื่อมต่อแล้ว (Az {0}°)</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionNoPosition">
+    <value>เชื่อมต่อแล้ว แต่ไม่ได้รับการตอบกลับตำแหน่ง</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionFailed">
+    <value>การเชื่อมต่อล้มเหลว: {0}</value>
+  </data>
   <data name="Settings.Rotator.SmartAzimuth">
     <value>อะซิมัทอัจฉริยะ 450°</value>
   </data>

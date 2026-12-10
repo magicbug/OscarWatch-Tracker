@@ -3775,6 +3775,27 @@ Lanjutkan?</value>
   <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
     <value>OscarWatch terhubung sebagai klien TCP menggunakan protokol Hamlib rotctld (p / P / S). Port TCP default adalah 4533. Kompatibel dengan Hamlib rotctld dan adaptor jaringan seperti G-5500 Hamlib Adaptor.</value>
   </data>
+  <data name="Settings.Rotator.TestConnection">
+    <value>Uji koneksi</value>
+  </data>
+  <data name="Settings.Rotator.NetworkTesting">
+    <value>Menguji koneksi…</value>
+  </data>
+  <data name="Settings.Rotator.NetworkEnterHostPort">
+    <value>Masukkan host dan port TCP yang valid (1–65535).</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionOkPosition">
+    <value>Terhubung (Az {0}°, El {1}°).</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionOkAzOnly">
+    <value>Terhubung (Az {0}°).</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionNoPosition">
+    <value>Terhubung, tetapi tidak ada balasan posisi yang diterima.</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionFailed">
+    <value>Koneksi gagal: {0}</value>
+  </data>
   <data name="Settings.Rotator.SmartAzimuth">
     <value>Azimut cerdas 450°</value>
   </data>

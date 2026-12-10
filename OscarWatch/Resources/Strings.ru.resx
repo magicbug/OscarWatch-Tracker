@@ -3775,6 +3775,27 @@ LOS: {2}
   <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
     <value>OscarWatch подключается как TCP-клиент по протоколу Hamlib rotctld (p / P / S). TCP-порт по умолчанию — 4533. Работает с Hamlib rotctld и совместимыми сетевыми адаптерами, такими как G-5500 Hamlib Adaptor.</value>
   </data>
+  <data name="Settings.Rotator.TestConnection">
+    <value>Проверить подключение</value>
+  </data>
+  <data name="Settings.Rotator.NetworkTesting">
+    <value>Проверка подключения…</value>
+  </data>
+  <data name="Settings.Rotator.NetworkEnterHostPort">
+    <value>Введите хост и корректный TCP-порт (1–65535).</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionOkPosition">
+    <value>Подключено (Аз {0}°, Эл {1}°).</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionOkAzOnly">
+    <value>Подключено (Аз {0}°).</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionNoPosition">
+    <value>Подключено, но ответ о положении не получен.</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionFailed">
+    <value>Ошибка подключения: {0}</value>
+  </data>
   <data name="Settings.Rotator.SmartAzimuth">
     <value>Умный азимут 450°</value>
   </data>

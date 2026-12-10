@@ -36,22 +36,31 @@ public static class RotCtlCodec
     }
 
     /// <summary>
-    /// Returns true once <paramref name="buffer"/> contains either two complete newline-terminated
-    /// non-empty position lines (<c>az\nel\n</c>) or an error <c>RPRT &lt;code&gt;</c> line.
+    /// Returns true once <paramref name="buffer"/> contains a complete <c>p</c> / <c>\get_pos</c> reply:
+    /// either two plain numeric lines (<c>az\nel\n</c>), or a terminating <c>RPRT &lt;code&gt;</c> line
+    /// (which covers both error replies and extended labeled replies such as
+    /// <c>Azimuth: ...\nElevation: ...\nRPRT 0\n</c>).
     /// </summary>
     public static bool HasCompletePositionReply(string buffer)
     {
         if (string.IsNullOrEmpty(buffer))
             return false;
 
-        var dataLines = 0;
+        var hasLabeledLine = false;
+        var plainLines = 0;
         foreach (var line in EnumerateCompleteLines(buffer))
         {
             if (line.StartsWith("RPRT ", StringComparison.Ordinal))
                 return true;
 
-            dataLines++;
-            if (dataLines >= 2)
+            if (line.Contains(':'))
+            {
+                hasLabeledLine = true;
+                continue;
+            }
+
+            plainLines++;
+            if (!hasLabeledLine && plainLines >= 2)
                 return true;
         }
 
