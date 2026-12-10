@@ -4564,6 +4564,15 @@ LOS: {2}
   <data name="Mutual.Status.RangeTooLong">
     <value>หน้าต่างค้นหาต้องไม่เกิน {0} วัน</value>
   </data>
+  <data name="Mutual.Status.LongRangeWarning">
+    <value>ช่วงค้นหาคือ {0} วัน การทำนายจะแม่นยำน้อยลงเมื่อ TLE เก่า และการค้นหายาวอาจใช้เวลานาน</value>
+  </data>
+  <data name="Mutual.Status.Cancelling">
+    <value>กำลังยกเลิกการค้นหา…</value>
+  </data>
+  <data name="Mutual.Status.Cancelled">
+    <value>ยกเลิกการค้นหาพาสร่วมแล้ว</value>
+  </data>
   <data name="Mutual.Status.InvalidGrid">
     <value>กริดสแควร์ Maidenhead ไม่ถูกต้อง</value>
   </data>

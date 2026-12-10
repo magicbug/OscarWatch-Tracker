@@ -4564,6 +4564,15 @@ Fortfahren?</value>
   <data name="Mutual.Status.RangeTooLong">
     <value>Das Suchfenster darf {0} Tage nicht überschreiten.</value>
   </data>
+  <data name="Mutual.Status.LongRangeWarning">
+    <value>Suchfenster ist {0} Tage. Vorhersagen werden ungenauer, wenn TLEs altern, und eine lange Suche kann dauern.</value>
+  </data>
+  <data name="Mutual.Status.Cancelling">
+    <value>Suche wird abgebrochen…</value>
+  </data>
+  <data name="Mutual.Status.Cancelled">
+    <value>Gegenseitige Pass-Suche abgebrochen.</value>
+  </data>
   <data name="Mutual.Status.InvalidGrid">
     <value>Ungültiges Maidenhead-Locatorfeld.</value>
   </data>

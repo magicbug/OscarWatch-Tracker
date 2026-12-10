@@ -70,7 +70,7 @@
                    Text="{Binding StatusText}"
                    VerticalAlignment="Center"
                    TextWrapping="Wrap"
-                   MaxHeight="40"
+                   MaxHeight="72"
                    Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
         <Button Grid.Column="2"
                 Content="{loc:Localize Key=Common.Next}"
@@ -81,9 +81,14 @@
         <Button Grid.Column="2"
                 Content="{loc:Localize Key=Mutual.FindPasses}"
                 Command="{Binding FindPassesCommand}"
-                IsVisible="{Binding IsWhenStep}"
+                IsVisible="{Binding ShowFindButton}"
                 Classes="accent"
                 MinWidth="120" />
+        <Button Grid.Column="2"
+                Content="{loc:Localize Key=Common.Cancel}"
+                Command="{Binding CancelSearchCommand}"
+                IsVisible="{Binding IsSearching}"
+                MinWidth="96" />
         <Button Grid.Column="3"
                 Content="{loc:Localize Key=Common.Close}"
                 Click="OnCloseClick"

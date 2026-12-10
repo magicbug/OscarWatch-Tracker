@@ -4534,6 +4534,15 @@ LOS: {2} UTC
   <data name="Mutual.Status.RangeTooLong">
     <value>検索期間は {0} 日を超えられません。</value>
   </data>
+  <data name="Mutual.Status.LongRangeWarning">
+    <value>検索期間は {0} 日です。TLEの鮮度が落ちると予測精度が下がり、長い検索には時間がかかることがあります。</value>
+  </data>
+  <data name="Mutual.Status.Cancelling">
+    <value>検索をキャンセルしています…</value>
+  </data>
+  <data name="Mutual.Status.Cancelled">
+    <value>相互パス検索をキャンセルしました。</value>
+  </data>
   <data name="Mutual.Status.InvalidGrid">
     <value>メイデンヘッドグリッドが無効です。</value>
   </data>

@@ -4564,6 +4564,15 @@ Duración: {4}</value>
   <data name="Mutual.Status.RangeTooLong">
     <value>La ventana de búsqueda no puede superar {0} días.</value>
   </data>
+  <data name="Mutual.Status.LongRangeWarning">
+    <value>La ventana de búsqueda es de {0} días. Las predicciones pierden precisión conforme envejecen los TLE, y una búsqueda larga puede tardar.</value>
+  </data>
+  <data name="Mutual.Status.Cancelling">
+    <value>Cancelando la búsqueda…</value>
+  </data>
+  <data name="Mutual.Status.Cancelled">
+    <value>Búsqueda de pases mutuos cancelada.</value>
+  </data>
   <data name="Mutual.Status.InvalidGrid">
     <value>Cuadrícula Maidenhead no válida.</value>
   </data>

@@ -4564,6 +4564,15 @@ Lanjutkan?</value>
   <data name="Mutual.Status.RangeTooLong">
     <value>Jendela pencarian tidak boleh melebihi {0} hari.</value>
   </data>
+  <data name="Mutual.Status.LongRangeWarning">
+    <value>Jendela pencarian {0} hari. Prediksi kurang akurat saat TLE menua, dan pencarian panjang bisa memakan waktu.</value>
+  </data>
+  <data name="Mutual.Status.Cancelling">
+    <value>Membatalkan pencarian…</value>
+  </data>
+  <data name="Mutual.Status.Cancelled">
+    <value>Pencarian pass bersama dibatalkan.</value>
+  </data>
   <data name="Mutual.Status.InvalidGrid">
     <value>Kotak grid Maidenhead tidak valid.</value>
   </data>

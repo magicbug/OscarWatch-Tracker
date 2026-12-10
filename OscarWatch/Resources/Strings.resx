@@ -4612,6 +4612,15 @@ Continue?</value>
   <data name="Mutual.Status.RangeTooLong">
     <value>Search window cannot exceed {0} days.</value>
   </data>
+  <data name="Mutual.Status.LongRangeWarning">
+    <value>Search window is {0} days. Predictions get less accurate as TLEs age, and a long search can take a while.</value>
+  </data>
+  <data name="Mutual.Status.Cancelling">
+    <value>Cancelling search…</value>
+  </data>
+  <data name="Mutual.Status.Cancelled">
+    <value>Mutual pass search cancelled.</value>
+  </data>
   <data name="Mutual.Status.InvalidGrid">
     <value>Invalid Maidenhead grid square.</value>
   </data>

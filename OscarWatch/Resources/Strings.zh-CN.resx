@@ -4564,6 +4564,15 @@
   <data name="Mutual.Status.RangeTooLong">
     <value>搜索时间范围不能超过 {0} 天。</value>
   </data>
+  <data name="Mutual.Status.LongRangeWarning">
+    <value>搜索窗口为 {0} 天。TLE 老化后预测会变差，较长的搜索可能需要一些时间。</value>
+  </data>
+  <data name="Mutual.Status.Cancelling">
+    <value>正在取消搜索…</value>
+  </data>
+  <data name="Mutual.Status.Cancelled">
+    <value>已取消共同可见过境搜索。</value>
+  </data>
   <data name="Mutual.Status.InvalidGrid">
     <value>无效的梅登黑德网格。</value>
   </data>

@@ -4564,6 +4564,15 @@ Continuare?</value>
   <data name="Mutual.Status.RangeTooLong">
     <value>L'intervallo di ricerca non può superare {0} giorni.</value>
   </data>
+  <data name="Mutual.Status.LongRangeWarning">
+    <value>La finestra di ricerca è di {0} giorni. Le previsioni perdono accuratezza man mano che i TLE invecchiano, e una ricerca lunga può richiedere tempo.</value>
+  </data>
+  <data name="Mutual.Status.Cancelling">
+    <value>Annullamento della ricerca…</value>
+  </data>
+  <data name="Mutual.Status.Cancelled">
+    <value>Ricerca passaggi mutuali annullata.</value>
+  </data>
   <data name="Mutual.Status.InvalidGrid">
     <value>Griglia Maidenhead non valida.</value>
   </data>

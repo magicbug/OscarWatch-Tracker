@@ -4564,6 +4564,15 @@ Continuar?</value>
   <data name="Mutual.Status.RangeTooLong">
     <value>A janela de pesquisa não pode exceder {0} dias.</value>
   </data>
+  <data name="Mutual.Status.LongRangeWarning">
+    <value>A janela de pesquisa é de {0} dias. As previsões perdem precisão à medida que os TLEs envelhecem, e uma pesquisa longa pode demorar.</value>
+  </data>
+  <data name="Mutual.Status.Cancelling">
+    <value>A cancelar a pesquisa…</value>
+  </data>
+  <data name="Mutual.Status.Cancelled">
+    <value>Pesquisa de passagens mútuas cancelada.</value>
+  </data>
   <data name="Mutual.Status.InvalidGrid">
     <value>Grid inválido.</value>
   </data>

@@ -12,12 +12,16 @@ namespace OscarWatch.ViewModels;
 
 public partial class MutualPassViewModel : ViewModelBase
 {
-    private const int MaxDateRangeDays = 30;
+    /// <summary>
+    /// Custom ranges longer than this still run, but the status line warns about TLE ageing and search time.
+    /// </summary>
+    private const int LongRangeWarningDays = 30;
 
     private readonly ISettingsService _settings;
     private readonly ITleService _tleService;
     private readonly TrackingOrchestrator _tracking;
     private readonly ILocalizationService _l;
+    private CancellationTokenSource? _searchCts;
 
     public IReadOnlyList<string> TimeDisplayLabels { get; }
     public IReadOnlyList<string> TimeWindowModeLabels { get; }
@@ -96,6 +100,7 @@ public partial class MutualPassViewModel : ViewModelBase
     public bool IsWhenStep => WizardStep == 2;
     public bool IsResultsStep => WizardStep == 3;
     public bool IsWizardSetupStep => WizardStep is 0 or 1;
+    public bool ShowFindButton => IsWhenStep && !IsSearching;
 
     public string WizardProgressText => WizardStep switch
     {
@@ -150,6 +155,7 @@ public partial class MutualPassViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsWhenStep));
         OnPropertyChanged(nameof(IsResultsStep));
         OnPropertyChanged(nameof(IsWizardSetupStep));
+        OnPropertyChanged(nameof(ShowFindButton));
         OnPropertyChanged(nameof(WizardProgressText));
         WizardBackCommand.NotifyCanExecuteChanged();
         WizardNextCommand.NotifyCanExecuteChanged();
@@ -159,10 +165,12 @@ public partial class MutualPassViewModel : ViewModelBase
 
     partial void OnIsSearchingChanged(bool value)
     {
+        OnPropertyChanged(nameof(ShowFindButton));
         WizardBackCommand.NotifyCanExecuteChanged();
         WizardNextCommand.NotifyCanExecuteChanged();
         FindPassesCommand.NotifyCanExecuteChanged();
         EditSearchCommand.NotifyCanExecuteChanged();
+        CancelSearchCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnRemoteGridSquareChanged(string value)
@@ -201,6 +209,15 @@ public partial class MutualPassViewModel : ViewModelBase
 
     [RelayCommand(CanExecute = nameof(CanFindPasses))]
     private Task FindPassesAsync() => RefreshPassesAsync();
+
+    private bool CanCancelSearch() => IsSearching;
+
+    [RelayCommand(CanExecute = nameof(CanCancelSearch))]
+    private void CancelSearch()
+    {
+        _searchCts?.Cancel();
+        StatusText = _l.Get("Mutual.Status.Cancelling");
+    }
 
     private bool ValidateStationsStep(bool showStatus = false)
     {
@@ -276,20 +293,27 @@ public partial class MutualPassViewModel : ViewModelBase
         if (!ValidateStationsStep(showStatus: true))
             return;
 
-        if (!TryGetSearchWindowUtc(out var utcStart, out var utcEnd, out var rangeErrorKey, out var rangeErrorArg))
+        if (!TryGetSearchWindowUtc(out var utcStart, out var utcEnd, out var rangeErrorKey, out var longRangeDays))
         {
-            StatusText = rangeErrorArg is null
-                ? _l.Get(rangeErrorKey!)
-                : _l.Get(rangeErrorKey!, rangeErrorArg.Value);
+            StatusText = _l.Get(rangeErrorKey!);
             return;
         }
 
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+        _searchCts = new CancellationTokenSource();
+        var token = _searchCts.Token;
+
         IsSearching = true;
-        StatusText = _l.Get("Pass.ComputingMutual");
+        if (longRangeDays is int days)
+            StatusText = _l.Get("Mutual.Status.LongRangeWarning", days) + " " + _l.Get("Pass.ComputingMutual");
+        else
+            StatusText = _l.Get("Pass.ComputingMutual");
 
         try
         {
-            await _tleService.EnsureLoadedAsync();
+            await _tleService.EnsureLoadedAsync().ConfigureAwait(true);
+            token.ThrowIfCancellationRequested();
 
             var grid = RemoteGridSquare.Trim();
             var (lat, lon) = MaidenheadGrid.ToLatLonCenter(grid);
@@ -312,7 +336,10 @@ public partial class MutualPassViewModel : ViewModelBase
                 utcStart,
                 utcEnd,
                 FilterMinPassDurationMinutes,
-                FilterMinMutualDurationMinutes);
+                FilterMinMutualDurationMinutes,
+                token).ConfigureAwait(true);
+
+            token.ThrowIfCancellationRequested();
 
             _lastLocalLabel = localSite.DisplayName;
             _lastRemoteLabel = remoteSite.DisplayName;
@@ -358,6 +385,10 @@ public partial class MutualPassViewModel : ViewModelBase
 
             WizardStep = 3;
         }
+        catch (OperationCanceledException)
+        {
+            StatusText = _l.Get("Mutual.Status.Cancelled");
+        }
         catch (ArgumentException)
         {
             StatusText = _l.Get("Mutual.Status.InvalidGrid");
@@ -372,14 +403,18 @@ public partial class MutualPassViewModel : ViewModelBase
         }
     }
 
+    /// <summary>
+    /// Resolves the search window. <paramref name="longRangeDays"/> is set when a custom range
+    /// exceeds <see cref="LongRangeWarningDays"/> so the UI can warn without blocking.
+    /// </summary>
     private bool TryGetSearchWindowUtc(
         out DateTime utcStart,
         out DateTime utcEnd,
         out string? errorKey,
-        out int? errorArg)
+        out int? longRangeDays)
     {
         errorKey = null;
-        errorArg = null;
+        longRangeDays = null;
 
         if (UseHoursAhead)
         {
@@ -397,12 +432,9 @@ public partial class MutualPassViewModel : ViewModelBase
             return false;
         }
 
-        if (utcEnd - utcStart > TimeSpan.FromDays(MaxDateRangeDays))
-        {
-            errorKey = "Mutual.Status.RangeTooLong";
-            errorArg = MaxDateRangeDays;
-            return false;
-        }
+        var spanDays = (utcEnd - utcStart).TotalDays;
+        if (spanDays > LongRangeWarningDays)
+            longRangeDays = (int)Math.Ceiling(spanDays);
 
         return true;
     }

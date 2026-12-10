@@ -4564,6 +4564,15 @@ LOS: {2}
   <data name="Mutual.Status.RangeTooLong">
     <value>Окно поиска не может превышать {0} дней.</value>
   </data>
+  <data name="Mutual.Status.LongRangeWarning">
+    <value>Окно поиска — {0} дн. Прогнозы хуже по мере устаревания TLE, а долгий поиск может занять время.</value>
+  </data>
+  <data name="Mutual.Status.Cancelling">
+    <value>Отмена поиска…</value>
+  </data>
+  <data name="Mutual.Status.Cancelled">
+    <value>Поиск взаимных проходов отменён.</value>
+  </data>
   <data name="Mutual.Status.InvalidGrid">
     <value>Неверный квадрат Maidenhead.</value>
   </data>
