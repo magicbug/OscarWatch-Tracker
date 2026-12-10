@@ -14,6 +14,10 @@ public interface IAudioRecordingService
     bool IsRecording { get; }
     string? ActiveNoradId { get; }
     string? ActiveOutputPath { get; }
+    /// <summary>Durable PortAudio id passed into the active <see cref="StartAsync"/> call.</summary>
+    string? ActiveDeviceId { get; }
+    /// <summary>Display name passed into the active <see cref="StartAsync"/> call.</summary>
+    string? ActiveDeviceDisplayName { get; }
 
     /// <summary>Initialises PortAudio when recording or device enumeration is needed.</summary>
     bool TryInitialize();

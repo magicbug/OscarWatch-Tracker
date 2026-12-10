@@ -2805,6 +2805,49 @@ public partial class MainViewModel : ViewModelBase
         if (!string.IsNullOrEmpty(focusedNorad))
             pass = FindPassForRecording(focusedNorad, DateTime.UtcNow);
 
+        var (deviceId, deviceDisplayName, usingTerminalInput) = PassRecordingCaptureDevice.Resolve(
+            settings,
+            _settings.Current.Terminal?.BuiltIn,
+            Frequencies.SelectedMode?.Type);
+
+        // Packet/APRS leaves satellite mode on many radios; capture must follow Terminal's input
+        // (often a USB data CODEC) instead of the sat-mode Recording device (for example DAX).
+        if (_recording.IsRecording
+            && !AudioRecordingSessions.IsManualTest(_recording)
+            && PassRecordingCaptureDevice.ActiveDeviceDiffers(
+                _recording.ActiveDeviceId,
+                _recording.ActiveDeviceDisplayName,
+                deviceId,
+                deviceDisplayName))
+        {
+            _recordingTasks.Schedule(
+                () => _recording.StopAsync(),
+                usingTerminalInput
+                    ? "stop recording (switch to Terminal input for packet)"
+                    : "stop recording (switch to Settings recording input)");
+            _passRecordingCoordinator.ResetTracking();
+            return;
+        }
+
+        var captureSettings = settings;
+        if (!string.Equals(settings.DeviceId, deviceId, StringComparison.Ordinal)
+            || !string.Equals(settings.DeviceDisplayName, deviceDisplayName, StringComparison.Ordinal))
+        {
+            captureSettings = new PassRecordingSettings
+            {
+                Enabled = settings.Enabled,
+                DeviceId = deviceId,
+                DeviceDisplayName = deviceDisplayName,
+                Format = settings.Format,
+                Container = settings.Container,
+                StartElevationDeg = settings.StartElevationDeg,
+                StopElevationDeg = settings.StopElevationDeg,
+                OutputFolder = settings.OutputFolder,
+                PlaybackDeviceId = settings.PlaybackDeviceId,
+                PlaybackDeviceDisplayName = settings.PlaybackDeviceDisplayName
+            };
+        }
+
         var startInfo = new PassRecordingStartInfo
         {
             PredictedAosUtc = pass?.AosUtc,
@@ -2817,7 +2860,7 @@ public partial class MainViewModel : ViewModelBase
         _passRecordingCoordinator.Process(
             focusedNorad,
             focused,
-            settings,
+            captureSettings,
             _recording,
             DateTime.UtcNow,
             startInfo);

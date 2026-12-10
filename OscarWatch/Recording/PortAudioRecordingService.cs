@@ -66,6 +66,8 @@ public sealed class PortAudioRecordingService : IAudioRecordingService, IDisposa
     public bool IsRecording { get; private set; }
     public string? ActiveNoradId { get; private set; }
     public string? ActiveOutputPath { get; private set; }
+    public string? ActiveDeviceId { get; private set; }
+    public string? ActiveDeviceDisplayName { get; private set; }
     public string? LastCompletedOutputPath { get; private set; }
 
     /// <summary>
@@ -213,6 +215,8 @@ public sealed class PortAudioRecordingService : IAudioRecordingService, IDisposa
             IsRecording = true;
             ActiveNoradId = noradId;
             ActiveOutputPath = outputPath;
+            ActiveDeviceId = deviceId;
+            ActiveDeviceDisplayName = deviceName;
             WriteInitialSidecar(noradId, satelliteName, outputPath, actualSampleRate, channels, startInfo);
             Log.Information(
                 "Recording started for {Satellite} ({NoradId}) on device '{Device}' (index={DeviceIndex}) -> {Path} (container={Container}, rate={SampleRate} Hz, frames={Frames}, channels={Channels}, ring={RingKb} KB)",
@@ -300,6 +304,8 @@ public sealed class PortAudioRecordingService : IAudioRecordingService, IDisposa
         // clear REC / prune the pass while ffmpeg runs (can take minutes).
         IsRecording = false;
         ActiveNoradId = null;
+        ActiveDeviceId = null;
+        ActiveDeviceDisplayName = null;
 
         try
         {
@@ -321,6 +327,8 @@ public sealed class PortAudioRecordingService : IAudioRecordingService, IDisposa
             IsRecording = false;
             ActiveNoradId = null;
             ActiveOutputPath = null;
+            ActiveDeviceId = null;
+            ActiveDeviceDisplayName = null;
             _activeContainer = RecordingContainerFormat.Wav;
             _activeSatelliteName = null;
             _lastTransmitterPassKey = null;
@@ -835,6 +843,8 @@ public sealed class PortAudioRecordingService : IAudioRecordingService, IDisposa
         IsRecording = false;
         ActiveNoradId = null;
         ActiveOutputPath = null;
+        ActiveDeviceId = null;
+        ActiveDeviceDisplayName = null;
         _activeContainer = RecordingContainerFormat.Wav;
         _activeSatelliteName = null;
         _lastTransmitterPassKey = null;

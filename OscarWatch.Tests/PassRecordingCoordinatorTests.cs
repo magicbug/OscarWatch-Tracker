@@ -202,12 +202,16 @@ internal sealed class FakeAudioRecordingService : IAudioRecordingService
     public bool IsRecording { get; private set; }
     public string? ActiveNoradId { get; private set; }
     public string? ActiveOutputPath { get; private set; }
+    public string? ActiveDeviceId { get; private set; }
+    public string? ActiveDeviceDisplayName { get; private set; }
     public string? LastCompletedOutputPath { get; private set; }
     public int StartCount { get; private set; }
     public int StopCount { get; private set; }
     public int TryInitializeCount { get; private set; }
     public int GetInputDevicesCount { get; private set; }
     public RecordingContainerFormat LastContainer { get; private set; }
+    public string? LastDeviceId { get; private set; }
+    public string? LastDeviceName { get; private set; }
 
     private bool _initializationFailed;
 
@@ -238,10 +242,14 @@ internal sealed class FakeAudioRecordingService : IAudioRecordingService
     {
         StartCount++;
         LastContainer = container;
+        LastDeviceId = deviceId;
+        LastDeviceName = deviceName;
         LastCompletedOutputPath = null;
         IsRecording = true;
         ActiveNoradId = noradId;
         ActiveOutputPath = outputPath;
+        ActiveDeviceId = deviceId;
+        ActiveDeviceDisplayName = deviceName;
         return Task.CompletedTask;
     }
 
@@ -256,6 +264,8 @@ internal sealed class FakeAudioRecordingService : IAudioRecordingService
         IsRecording = false;
         ActiveNoradId = null;
         ActiveOutputPath = null;
+        ActiveDeviceId = null;
+        ActiveDeviceDisplayName = null;
         return Task.CompletedTask;
     }
 }

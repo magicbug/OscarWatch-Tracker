@@ -89,6 +89,8 @@ public sealed class SettingsDualRadioDraftTests
         public bool IsRecording => false;
         public string? ActiveNoradId => null;
         public string? ActiveOutputPath => null;
+        public string? ActiveDeviceId => null;
+        public string? ActiveDeviceDisplayName => null;
         public string? LastCompletedOutputPath => null;
 
         public bool TryInitialize() => true;
