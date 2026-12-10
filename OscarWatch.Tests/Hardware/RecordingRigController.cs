@@ -12,6 +12,11 @@ internal sealed class RecordingRigController : IRigController
 
     public bool Connected { get; set; } = true;
 
+    private int _disconnectedStatusReads;
+
+    /// <summary>How many status reads happened while <see cref="Connected"/> was false.</summary>
+    public int DisconnectedStatusReads => Volatile.Read(ref _disconnectedStatusReads);
+
     /// <summary>Result of <see cref="TryHoldSameBandTransmit"/>.</summary>
     public bool SameBandHoldResult { get; set; }
 
@@ -30,8 +35,13 @@ internal sealed class RecordingRigController : IRigController
             _calls.Add(call);
     }
 
-    public RigConnectionStatus GetStatus() =>
-        new(Connected, false, RigStatusKind.Disconnected, null, null, null, null);
+    public RigConnectionStatus GetStatus()
+    {
+        var connected = Connected;
+        if (!connected)
+            Interlocked.Increment(ref _disconnectedStatusReads);
+        return new(connected, false, RigStatusKind.Disconnected, null, null, null, null);
+    }
 
     public void SetPtt(bool transmit) => Record(transmit ? "ptt:on" : "ptt:off");
     public void SetHandshakePtt(bool useRts, bool assert) => Record($"{(useRts ? "rts" : "dtr")}:{(assert ? "on" : "off")}");
