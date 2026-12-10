@@ -227,8 +227,8 @@ public sealed class AfskChannelSimulationTests
         var bank = new AfskSlicerBank(frequencyOffsetDecoders: true);
         var centreCount = Enumerable.Range(0, bank.PathCount).Count(bank.IsCentreFrequency);
 
-        Assert.Equal(38, centreCount);
-        Assert.Equal(32, bank.QualityPathCount);
+        Assert.Equal(50, centreCount);
+        Assert.Equal(34, bank.QualityPathCount);
     }
 
     [Fact]
@@ -301,5 +301,40 @@ public sealed class AfskChannelSimulationTests
         var twoFlips = (float[])oneFlip.Clone();
         twoFlips[6] = 1f;
         Assert.False(FrameBitFixer.IsNearFlag(twoFlips, 1));
+    }
+
+    [Fact]
+    public void Direwolf_rrc_agc_equalises_heavy_ten_db_twist()
+    {
+        var demod = new AfskDirewolfDemod(1200, 2200);
+        const int rate = AfskDemodulator.SampleRate;
+        const double spaceScale = 0.316; // -10 dB relative to mark
+
+        // Alternate 120-sample bursts (longer than the ~66-sample prefilter + RRC group delay) so
+        // per-tone AGC acquires both peaks and valleys cleanly.
+        var markPeak = 0f;
+        var spaceTrough = 0f;
+        const int burstLen = 120;
+        for (var burst = 0; burst < 6; burst++)
+        {
+            var isMark = burst % 2 == 0;
+            var hz = isMark ? 1200.0 : 2200.0;
+            var amp = isMark ? 1.0 : spaceScale;
+            for (var i = 0; i < burstLen; i++)
+            {
+                var n = burst * burstLen + i;
+                demod.Process((float)(amp * Math.Sin(2 * Math.PI * hz * n / rate)));
+                if (burst >= 4 && i == burstLen - 10)
+                {
+                    if (isMark)
+                        markPeak = demod.RrcAgc;
+                    else
+                        spaceTrough = demod.RrcAgc;
+                }
+            }
+        }
+
+        Assert.True(markPeak > 0.3f, $"expected positive mark RrcAgc, got {markPeak}");
+        Assert.True(spaceTrough < -0.3f, $"expected negative space RrcAgc, got {spaceTrough}");
     }
 }

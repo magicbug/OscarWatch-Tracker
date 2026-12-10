@@ -13,6 +13,9 @@ public sealed class AfskSlicerBank
     private const int CorrelatorB = 1;
     private const int CorrelatorC = 2;
 
+    /// <summary>First-order pre-emphasis factor at 12 kHz (~+5 dB from 1200 to 2200 Hz, UZ7HO-style).</summary>
+    private const float PreEmphasisAlpha = 0.92f;
+
     private static readonly int[] BalancesADb = [-6, -4, -2, 0, 2, 4, 6, 8, 10, 12];
     private static readonly int[] BalancesBDb = [-3, 0, 3, 6];
     private static readonly int[] BalancesCDb = [-3, 0, 3, 6];
@@ -25,7 +28,9 @@ public sealed class AfskSlicerBank
 
     private readonly AfskBandPassFilter _filter = new();
     private readonly ToneChannel[] _channels;
+    private readonly ToneChannel _preEmphasis;
     private readonly Path[] _paths;
+    private float _prevFiltered;
     private long _sample;
 
     public AfskSlicerBank(bool frequencyOffsetDecoders = true)
@@ -50,6 +55,11 @@ public sealed class AfskSlicerBank
         }
 
         _channels = channels.ToArray();
+        _preEmphasis = new ToneChannel(
+            0,
+            new AfskToneDemodulator(AfskFrequencyOffsetDecoders.MarkHz, AfskFrequencyOffsetDecoders.SpaceHz, [10], [0]),
+            new AfskDirewolfDemod(AfskFrequencyOffsetDecoders.MarkHz, AfskFrequencyOffsetDecoders.SpaceHz),
+            isPreEmphasis: true);
         var paths = new List<Path>();
         foreach (var ch in _channels)
         {
@@ -80,6 +90,8 @@ public sealed class AfskSlicerBank
                 paths.Add(new Path(ch, $"{prefix}R{db:+0;-0;0}", PathKind.Rrc, 0, gain));
             }
 
+            paths.Add(new Path(ch, $"{prefix}RAGC", PathKind.RrcAgc, 0, 1f));
+
             foreach (var threshold in PhaseThresholds)
                 paths.Add(new Path(ch, $"{prefix}P{threshold:+0.00;-0.00;0}", PathKind.Phase, 0, 1, threshold));
 
@@ -90,14 +102,27 @@ public sealed class AfskSlicerBank
                 paths.Add(new Path(ch, "B0H", PathKind.Balance, CorrelatorB, 1f, lockedInertia: 0.88, searchingInertia: 0.65));
                 paths.Add(new Path(ch, "R0H", PathKind.Rrc, 0, 1f, lockedInertia: 0.88, searchingInertia: 0.65));
                 paths.Add(new Path(ch, "R+3H", PathKind.Rrc, 0, (float)Math.Pow(10, 3 / 20.0), lockedInertia: 0.88, searchingInertia: 0.65));
+                paths.Add(new Path(ch, "RAGCH", PathKind.RrcAgc, 0, 1f, lockedInertia: 0.88, searchingInertia: 0.65));
                 paths.Add(new Path(ch, "P0H", PathKind.Phase, 0, 1f, 0f, lockedInertia: 0.88, searchingInertia: 0.65));
             }
         }
 
+        // UZ7HO-style pre-emphasised 0 Hz branch flattens steep receiver de-emphasis (speaker audio, WA8LMF Track 2).
+        paths.Add(new Path(_preEmphasis, "PE B0", PathKind.Balance, 0, 1f));
+        paths.Add(new Path(_preEmphasis, "PE B+3", PathKind.Balance, 0, (float)Math.Pow(10, 3 / 20.0)));
+        paths.Add(new Path(_preEmphasis, "PE B+6", PathKind.Balance, 0, (float)Math.Pow(10, 6 / 20.0)));
+        paths.Add(new Path(_preEmphasis, "PE AGC", PathKind.Agc, 0, 1f));
+        paths.Add(new Path(_preEmphasis, "PE D", PathKind.Discriminator, 0, 1f));
+        paths.Add(new Path(_preEmphasis, "PE R0", PathKind.Rrc, 0, 1f));
+        paths.Add(new Path(_preEmphasis, "PE R+3", PathKind.Rrc, 0, (float)Math.Pow(10, 3 / 20.0)));
+        paths.Add(new Path(_preEmphasis, "PE R+6", PathKind.Rrc, 0, (float)Math.Pow(10, 6 / 20.0)));
+        paths.Add(new Path(_preEmphasis, "PE RAGC", PathKind.RrcAgc, 0, 1f));
+        paths.Add(new Path(_preEmphasis, "PE P0", PathKind.Phase, 0, 1f, 0f));
+
         _paths = paths.ToArray();
         // Extreme positive/negative twist slicers are mutually exclusive on any single frame, so a clean
-        // signal decodes on roughly 26 to 28 of the 34 centre-frequency paths.
-        QualityPathCount = Math.Max(1, paths.Count(p => p.Channel.OffsetHz == 0) - 6);
+        // flat signal decodes on most of the primary (non-pre-emphasised) 0 Hz paths.
+        QualityPathCount = Math.Max(1, paths.Count(p => p.Channel.OffsetHz == 0 && !p.Channel.IsPreEmphasis) - 6);
     }
 
     private static float[] BuildRrcGains()
@@ -147,11 +172,14 @@ public sealed class AfskSlicerBank
     public void Reset()
     {
         _filter.Reset();
+        _prevFiltered = 0;
         foreach (var ch in _channels)
         {
             ch.Tone.Reset();
             ch.Direwolf.Reset();
         }
+        _preEmphasis.Tone.Reset();
+        _preEmphasis.Direwolf.Reset();
         foreach (var p in _paths)
         {
             p.Clock.Reset();
@@ -165,11 +193,16 @@ public sealed class AfskSlicerBank
     public void Process(float sample, List<AfskCandidate> output)
     {
         var x = _filter.Process(sample);
+        var pe = x - PreEmphasisAlpha * _prevFiltered;
+        _prevFiltered = x;
         foreach (var ch in _channels)
         {
             ch.Tone.ProcessFiltered(x);
             ch.Direwolf.Process(ch.OffsetHz == 0 ? x : sample);
         }
+
+        _preEmphasis.Tone.ProcessFiltered(pe);
+        _preEmphasis.Direwolf.Process(pe);
 
         _sample++;
         for (var i = 0; i < _paths.Length; i++)
@@ -181,6 +214,7 @@ public sealed class AfskSlicerBank
                 PathKind.Balance => tone.MarkAmplitude(p.Correlator) - tone.SpaceAmplitude(p.Correlator) * p.SpaceGain,
                 PathKind.Agc => tone.AgcOutput(p.Correlator),
                 PathKind.Rrc => p.Channel.Direwolf.Mark - p.Channel.Direwolf.Space * p.SpaceGain,
+                PathKind.RrcAgc => p.Channel.Direwolf.RrcAgc,
                 PathKind.Phase => p.Channel.Direwolf.PhaseRate - p.Threshold,
                 _ => tone.Discriminator
             };
@@ -200,14 +234,16 @@ public sealed class AfskSlicerBank
         Agc,
         Discriminator,
         Rrc,
+        RrcAgc,
         Phase
     }
 
-    private sealed class ToneChannel(int offsetHz, AfskToneDemodulator tone, AfskDirewolfDemod direwolf)
+    private sealed class ToneChannel(int offsetHz, AfskToneDemodulator tone, AfskDirewolfDemod direwolf, bool isPreEmphasis = false)
     {
         public int OffsetHz { get; } = offsetHz;
         public AfskToneDemodulator Tone { get; } = tone;
         public AfskDirewolfDemod Direwolf { get; } = direwolf;
+        public bool IsPreEmphasis { get; } = isPreEmphasis;
     }
 
     private sealed class Path

@@ -194,15 +194,15 @@ Every change to the modem should be gated by the existing automated test suites 
 ### Phase 2: Weak-Signal RX Upgrades (In Progress)
 Completed:
 - Sub-sample zero-crossing interpolation in `AfskClockRecovery` (also extended fixed-LO tone-offset tolerance past +500 Hz).
-- High-inertia DPLL companions (`B0H`, `R0H`, `R+3H`, `P0H`, `0.88 / 0.65`) on the 0 Hz bank.
+- High-inertia DPLL companions (`B0H`, `R0H`, `R+3H`, `RAGCH`, `P0H`, `0.88 / 0.65`) on the 0 Hz bank.
 - Cross-path soft-decision combining (`AfskReceiver.TryCombineSoftPaths` + `FrameBitFixer.TryFixCombinedRawDemod`), single-flag `rawDemod` capture in `HdlcDecoder`, and corrupted opening/closing `0x7E` flag recovery (`TryRecoverCorruptedFlag`, `TryExtractBeforeAbort`).
-- **Measured results**: WA8LMF Track 1 rose to **1007 bit-fix-off / 1024 single-bit-fixed** (up from 1005 / 1016), Track 2 scored **987** (gate 970), Track 3 weak-signal curve improved to **99/100 at 10 dB** (up from 96) and **14/100 at 8 dB** (up from 4), Track 4 improved to **111 frames** (up from 109), and open-squelch noise false positives stayed at 0.
+- Per-tone fast-attack/slow-decay AGC (`RrcAgc`, `RAGC` / `RAGCH` paths) on `AfskDirewolfDemod` Profile A.
+- UZ7HO-style first-order RX pre-emphasis branch (`PE`, `alpha = 0.92` on band-passed 12 kHz audio, ~+5 dB from 1200 to 2200 Hz) feeding dedicated 0 Hz matched-filter, RRC, AGC, and phase slicers.
+- **Measured results**: WA8LMF Track 1 rose to **1012 bit-fix-off / 1026 single-bit-fixed** (up from 1005 / 1016), Track 2 rose to **1000 bit-fix-off** (up from 987, gate 970), Track 3 weak-signal curve improved to **99/100 at 10 dB** (up from 96) and **13/100 at 8 dB** (up from 4), Track 4 scored **111 frames (only 1 fixed, 110 clean)** (up from 109), and open-squelch noise false positives stayed at 0.
 
 Remaining in Phase 2:
-1. Add per-tone AGC normalisation to `AfskDirewolfDemod` Profile A and normalise `RawDemod` for `FrameBitFixer`.
-2. Add a lightweight RX pre-emphasis branch (UZ7HO-style) and benchmark on WA8LMF Track 2 and satellite recordings.
-3. Add energy-assisted DCD and unlock `FrameBitFixer` for plausible connected-mode AX.25 frames.
-4. Evaluate dense UZ7HO-style offset presets (±50 / ±100 Hz) alongside ±175 / ±350 Hz.
+1. Add energy-assisted DCD and unlock `FrameBitFixer` for plausible connected-mode AX.25 frames.
+2. Evaluate dense UZ7HO-style offset presets (±50 / ±100 Hz) alongside ±175 / ±350 Hz.
 
 **Gates**: Raise `Wa8lmfBenchmarkTests` Track 1 / Track 2 / Track 4 gates and Track 3 8 to 10 dB Eb/N0 gates after measuring gains; verify `DirewolfInteropTests` stays at or above Direwolf 1.8.1 on `gen_packets -n 100`; verify `SpaceCorpusTests` and `FrameBitFixerTests` (confirming false-positive rate on pure noise stays zero).
 
@@ -219,19 +219,19 @@ Remaining in Phase 2:
 
 **Gates**: Interop tests against Direwolf (`gen_packets -X` and `atest`) and UZ7HO SoundModem FX.25 recordings, plus regression check that legacy AX.25 receivers still decode OscarWatch FX.25 transmissions cleanly.
 
-## 7. Benchmark Reference vs Direwolf (9 December 2026)
+## 7. Benchmark Reference vs Direwolf (10 December 2026)
 
-Snapshot recorded at commit `afdc1958` (Release build, 410 of 410 Terminal tests passing, 0 open-squelch false positives) alongside published Direwolf 1.7 / 1.8 typical figures:
+Snapshot recorded after adding RRC per-tone AGC and the UZ7HO-style RX pre-emphasis branch (Release build, 411 of 411 Terminal tests passing, 0 open-squelch false positives) alongside published Direwolf 1.7 / 1.8 typical figures:
 
-| Benchmark | OscarWatch (`afdc1958`) | Direwolf (1.7 / 1.8 typical) | Notes |
-|-----------|-------------------------|------------------------------|-------|
-| WA8LMF Track 1 (bit fix off) | **1007** | ~1005 to 1018 | Within ~1% of Direwolf; well ahead of classic hardware TNCs (~800 to 900) |
-| WA8LMF Track 1 (single-bit fix) | **1024** | ~1020 to 1035 | Same top tier |
-| WA8LMF Track 2 (de-emphasised, bit fix off) | **987** | ~1000 to 1010 | ~15 to 20 frames behind; target for RRC per-tone AGC and RX pre-emphasis branch |
+| Benchmark | OscarWatch (current) | Direwolf (1.7 / 1.8 typical) | Notes |
+|-----------|----------------------|------------------------------|-------|
+| WA8LMF Track 1 (bit fix off) | **1012** | ~1005 to 1018 | Right alongside Direwolf; well ahead of classic hardware TNCs (~800 to 900) |
+| WA8LMF Track 1 (single-bit fix) | **1026** | ~1020 to 1035 | Same top tier |
+| WA8LMF Track 2 (de-emphasised, bit fix off) | **1000** | ~1000 to 1010 | Closed the de-emphasis gap (+13 frames from 987) with RRC AGC and the `PE` branch |
 | WA8LMF Track 3 (20 / 14 / 12 dB Eb/N0) | **100 / 100 / 100** | 100 / 100 / 100 | Clean |
-| WA8LMF Track 3 (10 dB / 8 dB Eb/N0) | **99 / 14** | Comparable cliff (~95 to 100 at 10 dB) | Up from 96 / 4 before Phase 1 and Phase 2 |
-| WA8LMF Track 4 (mobile fading) | **111** (3 fixed) | Comparable | Gate 105; up from 109 |
+| WA8LMF Track 3 (10 dB / 8 dB Eb/N0) | **99 / 13** | Comparable cliff (~95 to 100 at 10 dB) | Up from 96 / 4 before Phase 1 and Phase 2 |
+| WA8LMF Track 4 (mobile fading) | **111** (1 fixed, 110 clean) | Comparable | Gate 105; up from 109 (2 fixed) |
 | Direwolf `gen_packets -n 100` (bit fix off) | **73+** (73 pre-upgrade) | **72** (Direwolf 1.8.1) | Recorded in [terminal-builtin-modem-testing.md](terminal-builtin-modem-testing.md) |
-| Satellite / FM Doppler offsets | 5-bank (±175 / ±350 Hz) at 1.15x CPU | Single centre channel by default | Built-in advantage for satellite passes |
+| Satellite / FM Doppler offsets | 5-bank (±175 / ±350 Hz) | Single centre channel by default | Built-in advantage for satellite passes |
 | FX.25 / IL2P FEC | Not yet implemented | FX.25 and IL2P (RX + TX) | Planned in Phase 4 (FX.25) |
 

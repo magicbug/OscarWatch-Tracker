@@ -18,6 +18,8 @@ public sealed class AfskDirewolfDemod
     private const double PhasePrefilterBaudFraction = 0.19;
     private const double PhaseRrcWidthSymbols = 2.00;
     private const double PhaseRrcRolloff = 0.40;
+    private const float AgcFastAttack = 0.50f;
+    private const float AgcSlowDecay = 0.0025f;
     private const int Baud = 1200;
 
     private readonly StreamingFir _prefilter;
@@ -28,6 +30,8 @@ public sealed class AfskDirewolfDemod
     private readonly StreamingFir _spaceQ;
     private readonly StreamingFir _centreI;
     private readonly StreamingFir _centreQ;
+    private readonly ToneAgc _markAgc = new();
+    private readonly ToneAgc _spaceAgc = new();
     private float _prevRate1;
     private float _prevRate2;
     private readonly double _markCos;
@@ -86,7 +90,10 @@ public sealed class AfskDirewolfDemod
     public float Mark { get; private set; }
     public float Space { get; private set; }
 
-    /// <summary>Positive when the tone pair is on the mark side of centre.</summary>
+    /// <summary>Mark minus space after per-tone fast-attack/slow-decay AGC (removes twist and fading).</summary>
+    public float RrcAgc { get; private set; }
+
+    /// <summary>Phase-rate FM discriminator output with 3-tap median click suppression.</summary>
     public float PhaseRate { get; private set; }
 
     public void Reset()
@@ -99,6 +106,8 @@ public sealed class AfskDirewolfDemod
         _spaceQ.Reset();
         _centreI.Reset();
         _centreQ.Reset();
+        _markAgc.Reset();
+        _spaceAgc.Reset();
         _prevRate1 = 0;
         _prevRate2 = 0;
         _markRe = 1;
@@ -109,7 +118,7 @@ public sealed class AfskDirewolfDemod
         _centreIm = 0;
         _nco = 0;
         _previousPhase = 0;
-        Mark = Space = PhaseRate = 0;
+        Mark = Space = RrcAgc = PhaseRate = 0;
     }
 
     public void Process(float sample)
@@ -119,6 +128,7 @@ public sealed class AfskDirewolfDemod
         Mix(ref _spaceRe, ref _spaceIm, _spaceCos, _spaceSin, band, _spaceI, _spaceQ, out var space);
         Mark = mark;
         Space = space;
+        RrcAgc = _markAgc.Push(mark) - _spaceAgc.Push(space);
 
         var phaseBand = _phasePrefilter.Process(sample);
         Mix(ref _centreRe, ref _centreIm, _centreCos, _centreSin, phaseBand, _centreI, _centreQ, out var centreI, out var centreQ);
@@ -265,6 +275,22 @@ public sealed class AfskDirewolfDemod
         }
 
         return taps;
+    }
+
+    private sealed class ToneAgc
+    {
+        private float _peak;
+        private float _valley;
+
+        public float Push(float x)
+        {
+            _peak = x >= _peak ? x * AgcFastAttack + _peak * (1 - AgcFastAttack) : x * AgcSlowDecay + _peak * (1 - AgcSlowDecay);
+            _valley = x <= _valley ? x * AgcFastAttack + _valley * (1 - AgcFastAttack) : x * AgcSlowDecay + _valley * (1 - AgcSlowDecay);
+            var span = _peak - _valley;
+            return span > 1e-9f ? (x - 0.5f * (_peak + _valley)) / span : 0f;
+        }
+
+        public void Reset() => _peak = _valley = 0;
     }
 
     /// <summary>Linear convolution with a doubled history so the inner loop does not wrap.</summary>
