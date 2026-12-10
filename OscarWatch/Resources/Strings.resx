@@ -8365,4 +8365,19 @@ Latest: {1} ({2})</value>
   <data name="Terminal.Modem.TxTwist.Help">
     <value>2200 Hz space tone relative to 1200 Hz mark. Use 0 dB for flat audio, +3 to +5 dB on flat data ports, or negative values if mic pre-emphasis over-drives the high tone.</value>
   </data>
+  <data name="Terminal.Modem.Fx25">
+    <value>FX.25 forward error correction</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.Off">
+    <value>Off</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.RxOnly">
+    <value>Receive only (recommended)</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.RxAndTx">
+    <value>Receive and transmit (1200 AFSK)</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.Help">
+    <value>Backward-compatible Reed-Solomon FEC for 1200 AFSK (compatible with Direwolf and UZ7HO). Keep on Receive only for congested shared satellite digipeaters such as ISS.</value>
+  </data>
 </root>

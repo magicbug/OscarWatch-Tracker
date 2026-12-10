@@ -8365,4 +8365,19 @@ Mais recente: {1} ({2})</value>
   <data name="Terminal.Modem.TxTwist.Help">
     <value>Tom space de 2200 Hz em relação ao mark de 1200 Hz. Use 0 dB para áudio plano, +3 a +5 dB em portas de dados planas ou valores negativos se a pré-ênfase do microfone saturar o tom alto.</value>
   </data>
+  <data name="Terminal.Modem.Fx25">
+    <value>Correção de erros FX.25</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.Off">
+    <value>Desativado</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.RxOnly">
+    <value>Somente recepção (recomendado)</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.RxAndTx">
+    <value>Recepção e transmissão (1200 AFSK)</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.Help">
+    <value>FEC Reed-Solomon retrocompatível para 1200 AFSK (compatível com Direwolf e UZ7HO). Mantenha em Somente recepção em digipeaters de satélite congestionados como a ISS.</value>
+  </data>
 </root>

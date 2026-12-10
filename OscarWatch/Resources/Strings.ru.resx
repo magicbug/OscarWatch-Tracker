@@ -8365,4 +8365,19 @@ LOS: {2}
   <data name="Terminal.Modem.TxTwist.Help">
     <value>Уровень тона 2200 Гц относительно 1200 Гц. Используйте 0 дБ для линейного сигнала, от +3 до +5 дБ на линейных разъёмах данных или отрицательные значения, если предыскажения микрофона перегружают верхний тон.</value>
   </data>
+  <data name="Terminal.Modem.Fx25">
+    <value>Коррекция ошибок FX.25</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.Off">
+    <value>Выкл.</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.RxOnly">
+    <value>Только приём (рекомендуется)</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.RxAndTx">
+    <value>Приём и передача (1200 AFSK)</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.Help">
+    <value>Обратно совместимый код Рида-Соломона для 1200 AFSK (совместим с Direwolf и UZ7HO). Для загруженных спутниковых диджипитеров, таких как МКС, оставьте режим Только приём.</value>
+  </data>
 </root>

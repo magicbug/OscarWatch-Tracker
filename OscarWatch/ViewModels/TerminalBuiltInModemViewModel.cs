@@ -26,6 +26,11 @@ public sealed record TerminalBitFixOption(AfskBitFixMode Value, string Label)
     public override string ToString() => Label;
 }
 
+public sealed record TerminalFx25Option(Fx25Mode Value, string Label)
+{
+    public override string ToString() => Label;
+}
+
 public sealed record TerminalTestToneOption(AfskTestTone Value, string Label)
 {
     public override string ToString() => Label;
@@ -101,6 +106,12 @@ public sealed partial class TerminalBuiltInModemViewModel : ObservableObject, ID
             new TerminalBitFixOption(AfskBitFixMode.SingleBit, _l.Get("Terminal.Modem.BitFix.Single")),
             new TerminalBitFixOption(AfskBitFixMode.SingleAndAdjacentPair, _l.Get("Terminal.Modem.BitFix.Pair")),
         ];
+        Fx25Options =
+        [
+            new TerminalFx25Option(Fx25Mode.Off, _l.Get("Terminal.Modem.Fx25.Off")),
+            new TerminalFx25Option(Fx25Mode.RxOnly, _l.Get("Terminal.Modem.Fx25.RxOnly")),
+            new TerminalFx25Option(Fx25Mode.RxAndTx, _l.Get("Terminal.Modem.Fx25.RxAndTx")),
+        ];
         TestToneOptions =
         [
             new TerminalTestToneOption(AfskTestTone.Alternating, _l.Get("Terminal.Modem.TestTone.Alternating")),
@@ -137,6 +148,7 @@ public sealed partial class TerminalBuiltInModemViewModel : ObservableObject, ID
         _maxChannelWaitMs = m.MaxChannelWaitMs;
         _turnaroundGuardMs = m.TurnaroundGuardMs;
         _selectedBitFix = BitFixOptions.First(o => o.Value == m.BitFix);
+        _selectedFx25 = Fx25Options.First(o => o.Value == m.Fx25Mode);
         _frequencyOffsetDecoders = m.FrequencyOffsetDecoders;
         _watchdogSeconds = m.WatchdogSeconds;
         _blockTxBelowHorizon = m.BlockTxBelowHorizon;
@@ -162,6 +174,7 @@ public sealed partial class TerminalBuiltInModemViewModel : ObservableObject, ID
     public IReadOnlyList<PttLineOption> PttLineOptions { get; }
     public IReadOnlyList<TerminalDuplexOption> DuplexOptions { get; }
     public IReadOnlyList<TerminalBitFixOption> BitFixOptions { get; }
+    public IReadOnlyList<TerminalFx25Option> Fx25Options { get; }
     public IReadOnlyList<TerminalTestToneOption> TestToneOptions { get; }
     public IReadOnlyList<TerminalRateModeOption> RateModeOptions { get; }
     public ObservableCollection<Ft4AudioDeviceOption> InputDeviceOptions { get; } = [];
@@ -191,6 +204,7 @@ public sealed partial class TerminalBuiltInModemViewModel : ObservableObject, ID
     [ObservableProperty] private int _maxChannelWaitMs;
     [ObservableProperty] private int _turnaroundGuardMs;
     [ObservableProperty] private TerminalBitFixOption _selectedBitFix;
+    [ObservableProperty] private TerminalFx25Option _selectedFx25;
     [ObservableProperty] private bool _frequencyOffsetDecoders;
     [ObservableProperty] private int _watchdogSeconds;
     [ObservableProperty] private bool _blockTxBelowHorizon;
@@ -682,6 +696,7 @@ public sealed partial class TerminalBuiltInModemViewModel : ObservableObject, ID
         m.MaxChannelWaitMs = MaxChannelWaitMs;
         m.TurnaroundGuardMs = TurnaroundGuardMs;
         m.BitFix = SelectedBitFix.Value;
+        m.Fx25Mode = SelectedFx25.Value;
         m.FrequencyOffsetDecoders = FrequencyOffsetDecoders;
         m.WatchdogSeconds = WatchdogSeconds;
         m.BlockTxBelowHorizon = BlockTxBelowHorizon;

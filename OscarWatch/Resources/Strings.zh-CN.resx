@@ -8365,4 +8365,19 @@
   <data name="Terminal.Modem.TxTwist.Help">
     <value>2200 Hz 空号相对于 1200 Hz 传号的增益。平坦音频使用 0 dB，平坦数据口使用 +3 至 +5 dB，若话筒预加重导致高音过调制则使用负值。</value>
   </data>
+  <data name="Terminal.Modem.Fx25">
+    <value>FX.25 前向纠错</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.Off">
+    <value>关闭</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.RxOnly">
+    <value>仅接收（推荐）</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.RxAndTx">
+    <value>接收和发射 (1200 AFSK)</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.Help">
+    <value>向后兼容的 1200 AFSK 里德-所罗门前向纠错（兼容 Direwolf 和 UZ7HO）。在 ISS 等繁忙卫星数字中继上建议保持仅接收。</value>
+  </data>
 </root>

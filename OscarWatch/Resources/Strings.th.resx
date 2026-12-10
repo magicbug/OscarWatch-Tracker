@@ -8365,4 +8365,19 @@ LOS: {2}
   <data name="Terminal.Modem.TxTwist.Help">
     <value>ระดับโทน Space 2200 Hz เทียบกับ Mark 1200 Hz ใช้ 0 dB สำหรับเสียงปกติ +3 ถึง +5 dB สำหรับพอร์ตข้อมูลแบบแฟลต หรือค่าติดลบหากปรีเอ็มฟาซิสของไมโครโฟนทำให้โทนสูงเกินระดับ</value>
   </data>
+  <data name="Terminal.Modem.Fx25">
+    <value>การแก้ไขข้อผิดพลาด FX.25</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.Off">
+    <value>ปิด</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.RxOnly">
+    <value>รับอย่างเดียว (แนะนำ)</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.RxAndTx">
+    <value>รับและส่ง (1200 AFSK)</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.Help">
+    <value>Reed-Solomon FEC ที่เข้ากันได้ย้อนหลังสำหรับ 1200 AFSK (ใช้งานร่วมกับ Direwolf และ UZ7HO ได้) ควรตั้งเป็นรับอย่างเดียวสำหรับดิจิพีทเตอร์ดาวเทียมที่หนาแน่น เช่น ISS</value>
+  </data>
 </root>

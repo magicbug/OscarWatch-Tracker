@@ -1,7 +1,12 @@
 namespace OscarWatch.Core.Terminal.Modem;
 
 /// <summary>A candidate frame (FCS still attached) from one decoder path, with optional raw pre-NRZI demod samples.</summary>
-public readonly record struct AfskCandidate(byte[]? FrameWithFcs, int Path, long Sample, float[]? RawDemod = null);
+public readonly record struct AfskCandidate(
+    byte[]? FrameWithFcs,
+    int Path,
+    long Sample,
+    float[]? RawDemod = null,
+    bool IsFx25 = false);
 
 /// <summary>
 /// Parallel decoder paths over shared band-pass filtering and one or more tone-offset correlator banks.
@@ -155,6 +160,8 @@ public sealed class AfskSlicerBank
     /// <summary>True for every slicer whose tones are the nominal pair, including root-raised-cosine and phase paths.</summary>
     public bool IsCentreFrequency(int path) => _paths[path].Channel.OffsetHz == 0;
 
+    public bool Fx25Rx { get; set; } = true;
+
     public int PathCount => _paths.Length;
 
     public string PathName(int path) => _paths[path].Name;
@@ -202,6 +209,7 @@ public sealed class AfskSlicerBank
         {
             p.Clock.Reset();
             p.Hdlc.Reset();
+            p.Fx25?.Reset();
         }
     }
 
@@ -254,9 +262,12 @@ public sealed class AfskSlicerBank
             var bit = p.Clock.Push(demod, p.Hdlc.Dcd);
             if (bit < 0)
                 continue;
-            var frame = p.Hdlc.PushBit(bit == 1, p.Clock.LastSampledDemod, out var rawDemod);
+            var bitBool = bit == 1;
+            var frame = p.Hdlc.PushBit(bitBool, p.Clock.LastSampledDemod, out var rawDemod);
             if (frame is not null || rawDemod is not null)
                 output.Add(new AfskCandidate(frame, i, _sample, rawDemod));
+            if (Fx25Rx && p.Fx25 is not null && p.Fx25.PushBit(bitBool, out _) is { } fxAx25)
+                output.Add(new AfskCandidate(Fcs16.Append(fxAx25), i, _sample, IsFx25: true));
         }
     }
 
@@ -297,6 +308,8 @@ public sealed class AfskSlicerBank
             SpaceGain = spaceGain;
             Threshold = threshold;
             Clock = new AfskClockRecovery(AfskDemodulator.SampleRate, lockedInertia: lockedInertia, searchingInertia: searchingInertia);
+            if (name is "B0" or "R0" or "R+3" or "RAGC" or "P0" or "PE B0" or "PE R0")
+                Fx25 = new Fx25Decoder();
         }
 
         public ToneChannel Channel { get; }
@@ -307,5 +320,6 @@ public sealed class AfskSlicerBank
         public float Threshold { get; }
         public AfskClockRecovery Clock { get; }
         public HdlcDecoder Hdlc { get; } = new();
+        public Fx25Decoder? Fx25 { get; }
     }
 }

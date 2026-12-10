@@ -8365,4 +8365,19 @@ Terbaru: {1} ({2})</value>
   <data name="Terminal.Modem.TxTwist.Help">
     <value>Nada spasi 2200 Hz relatif terhadap nada mark 1200 Hz. Gunakan 0 dB untuk audio datar, +3 hingga +5 dB pada port data datar, atau nilai negatif jika pre-emphasis mikrofon membuat nada tinggi terlalu keras.</value>
   </data>
+  <data name="Terminal.Modem.Fx25">
+    <value>Koreksi kesalahan FX.25</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.Off">
+    <value>Mati</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.RxOnly">
+    <value>Terima saja (disarankan)</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.RxAndTx">
+    <value>Terima dan kirim (1200 AFSK)</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.Help">
+    <value>FEC Reed-Solomon yang kompatibel mundur untuk 1200 AFSK (kompatibel dengan Direwolf dan UZ7HO). Gunakan Terima saja untuk digipeater satelit yang padat seperti ISS.</value>
+  </data>
 </root>

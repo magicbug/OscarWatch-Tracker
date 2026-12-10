@@ -8365,4 +8365,19 @@ Ultima versione: {1} ({2})</value>
   <data name="Terminal.Modem.TxTwist.Help">
     <value>Tono spazio 2200 Hz rispetto al tono mark 1200 Hz. Usa 0 dB per audio piatto, da +3 a +5 dB sulle porte dati piatte, oppure valori negativi se la preenfasi microfonica sovramodula il tono alto.</value>
   </data>
+  <data name="Terminal.Modem.Fx25">
+    <value>Correzione errori FX.25</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.Off">
+    <value>Disattivato</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.RxOnly">
+    <value>Solo ricezione (consigliato)</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.RxAndTx">
+    <value>Ricezione e trasmissione (1200 AFSK)</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.Help">
+    <value>FEC Reed-Solomon retrocompatibile per 1200 AFSK (compatibile con Direwolf e UZ7HO). Mantieni Solo ricezione sui digipeater satellitari congestionati come la ISS.</value>
+  </data>
 </root>

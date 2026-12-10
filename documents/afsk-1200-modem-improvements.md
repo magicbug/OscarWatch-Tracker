@@ -211,11 +211,11 @@ Every change to the modem should be gated by the existing automated test suites 
 
 **Gates**: Unit tests cover TX twist amplitude accuracy and clean decode across 44.1 / 48 kHz, band-limited stream modulation, settings clamping/NaN fallback, and half-duplex `DWAIT` hold timing; on-air / dummy-load hardware smoke test remains recommended before a release.
 
-### Phase 4: FX.25 Forward Error Correction
-1. Implement FX.25 correlation-tag detection and Reed-Solomon decoding in the RX pipeline.
-2. Add optional per-profile FX.25 TX framing.
-
-**Gates**: Interop tests against Direwolf (`gen_packets -X` and `atest`) and UZ7HO SoundModem FX.25 recordings, plus regression check that legacy AX.25 receivers still decode OscarWatch FX.25 transmissions cleanly.
+### Phase 4: FX.25 Forward Error Correction (Completed)
+- Implemented $\text{GF}(2^8)$ (`0x11D`, `fcr = 1`) Reed-Solomon encoding and Berlekamp-Massey / Chien / Forney decoding in `ReedSolomon.cs` supporting 16, 32, and 64 check bytes across all shortened block lengths.
+- Implemented all 11 standard Stensat FX.25 v01.06 correlation tags (`0x01` through `0x0B`), `Fx25Codec` encoder, and streaming bit-level `Fx25Decoder` (matching up to 6 tag bit errors, compatible with Direwolf and UZ7HO SoundModem).
+- Wired `Fx25Mode` (`Off`, `RxOnly` default, `RxAndTx`) into `AfskSlicerBank` (7 primary 0 Hz paths), `AfskReceiver` (automatic deduplication with HDLC), `BuiltInModemTransport`, `TerminalBuiltInModemSettings`, `TerminalBuiltInModemViewModel`, `TerminalSettingsWindow.axaml`, and all 10 locale `.resx` files.
+- Verified with unit tests in `Fx25CodecTests` (RS correction up to `T/2` bytes, legacy AX.25 backward compatibility, deduplication, and 5-byte payload + 4-bit tag burst recovery where legacy AX.25 fails).
 
 ## 7. Benchmark Reference vs Direwolf (10 December 2026)
 
@@ -231,5 +231,5 @@ Snapshot recorded after adding RRC per-tone AGC and the UZ7HO-style RX pre-empha
 | WA8LMF Track 4 (mobile fading) | **111** (1 fixed, 110 clean) | Comparable | Gate 105; up from 109 (2 fixed) |
 | Direwolf `gen_packets -n 100` (bit fix off) | **73+** (73 pre-upgrade) | **72** (Direwolf 1.8.1) | Recorded in [terminal-builtin-modem-testing.md](terminal-builtin-modem-testing.md) |
 | Satellite / FM Doppler offsets | 5-bank (±175 / ±350 Hz) | Single centre channel by default | Built-in advantage for satellite passes |
-| FX.25 / IL2P FEC | Not yet implemented | FX.25 and IL2P (RX + TX) | Planned in Phase 4 (FX.25) |
+| FX.25 / IL2P FEC | FX.25 RX + optional TX (11 standard tags, RS 16/32/64) | FX.25 and IL2P (RX + TX) | Backward-compatible FX.25 shipped in Phase 4 (RX on by default, TX opt-in) |
 

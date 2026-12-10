@@ -99,6 +99,9 @@ public sealed class TerminalBuiltInModemSettings
 
     public AfskBitFixMode BitFix { get; set; } = AfskBitFixMode.SingleBit;
 
+    /// <summary>FX.25 forward error correction mode (RxOnly by default; RxAndTx adds 16-byte RS parity on 1200 AFSK TX).</summary>
+    public Fx25Mode Fx25Mode { get; set; } = Fx25Mode.RxOnly;
+
     /// <summary>
     /// Parallel decoder banks at ±175 and ±350 Hz tone offset (shared band-pass). Helps FM downlink packets
     /// when residual Doppler leaves audio tones away from 1200/2200 Hz between CAT steps.
@@ -141,6 +144,8 @@ public sealed class TerminalBuiltInModemSettings
             Duplex = TerminalDuplexMode.Auto;
         if (!Enum.IsDefined(BitFix))
             BitFix = AfskBitFixMode.SingleBit;
+        if (!Enum.IsDefined(Fx25Mode))
+            Fx25Mode = Fx25Mode.RxOnly;
         if (!Enum.IsDefined(PttMethod))
             PttMethod = PttMethod.Vox;
         if (!Enum.IsDefined(PttLine))

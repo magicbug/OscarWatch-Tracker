@@ -371,6 +371,11 @@
                 <CheckBox Content="{loc:Localize Key=Terminal.Modem.FrequencyOffsetDecoders}"
                           IsChecked="{Binding FrequencyOffsetDecoders}" />
                 <TextBlock Classes="ts-hint" Text="{loc:Localize Key=Terminal.Modem.FrequencyOffsetDecoders.Help}" />
+                <TextBlock Text="{loc:Localize Key=Terminal.Modem.Fx25}" />
+                <ComboBox ItemsSource="{Binding Fx25Options}" SelectedItem="{Binding SelectedFx25}"
+                          HorizontalAlignment="Stretch"
+                          AutomationProperties.Name="{loc:Localize Key=Terminal.Modem.Fx25}" />
+                <TextBlock Classes="ts-hint" Text="{loc:Localize Key=Terminal.Modem.Fx25.Help}" />
 
                 <TextBlock Classes="ts-section" Text="{loc:Localize Key=Terminal.Modem.Safety}" Margin="0,12,0,0" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="8">

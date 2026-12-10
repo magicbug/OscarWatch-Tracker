@@ -8365,4 +8365,19 @@ LOS: {2} UTC
   <data name="Terminal.Modem.TxTwist.Help">
     <value>1200 Hz マークに対する 2200 Hz スペースの相対レベル。フラット出力は 0 dB、フラットなデータ端子では +3〜+5 dB、マイクのプリエンファシスで高音が過変調になる場合は負の値を使用します。</value>
   </data>
+  <data name="Terminal.Modem.Fx25">
+    <value>FX.25 前方誤り訂正</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.Off">
+    <value>オフ</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.RxOnly">
+    <value>受信のみ (推奨)</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.RxAndTx">
+    <value>送受信 (1200 AFSK)</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.Help">
+    <value>1200 AFSK 用の後方互換リード・ソロモン FEC (Direwolf・UZ7HO 互換)。ISS などの混雑した衛星デジピータでは「受信のみ」を推奨します。</value>
+  </data>
 </root>

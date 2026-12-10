@@ -323,6 +323,7 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
                     else if (afsk is not null)
                     {
                         afsk.BitFix = bitFix;
+                        afsk.Fx25Rx = _settings().BuiltIn.Fx25Mode != Fx25Mode.Off;
                         afsk.Blanked = blanked;
                         afsk.Process(buffer.AsSpan(0, n), frames);
                         UpdateDcd(!afsk.Blanked && afsk.Dcd);
@@ -481,8 +482,10 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
             else
             {
                 var modulator = new AfskStreamModulator(_audio.PlaybackSampleRate, modem.TxLevel, modem.TxTwistDb, bandLimit: true);
-                _audio.Enqueue(modulator.Append(HdlcEncoder.EncodeBits(
-                    batch.Select(b => b.Frame), HdlcEncoder.FlagsFor(txDelayMs), 0)));
+                var bits = modem.Fx25Mode == Fx25Mode.RxAndTx
+                    ? Fx25Codec.EncodeTransmissionBits(batch.Select(b => b.Frame), HdlcEncoder.FlagsFor(txDelayMs), 0)
+                    : HdlcEncoder.EncodeBits(batch.Select(b => b.Frame), HdlcEncoder.FlagsFor(txDelayMs), 0);
+                _audio.Enqueue(modulator.Append(bits));
                 await EnqueueChainedAsync(modulator, null, batch, settings, watchdogAt, modem, ct, g3ruh: false)
                     .ConfigureAwait(false);
                 var tailFlags = Math.Max(1, HdlcEncoder.FlagsFor(settings.ModemTxTailMs) - 1);
@@ -554,7 +557,9 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
                     }
                     else
                     {
-                        var bits = HdlcEncoder.EncodeBits(more.Select(m => m.Frame), 1, 0);
+                        var bits = modem.Fx25Mode == Fx25Mode.RxAndTx
+                            ? Fx25Codec.EncodeTransmissionBits(more.Select(m => m.Frame), 1, 0)
+                            : HdlcEncoder.EncodeBits(more.Select(m => m.Frame), 1, 0);
                         _audio.Enqueue(((AfskStreamModulator)modulator).Append(bits));
                     }
                     batch.AddRange(more);

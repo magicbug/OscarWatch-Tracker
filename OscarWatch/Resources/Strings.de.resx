@@ -8365,4 +8365,19 @@ Aktuell: {1} ({2})</value>
   <data name="Terminal.Modem.TxTwist.Help">
     <value>2200-Hz-Space-Ton relativ zum 1200-Hz-Mark-Ton. 0 dB für flaches Audio, +3 bis +5 dB an flachen Datenports oder negative Werte, wenn die Mikrofon-Preemphasis den hohen Ton übersteuert.</value>
   </data>
+  <data name="Terminal.Modem.Fx25">
+    <value>FX.25 Vorwärtsfehlerkorrektur</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.Off">
+    <value>Aus</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.RxOnly">
+    <value>Nur Empfang (empfohlen)</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.RxAndTx">
+    <value>Empfang und Senden (1200 AFSK)</value>
+  </data>
+  <data name="Terminal.Modem.Fx25.Help">
+    <value>Abwärtskompatible Reed-Solomon-FEC für 1200 AFSK (kompatibel mit Direwolf und UZ7HO). Für stark belegte Satelliten-Digipeater wie die ISS auf Nur Empfang lassen.</value>
+  </data>
 </root>

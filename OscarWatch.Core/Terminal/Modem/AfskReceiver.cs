@@ -57,6 +57,11 @@ public sealed class AfskReceiver
 
     public int InputSampleRate { get; }
     public AfskBitFixMode BitFix { get; set; }
+    public bool Fx25Rx
+    {
+        get => _bank.Fx25Rx;
+        set => _bank.Fx25Rx = value;
+    }
     public bool FrequencyOffsetDecoders { get; }
     public AfskFrequencyOffsetPreset OffsetPreset { get; }
 
@@ -183,7 +188,7 @@ public sealed class AfskReceiver
 
     private void ResolveCluster(List<AfskCandidate> cluster, List<AfskDecodedFrame> output)
     {
-        var good = new List<(ulong Hash, byte[] Ax25, long Sample, List<int> Paths)>();
+        var good = new List<(ulong Hash, byte[] Ax25, long Sample, List<int> Paths, bool AnyFx25)>();
         foreach (var c in cluster)
         {
             if (c.FrameWithFcs is null || !Fcs16.Check(c.FrameWithFcs))
@@ -196,12 +201,15 @@ public sealed class AfskReceiver
             var existing = good.FindIndex(g => g.Hash == hash);
             if (existing >= 0)
             {
-                if (!good[existing].Paths.Contains(c.Path))
-                    good[existing].Paths.Add(c.Path);
+                var item = good[existing];
+                if (!item.Paths.Contains(c.Path))
+                    item.Paths.Add(c.Path);
+                if (c.IsFx25 && !item.AnyFx25)
+                    good[existing] = (item.Hash, item.Ax25, item.Sample, item.Paths, true);
             }
             else
             {
-                good.Add((hash, ax25.ToArray(), c.Sample, [c.Path]));
+                good.Add((hash, ax25.ToArray(), c.Sample, [c.Path], c.IsFx25));
             }
         }
 
@@ -220,7 +228,10 @@ public sealed class AfskReceiver
                     ? (int)Math.Round(100.0 * centrePaths / _bank.QualityPathCount)
                     : (int)Math.Round(100.0 * g.Paths.Count / 3.0);
                 quality = Math.Min(100, quality);
-                output.Add(new AfskDecodedFrame(g.Ax25, g.Sample, _bank.PathName(g.Paths[0]), quality, Fixed: false));
+                var name = g.AnyFx25 && g.Paths.Count == 1
+                    ? "FX25 " + _bank.PathName(g.Paths[0])
+                    : _bank.PathName(g.Paths[0]);
+                output.Add(new AfskDecodedFrame(g.Ax25, g.Sample, name, quality, Fixed: false));
             }
 
             return;
