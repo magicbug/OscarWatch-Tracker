@@ -1410,11 +1410,18 @@ public sealed class RotatorController : IRotatorController, IDisposable
     {
         if (_rotator is null
             || !_connectedUsesNetworkEndpoint
-            || _connectedType != settings.Type
-            || _connectedAzimuthOnly != settings.IsAzimuthOnly
             || !ConnectionIdentityMatches(settings))
         {
             return null;
+        }
+
+        if (_connectedType != settings.Type || _connectedAzimuthOnly != settings.IsAzimuthOnly)
+        {
+            return new RotatorConnectionTestResult(
+                RotatorConnectionTestOutcome.Failed,
+                null,
+                null,
+                "Endpoint is already connected with a different rotator configuration.");
         }
 
         try

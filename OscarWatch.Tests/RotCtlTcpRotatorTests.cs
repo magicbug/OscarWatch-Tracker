@@ -399,6 +399,19 @@ public sealed class RotCtlTcpRotatorTests
         Assert.Equal(1, Volatile.Read(ref created));
         Assert.Equal(0, Volatile.Read(ref stopCalls));
 
+        // Probing the same occupied host:port with a different Type must fail rather than return null
+        // (which would otherwise open a competing TCP connection).
+        var mismatchedType = controller.TryProbeActiveNetworkConnection(new RotatorSettings
+        {
+            Type = RotatorType.YaesuGs232,
+            TransportKind = RotatorTransportKind.Tcp,
+            NetworkHost = "192.168.1.50",
+            NetworkPort = 23
+        });
+        Assert.NotNull(mismatchedType);
+        Assert.Equal(RotatorConnectionTestOutcome.Failed, mismatchedType.Value.Outcome);
+        Assert.Equal(1, Volatile.Read(ref created));
+
         // Probing a different endpoint returns null so Settings falls back to a standalone read-only probe.
         var otherResult = controller.TryProbeActiveNetworkConnection(new RotatorSettings
         {
@@ -407,6 +420,46 @@ public sealed class RotCtlTcpRotatorTests
             NetworkPort = 23
         });
         Assert.Null(otherResult);
+    }
+
+    [Fact]
+    public async Task Gs232_and_EasyComm_tcp_probes_throw_on_peer_eof_instead_of_swallowing()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+
+        // Accept and immediately close the socket after a brief moment so ReadLine hits clean EOF.
+        var acceptTask = Task.Run(async () =>
+        {
+            for (var i = 0; i < 2; i++)
+            {
+                using var serverClient = await listener.AcceptTcpClientAsync();
+                serverClient.Close();
+            }
+        });
+
+        using (var gsTransport = new TcpRotatorTransport("127.0.0.1", port, 300, 300, "\r"))
+        using (var gs = new Gs232Rotator(gsTransport, azimuthOnly: true, commandGapMs: 0, sleep: _ => { }, stopOnDispose: false))
+        {
+            gs.Open();
+            var gsEx = Record.Exception(() => gs.ProbePosition());
+            Assert.NotNull(gsEx);
+            Assert.True(gsEx is IOException or SocketException, $"Unexpected exception type: {gsEx.GetType().Name}");
+            Assert.False(gsTransport.IsOpen);
+        }
+
+        using (var ecTransport = new TcpRotatorTransport("127.0.0.1", port, 300, 300, "\n"))
+        using (var ec = new EasyCommRotator(ecTransport, stopOnDispose: false))
+        {
+            ec.Open();
+            var ecEx = Record.Exception(() => ec.ProbePosition());
+            Assert.NotNull(ecEx);
+            Assert.True(ecEx is IOException or SocketException, $"Unexpected exception type: {ecEx.GetType().Name}");
+            Assert.False(ecTransport.IsOpen);
+        }
+
+        await acceptTask.WaitAsync(TimeSpan.FromSeconds(3));
     }
 
     [Fact]
@@ -647,6 +700,7 @@ public sealed class RotCtlTcpRotatorTests
             {
                 var stream = client.GetStream();
                 var buffer = new byte[512];
+                var pending = new StringBuilder();
                 while (!_cts.IsCancellationRequested)
                 {
                     int read;
@@ -662,11 +716,17 @@ public sealed class RotCtlTcpRotatorTests
                     if (read <= 0)
                         break;
 
-                    var lines = Encoding.ASCII.GetString(buffer, 0, read)
-                        .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+                    pending.Append(Encoding.ASCII.GetString(buffer, 0, read));
                     var shouldClose = false;
-                    foreach (var rawLine in lines)
+                    while (true)
                     {
+                        var pendingText = pending.ToString();
+                        var newlineIndex = pendingText.IndexOf('\n');
+                        if (newlineIndex < 0)
+                            break;
+
+                        var rawLine = pendingText[..newlineIndex];
+                        pending.Remove(0, newlineIndex + 1);
                         var text = rawLine.Trim();
                         if (text.Length == 0)
                             continue;

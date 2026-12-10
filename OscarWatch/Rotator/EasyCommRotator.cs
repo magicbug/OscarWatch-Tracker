@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net.Sockets;
 using OscarWatch.Core.Models;
 
 namespace OscarWatch.Rotator;
@@ -58,8 +59,8 @@ public sealed class EasyCommRotator : IRotatorDriver
             if (!bypassFeedbackCache && _positionFeedback == false)
                 return (null, null);
 
-            var az = QueryAxis("AZ");
-            var el = QueryAxis("EL");
+            var az = QueryAxis("AZ", bypassFeedbackCache);
+            var el = QueryAxis("EL", bypassFeedbackCache);
             if (az is not null || el is not null)
                 _positionFeedback = true;
             else if (!bypassFeedbackCache)
@@ -90,11 +91,11 @@ public sealed class EasyCommRotator : IRotatorDriver
         _gate.Dispose();
     }
 
-    private int? QueryAxis(string axis)
+    private int? QueryAxis(string axis, bool throwOnTransportError = false)
     {
         _port.DiscardInBuffer();
         _port.Write(axis + LineEnding);
-        return EasyCommPositionParser.TryParseAxis(ReadLineResponse(), axis);
+        return EasyCommPositionParser.TryParseAxis(ReadLineResponse(throwOnTransportError), axis);
     }
 
     private void SendCommand(string command)
@@ -113,7 +114,7 @@ public sealed class EasyCommRotator : IRotatorDriver
         }
     }
 
-    private string? ReadLineResponse()
+    private string? ReadLineResponse(bool throwOnTransportError)
     {
         try
         {
@@ -124,6 +125,10 @@ public sealed class EasyCommRotator : IRotatorDriver
         catch (TimeoutException)
         {
             return ReadExistingLine();
+        }
+        catch (Exception ex) when (throwOnTransportError && ex is IOException or SocketException)
+        {
+            throw;
         }
         catch
         {

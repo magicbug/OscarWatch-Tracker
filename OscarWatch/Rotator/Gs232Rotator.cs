@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using OscarWatch.Core.Models;
 using OscarWatch.Diagnostics;
 
@@ -102,7 +103,7 @@ public sealed class Gs232Rotator : IRotatorDriver
 
             if (_azimuthOnly)
             {
-                int? azimuth = Gs232PositionParser.TryParseAzimuthLine(Query("C"), out var azOnly)
+                int? azimuth = Gs232PositionParser.TryParseAzimuthLine(Query("C", bypassFeedbackCache), out var azOnly)
                     ? azOnly
                     : null;
                 if (azimuth is not null)
@@ -113,14 +114,14 @@ public sealed class Gs232Rotator : IRotatorDriver
             }
 
             // C2 then C/B for missing axis. GS-232B: AZ=/EL=; GS-232A: +0aaa+0eee / +0nnn.
-            Gs232PositionParser.TryParseParts(Query("C2"), out var az, out var el);
+            Gs232PositionParser.TryParseParts(Query("C2", bypassFeedbackCache), out var az, out var el);
 
-            if (az is null && Gs232PositionParser.TryParseAzimuthLine(Query("C"), out var azValue))
+            if (az is null && Gs232PositionParser.TryParseAzimuthLine(Query("C", bypassFeedbackCache), out var azValue))
                 az = azValue;
 
             if (el is null && (bypassFeedbackCache || _elevationBFeedback != false))
             {
-                var bReply = Query("B");
+                var bReply = Query("B", bypassFeedbackCache);
                 if (Gs232PositionParser.TryParseElevationLine(bReply, out var elValue))
                 {
                     el = elValue;
@@ -160,12 +161,12 @@ public sealed class Gs232Rotator : IRotatorDriver
         _gate.Dispose();
     }
 
-    private string? Query(string command)
+    private string? Query(string command, bool throwOnTransportError = false)
     {
         WaitForCommandGap(command);
         _port.DiscardInBuffer();
         _port.Write(command + "\r");
-        var reply = ReadLineResponse();
+        var reply = ReadLineResponse(throwOnTransportError);
         MarkExchangeComplete();
         return reply;
     }
@@ -205,7 +206,7 @@ public sealed class Gs232Rotator : IRotatorDriver
 
     private void MarkExchangeComplete() => _lastExchangeUtcMs = _nowMs();
 
-    private string? ReadLineResponse()
+    private string? ReadLineResponse(bool throwOnTransportError)
     {
         try
         {
@@ -216,6 +217,10 @@ public sealed class Gs232Rotator : IRotatorDriver
         catch (TimeoutException)
         {
             return ReadExistingLine();
+        }
+        catch (Exception ex) when (throwOnTransportError && ex is IOException or SocketException)
+        {
+            throw;
         }
         catch
         {

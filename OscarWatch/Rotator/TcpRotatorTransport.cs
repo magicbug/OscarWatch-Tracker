@@ -120,21 +120,31 @@ internal sealed class TcpRotatorTransport : IRotatorSerialTransport
                         return line;
 
                     var remainingMs = (int)Math.Max(1, (deadline - DateTime.UtcNow).TotalMilliseconds);
-                    _stream.ReadTimeout = remainingMs;
-
                     try
                     {
+                        _stream.ReadTimeout = remainingMs;
                         var read = _stream.Read(_readBuffer, 0, _readBuffer.Length);
                         if (read <= 0)
-                            break;
+                        {
+                            DisconnectUnlocked();
+                            throw new IOException($"TCP serial peer {_host}:{_port} closed the connection.");
+                        }
 
                         _rxBuffer.Append(Encoding.UTF8.GetString(_readBuffer, 0, read));
                         if (TryTakeLine(out line))
                             return line;
                     }
-                    catch (IOException)
+                    catch (IOException ex) when (ex.InnerException is SocketException
+                    {
+                        SocketErrorCode: SocketError.TimedOut or SocketError.WouldBlock or SocketError.TryAgain
+                    })
                     {
                         break;
+                    }
+                    catch (Exception ex) when (ex is IOException or SocketException)
+                    {
+                        DisconnectUnlocked();
+                        throw;
                     }
                 }
 
@@ -142,7 +152,10 @@ internal sealed class TcpRotatorTransport : IRotatorSerialTransport
             }
             finally
             {
-                _stream.ReadTimeout = savedTimeout;
+                if (_stream is not null)
+                {
+                    try { _stream.ReadTimeout = savedTimeout; } catch { /* ignore */ }
+                }
             }
         }
     }
