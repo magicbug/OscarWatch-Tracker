@@ -548,9 +548,19 @@ public sealed class RotCtlTcpRotatorTests
         }
         finally
         {
+            Interlocked.Exchange(ref blockNext, 0);
             releaseWorker.Set();
             await blockerTask.WaitAsync(TimeSpan.FromSeconds(2));
         }
+
+        // Verify the worker thread survived the late probe completion without throwing
+        // ObjectDisposedException and continues processing subsequent commands.
+        controller.ActiveProbeWaitTimeout = TimeSpan.FromSeconds(2);
+        var afterRecovery = controller.TryProbeActiveNetworkConnection(settings);
+        Assert.NotNull(afterRecovery);
+        Assert.Equal(RotatorConnectionTestOutcome.ConnectedWithPosition, afterRecovery.Value.Outcome);
+        Assert.Equal(180, afterRecovery.Value.AzimuthDeg);
+        Assert.Equal(45, afterRecovery.Value.ElevationDeg);
     }
 
     private sealed class BlockingFakeDriver(Func<(int?, int?)> onGetPosition) : IRotatorDriver

@@ -144,7 +144,8 @@ public sealed class RotatorController : IRotatorController, IDisposable
         if (queue is null)
             return null;
 
-        using var completed = new ManualResetEventSlim(false);
+        var completion = new TaskCompletionSource<RotatorConnectionTestResult?>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
         var command = new RotatorCommand(
             RotatorCommandKind.ProbeActiveNetwork,
             settings: new RotatorSettings
@@ -156,7 +157,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
                 AzimuthOnly = settings.AzimuthOnly
             })
         {
-            Completed = completed
+            ProbeCompletion = completion
         };
 
         try
@@ -168,7 +169,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
             return null;
         }
 
-        if (!completed.Wait(ActiveProbeWaitTimeout))
+        if (!completion.Task.Wait(ActiveProbeWaitTimeout))
         {
             return new RotatorConnectionTestResult(
                 RotatorConnectionTestOutcome.Failed,
@@ -177,7 +178,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
                 "Timed out waiting for the active rotator session.");
         }
 
-        return command.ProbeResult;
+        return completion.Task.GetAwaiter().GetResult();
     }
 
     /// <summary>Enqueue latest pass/settings for the rotator thread (~1 Hz from UI).</summary>
@@ -397,7 +398,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
                     break;
 
                 case RotatorCommandKind.ProbeActiveNetwork:
-                    command.ProbeResult = ProbeActiveNetworkOnWorker(command.Settings);
+                    command.ProbeCompletion?.TrySetResult(ProbeActiveNetworkOnWorker(command.Settings));
                     break;
 
                 case RotatorCommandKind.Shutdown:
@@ -408,6 +409,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
         finally
         {
             RefreshPositionSnapshot();
+            command.ProbeCompletion?.TrySetResult(null);
             command.Completed?.Set();
         }
 
@@ -1493,6 +1495,6 @@ public sealed class RotatorController : IRotatorController, IDisposable
         public double? ElevationDeg { get; }
         public PassInfo? PassInfo { get; }
         public ManualResetEventSlim? Completed { get; set; }
-        public RotatorConnectionTestResult? ProbeResult { get; set; }
+        public TaskCompletionSource<RotatorConnectionTestResult?>? ProbeCompletion { get; set; }
     }
 }
