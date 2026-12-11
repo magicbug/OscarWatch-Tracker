@@ -31,6 +31,13 @@ public sealed class Ft4CallAlertTests
     }
 
     [Fact]
+    public void Compound_partner_home_call_report_does_not_play_again()
+    {
+        Assert.True(_alert.ShouldPlay(Rx("MM9SQL", "SM/R1CR", "KP04", Slot), "MM9SQL", null));
+        Assert.False(_alert.ShouldPlay(Rx("MM9SQL", "R1CR", "+09", Slot.AddSeconds(15)), "MM9SQL", "SM/R1CR"));
+    }
+
+    [Fact]
     public void A_new_call_after_that_contact_plays_straight_away()
     {
         Assert.True(_alert.ShouldPlay(Rx("MM9SQL", "G4ABC", "IO91", Slot), "MM9SQL", null));

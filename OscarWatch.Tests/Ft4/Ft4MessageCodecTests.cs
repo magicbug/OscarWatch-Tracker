@@ -211,4 +211,28 @@ public sealed class Ft4MessageCodecTests
         Assert.Equal("<PA/DL1ABC> MM9SQL -05", Ft4MessageCodec.BuildReport("PA/DL1ABC", "MM9SQL", "-05"));
         Assert.Equal("<PA/DL1ABC> MM9SQL 73", Ft4MessageCodec.Build73("PA/DL1ABC", "MM9SQL"));
     }
+
+    [Theory]
+    [InlineData("SM/R1CR", "R1CR")]
+    [InlineData("MM9SQL/M", "MM9SQL")]
+    [InlineData("PA/DL1ABC/P", "DL1ABC")]
+    [InlineData("G4ABC", "G4ABC")]
+    [InlineData("G4ABC/P", "G4ABC")]
+    public void BaseCall_takes_the_longest_letter_and_digit_part(string call, string home) =>
+        Assert.Equal(home, Ft4MessageCodec.BaseCall(call));
+
+    [Theory]
+    [InlineData("SM/R1CR", "SM/R1CR", true)]
+    [InlineData("SM/R1CR", "R1CR", true)]
+    [InlineData("sm/r1cr", "r1cr", true)]
+    [InlineData("MM9SQL/M", "MM9SQL", true)]
+    [InlineData("SM/R1CR", "OH/R1CR", false)]
+    [InlineData("SM/R1CR", "R1CR/P", false)]
+    [InlineData("G4ABC", "G4ABC/P", false)]
+    [InlineData("G4ABC/P", "G4ABC", false)]
+    [InlineData("R1CR", "SM/R1CR", false)]
+    [InlineData("SM/R1CR", "G4ABC", false)]
+    [InlineData("", "R1CR", false)]
+    public void IsSameStation_accepts_a_compound_call_home_call_only(string worked, string heard, bool same) =>
+        Assert.Equal(same, Ft4MessageCodec.IsSameStation(worked, heard));
 }

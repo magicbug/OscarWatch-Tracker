@@ -149,9 +149,23 @@ public sealed class Ft4QsoSequencer
         _theySent73 = false;
         // A click on this station's 73 used to wipe the reports, so Log QSO saved
         // the contact with neither one. A new station, or their CQ, starts again.
-        var sameStation = TheirCall is not null
-            && callDe.Equals(TheirCall, StringComparison.OrdinalIgnoreCase);
-        AssignTheirStation(callDe, extra);
+        // A non-CQ line from a compound partner's home call (R1CR while working
+        // SM/R1CR) is still that station: keep the full call for TX and the log.
+        var partner = TheirCall;
+        var sameStation = partner is not null
+            && Ft4MessageCodec.IsSameStation(partner, callDe);
+        string their;
+        if (partner is not null && sameStation && !Ft4MessageCodec.IsCq(callTo))
+        {
+            RememberLocator(partner, extra);
+            their = partner;
+        }
+        else
+        {
+            AssignTheirStation(callDe, extra);
+            their = TheirCall;
+        }
+
         NoteTheirAudio(decode.FreqHz);
         Phase = Ft4QsoPhase.InQso;
         TransmitEnabled = true;
@@ -164,7 +178,7 @@ public sealed class Ft4QsoSequencer
         if (Ft4MessageCodec.IsCq(callTo))
         {
             // Standard first reply to a CQ is our grid, not a report.
-            CurrentTxMessage = Ft4MessageCodec.BuildGridReply(TheirCall, my, _myGrid());
+            CurrentTxMessage = Ft4MessageCodec.BuildGridReply(their, my, _myGrid());
             return;
         }
 
@@ -176,10 +190,10 @@ public sealed class Ft4QsoSequencer
                 ReportSent = Ft4MessageCodec.FormatSnrReport(decode.SnrDb);
                 // A plain report still needs ours back (R+NN); only an R+NN is ready for RR73.
                 CurrentTxMessage = !Ft4MessageCodec.IsRogerReport(extra)
-                    ? Ft4MessageCodec.BuildReport(TheirCall, my, Ft4MessageCodec.FormatRogerReport(decode.SnrDb))
+                    ? Ft4MessageCodec.BuildReport(their, my, Ft4MessageCodec.FormatRogerReport(decode.SnrDb))
                     : _skipRrr()
-                        ? Ft4MessageCodec.BuildRr73(TheirCall, my)
-                        : Ft4MessageCodec.BuildRrr(TheirCall, my);
+                        ? Ft4MessageCodec.BuildRr73(their, my)
+                        : Ft4MessageCodec.BuildRrr(their, my);
                 return;
             }
 
@@ -190,7 +204,7 @@ public sealed class Ft4QsoSequencer
             {
                 if (Ft4MessageCodec.Is73(extra) || Ft4MessageCodec.IsRr73(extra))
                     _theySent73 = true;
-                CurrentTxMessage = Ft4MessageCodec.Build73(TheirCall, my);
+                CurrentTxMessage = Ft4MessageCodec.Build73(their, my);
                 return;
             }
 
@@ -200,12 +214,12 @@ public sealed class Ft4QsoSequencer
                 if (Ft4MessageCodec.IsGrid(extra))
                     TheirGrid = extra;
                 ReportSent = Ft4MessageCodec.FormatSnrReport(decode.SnrDb);
-                CurrentTxMessage = Ft4MessageCodec.BuildReport(TheirCall, my, ReportSent);
+                CurrentTxMessage = Ft4MessageCodec.BuildReport(their, my, ReportSent);
                 return;
             }
         }
 
-        CurrentTxMessage = Ft4MessageCodec.BuildGridReply(TheirCall, my, _myGrid());
+        CurrentTxMessage = Ft4MessageCodec.BuildGridReply(their, my, _myGrid());
     }
 
     public void HaltTx()
@@ -530,13 +544,23 @@ public sealed class Ft4QsoSequencer
         if (Phase != Ft4QsoPhase.InQso || TheirCall is null)
             return false;
 
-        if (!callDe.Equals(TheirCall, StringComparison.OrdinalIgnoreCase))
-            return false;
+        // A report often carries only the home call of a compound partner (R1CR
+        // for SM/R1CR). Accept that when it is addressed to us. A CQ from the home
+        // call may be someone else, so leave TheirCall and TheirGrid alone.
+        var exactSender = callDe.Equals(TheirCall, StringComparison.OrdinalIgnoreCase);
+        if (!exactSender)
+        {
+            if (!Ft4MessageCodec.IsSameStation(TheirCall, callDe)
+                || !Ft4MessageCodec.IsAddressedTo(callTo, my))
+                return false;
+        }
+
         NoteTheirAudio(decode.FreqHz);
         if (!Ft4MessageCodec.IsAddressedTo(callTo, my) && !Ft4MessageCodec.IsCq(callTo))
             return false;
 
         // Still calling CQ: remember their grid, but do not skip our pending grid reply.
+        // Only the exact compound call updates the grid; a home-call CQ is ignored above.
         if (Ft4MessageCodec.IsCq(callTo))
         {
             if (Ft4MessageCodec.IsGrid(extra))
@@ -635,7 +659,8 @@ public sealed class Ft4QsoSequencer
     {
         if (TheirCall is null || string.IsNullOrWhiteSpace(my))
             return;
-        if (!callDe.Equals(TheirCall, StringComparison.OrdinalIgnoreCase))
+        // Keep TheirCall as the compound call when they repeat with only the home call.
+        if (!Ft4MessageCodec.IsSameStation(TheirCall, callDe))
             return;
         if (!Ft4MessageCodec.IsAddressedTo(callTo, my))
             return;

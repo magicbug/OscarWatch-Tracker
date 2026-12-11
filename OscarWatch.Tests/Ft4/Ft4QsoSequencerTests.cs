@@ -967,4 +967,125 @@ public sealed class Ft4QsoSequencerTests
         Assert.False(seq.RevertApriori(ApSlot, "KK7MNC"));
         Assert.Equal("KK7MNC MM9SQL 73", seq.CurrentTxMessage);
     }
+
+    [Fact]
+    public void Compound_partner_home_call_report_advances_with_own_special_call()
+    {
+        // Ticket #334: DA125RH answers SM/R1CR; the report arrives signed R1CR only.
+        var seq = new Ft4QsoSequencer(() => "DA125RH", () => "JO31", () => true);
+        seq.StartAnswer(Msg("CQ SM/R1CR"), oppositeEvenSlot: false);
+        Assert.Equal("SM/R1CR", seq.TheirCall);
+        Assert.Equal("SM/R1CR DA125RH", seq.CurrentTxMessage);
+
+        Assert.False(seq.OnDecoded(Msg("<DA125RH> R1CR +09", snr: -5f)));
+        Assert.Equal("SM/R1CR", seq.TheirCall);
+        Assert.Equal("+09", seq.ReportReceived);
+        Assert.Equal("SM/R1CR <DA125RH> R-05", seq.CurrentTxMessage);
+
+        Assert.False(seq.OnDecoded(Msg("<DA125RH> R1CR RR73")));
+        Assert.Equal("<SM/R1CR> DA125RH 73", seq.CurrentTxMessage);
+        Assert.Equal("SM/R1CR", seq.TheirCall);
+        Assert.True(seq.OnTxCompleted());
+        Assert.Equal(Ft4QsoPhase.Finished, seq.Phase);
+        Assert.Equal("SM/R1CR", seq.TheirCall);
+    }
+
+    [Fact]
+    public void Compound_partner_home_call_report_advances_with_standard_own_call()
+    {
+        var seq = new Ft4QsoSequencer(() => "MM9SQL", () => "IO87", () => true);
+        seq.StartAnswer(Msg("CQ SM/R1CR"), oppositeEvenSlot: false);
+        Assert.Equal("<SM/R1CR> MM9SQL IO87", seq.CurrentTxMessage);
+
+        Assert.False(seq.OnDecoded(Msg("MM9SQL R1CR +09", snr: -8f)));
+        Assert.Equal("SM/R1CR", seq.TheirCall);
+        Assert.Equal("+09", seq.ReportReceived);
+        Assert.Equal("<SM/R1CR> MM9SQL R-08", seq.CurrentTxMessage);
+
+        Assert.False(seq.OnDecoded(Msg("MM9SQL <SM/R1CR> RR73")));
+        Assert.Equal("<SM/R1CR> MM9SQL 73", seq.CurrentTxMessage);
+        Assert.True(seq.OnTxCompleted());
+        Assert.Equal("SM/R1CR", seq.TheirCall);
+    }
+
+    [Fact]
+    public void Hashed_full_compound_call_report_still_advances()
+    {
+        var seq = new Ft4QsoSequencer(() => "DA125RH", () => "JO31", () => true);
+        seq.StartAnswer(Msg("CQ SM/R1CR"), oppositeEvenSlot: false);
+
+        Assert.False(seq.OnDecoded(Msg("<DA125RH> <SM/R1CR> +09", snr: -5f)));
+        Assert.Equal("SM/R1CR", seq.TheirCall);
+        Assert.Equal("SM/R1CR <DA125RH> R-05", seq.CurrentTxMessage);
+    }
+
+    [Fact]
+    public void Different_prefix_or_suffix_does_not_advance_a_compound_contact()
+    {
+        var seq = new Ft4QsoSequencer(() => "MM9SQL", () => "IO87", () => true);
+        seq.StartAnswer(Msg("CQ SM/R1CR"), oppositeEvenSlot: false);
+        var opening = seq.CurrentTxMessage;
+
+        Assert.False(seq.OnDecoded(Msg("MM9SQL OH/R1CR +09", snr: -8f)));
+        Assert.Equal(opening, seq.CurrentTxMessage);
+        Assert.Null(seq.ReportReceived);
+
+        Assert.False(seq.OnDecoded(Msg("MM9SQL R1CR/P +09", snr: -8f)));
+        Assert.Equal(opening, seq.CurrentTxMessage);
+        Assert.Null(seq.ReportReceived);
+    }
+
+    [Fact]
+    public void Home_call_cq_does_not_refresh_the_compound_partner_grid()
+    {
+        var seq = new Ft4QsoSequencer(() => "MM9SQL", () => "IO87", () => true);
+        seq.StartAnswer(Msg("SM/R1CR KP04"), oppositeEvenSlot: false);
+        Assert.Equal("KP04", seq.TheirGrid);
+
+        Assert.False(seq.OnDecoded(Msg("CQ R1CR JO99")));
+        Assert.Equal("KP04", seq.TheirGrid);
+        Assert.Equal("<SM/R1CR> MM9SQL IO87", seq.CurrentTxMessage);
+    }
+
+    [Fact]
+    public void Clicking_home_call_report_keeps_the_compound_call()
+    {
+        var seq = new Ft4QsoSequencer(() => "DA125RH", () => "JO31", () => true);
+        seq.StartAnswer(Msg("CQ SM/R1CR"), oppositeEvenSlot: false);
+        seq.StartAnswer(Msg("<DA125RH> R1CR +09", snr: -5f), oppositeEvenSlot: false);
+
+        Assert.Equal("SM/R1CR", seq.TheirCall);
+        Assert.Equal("+09", seq.ReportReceived);
+        Assert.Equal("SM/R1CR <DA125RH> R-05", seq.CurrentTxMessage);
+    }
+
+    [Fact]
+    public void Clicking_home_call_cq_binds_the_clicked_call()
+    {
+        var seq = new Ft4QsoSequencer(() => "MM9SQL", () => "IO87", () => true);
+        seq.StartAnswer(Msg("CQ SM/R1CR"), oppositeEvenSlot: false);
+        seq.StartAnswer(Msg("CQ R1CR"), oppositeEvenSlot: false);
+
+        Assert.Equal("R1CR", seq.TheirCall);
+        Assert.Equal("R1CR MM9SQL IO87", seq.CurrentTxMessage);
+        Assert.Null(seq.ReportSent);
+        Assert.Null(seq.ReportReceived);
+    }
+
+    [Fact]
+    public void Finished_contact_resumes_closing_on_a_home_call_report()
+    {
+        var seq = new Ft4QsoSequencer(() => "MM9SQL", () => "IO87", () => true);
+        seq.StartAnswer(Msg("CQ SM/R1CR"), oppositeEvenSlot: false);
+        Assert.False(seq.OnDecoded(Msg("MM9SQL R1CR +09", snr: -8f)));
+        Assert.False(seq.OnDecoded(Msg("MM9SQL R1CR RR73")));
+        Assert.True(seq.OnTxCompleted());
+        Assert.Equal(Ft4QsoPhase.Finished, seq.Phase);
+
+        Assert.False(seq.OnDecoded(Msg("MM9SQL R1CR +11", snr: -6f)));
+        Assert.Equal(Ft4QsoPhase.InQso, seq.Phase);
+        Assert.Equal("SM/R1CR", seq.TheirCall);
+        Assert.Equal("<SM/R1CR> MM9SQL RR73", seq.CurrentTxMessage);
+        Assert.True(seq.TransmitEnabled);
+    }
 }

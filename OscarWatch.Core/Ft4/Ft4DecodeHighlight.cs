@@ -52,16 +52,19 @@ public static class Ft4DecodeHighlight
         {
             var partner = Ft4MessageCodec.NormalizeCall(partnerCall ?? "");
             var from = Ft4MessageCodec.NormalizeCall(message.CallDe ?? "");
+            // A compound partner's home call on a report (R1CR for SM/R1CR) is still
+            // that station, so paint it as replying rather than a new caller.
             if (partner.Length > 0
                 && from.Length > 0
-                && from.Equals(partner, StringComparison.OrdinalIgnoreCase))
+                && Ft4MessageCodec.IsSameStation(partner, from))
             {
                 return Ft4DecodeHighlightKind.Replying;
             }
 
             if (from.Length > 0
                 && finishedPartners is not null
-                && finishedPartners.Contains(from))
+                && (finishedPartners.Contains(from)
+                    || finishedPartners.Any(done => Ft4MessageCodec.IsSameStation(done, from))))
             {
                 return Ft4DecodeHighlightKind.Replying;
             }

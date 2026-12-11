@@ -49,7 +49,9 @@ public sealed class Ft4CallAlert
             from = "?";
 
         var partner = Ft4MessageCodec.NormalizeCall(partnerBeforeThisDecode ?? "");
-        if (partner.Length > 0 && partner.Equals(from, StringComparison.OrdinalIgnoreCase))
+        // A compound partner's home-call report (R1CR while working SM/R1CR) is
+        // still that contact, not a new caller.
+        if (partner.Length > 0 && Ft4MessageCodec.IsSameStation(partner, from))
             return false;
 
         if (_announcedSlotUtc.TryGetValue(from, out var announced)

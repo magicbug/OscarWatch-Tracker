@@ -312,6 +312,46 @@ public static partial class Ft4MessageCodec
         return normalized == "..." ? "" : normalized.ToUpperInvariant();
     }
 
+    /// <summary>
+    /// The home callsign without portable prefixes or suffixes:
+    /// the longest '/' part that has both a letter and a digit.
+    /// </summary>
+    public static string BaseCall(string call)
+    {
+        var best = "";
+        foreach (var part in call.Split('/', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (part.Length > best.Length && part.Any(char.IsLetter) && part.Any(char.IsDigit))
+                best = part;
+        }
+
+        return best;
+    }
+
+    /// <summary>
+    /// True when <paramref name="heard"/> is the station already being worked as
+    /// <paramref name="worked"/>. Exact match, or a compound call's home call alone
+    /// (R1CR while working SM/R1CR). A different prefix or a /P or /R on the home call
+    /// is another station. A standard /P or /R call is never treated as its bare form.
+    /// </summary>
+    public static bool IsSameStation(string? worked, string? heard)
+    {
+        var a = NormalizeCall(worked ?? "");
+        var b = NormalizeCall(heard ?? "");
+        if (a.Length == 0 || b.Length == 0)
+            return false;
+        if (a.Equals(b, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        // Only a compound call drops the prefix or suffix on a report. /P and /R fit
+        // in a standard message, so G4ABC and G4ABC/P stay distinct.
+        if (!IsHashedCall(a))
+            return false;
+
+        var home = BaseCall(a);
+        return home.Length > 0 && home.Equals(b, StringComparison.OrdinalIgnoreCase);
+    }
+
     public static string NormalizeGrid(string grid)
     {
         var g = grid.Trim();

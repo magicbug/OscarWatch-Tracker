@@ -83,17 +83,7 @@ public sealed partial class Ft4PounceTarget
     /// The home callsign without portable prefixes or suffixes:
     /// the longest '/' part that has both a letter and a digit.
     /// </summary>
-    public static string BaseCall(string call)
-    {
-        var best = "";
-        foreach (var part in call.Split('/', StringSplitOptions.RemoveEmptyEntries))
-        {
-            if (part.Length > best.Length && part.Any(char.IsLetter) && part.Any(char.IsDigit))
-                best = part;
-        }
-
-        return best;
-    }
+    public static string BaseCall(string call) => Ft4MessageCodec.BaseCall(call);
 
     [GeneratedRegex(@"^[A-R]{2}[0-9]{2}([A-X]{2})?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex GridPattern();

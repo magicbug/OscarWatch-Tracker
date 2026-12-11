@@ -28,6 +28,21 @@ public sealed class Ft4DecodeHighlightTests
     }
 
     [Fact]
+    public void Compound_partner_home_call_report_is_replying()
+    {
+        var msg = Line("<DA125RH> R1CR +09", "DA125RH", "R1CR", "+09");
+        Assert.Equal(Ft4DecodeHighlightKind.CallingMe, Ft4DecodeHighlight.Classify(msg, "DA125RH", null));
+        Assert.Equal(Ft4DecodeHighlightKind.Replying, Ft4DecodeHighlight.Classify(msg, "DA125RH", "SM/R1CR"));
+        Assert.Equal(
+            Ft4DecodeHighlightKind.Replying,
+            Ft4DecodeHighlight.Classify(
+                msg,
+                "DA125RH",
+                null,
+                finishedPartners: Calls("SM/R1CR")));
+    }
+
+    [Fact]
     public void Other_callers_stay_calling_me_during_a_qso()
     {
         var msg = Line("MM9SQL M0ABC +05", "MM9SQL", "M0ABC", "+05");
