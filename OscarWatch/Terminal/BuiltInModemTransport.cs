@@ -61,6 +61,7 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
     private Task? _rigTask;
     private volatile bool _rxBlank;
     private long _blankUntilTimestamp;
+    private long _ownCarrierGraceUntil;
     private long _dcdDroppedTimestamp;
     private volatile bool _dcd;
     private volatile bool _transmitting;
@@ -455,6 +456,7 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
         }
 
         var watchdogAt = Stopwatch.GetTimestamp() + (long)(modem.WatchdogSeconds * (double)Stopwatch.Frequency);
+        var ownAirtime = Airtime(batch, settings);
         var clean = false;
         if (half)
             _rxBlank = true;
@@ -524,9 +526,15 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
             if (half)
             {
                 // Holds the next transmission only. Receive blanking ends with _rxBlank.
+                var now = Stopwatch.GetTimestamp();
                 var guard = (long)(modem.TurnaroundGuardMs / 1000.0 * Stopwatch.Frequency);
-                Interlocked.Exchange(ref _blankUntilTimestamp, Stopwatch.GetTimestamp() + guard);
+                Interlocked.Exchange(ref _blankUntilTimestamp, now + guard);
                 _rxBlank = false;
+                // The next carrier is usually the satellite sending this frame back. Waiting that
+                // out must not use up the channel-busy limit and abandon the following send.
+                var graceMs = modem.TurnaroundGuardMs + ownAirtime.TotalMilliseconds + OwnDigipeatSlackMs;
+                var grace = (long)(graceMs / 1000.0 * Stopwatch.Frequency);
+                Interlocked.Exchange(ref _ownCarrierGraceUntil, now + grace);
             }
         }
     }
@@ -584,16 +592,38 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
     private static TerminalTransmitException Watchdog(TerminalBuiltInModemSettings modem) =>
         new(TerminalTransmitFailure.Watchdog, $"Transmit watchdog: on the air for {modem.WatchdogSeconds} s");
 
-    /// <summary>p-persistence CSMA: wait for DCD, turnaround guard, and DWAIT to clear, then key with probability (persist + 1) / 256 per slot.</summary>
+    /// <summary>
+    /// How long after our own frame to keep treating the downlink as our copy coming back.
+    /// A simplex digipeat is often heard within a second, then lasts about as long as the frame we sent.
+    /// </summary>
+    private const int OwnDigipeatSlackMs = 2000;
+
+    /// <summary>
+    /// p-persistence CSMA: wait for DCD, the turnaround guard, and DWAIT to clear, then key with
+    /// probability (persist + 1) / 256 per slot. Time spent hearing our own copy does not count
+    /// towards the channel-busy limit, and a clear channel is not abandoned on a lost slot roll.
+    /// </summary>
     private async Task<bool> WaitForChannelAsync(TerminalBuiltInModemSettings modem, CancellationToken ct)
     {
-        var deadline = Stopwatch.GetTimestamp() + (long)(modem.MaxChannelWaitMs / 1000.0 * Stopwatch.Frequency);
+        var limit = (long)(modem.MaxChannelWaitMs / 1000.0 * Stopwatch.Frequency);
+        var busy = 0L;
+        var last = Stopwatch.GetTimestamp();
         while (true)
         {
-            if (!_dcd && !InGuard() && !InDwait(modem.DwaitMs) && _random.Next(256) <= modem.Persist)
+            var now = Stopwatch.GetTimestamp();
+            var blocked = _dcd || InGuard() || InDwait(modem.DwaitMs);
+            // The guard is our own turnaround. Carrier inside the post-transmit grace is our digipeat.
+            if (blocked && !InGuard() && now >= Interlocked.Read(ref _ownCarrierGraceUntil))
+            {
+                busy += now - last;
+                if (busy >= limit)
+                    return false;
+            }
+
+            last = now;
+            if (!blocked && _random.Next(256) <= modem.Persist)
                 return true;
-            if (Stopwatch.GetTimestamp() >= deadline)
-                return false;
+
             await Task.Delay(modem.SlotTimeMs, ct).ConfigureAwait(false);
         }
     }

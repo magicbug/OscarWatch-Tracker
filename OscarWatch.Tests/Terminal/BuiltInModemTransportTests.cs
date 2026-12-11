@@ -215,6 +215,40 @@ public sealed class BuiltInModemTransportTests
     }
 
     [Fact]
+    public async Task Half_duplex_own_digipeat_does_not_abandon_the_next_send()
+    {
+        await using var h = new Harness(s =>
+        {
+            s.BuiltIn.Duplex = TerminalDuplexMode.Half;
+            s.BuiltIn.Persist = 255;
+            s.BuiltIn.SlotTimeMs = 20;
+            s.BuiltIn.TurnaroundGuardMs = 40;
+            s.BuiltIn.MaxChannelWaitMs = 300;
+            s.ModemTxDelayMs = 30;
+            s.ModemTxTailMs = 10;
+        });
+        await h.StartAsync();
+
+        await h.Modem.SendAsync(ModemTestSignals.UiFrame("CQ"), 0, CancellationToken.None).WaitAsync(Timeout);
+        Assert.Equal(1, h.KeyCount);
+
+        using var feeding = new CancellationTokenSource();
+        var replay = FeedFlagsAsync(h.Audio, feeding.Token);
+        await WaitUntilAsync(() => h.Modem.Dcd);
+
+        var send = h.Modem.SendAsync(ModemTestSignals.UiFrame("again"), 0, CancellationToken.None);
+        await Task.Delay(500);
+        Assert.False(send.IsCompleted, "own digipeat must not use up the channel wait");
+
+        feeding.Cancel();
+        try { await replay; } catch (OperationCanceledException) { }
+        h.Audio.Feed(new float[h.Audio.CaptureSampleRate / 5]);
+        await send.WaitAsync(Timeout);
+
+        Assert.Equal(2, h.KeyCount);
+    }
+
+    [Fact]
     public async Task Half_duplex_does_not_treat_open_squelch_hiss_as_a_busy_channel()
     {
         await using var h = new Harness(s =>
