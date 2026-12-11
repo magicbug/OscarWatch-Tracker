@@ -215,6 +215,31 @@ public sealed class BuiltInModemTransportTests
     }
 
     [Fact]
+    public async Task Half_duplex_does_not_treat_open_squelch_hiss_as_a_busy_channel()
+    {
+        await using var h = new Harness(s =>
+        {
+            s.BuiltIn.Duplex = TerminalDuplexMode.Half;
+            s.BuiltIn.Persist = 255;
+            s.BuiltIn.SlotTimeMs = 20;
+            s.BuiltIn.MaxChannelWaitMs = 800;
+        });
+        await h.StartAsync();
+
+        using var feeding = new CancellationTokenSource();
+        var hiss = FeedNoiseAsync(h.Audio, feeding.Token);
+        await Task.Delay(250);
+
+        await h.Modem.SendAsync(ModemTestSignals.UiFrame("through hiss"), 0, CancellationToken.None)
+            .WaitAsync(Timeout);
+        feeding.Cancel();
+        try { await hiss; } catch (OperationCanceledException) { }
+
+        Assert.Equal(1, h.KeyCount);
+        Assert.False(h.Modem.Dcd);
+    }
+
+    [Fact]
     public async Task Half_duplex_blanks_receive_while_keyed_and_hears_the_reply_after_the_guard()
     {
         await using var h = new Harness(s =>
@@ -303,6 +328,25 @@ public sealed class BuiltInModemTransportTests
             {
                 audio.Feed(modulator.Append(HdlcEncoder.FlagBits(15)));
                 await Task.Delay(100, ct);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private static async Task FeedNoiseAsync(FakePacketAudio audio, CancellationToken ct)
+    {
+        var chunk = new float[audio.CaptureSampleRate / 10];
+        var seed = 17;
+        try
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                Array.Clear(chunk);
+                ModemTestSignals.AddNoise(chunk, 0.35, seed++);
+                audio.Feed(chunk);
+                await Task.Delay(50, ct);
             }
         }
         catch (OperationCanceledException)

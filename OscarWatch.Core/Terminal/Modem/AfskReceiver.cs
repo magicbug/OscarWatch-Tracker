@@ -83,7 +83,10 @@ public sealed class AfskReceiver
     /// <summary>Tone-dominance carrier detect, held for 100 ms after tone dominance drops.</summary>
     public bool EnergyDcd => _bank.Sample - _lastEnergyDcdSample <= DcdHoldSamples;
 
-    /// <summary>Data carrier detect (either HDLC flags or tone-dominance carrier), held for 100 ms.</summary>
+    /// <summary>
+    /// Combined DCD for diagnostics: HDLC flags or tone-dominance carrier, held for 100 ms.
+    /// Channel-access CSMA must use <see cref="EnergyDcd"/> only; FlagDcd false-triggers on open squelch.
+    /// </summary>
     public bool Dcd => FlagDcd || EnergyDcd;
 
     /// <summary>Recent input peak (0 to 1), falling slowly.</summary>

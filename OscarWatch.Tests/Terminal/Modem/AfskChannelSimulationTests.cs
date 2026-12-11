@@ -347,14 +347,18 @@ public sealed class AfskChannelSimulationTests
 
         var rx = new AfskReceiver(rate);
         var frames = new List<AfskDecodedFrame>();
-        var noiseDcd = false;
+        var noiseEnergy = false;
+        var noiseFlag = false;
         for (var i = 0; i < noise.Length; i += 1024)
         {
             rx.Process(noise.AsSpan(i, Math.Min(1024, noise.Length - i)), frames);
-            noiseDcd |= rx.EnergyDcd;
+            noiseEnergy |= rx.EnergyDcd;
+            noiseFlag |= rx.FlagDcd;
         }
 
-        Assert.False(noiseDcd, "open-squelch white noise must not trigger EnergyDcd");
+        Assert.False(noiseEnergy, "open-squelch white noise must not trigger EnergyDcd");
+        // Many parallel HDLC paths latch flag DCD on hiss. CSMA must not wait on FlagDcd.
+        Assert.True(noiseFlag, "FlagDcd false-triggers on open squelch; use EnergyDcd for channel access");
 
         // Alternating 1200/2200 Hz test tones (no HDLC flags) must still assert EnergyDcd.
         var tones = AfskModulator.TestTone(AfskTestTone.Alternating, 0.25, rate, 0.4);

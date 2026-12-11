@@ -326,7 +326,10 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
                         afsk.Fx25Rx = _settings().BuiltIn.Fx25Mode != Fx25Mode.Off;
                         afsk.Blanked = blanked;
                         afsk.Process(buffer.AsSpan(0, n), frames);
-                        UpdateDcd(!afsk.Blanked && afsk.Dcd);
+                        // CSMA must use tone-dominance EnergyDcd, not FlagDcd. Open-squelch
+                        // hiss often latches HDLC flag DCD on one of the many parallel paths
+                        // and then WaitForChannelAsync gives up with ChannelBusy.
+                        UpdateDcd(!afsk.Blanked && afsk.EnergyDcd);
                         Volatile.Write(ref _decoded, afsk.FrameCount);
                         Volatile.Write(ref _fixed, afsk.FixedCount);
                     }
