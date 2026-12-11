@@ -61,9 +61,9 @@
                           Command="{Binding OpenDopplerPassInsightsCommand}" />
         </NativeMenu>
       </NativeMenuItem>
+      <!-- Shown from code while Standby is on. macOS ignores IsVisible on a menu-bar title. -->
       <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Rotator}"
-                      Command="{Binding OpenRotatorManualCommand}"
-                      IsVisible="{Binding ShowRotatorMenuItem}" />
+                      Command="{Binding OpenRotatorManualCommand}" />
       <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Tools}">
         <NativeMenu>
           <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Tools.QsoLogbook}"

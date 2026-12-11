@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
@@ -8,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OscarWatch.Core.Models;
 using OscarWatch.Core.Orbit;
 using OscarWatch.Core.Services;
+using OscarWatch.Localization;
 using OscarWatch.ViewModels;
 using OscarWatch.Views;
 
@@ -32,10 +34,20 @@ public partial class MainWindow : Window
     private bool _hardwareShutdownComplete;
     /// <summary>−1 while Left is driving passband tune, +1 for Right, 0 when idle.</summary>
     private int _passbandArrowDirection;
+    private int _macRotatorMenuIndex = -1;
+    private NativeMenuItem? _macRotatorMenuItem;
+    private MainViewModel? _macRotatorMenuSource;
 
     public MainWindow()
     {
         InitializeComponent();
+        if (OperatingSystem.IsMacOS())
+        {
+            CaptureMacRotatorMenuItem();
+            DataContextChanged += OnMacRotatorMenuDataContextChanged;
+            AttachMacRotatorMenuSource(DataContext as MainViewModel);
+        }
+
         AddHandler(KeyDownEvent, OnGlobalKeyDown, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, OnGlobalKeyUp, RoutingStrategies.Tunnel);
         AddHandler(PointerMovedEvent, OnResizePointerMoved, RoutingStrategies.Tunnel);
@@ -43,6 +55,58 @@ public partial class MainWindow : Window
         AddHandler(PointerCaptureLostEvent, OnResizePointerCaptureLost, RoutingStrategies.Tunnel);
         TimelineControl.SatelliteFocusRequested += OnTimelineSatelliteFocusRequested;
         Closing += OnClosing;
+    }
+
+    private void CaptureMacRotatorMenuItem()
+    {
+        if (NativeMenu.GetMenu(this) is not NativeMenu root)
+            return;
+
+        var title = NativeMenuHeaderExtension.WithoutAccessKey(
+            LocalizationService.Instance.Get("Menu.Rotator"));
+        foreach (var entry in root)
+        {
+            if (entry is not NativeMenuItem item || item.Header != title)
+                continue;
+
+            _macRotatorMenuItem = item;
+            _macRotatorMenuIndex = StandbyRotatorMenu.RemoveUntilNeeded(root.Items, item);
+            return;
+        }
+    }
+
+    private void OnMacRotatorMenuDataContextChanged(object? sender, EventArgs e) =>
+        AttachMacRotatorMenuSource(DataContext as MainViewModel);
+
+    private void AttachMacRotatorMenuSource(MainViewModel? source)
+    {
+        if (_macRotatorMenuSource is not null)
+            _macRotatorMenuSource.PropertyChanged -= OnMacRotatorMenuSourcePropertyChanged;
+
+        _macRotatorMenuSource = source;
+        if (_macRotatorMenuSource is not null)
+            _macRotatorMenuSource.PropertyChanged += OnMacRotatorMenuSourcePropertyChanged;
+
+        SyncMacRotatorMenu();
+    }
+
+    private void OnMacRotatorMenuSourcePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.ShowRotatorMenuItem))
+            SyncMacRotatorMenu();
+    }
+
+    private void SyncMacRotatorMenu()
+    {
+        var items = NativeMenu.GetMenu(this)?.Items;
+        if (items is null || _macRotatorMenuItem is null)
+            return;
+
+        StandbyRotatorMenu.Sync(
+            items,
+            _macRotatorMenuItem,
+            _macRotatorMenuIndex,
+            _macRotatorMenuSource?.ShowRotatorMenuItem == true);
     }
 
     private void OnMacTimelineClick(object? sender, EventArgs e)

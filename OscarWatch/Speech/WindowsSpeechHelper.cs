@@ -7,6 +7,12 @@ namespace OscarWatch.Speech;
 [SupportedOSPlatform("windows")]
 internal static class WindowsSpeechHelper
 {
+    /// <summary>
+    /// Some playback devices drop the start of a new stream while they wake.
+    /// Silence here is what gets dropped, and the satellite name starts after that.
+    /// </summary>
+    private static readonly TimeSpan StartupLeadIn = TimeSpan.FromMilliseconds(300);
+
     public static IReadOnlyList<SpeechVoiceOption> GetVoices()
     {
         using var synth = new SpeechSynthesizer();
@@ -36,7 +42,10 @@ internal static class WindowsSpeechHelper
             }
         }
 
-        synth.Speak(text);
+        var prompt = new PromptBuilder();
+        prompt.AppendBreak(StartupLeadIn);
+        prompt.AppendText(text);
+        synth.Speak(prompt);
     }
 
     public static Task SpeakAsync(string text, string? voiceName, CancellationToken cancellationToken = default)
