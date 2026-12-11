@@ -265,6 +265,8 @@ public class AdifExporterTests
     [InlineData("ISS", "ARISS")]
     [InlineData("GREENCUBE", "IO-117")]
     [InlineData("TEVEL2-4", "TEV2-4")]
+    [InlineData("AO-07", "AO-7")]
+    [InlineData("QMR-KWT-2", "RS95S")]
     [InlineData("SO-50", "SO-50")]
     public void LotwSatelliteNameMapper_maps_known_names_and_preserves_unknown(string source, string expected) =>
         Assert.Equal(expected, LotwSatelliteNameMapper.MapForExport(source, forLotw: true));

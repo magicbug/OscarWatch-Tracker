@@ -27,7 +27,10 @@ public static class LotwSatelliteNameMapper
         ["TEVEL8"] = "TEVEL-8",
         ["INSPR7"] = "INSPIRE-SAT 7",
         ["SONATE"] = "SONATE-2",
+        // OscarWatch stores AO-07; LoTW's satellite list uses AO-7.
+        ["AO-7"] = "AO-07",
         ["AO-123"] = "ASRTU-1",
+        ["RS95S"] = "QMR-KWT-2",
         ["TEV2-1"] = "TEVEL2-1",
         ["TEV2-2"] = "TEVEL2-2",
         ["TEV2-3"] = "TEVEL2-3",
