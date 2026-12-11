@@ -79,6 +79,31 @@ public sealed class Ft4DecodeHighlightTests
     }
 
     [Fact]
+    public void Free_text_call_then_73_is_not_a_new_call_named_73()
+    {
+        Assert.True(Ft4MessageCodec.TryParse("LY1R 73", out var to, out var de, out var extra));
+        var msg = Line("LY1R 73", to, de, extra);
+        Assert.Equal("LY1R", de);
+        Assert.Equal("73", extra);
+        Assert.Equal(
+            Ft4DecodeHighlightKind.NewCall,
+            Ft4DecodeHighlight.Classify(msg, "MM9SQL", null, Calls(), Grids()));
+        Assert.Equal(
+            Ft4DecodeHighlightKind.None,
+            Ft4DecodeHighlight.Classify(msg, "MM9SQL", null, Calls("LY1R"), Grids()));
+
+        // Even if CallDe were still the sign-off, do not paint New Call for "73".
+        Assert.Equal(
+            Ft4DecodeHighlightKind.None,
+            Ft4DecodeHighlight.Classify(
+                Line("LY1R 73", "LY1R", "73"),
+                "MM9SQL",
+                null,
+                Calls(),
+                Grids()));
+    }
+
+    [Fact]
     public void Worked_call_with_new_grid_is_new_grid()
     {
         var msg = Line("M0XYZ G4ABC JO01", "M0XYZ", "G4ABC", "JO01");

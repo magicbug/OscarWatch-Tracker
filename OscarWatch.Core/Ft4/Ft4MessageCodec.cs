@@ -50,11 +50,52 @@ public static partial class Ft4MessageCodec
             return callDe.Length > 0;
         }
 
+        // Free-text style "LY1R 73" / "G4ABC RR73": the second token is a sign-off or
+        // report, not a station. Treat the first token as CallDe so New Call is not "73".
+        if (parts.Length == 2
+            && (IsClosing(parts[1]) || IsReport(parts[1]))
+            && IsStationCall(parts[0]))
+        {
+            callTo = "";
+            callDe = NormalizeCall(parts[0]);
+            extra = parts[1].ToUpperInvariant();
+            return true;
+        }
+
         callTo = NormalizeCall(parts[0]);
         callDe = NormalizeCall(parts[1]);
         if (parts.Length >= 3)
             extra = string.Join(' ', parts.Skip(2)).ToUpperInvariant();
         return true;
+    }
+
+    /// <summary>
+    /// True for a token that can name a station on the air: letters and a digit,
+    /// optional '/', not CQ/DE/QRZ, and not a report or sign-off (73, RR73, RRR).
+    /// </summary>
+    public static bool IsStationCall(string? call)
+    {
+        var c = NormalizeCall(call ?? "");
+        if (c.Length is < 3 or > 13)
+            return false;
+        if (c is "CQ" or "DE" or "QRZ")
+            return false;
+        if (IsClosing(c) || IsReport(c))
+            return false;
+
+        var hasLetter = false;
+        var hasDigit = false;
+        foreach (var ch in c)
+        {
+            if (char.IsAsciiLetter(ch))
+                hasLetter = true;
+            else if (char.IsAsciiDigit(ch))
+                hasDigit = true;
+            else if (ch != '/')
+                return false;
+        }
+
+        return hasLetter && hasDigit;
     }
 
     public static bool IsAddressedTo(string? callTo, string myCallsign) =>

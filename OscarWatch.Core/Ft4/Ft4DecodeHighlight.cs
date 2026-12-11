@@ -76,6 +76,10 @@ public static class Ft4DecodeHighlight
         if (de.Length == 0 || (mine.Length > 0 && de.Equals(mine, StringComparison.Ordinal)))
             return Ft4DecodeHighlightKind.None;
 
+        // "LY1R 73" used to parse 73 as CallDe; even if that slips through, 73 is not a station.
+        if (!Ft4MessageCodec.IsStationCall(de))
+            return Ft4DecodeHighlightKind.None;
+
         if (pounceTarget is not null && pounceTarget.IsFrom(message))
             return Ft4DecodeHighlightKind.PounceTarget;
 

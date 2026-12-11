@@ -145,17 +145,42 @@ public sealed class Ft4MessageCodecTests
         Assert.Equal(ambiguous, Ft4MessageCodec.IsAmbiguousLocatorAndCallsign(token));
 
     [Theory]
-    [InlineData("G4ABC MM9SQL", "G4ABC", "MM9SQL")]
-    [InlineData("G4ABC RR73", "G4ABC", "RR73")]
-    [InlineData("KP04 IO87", "KP04", "IO87")]
-    [InlineData("HELLO KP04", "HELLO", "KP04")]
-    public void TryParse_two_tokens_that_are_not_a_grid_announcement(string text, string to, string de)
+    [InlineData("G4ABC MM9SQL", "G4ABC", "MM9SQL", null)]
+    [InlineData("KP04 IO87", "KP04", "IO87", null)]
+    [InlineData("HELLO KP04", "HELLO", "KP04", null)]
+    public void TryParse_two_tokens_that_are_not_a_grid_announcement(string text, string to, string de, string? extra)
     {
-        Assert.True(Ft4MessageCodec.TryParse(text, out var callTo, out var callDe, out var extra));
+        Assert.True(Ft4MessageCodec.TryParse(text, out var callTo, out var callDe, out var parsedExtra));
         Assert.Equal(to, callTo);
         Assert.Equal(de, callDe);
-        Assert.Null(extra);
+        Assert.Equal(extra, parsedExtra);
     }
+
+    [Theory]
+    [InlineData("LY1R 73", "LY1R", "73")]
+    [InlineData("G4ABC RR73", "G4ABC", "RR73")]
+    [InlineData("G4ABC RRR", "G4ABC", "RRR")]
+    [InlineData("MM9SQL +05", "MM9SQL", "+05")]
+    public void TryParse_call_then_closing_or_report_is_that_station(string text, string de, string extra)
+    {
+        Assert.True(Ft4MessageCodec.TryParse(text, out var callTo, out var callDe, out var parsedExtra));
+        Assert.Equal("", callTo);
+        Assert.Equal(de, callDe);
+        Assert.Equal(extra, parsedExtra);
+    }
+
+    [Theory]
+    [InlineData("LY1R", true)]
+    [InlineData("G4ABC", true)]
+    [InlineData("SM/R1CR", true)]
+    [InlineData("73", false)]
+    [InlineData("RR73", false)]
+    [InlineData("RRR", false)]
+    [InlineData("+05", false)]
+    [InlineData("HELLO", false)]
+    [InlineData("CQ", false)]
+    public void IsStationCall_rejects_sign_offs_and_junk(string call, bool station) =>
+        Assert.Equal(station, Ft4MessageCodec.IsStationCall(call));
 
     [Theory]
     [InlineData(null, "CQ MM9SQL IO85")]
