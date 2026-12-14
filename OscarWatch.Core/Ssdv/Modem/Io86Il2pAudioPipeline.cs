@@ -1,25 +1,30 @@
 using System.Runtime.InteropServices;
+using OscarWatch.Core.Ssdv.Fec;
 using OscarWatch.Core.Ssdv.Framing;
+using OscarWatch.Core.Terminal;
 using OscarWatch.Core.Terminal.Modem;
 
 namespace OscarWatch.Core.Ssdv.Modem;
 
 /// <summary>
-/// Built-in 1200 baud Bell 202 AFSK + IL2P demodulator pipeline for IO-86 (LAPAN-A2) and
-/// <c>ssdv2sat</c> SSDV transmissions. Reuses OscarWatch's <see cref="PolyphaseResampler"/> and
-/// <see cref="AfskDemodulator"/> with NRZ clock recovery feeding dual diversity
-/// <see cref="Il2pBitDeframer"/> paths (per-tone AGC correlator + delay-line discriminator).
+/// Built-in 1200 baud Bell 202 AFSK demodulator pipeline for IO-86 (LAPAN-A2), <c>ssdv2sat</c>,
+/// and 1k2 AX.25/SSDV transmissions. Reuses OscarWatch's <see cref="PolyphaseResampler"/>,
+/// <see cref="AfskDemodulator"/> (feeding dual diversity <see cref="Il2pBitDeframer"/> paths),
+/// and <see cref="AfskReceiver"/> (extracting SSDV packets carried inside 1k2 AX.25 frames).
 /// </summary>
 public sealed class Io86Il2pAudioPipeline : ISsdvAudioPipeline
 {
     private const int WorkSampleRate = AfskDemodulator.SampleRate; // 12000 Hz
     private const int BaudRate = 1200;
+    private const int Longjiang2PacketSize = 218;
 
     private readonly AfskDemodulator _demod = new([10]);
     private readonly AfskClockRecovery _agcClock = new(WorkSampleRate, BaudRate);
     private readonly AfskClockRecovery _discClock = new(WorkSampleRate, BaudRate);
     private readonly Il2pBitDeframer _agcDeframer = new();
     private readonly Il2pBitDeframer _discDeframer = new();
+    private readonly AfskReceiver _ax25Receiver = new(WorkSampleRate);
+    private readonly List<AfskDecodedFrame> _ax25Frames = new(8);
     private readonly List<float> _resampled = new(4096);
     private readonly List<SsdvPacket> _extracted = new(4);
 
@@ -29,10 +34,11 @@ public sealed class Io86Il2pAudioPipeline : ISsdvAudioPipeline
     private float _prevQ;
     private float[] _fmScratch = [];
     private int _recentFrameHold;
+    private int _recentAx25Hold;
 
     public SsdvProfileId Profile => SsdvProfileId.Io86Il2p1200;
     public bool RequiresComplexIq => false;
-    public bool IsLocked => _recentFrameHold > 0;
+    public bool IsLocked => _recentFrameHold > 0 || _recentAx25Hold > 0 || _ax25Receiver.Dcd;
     public double CarrierOffsetHz => 0;
 
     public void Reset()
@@ -43,9 +49,12 @@ public sealed class Io86Il2pAudioPipeline : ISsdvAudioPipeline
         _discClock.Reset();
         _agcDeframer.Reset();
         _discDeframer.Reset();
+        _ax25Receiver.Reset();
+        _ax25Frames.Clear();
         _prevI = 1f;
         _prevQ = 0f;
         _recentFrameHold = 0;
+        _recentAx25Hold = 0;
     }
 
     public void ProcessMono(
@@ -73,6 +82,17 @@ public sealed class Io86Il2pAudioPipeline : ISsdvAudioPipeline
             _resampled.Clear();
             _resampler.Process(samples, _resampled);
             work = CollectionsMarshal.AsSpan(_resampled);
+        }
+
+        // Path 0: 1200-baud AFSK AX.25 receiver (covers AX.25-encapsulated SSDV frames).
+        if (_recentAx25Hold > 0)
+            _recentAx25Hold = Math.Max(0, _recentAx25Hold - work.Length);
+        _ax25Frames.Clear();
+        _ax25Receiver.Process(work, _ax25Frames);
+        if (_ax25Frames.Count > 0)
+        {
+            foreach (var frame in _ax25Frames)
+                ExtractFromAx25Frame(frame.Ax25, onPacket);
         }
 
         for (var i = 0; i < work.Length; i++)
@@ -152,6 +172,42 @@ public sealed class Io86Il2pAudioPipeline : ISsdvAudioPipeline
         }
 
         return output;
+    }
+
+    private void ExtractFromAx25Frame(byte[] ax25Bytes, Action<SsdvPacket> onPacket)
+    {
+        if (!Ax25Frame.TryParse(ax25Bytes, out var ax25)
+            || ax25 is null
+            || ax25.Info.Length < Math.Min(SsdvPacketParser.MinNoFecPacketSize, Longjiang2PacketSize))
+        {
+            return;
+        }
+
+        var info = ax25.Info.AsSpan();
+        if (SsdvPacketParser.TryParsePacket(info, out var direct) && direct is not null)
+        {
+            _recentAx25Hold = WorkSampleRate * 2;
+            onPacket(direct);
+            return;
+        }
+
+        if (info.Length == Longjiang2PacketSize
+            && SsdvErasureFecCodec.TryConvertLongjiang2ToStandardPacket(info, ax25.Source.Callsign, out var lj2)
+            && lj2 is not null)
+        {
+            _recentAx25Hold = WorkSampleRate * 2;
+            onPacket(lj2);
+            return;
+        }
+
+        _extracted.Clear();
+        SsdvPacketParser.ExtractPackets(info, _extracted);
+        if (_extracted.Count > 0)
+        {
+            _recentAx25Hold = WorkSampleRate * 2;
+            foreach (var pkt in _extracted)
+                onPacket(pkt);
+        }
     }
 
     private void HandleIl2pFrame(Il2pDecodedFrame frame, Action<SsdvPacket> onPacket)

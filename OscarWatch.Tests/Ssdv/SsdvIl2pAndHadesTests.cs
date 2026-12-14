@@ -2,6 +2,8 @@ using OscarWatch.Core.Ssdv;
 using OscarWatch.Core.Ssdv.Fec;
 using OscarWatch.Core.Ssdv.Framing;
 using OscarWatch.Core.Ssdv.Modem;
+using OscarWatch.Core.Terminal;
+using OscarWatch.Core.Terminal.Modem;
 
 namespace OscarWatch.Tests.Ssdv;
 
@@ -110,6 +112,40 @@ public sealed class SsdvIl2pAndHadesTests
             pipeline.ProcessMono(padded.AsSpan(off, len), 48000, pkt => session.AddPacket(pkt));
         }
 
+        Assert.True(session.IsComplete);
+        Assert.Equal(3, session.SystematicPacketCount);
+        Assert.Equal(ColorFecRefJpeg, session.ReconstructJpeg());
+    }
+
+    [Fact]
+    public void Io86Il2pAudioPipeline_decodes_full_image_end_to_end_from_48khz_1k2_ax25_ssdv_audio()
+    {
+        var dest = Ax25Address.Parse("SSDV");
+        var src = Ax25Address.Parse("G4DPZ");
+        var frames = new List<byte[]>(3);
+        for (var i = 0; i < 3; i++)
+        {
+            var pkt = ColorFecSsdv.AsSpan(i * 256, 256).ToArray();
+            var ax25 = new Ax25Frame(dest, src, [], Ax25Frame.UiControl, Ax25Frame.NoLayer3Pid, pkt);
+            frames.Add(ax25.Encode());
+        }
+
+        var tones = HdlcEncoder.EncodeTransmission(frames, txDelayMs: 120, txTailMs: 60);
+        var audio = AfskModulator.Modulate(tones, sampleRate: 48000, amplitude: 0.7);
+        var padded = new float[audio.Length + 4800];
+        Array.Copy(audio, padded, audio.Length);
+
+        var pipeline = new Io86Il2pAudioPipeline();
+        var session = new SsdvImageSession(new SsdvImageKey("G4DPZ", 42));
+
+        const int chunk = 2048;
+        for (var off = 0; off < padded.Length; off += chunk)
+        {
+            var len = Math.Min(chunk, padded.Length - off);
+            pipeline.ProcessMono(padded.AsSpan(off, len), 48000, pkt => session.AddPacket(pkt));
+        }
+
+        Assert.True(pipeline.IsLocked);
         Assert.True(session.IsComplete);
         Assert.Equal(3, session.SystematicPacketCount);
         Assert.Equal(ColorFecRefJpeg, session.ReconstructJpeg());
