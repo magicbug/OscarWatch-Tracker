@@ -79,18 +79,21 @@ public sealed class SsdvGfskAndGmskTests
         }
 
         var deframerV2 = new GeoscanDeframer();
-        byte[]? latestV2 = null;
+        SsdvRawJpegFrame? latestV2 = null;
         foreach (var b in wireV2)
         {
             for (var bit = 7; bit >= 0; bit--)
             {
                 var rx = ((b >> bit) & 1) ^ (inverted ? 1 : 0);
-                deframerV2.PushBit(rx, jpeg => latestV2 = jpeg);
+                deframerV2.PushBit(rx, frame => latestV2 = frame);
             }
         }
 
         Assert.NotNull(latestV2);
-        Assert.Equal(ColorFecRefJpeg, latestV2);
+        Assert.Equal("GEOSCAN-2", latestV2!.SourceId);
+        Assert.Equal((byte)7, latestV2.ImageId);
+        Assert.True(latestV2.HasEoi);
+        Assert.Equal(ColorFecRefJpeg, latestV2.JpegBytes);
         Assert.True(deframerV2.ValidFramesCount >= 15);
 
         // --- Geoscan v1 (66-byte frames, 56-byte chunks, 0x0901 / 0x0905) ---
@@ -108,18 +111,19 @@ public sealed class SsdvGfskAndGmskTests
         }
 
         var deframerV1 = new GeoscanDeframer();
-        byte[]? latestV1 = null;
+        SsdvRawJpegFrame? latestV1 = null;
         foreach (var b in wireV1)
         {
             for (var bit = 7; bit >= 0; bit--)
             {
                 var rx = ((b >> bit) & 1) ^ (inverted ? 1 : 0);
-                deframerV1.PushBit(rx, jpeg => latestV1 = jpeg);
+                deframerV1.PushBit(rx, frame => latestV1 = frame);
             }
         }
 
         Assert.NotNull(latestV1);
-        Assert.Equal(ColorFecRefJpeg, latestV1);
+        Assert.True(latestV1!.HasEoi);
+        Assert.Equal(ColorFecRefJpeg, latestV1.JpegBytes);
     }
 
     [Fact]
@@ -145,18 +149,20 @@ public sealed class SsdvGfskAndGmskTests
         // 1) Mono 48 kHz discriminator audio loopback.
         var monoPipeline = SsdvPipelineFactory.Create(SsdvProfileId.GeoscanGfsk9600);
         Assert.NotNull(monoPipeline);
-        byte[]? monoJpeg = null;
+        SsdvRawJpegFrame? monoJpeg = null;
         FeedInChunks(baseband, 2048, chunk => monoPipeline!.ProcessMono(chunk, 48000, _ => { }, jpg => monoJpeg = jpg));
         Assert.NotNull(monoJpeg);
-        Assert.Equal(ColorFecRefJpeg, monoJpeg);
+        Assert.True(monoJpeg!.HasEoi);
+        Assert.Equal(ColorFecRefJpeg, monoJpeg.JpegBytes);
 
         // 2) Stereo complex I/Q 48 kHz FM loopback with +1200 Hz carrier offset.
         var iq = FmIqFrontEnd9600.ModulateComplexFm(baseband, sampleRate: 48000, deviationHz: 4800.0, carrierOffsetHz: 1200.0);
         var iqPipeline = new GeoscanGfsk9600Pipeline();
-        byte[]? iqJpeg = null;
+        SsdvRawJpegFrame? iqJpeg = null;
         FeedInChunks(iq, 4096, chunk => iqPipeline.ProcessComplexIq(chunk, 48000, _ => { }, jpg => iqJpeg = jpg));
         Assert.NotNull(iqJpeg);
-        Assert.Equal(ColorFecRefJpeg, iqJpeg);
+        Assert.True(iqJpeg!.HasEoi);
+        Assert.Equal(ColorFecRefJpeg, iqJpeg.JpegBytes);
         Assert.True(iqPipeline.IsLocked);
     }
 
@@ -273,6 +279,60 @@ public sealed class SsdvGfskAndGmskTests
             Assert.False(string.IsNullOrWhiteSpace(lastSnapshot.SavedImagePath));
             Assert.True(File.Exists(lastSnapshot.SavedImagePath));
             Assert.Equal(ColorFecRefJpeg, File.ReadAllBytes(lastSnapshot.SavedImagePath!));
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, recursive: true); } catch { /* ignore */ }
+        }
+    }
+
+    [Fact]
+    public void Geoscan_preserves_distinct_image_identities_and_marks_partial_receptions_without_eoi()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"oscarwatch-geoscan-multi-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var wire = new List<byte>();
+            wire.AddRange(Enumerable.Repeat((byte)0xAA, 32));
+
+            // Image #1: complete JPEG (includes EOI).
+            for (var offset = 0; offset < ColorFecRefJpeg.Length; offset += 54)
+            {
+                var len = Math.Min(54, ColorFecRefJpeg.Length - offset);
+                var payload = GeoscanDeframer.BuildV2ImagePayload(0x0E, 1, (uint)offset, ColorFecRefJpeg.AsSpan(offset, len));
+                wire.AddRange(GeoscanDeframer.EncodeFrame(payload, preambleBytes: 8));
+            }
+
+            // Image #2: partial JPEG (first 4 chunks only — omits EOI 0xFF 0xD9).
+            for (var offset = 0; offset < 54 * 4; offset += 54)
+            {
+                var payload = GeoscanDeframer.BuildV2ImagePayload(0x0E, 2, (uint)offset, ColorFecRefJpeg.AsSpan(offset, 54));
+                wire.AddRange(GeoscanDeframer.EncodeFrame(payload, preambleBytes: 8));
+            }
+
+            wire.AddRange(Enumerable.Repeat((byte)0xAA, 16));
+            var baseband = GeoscanGfsk9600Pipeline.ModulateBaseband9600(wire.ToArray(), sampleRate: 48000);
+            var wavPath = Path.Combine(tempDir, "geoscan_multi.wav");
+            WriteMonoPcm16Wav(wavPath, baseband, 48000);
+
+            using var audio = new SsdvAudioService();
+            using var receiver = new SsdvReceiverService(audio);
+            var snapshots = new Dictionary<SsdvImageKey, SsdvSessionSnapshot>();
+            receiver.SessionUpdated += s => snapshots[s.Key] = s;
+
+            var settings = new SsdvSettings { OutputFolder = tempDir, AutoSaveImages = true };
+            receiver.DecodeWavFile(wavPath, SsdvProfileId.GeoscanGfsk9600, settings);
+
+            Assert.Equal(2, snapshots.Count);
+            var img1 = snapshots[new SsdvImageKey("GEOSCAN-4", 1)];
+            var img2 = snapshots[new SsdvImageKey("GEOSCAN-4", 2)];
+
+            Assert.True(img1.Stats.HasEoi);
+            Assert.False(img2.Stats.HasEoi);
+            Assert.NotEqual(img1.SavedImagePath, img2.SavedImagePath);
+            Assert.True(File.Exists(img1.SavedImagePath));
+            Assert.True(File.Exists(img2.SavedImagePath));
         }
         finally
         {

@@ -189,12 +189,13 @@ public sealed class CcsdsSsdvDeframer
         {
             var span = _streamBuffer.ToArray();
             var found = new List<SsdvPacket>();
-            SsdvPacketParser.ExtractPackets(span, found);
+            SsdvPacketParser.ExtractPackets(span, found, out var consumedBytes);
             if (found.Count > 0)
             {
                 foreach (var pkt in found)
                     onPacket(pkt);
-                _streamBuffer.Clear();
+                if (consumedBytes > 0)
+                    _streamBuffer.RemoveRange(0, consumedBytes);
             }
             else if (_streamBuffer.Count > 1024)
             {

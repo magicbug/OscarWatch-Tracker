@@ -169,7 +169,7 @@ public sealed class Ao123Bpsk9600Pipeline : ISsdvAudioPipeline
         ReadOnlySpan<float> samples,
         int sampleRate,
         Action<SsdvPacket> onPacket,
-        Action<byte[]>? onRawJpeg = null)
+        Action<SsdvRawJpegFrame>? onRawJpeg = null)
     {
         if (samples.Length == 0 || sampleRate < 24000)
             return;
@@ -207,7 +207,7 @@ public sealed class Ao123Bpsk9600Pipeline : ISsdvAudioPipeline
         ReadOnlySpan<float> interleavedIq,
         int sampleRate,
         Action<SsdvPacket> onPacket,
-        Action<byte[]>? onRawJpeg = null)
+        Action<SsdvRawJpegFrame>? onRawJpeg = null)
     {
         var complexCount = interleavedIq.Length / 2;
         if (complexCount == 0 || sampleRate < 24000)

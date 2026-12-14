@@ -286,8 +286,10 @@ public sealed class SsdvCoreTests
         for (var i = 0; i < 3; i++)
             Assert.Equal(lj2Systematic[i], recovered[i]);
 
-        // Convert recovered 218-byte Longjiang-2 packets to standard SSDV packets and verify exact JPEG!
+        // Convert recovered 218-byte Longjiang-2 packets to standard 256-byte Normal-FEC SSDV packets
+        // and verify both exact JPEG reconstruction and 256-byte .ssdv archive re-import!
         var converted = new List<SsdvPacket>();
+        var archiveBytes = new List<byte>(3 * 256);
         for (var i = 0; i < 3; i++)
         {
             Assert.True(SsdvErasureFecCodec.TryConvertLongjiang2ToStandardPacket(
@@ -296,8 +298,15 @@ public sealed class SsdvCoreTests
                 out var stdPkt,
                 isErasureRecovered: i != 1));
             Assert.NotNull(stdPkt);
+            Assert.Equal(SsdvPacket.StandardPacketSize, stdPkt!.RawBytes.Length);
+            Assert.Equal(SsdvPacketType.NormalFec, stdPkt.Header.Type);
             converted.Add(stdPkt);
+            archiveBytes.AddRange(stdPkt.RawBytes);
         }
+
+        var reimported = new List<SsdvPacket>();
+        Assert.Equal(3, SsdvPacketParser.ExtractPackets(archiveBytes.ToArray(), reimported));
+        Assert.Equal(ColorFecRefJpeg, SsdvJpegReconstructor.Reconstruct(reimported));
 
         Assert.Equal(ColorFecRefJpeg, SsdvJpegReconstructor.Reconstruct(converted));
     }

@@ -168,6 +168,18 @@ public static class SsdvPacketParser
     public static int ExtractPackets(
         ReadOnlySpan<byte> stream,
         List<SsdvPacket> output,
+        int packetSize = SsdvPacket.StandardPacketSize) =>
+        ExtractPackets(stream, output, out _, packetSize);
+
+    /// <summary>
+    /// Scans an arbitrary byte stream, extracts all valid SSDV packets, and reports the end offset
+    /// (<paramref name="consumedBytes"/>) of the final extracted packet so callers can retain trailing
+    /// partial packet bytes across chunk boundaries.
+    /// </summary>
+    public static int ExtractPackets(
+        ReadOnlySpan<byte> stream,
+        List<SsdvPacket> output,
+        out int consumedBytes,
         int packetSize = SsdvPacket.StandardPacketSize)
     {
         ArgumentNullException.ThrowIfNull(output);
@@ -176,6 +188,7 @@ public static class SsdvPacketParser
 
         var found = 0;
         var offset = 0;
+        consumedBytes = 0;
         while (offset + packetSize <= stream.Length)
         {
             // Fast skip when neither byte 0 is 0x55 nor byte 1 is a valid type (unless testing exact aligned chunks).
@@ -192,6 +205,7 @@ public static class SsdvPacketParser
                 output.Add(packet);
                 found++;
                 offset += packetSize;
+                consumedBytes = offset;
             }
             else
             {

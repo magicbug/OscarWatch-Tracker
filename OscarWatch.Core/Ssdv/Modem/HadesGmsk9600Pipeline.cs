@@ -66,7 +66,7 @@ public sealed class HadesGmsk9600Pipeline : ISsdvAudioPipeline
         ReadOnlySpan<float> samples,
         int sampleRate,
         Action<SsdvPacket> onPacket,
-        Action<byte[]>? onRawJpeg = null)
+        Action<SsdvRawJpegFrame>? onRawJpeg = null)
     {
         _frontEnd.ProcessMonoTo48k(samples, sampleRate, block => Process48kBaseband(block, onPacket));
     }
@@ -75,7 +75,7 @@ public sealed class HadesGmsk9600Pipeline : ISsdvAudioPipeline
         ReadOnlySpan<float> interleavedIq,
         int sampleRate,
         Action<SsdvPacket> onPacket,
-        Action<byte[]>? onRawJpeg = null)
+        Action<SsdvRawJpegFrame>? onRawJpeg = null)
     {
         _frontEnd.ProcessComplexIqTo48k(interleavedIq, sampleRate, block => Process48kBaseband(block, onPacket));
     }

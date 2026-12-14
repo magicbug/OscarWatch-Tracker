@@ -351,8 +351,9 @@ public static class SsdvErasureFecCodec
 
     /// <summary>
     /// Converts a validated 218-byte Longjiang-2 systematic packet into a standard 256-byte
-    /// No-FEC <see cref="SsdvPacket"/> (<c>0x55 0x67</c>) so it can be decoded by
-    /// <see cref="SsdvJpegReconstructor"/>.
+    /// Normal-FEC <see cref="SsdvPacket"/> (<c>0x55 0x66</c>) with regenerated CRC-32 and
+    /// CCSDS RS(255,223) parity so it decodes in <see cref="SsdvJpegReconstructor"/> and
+    /// round-trips cleanly through saved 256-byte <c>.ssdv</c> archives.
     /// </summary>
     public static bool TryConvertLongjiang2ToStandardPacket(
         ReadOnlySpan<byte> longjiang2Packet,
@@ -369,18 +370,20 @@ public static class SsdvErasureFecCodec
         if ((flags & FecFlag) != 0)
             return false;
 
-        // Build a 256-byte Normal-FEC-sized payload layout (205 JPEG bytes) inside a 256-byte Normal packet
-        // OR 224-byte shortened No-FEC packet (15 hdr + 205 payload + 4 CRC = 224 bytes).
-        const int shortenedNoFecSize = SsdvPacket.HeaderSize + 205 + SsdvPacket.CrcSize; // 224
-        var raw = new byte[shortenedNoFecSize];
+        // Longjiang-2 carries an exact 205-byte JPEG payload (bytes 9..213), matching standard 256-byte Normal-FEC (0x66).
+        var raw = new byte[SsdvPacket.StandardPacketSize];
         raw[0] = SsdvPacket.SyncByte;
-        raw[1] = SsdvPacket.WireTypeBase + (byte)SsdvPacketType.NoFec;
+        raw[1] = SsdvPacket.WireTypeBase + (byte)SsdvPacketType.NormalFec;
         BinaryPrimitives.WriteUInt32BigEndian(raw.AsSpan(2, 4), SsdvCallsignCodec.Encode(callsign));
         // Copy bytes 0..213 (image_id, packet_id, width, height, flags, mcu_offset, mcu_id, 205 payload bytes) to raw[6..219].
         longjiang2Packet.Slice(0, 214).CopyTo(raw.AsSpan(6, 214));
 
-        var crc = SsdvCrc32.Compute(raw.AsSpan(1, shortenedNoFecSize - 1 - SsdvPacket.CrcSize));
-        BinaryPrimitives.WriteUInt32BigEndian(raw.AsSpan(shortenedNoFecSize - SsdvPacket.CrcSize, SsdvPacket.CrcSize), crc);
+        const int crcOffset = SsdvPacket.StandardPacketSize - SsdvPacket.ReedSolomonSize - SsdvPacket.CrcSize; // 220
+        var crc = SsdvCrc32.Compute(raw.AsSpan(1, crcOffset - 1));
+        BinaryPrimitives.WriteUInt32BigEndian(raw.AsSpan(crcOffset, SsdvPacket.CrcSize), crc);
+        CcsdsReedSolomon255.Encode(
+            raw.AsSpan(1, SsdvPacket.StandardPacketSize - 1 - SsdvPacket.ReedSolomonSize),
+            raw.AsSpan(SsdvPacket.StandardPacketSize - SsdvPacket.ReedSolomonSize, SsdvPacket.ReedSolomonSize));
 
         if (!SsdvPacketParser.TryParsePacket(raw, out var parsed) || parsed is null)
             return false;

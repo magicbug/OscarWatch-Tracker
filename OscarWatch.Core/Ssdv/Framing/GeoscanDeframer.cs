@@ -29,6 +29,7 @@ public sealed class GeoscanDeframer
     private readonly int _maxSyncBitErrors;
     private readonly List<CandidateCapture> _candidates = new(MaxActiveCandidates);
     private readonly Dictionary<(byte SatNum, int FileId), GeoscanImageBuffer> _images = new();
+    private readonly Dictionary<byte, byte> _v1ImageSeqBySat = new();
     private uint _shiftReg;
     private int _bitsReceived;
 
@@ -46,12 +47,13 @@ public sealed class GeoscanDeframer
         _bitsReceived = 0;
         _candidates.Clear();
         _images.Clear();
+        _v1ImageSeqBySat.Clear();
         ValidFramesCount = 0;
         ImageChunksCount = 0;
     }
 
     /// <summary>Feeds one hard NRZ bit (0 or 1) from the 9600-baud clock recovery loop.</summary>
-    public void PushBit(int bit, Action<byte[]>? onRawJpeg, Action<byte[]>? onValidFrame = null)
+    public void PushBit(int bit, Action<SsdvRawJpegFrame>? onRawJpeg, Action<byte[]>? onValidFrame = null)
     {
         var b = (uint)(bit & 1);
 
@@ -111,7 +113,7 @@ public sealed class GeoscanDeframer
     /// <summary>Feeds packed bytes MSB-first (useful for offline testing and raw bitstream ingestion).</summary>
     public void PushBytesMsbFirst(
         ReadOnlySpan<byte> wireBytes,
-        Action<byte[]>? onRawJpeg,
+        Action<SsdvRawJpegFrame>? onRawJpeg,
         Action<byte[]>? onValidFrame = null)
     {
         foreach (var value in wireBytes)
@@ -122,7 +124,7 @@ public sealed class GeoscanDeframer
     }
 
     /// <summary>Processes an already-deframed, CRC-verified Geoscan payload (64 or 72 bytes).</summary>
-    public bool ProcessValidatedPayload(ReadOnlySpan<byte> payload, Action<byte[]>? onRawJpeg)
+    public bool ProcessValidatedPayload(ReadOnlySpan<byte> payload, Action<SsdvRawJpegFrame>? onRawJpeg)
     {
         if (payload.Length < 16)
             return false;
@@ -279,7 +281,7 @@ public sealed class GeoscanDeframer
         return true;
     }
 
-    private void HandleValidFrame(byte[] payload, Action<byte[]>? onRawJpeg, Action<byte[]>? onValidFrame)
+    private void HandleValidFrame(byte[] payload, Action<SsdvRawJpegFrame>? onRawJpeg, Action<byte[]>? onValidFrame)
     {
         ValidFramesCount++;
         onValidFrame?.Invoke(payload);
@@ -369,7 +371,7 @@ public sealed class GeoscanDeframer
         int rawOffset,
         ReadOnlySpan<byte> chunk,
         bool isStarter,
-        Action<byte[]>? onRawJpeg)
+        Action<SsdvRawJpegFrame>? onRawJpeg)
     {
         var key = (satNum, fileId);
         var hasSoi = chunk.Length >= 2 && chunk[0] == 0xFF && chunk[1] == 0xD8;
@@ -378,7 +380,19 @@ public sealed class GeoscanDeframer
         {
             if (_images.Count >= MaxTrackedImages)
                 _images.Clear();
-            buffer = new GeoscanImageBuffer();
+            byte imageId;
+            if (fileId >= 0)
+            {
+                imageId = (byte)(fileId & 0xFF);
+            }
+            else
+            {
+                _v1ImageSeqBySat.TryGetValue(satNum, out var nextSeq);
+                imageId = nextSeq;
+                _v1ImageSeqBySat[satNum] = unchecked((byte)(nextSeq + 1));
+            }
+
+            buffer = new GeoscanImageBuffer(imageId);
             _images[key] = buffer;
         }
 
@@ -394,7 +408,19 @@ public sealed class GeoscanDeframer
         {
             if (hasSoi)
             {
-                buffer = new GeoscanImageBuffer { BaseOffset = rawOffset, HasSoi = true };
+                byte imageId;
+                if (fileId >= 0)
+                {
+                    imageId = (byte)(fileId & 0xFF);
+                }
+                else
+                {
+                    _v1ImageSeqBySat.TryGetValue(satNum, out var nextSeq);
+                    imageId = nextSeq;
+                    _v1ImageSeqBySat[satNum] = unchecked((byte)(nextSeq + 1));
+                }
+
+                buffer = new GeoscanImageBuffer(imageId) { BaseOffset = rawOffset, HasSoi = true };
                 _images[key] = buffer;
                 relOffset = 0;
             }
@@ -411,11 +437,33 @@ public sealed class GeoscanDeframer
 
         if (buffer.HasSoi && onRawJpeg is not null)
         {
-            var jpeg = buffer.BuildJpegSnapshot();
+            var jpeg = buffer.BuildJpegSnapshot(out var hasEoi);
             if (jpeg.Length >= 4)
-                onRawJpeg(jpeg);
+                onRawJpeg(new SsdvRawJpegFrame(GetSatelliteLabel(satNum), buffer.ImageId, jpeg, hasEoi));
         }
     }
+
+    private static string GetSatelliteLabel(byte satNum) => satNum switch
+    {
+        0x01 => "GEOSCAN",
+        0x02 => "STRATOSAT",
+        0x03 => "HORIZON",
+        0x04 => "RTUMIREA1",
+        0x05 => "TUSURGO",
+        0x06 => "COLIBRIS",
+        0x07 => "VIZARDION",
+        0x09 => "239ALFEROV",
+        0x0A => "INNOSAT3",
+        0x0B => "GEOSCAN-1",
+        0x0C => "GEOSCAN-2",
+        0x0D => "GEOSCAN-3",
+        0x0E => "GEOSCAN-4",
+        0x0F => "GEOSCAN-5",
+        0x10 => "GEOSCAN-6",
+        0x11 => "INNOSAT16",
+        0x12 => "LOBACHEVSKY",
+        _ => $"GEOSCAN-{satNum:X2}"
+    };
 
     private static bool IsKnownGeoscanSat(byte satNum) => satNum is >= 0x01 and <= 0x1F;
 
@@ -449,11 +497,12 @@ public sealed class GeoscanDeframer
         public int BitInByte { get; set; }
     }
 
-    private sealed class GeoscanImageBuffer
+    private sealed class GeoscanImageBuffer(byte imageId)
     {
         private byte[] _bytes = new byte[4096];
         private int _length;
 
+        public byte ImageId { get; } = imageId;
         public int BaseOffset { get; set; }
         public bool HasSoi { get; set; }
         public bool HasData => _length > 0;
@@ -505,8 +554,9 @@ public sealed class GeoscanDeframer
                 _length = end;
         }
 
-        public byte[] BuildJpegSnapshot()
+        public byte[] BuildJpegSnapshot(out bool hasEoi)
         {
+            hasEoi = false;
             if (_length < 2 || _bytes[0] != 0xFF || _bytes[1] != 0xD8)
                 return [];
 
@@ -516,6 +566,7 @@ public sealed class GeoscanDeframer
             {
                 if (_bytes[i] == 0xFF && _bytes[i + 1] == 0xD9)
                 {
+                    hasEoi = true;
                     var completeLen = i + 2;
                     var complete = new byte[completeLen];
                     Buffer.BlockCopy(_bytes, 0, complete, 0, completeLen);
@@ -523,7 +574,8 @@ public sealed class GeoscanDeframer
                 }
             }
 
-            // Append synthetic EOI so progressive partial images decode cleanly in Avalonia.
+            // Append synthetic EOI so progressive partial images decode cleanly in Avalonia,
+            // while reporting hasEoi = false so the UI does not falsely mark partial receptions complete.
             var partial = new byte[_length + 2];
             Buffer.BlockCopy(_bytes, 0, partial, 0, _length);
             partial[_length] = 0xFF;

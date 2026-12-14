@@ -111,6 +111,34 @@ public sealed class SsdvBpskCcsdsTests
         Assert.Equal(pkt, decoded[0].RawBytes);
     }
 
+    [Fact]
+    public void CcsdsSsdvDeframer_retains_trailing_bytes_across_back_to_back_streamed_ssdv_packets()
+    {
+        // Pack two consecutive 256-byte SSDV packets (512 bytes) directly across three 223-byte CCSDS frames.
+        // Frame 0 + Frame 1 = 446 bytes -> packet 0 completes at byte 256, leaving 190 trailing bytes of packet 1!
+        var twoPackets = ColorFecSsdv[..512];
+        var wire = new List<byte>();
+        for (var offset = 0; offset < twoPackets.Length; offset += CcsdsSsdvDeframer.Interleave1PayloadBytes)
+        {
+            var payload = new byte[CcsdsSsdvDeframer.Interleave1PayloadBytes];
+            var len = Math.Min(payload.Length, twoPackets.Length - offset);
+            twoPackets.AsSpan(offset, len).CopyTo(payload);
+            wire.AddRange(CcsdsSsdvDeframer.EncodeCcsdsFrame(payload, useDualBasis: true, applyRandomizer: true));
+        }
+
+        var deframer = new CcsdsSsdvDeframer();
+        var decoded = new List<SsdvPacket>();
+        foreach (var b in wire)
+        {
+            for (var bit = 7; bit >= 0; bit--)
+                deframer.PushBit((b >> bit) & 1, p => decoded.Add(p));
+        }
+
+        Assert.Equal(2, decoded.Count);
+        Assert.Equal(ColorFecSsdv[..256], decoded[0].RawBytes);
+        Assert.Equal(ColorFecSsdv[256..512], decoded[1].RawBytes);
+    }
+
     [Theory]
     [InlineData(48000, 600.0, 0.0)]
     [InlineData(48000, 0.0, 0.22)]

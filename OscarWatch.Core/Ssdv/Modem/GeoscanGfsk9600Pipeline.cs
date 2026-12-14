@@ -38,7 +38,7 @@ public sealed class GeoscanGfsk9600Pipeline : ISsdvAudioPipeline
         ReadOnlySpan<float> samples,
         int sampleRate,
         Action<SsdvPacket> onPacket,
-        Action<byte[]>? onRawJpeg = null)
+        Action<SsdvRawJpegFrame>? onRawJpeg = null)
     {
         _frontEnd.ProcessMonoTo48k(samples, sampleRate, block => Process48kBaseband(block, onPacket, onRawJpeg));
     }
@@ -47,7 +47,7 @@ public sealed class GeoscanGfsk9600Pipeline : ISsdvAudioPipeline
         ReadOnlySpan<float> interleavedIq,
         int sampleRate,
         Action<SsdvPacket> onPacket,
-        Action<byte[]>? onRawJpeg = null)
+        Action<SsdvRawJpegFrame>? onRawJpeg = null)
     {
         _frontEnd.ProcessComplexIqTo48k(interleavedIq, sampleRate, block => Process48kBaseband(block, onPacket, onRawJpeg));
     }
@@ -72,7 +72,7 @@ public sealed class GeoscanGfsk9600Pipeline : ISsdvAudioPipeline
     private void Process48kBaseband(
         ReadOnlySpan<float> samples48k,
         Action<SsdvPacket> onPacket,
-        Action<byte[]>? onRawJpeg)
+        Action<SsdvRawJpegFrame>? onRawJpeg)
     {
         for (var i = 0; i < samples48k.Length; i++)
         {

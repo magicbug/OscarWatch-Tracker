@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using OscarWatch.Core.Services;
 using OscarWatch.Recording;
 using PortAudioSharp;
@@ -16,7 +15,7 @@ public abstract class ReceiveAudioCapture : IDisposable
     private readonly ILogger Log;
     private readonly string _label;
     private readonly object _gate = new();
-    private readonly ConcurrentQueue<float> _captureRing = new();
+    private readonly FrameAlignedAudioRing _captureRing = new();
     private PaStream? _input;
     private const int FramesPerBuffer = 1024;
     /// <summary>Host buffer, in callback buffers. A smaller one overruns on some ALSA devices.</summary>
@@ -91,9 +90,7 @@ public abstract class ReceiveAudioCapture : IDisposable
                 throw new InvalidOperationException("PortAudio is not available.");
 
             StopCaptureUnlocked();
-            while (_captureRing.TryDequeue(out _))
-            {
-            }
+            _captureRing.Clear();
 
             try
             {
@@ -155,13 +152,8 @@ public abstract class ReceiveAudioCapture : IDisposable
     public (int Overflows, long DroppedSamples) TakeLostAudio() =>
         (Interlocked.Exchange(ref _overflows, 0), Interlocked.Exchange(ref _droppedSamples, 0));
 
-    public int ReadCaptureSamples(Span<float> destination)
-    {
-        var n = 0;
-        while (n < destination.Length && _captureRing.TryDequeue(out var sample))
-            destination[n++] = sample;
-        return n;
-    }
+    public int ReadCaptureSamples(Span<float> destination) =>
+        _captureRing.Read(destination);
 
     private void OpenCaptureUnlocked(string? deviceId, string? deviceDisplayName, int channelCount, bool preferLowLatencyShared)
     {
@@ -178,6 +170,7 @@ public abstract class ReceiveAudioCapture : IDisposable
         if (_captureSampleRate < 8000)
             _captureSampleRate = 48000;
         _captureChannelCount = channelCount;
+        _captureRing.Configure(capacityFrames: _captureSampleRate * 30, channelCount: channelCount);
 
         Interlocked.Exchange(ref _overflows, 0);
         Interlocked.Exchange(ref _droppedSamples, 0);
@@ -300,40 +293,19 @@ public abstract class ReceiveAudioCapture : IDisposable
 
         unsafe
         {
-            var ptr = (float*)input.ToPointer();
             var channels = _captureChannelCount;
             var totalSamples = checked((int)frameCount * channels);
+            var span = new ReadOnlySpan<float>(input.ToPointer(), totalSamples);
             var peak = Volatile.Read(ref _peak);
             for (var i = 0; i < totalSamples; i++)
             {
-                var sample = ptr[i];
-                _captureRing.Enqueue(sample);
-                var abs = Math.Abs(sample);
+                var abs = Math.Abs(span[i]);
                 if (abs > peak)
                     peak = abs;
             }
 
             Volatile.Write(ref _peak, peak);
-            // Bound memory if the decoder falls behind (30 s), preserving stereo I/Q pair alignment.
-            var maxFloats = _captureSampleRate * channels * 30;
-            var dropped = 0;
-            while (_captureRing.Count > maxFloats)
-            {
-                var removedAll = true;
-                for (var c = 0; c < channels; c++)
-                {
-                    if (!_captureRing.TryDequeue(out _))
-                    {
-                        removedAll = false;
-                        break;
-                    }
-
-                    dropped++;
-                }
-
-                if (!removedAll)
-                    break;
-            }
+            var dropped = _captureRing.Write(span);
             if (dropped > 0)
                 Interlocked.Add(ref _droppedSamples, dropped);
         }
@@ -384,3 +356,119 @@ public abstract class ReceiveAudioCapture : IDisposable
 
 /// <summary>One PortAudio capture open to try, in order, until the soundcard accepts it.</summary>
 internal readonly record struct CaptureOpenAttempt(uint FramesPerBuffer, double SuggestedLatencySeconds);
+
+/// <summary>
+/// Thread-safe, zero-allocation circular audio ring buffer that enqueues, reads, and trims
+/// exclusively in whole multi-channel frames so stereo I/Q pairs can never split or swap channels.
+/// </summary>
+internal sealed class FrameAlignedAudioRing
+{
+    private readonly object _gate = new();
+    private float[] _buffer = [];
+    private int _channels = 1;
+    private int _readPos;
+    private int _writePos;
+    private int _count;
+
+    public void Configure(int capacityFrames, int channelCount)
+    {
+        var channels = Math.Clamp(channelCount, 1, 2);
+        var capacityFloats = Math.Max(channels, checked(capacityFrames * channels));
+        lock (_gate)
+        {
+            _channels = channels;
+            _buffer = new float[capacityFloats];
+            _readPos = 0;
+            _writePos = 0;
+            _count = 0;
+        }
+    }
+
+    public void Clear()
+    {
+        lock (_gate)
+        {
+            _readPos = 0;
+            _writePos = 0;
+            _count = 0;
+        }
+    }
+
+    /// <summary>
+    /// Appends <paramref name="samples"/> (truncated to whole frames if needed), dropping oldest whole
+    /// frames atomically if the buffer would overflow. Returns the number of dropped float samples.
+    /// </summary>
+    public int Write(ReadOnlySpan<float> samples)
+    {
+        lock (_gate)
+        {
+            var capacity = _buffer.Length;
+            var channels = _channels;
+            if (capacity == 0)
+                return samples.Length;
+
+            var alignedLen = (samples.Length / channels) * channels;
+            if (alignedLen == 0)
+                return 0;
+
+            var dropped = 0;
+            if (alignedLen >= capacity)
+            {
+                // Incoming block alone fills or exceeds the buffer: keep the newest full frames.
+                dropped = _count + (alignedLen - capacity);
+                samples.Slice(alignedLen - capacity, capacity).CopyTo(_buffer);
+                _readPos = 0;
+                _writePos = 0;
+                _count = capacity;
+                return dropped;
+            }
+
+            var overflow = _count + alignedLen - capacity;
+            if (overflow > 0)
+            {
+                // Round up to a whole frame boundary so I/Q pairs never split.
+                var dropFloats = ((overflow + channels - 1) / channels) * channels;
+                _readPos = (_readPos + dropFloats) % capacity;
+                _count -= dropFloats;
+                dropped = dropFloats;
+            }
+
+            var firstPart = Math.Min(alignedLen, capacity - _writePos);
+            samples[..firstPart].CopyTo(_buffer.AsSpan(_writePos, firstPart));
+            var remainder = alignedLen - firstPart;
+            if (remainder > 0)
+                samples.Slice(firstPart, remainder).CopyTo(_buffer.AsSpan(0, remainder));
+
+            _writePos = (_writePos + alignedLen) % capacity;
+            _count += alignedLen;
+            return dropped;
+        }
+    }
+
+    /// <summary>Reads up to the largest whole-frame count fitting in <paramref name="destination"/>.</summary>
+    public int Read(Span<float> destination)
+    {
+        lock (_gate)
+        {
+            var capacity = _buffer.Length;
+            var channels = _channels;
+            if (capacity == 0 || _count == 0)
+                return 0;
+
+            var maxAligned = (destination.Length / channels) * channels;
+            var toRead = Math.Min(_count, maxAligned);
+            if (toRead <= 0)
+                return 0;
+
+            var firstPart = Math.Min(toRead, capacity - _readPos);
+            _buffer.AsSpan(_readPos, firstPart).CopyTo(destination[..firstPart]);
+            var remainder = toRead - firstPart;
+            if (remainder > 0)
+                _buffer.AsSpan(0, remainder).CopyTo(destination.Slice(firstPart, remainder));
+
+            _readPos = (_readPos + toRead) % capacity;
+            _count -= toRead;
+            return toRead;
+        }
+    }
+}

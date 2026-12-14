@@ -288,7 +288,8 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
         if (value is null)
             return;
         _settingsService.Current.Ssdv.InputDeviceId = value.Id;
-        _settingsService.Current.Ssdv.InputDeviceDisplayName = value.DisplayName;
+        // Keep the display name empty for the "System default" option so PortAudio selects DefaultInputDevice.
+        _settingsService.Current.Ssdv.InputDeviceDisplayName = string.IsNullOrEmpty(value.Id) ? "" : value.DisplayName;
         _settingsService.RequestSave();
     }
 
@@ -573,6 +574,7 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
     {
         IsRunning = status.IsRunning;
         ShowInputLevel = status.IsAudioCapturing;
+        UpdateKeepAwake();
 
         if (!string.IsNullOrWhiteSpace(status.LastError))
         {

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using OscarWatch.Core.Ssdv;
+using OscarWatch.Recording;
 using OscarWatch.Ssdv;
 
 namespace OscarWatch.Tests.Ssdv;
@@ -127,6 +128,108 @@ public sealed class SsdvSessionAndServiceTests
 
             receiver.Stop();
             Assert.False(receiver.IsRunning);
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, recursive: true); } catch { /* ignore */ }
+        }
+    }
+
+    [Fact]
+    public void FrameAlignedAudioRing_preserves_stereo_iq_pair_alignment_during_overflow_and_odd_reads()
+    {
+        var ring = new FrameAlignedAudioRing();
+        ring.Configure(capacityFrames: 4, channelCount: 2);
+
+        // Write 6 stereo frames (overflows capacity of 4 -> drops oldest 2 whole frames cleanly).
+        var input = new float[12];
+        for (var f = 0; f < 6; f++)
+        {
+            input[2 * f] = f + 1;
+            input[2 * f + 1] = -(f + 1);
+        }
+
+        var dropped = ring.Write(input);
+        Assert.Equal(4, dropped); // 2 stereo frames = 4 floats dropped
+
+        // Request an odd-length destination buffer (5 floats -> must return 4 floats = 2 whole pairs).
+        var oddDest = new float[5];
+        var read1 = ring.Read(oddDest);
+        Assert.Equal(4, read1);
+        Assert.Equal(3f, oddDest[0]);
+        Assert.Equal(-3f, oddDest[1]);
+        Assert.Equal(4f, oddDest[2]);
+        Assert.Equal(-4f, oddDest[3]);
+
+        var rest = new float[8];
+        var read2 = ring.Read(rest);
+        Assert.Equal(4, read2);
+        Assert.Equal(5f, rest[0]);
+        Assert.Equal(-5f, rest[1]);
+        Assert.Equal(6f, rest[2]);
+        Assert.Equal(-6f, rest[3]);
+    }
+
+    [Fact]
+    public void SsdvReceiverService_honors_save_raw_packets_toggle_and_flushes_throttled_updates_on_stop()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"oscarwatch-ssdv-toggle-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            using var audio = new SsdvAudioService();
+            using var service = new SsdvReceiverService(audio);
+
+            var snapshots = new List<SsdvSessionSnapshot>();
+            service.SessionUpdated += s => snapshots.Add(s);
+
+            // Ingest two non-EOI packets back-to-back within the 200 ms preview throttle window.
+            var settingsNoArchive = new SsdvSettings
+            {
+                OutputFolder = tempDir,
+                AutoSaveImages = false,
+                SaveRawPackets = false
+            };
+
+            service.IngestPacketBytes(ColorFecSsdv.AsSpan(0, 256), settingsNoArchive, forceEmit: false);
+            service.IngestPacketBytes(ColorFecSsdv.AsSpan(256, 256), settingsNoArchive, forceEmit: false);
+
+            // First packet emitted immediately; second packet was throttled, and Stop() must flush it!
+            Assert.Single(snapshots);
+            Assert.Equal(1, snapshots[0].Stats.ReceivedPacketCount);
+
+            service.Stop();
+            Assert.Equal(2, snapshots.Count);
+            Assert.Equal(2, snapshots[1].Stats.ReceivedPacketCount);
+
+            var key = snapshots[0].Key;
+
+            // Save with SaveRawPackets = false -> JPEG only, no .ssdv file.
+            var saved1 = service.SaveSessionToFolder(key, settingsNoArchive);
+            Assert.NotNull(saved1);
+            Assert.NotNull(saved1!.SavedImagePath);
+            Assert.Null(saved1.SavedPacketsPath);
+            var expectedArchive = Path.ChangeExtension(saved1.SavedImagePath!, ".ssdv");
+            Assert.False(File.Exists(expectedArchive));
+
+            // Enable SaveRawPackets = true and save again -> creates the .ssdv archive!
+            var settingsWithArchive = new SsdvSettings
+            {
+                OutputFolder = tempDir,
+                AutoSaveImages = false,
+                SaveRawPackets = true
+            };
+            var saved2 = service.SaveSessionToFolder(key, settingsWithArchive);
+            Assert.NotNull(saved2);
+            Assert.Equal(saved1.SavedImagePath, saved2!.SavedImagePath);
+            Assert.Equal(expectedArchive, saved2.SavedPacketsPath);
+            Assert.True(File.Exists(expectedArchive));
+            Assert.Equal(512, new FileInfo(expectedArchive).Length);
+
+            // Disable SaveRawPackets again -> no longer reports or rewrites archive.
+            var saved3 = service.SaveSessionToFolder(key, settingsNoArchive);
+            Assert.NotNull(saved3);
+            Assert.Null(saved3!.SavedPacketsPath);
         }
         finally
         {

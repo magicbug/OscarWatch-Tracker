@@ -27,6 +27,24 @@ public sealed record SsdvImageStats(
     int ErasureRecoveredPacketCount,
     SsdvPacketSlotState[] PacketMap);
 
+/// <summary>Immutable snapshot of an <see cref="SsdvImageSession"/> taken under a lock.</summary>
+public sealed record SsdvSessionCapture(
+    SsdvImageKey Key,
+    SsdvImageStats Stats,
+    SsdvPacket[] SystematicPackets,
+    SsdvPacket[] ErasureFecPackets,
+    DateTime FirstPacketUtc,
+    DateTime LastPacketUtc)
+{
+    public byte[] ReconstructJpeg() =>
+        SystematicPackets.Length == 0
+            ? []
+            : SsdvJpegReconstructor.Reconstruct(SystematicPackets);
+
+    public byte[] ExportRawPackets() =>
+        SsdvImageSession.ExportRawPackets(SystematicPackets, ErasureFecPackets);
+}
+
 /// <summary>
 /// Collects out-of-order, duplicated, or multi-pass <see cref="SsdvPacket"/>s belonging to a single
 /// <see cref="SsdvImageKey"/> and progressively reconstructs a valid baseline JPEG.
@@ -115,6 +133,27 @@ public sealed class SsdvImageSession
 
     public IReadOnlyCollection<SsdvPacket> GetErasureFecPackets() => _erasureFecPackets.Values;
 
+    /// <summary>
+    /// Captures an immutable snapshot of this session's packets, stats, and timestamps so callers can
+    /// reconstruct JPEGs and export archives outside the synchronization lock without concurrent-enumeration races.
+    /// </summary>
+    public SsdvSessionCapture CaptureSnapshot()
+    {
+        var systematic = new SsdvPacket[_systematicPackets.Count];
+        _systematicPackets.Values.CopyTo(systematic, 0);
+
+        var erasure = new SsdvPacket[_erasureFecPackets.Count];
+        _erasureFecPackets.Values.CopyTo(erasure, 0);
+
+        return new SsdvSessionCapture(
+            Key,
+            GetStats(),
+            systematic,
+            erasure,
+            FirstPacketUtc,
+            LastPacketUtc);
+    }
+
     /// <summary>Reconstructs the best available baseline JPEG from all received systematic packets.</summary>
     public byte[] ReconstructJpeg() =>
         _systematicPackets.Count == 0
@@ -124,21 +163,33 @@ public sealed class SsdvImageSession
     /// <summary>Exports all stored packets (systematic + erasure FEC) concatenated for archival/re-decode.</summary>
     public byte[] ExportRawPackets()
     {
+        var systematic = new SsdvPacket[_systematicPackets.Count];
+        _systematicPackets.Values.CopyTo(systematic, 0);
+        var erasure = new SsdvPacket[_erasureFecPackets.Count];
+        _erasureFecPackets.Values.CopyTo(erasure, 0);
+        return ExportRawPackets(systematic, erasure);
+    }
+
+    /// <summary>Concatenates systematic and erasure-FEC packets from an immutable snapshot.</summary>
+    public static byte[] ExportRawPackets(
+        ReadOnlySpan<SsdvPacket> systematicPackets,
+        ReadOnlySpan<SsdvPacket> erasureFecPackets)
+    {
         var totalBytes = 0;
-        foreach (var p in _systematicPackets.Values)
+        foreach (var p in systematicPackets)
             totalBytes += p.RawBytes.Length;
-        foreach (var p in _erasureFecPackets.Values)
+        foreach (var p in erasureFecPackets)
             totalBytes += p.RawBytes.Length;
 
         var buffer = new byte[totalBytes];
         var offset = 0;
-        foreach (var p in _systematicPackets.Values)
+        foreach (var p in systematicPackets)
         {
             Buffer.BlockCopy(p.RawBytes, 0, buffer, offset, p.RawBytes.Length);
             offset += p.RawBytes.Length;
         }
 
-        foreach (var p in _erasureFecPackets.Values)
+        foreach (var p in erasureFecPackets)
         {
             Buffer.BlockCopy(p.RawBytes, 0, buffer, offset, p.RawBytes.Length);
             offset += p.RawBytes.Length;
