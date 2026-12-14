@@ -356,6 +356,61 @@ public sealed class SsdvCoreTests
         Assert.Equal(ColorFecSsdv[256..512], extracted[1].RawBytes);
     }
 
+    [Fact]
+    public void ErasureFecCodec_and_Parser_reject_repair_packets_with_id_below_k()
+    {
+        // Build 2 valid StandardNoFec256 systematic packets (IDs 0 and 1, EOI on ID 1).
+        var sys0 = ColorNoFecSsdv[..256].ToArray();
+        var sys1 = ColorNoFecSsdv[256..512].ToArray();
+
+        // Craft a CRC-valid repair packet claiming k = 2 but with PacketId = 0 (< k).
+        var badRepair = SsdvErasureFecCodec.EncodePacket([sys0, sys1], 2, SsdvErasurePacketFormat.StandardNoFec256);
+        BinaryPrimitives.WriteUInt16BigEndian(badRepair.AsSpan(7, 2), 0); // PacketId = 0 < k (2)
+        BinaryPrimitives.WriteUInt32BigEndian(badRepair.AsSpan(252, 4), SsdvCrc32.Compute(badRepair.AsSpan(1, 251)));
+
+        var status = SsdvErasureFecCodec.TryDecode(
+            [badRepair, sys1],
+            SsdvErasurePacketFormat.StandardNoFec256,
+            out var recovered);
+        Assert.Equal(SsdvErasureDecodeStatus.InconsistentMetadata, status);
+        Assert.Empty(recovered);
+        Assert.False(SsdvPacketParser.TryParsePacket(badRepair, out _));
+
+        // Also reject repair packets with k == 0 or EOI set.
+        var badZeroK = SsdvErasureFecCodec.EncodePacket([sys0, sys1], 2, SsdvErasurePacketFormat.StandardNoFec256);
+        BinaryPrimitives.WriteUInt16BigEndian(badZeroK.AsSpan(9, 2), 0); // k = 0
+        BinaryPrimitives.WriteUInt32BigEndian(badZeroK.AsSpan(252, 4), SsdvCrc32.Compute(badZeroK.AsSpan(1, 251)));
+        Assert.False(SsdvPacketParser.TryParsePacket(badZeroK, out _));
+        Assert.Equal(
+            SsdvErasureDecodeStatus.InconsistentMetadata,
+            SsdvErasureFecCodec.TryDecode([badZeroK, sys1], SsdvErasurePacketFormat.StandardNoFec256, out _));
+
+        var badEoiRepair = SsdvErasureFecCodec.EncodePacket([sys0, sys1], 2, SsdvErasurePacketFormat.StandardNoFec256);
+        badEoiRepair[11] |= 0x04; // EOI + FEC
+        BinaryPrimitives.WriteUInt32BigEndian(badEoiRepair.AsSpan(252, 4), SsdvCrc32.Compute(badEoiRepair.AsSpan(1, 251)));
+        Assert.False(SsdvPacketParser.TryParsePacket(badEoiRepair, out _));
+
+        // Repeat PacketId < k check for Longjiang-2 218-byte format.
+        var lj2Sys = new byte[2][];
+        for (var i = 0; i < 2; i++)
+        {
+            var lj2 = new byte[218];
+            ColorFecSsdv.AsSpan(i * 256 + 6, 214).CopyTo(lj2.AsSpan(0, 214));
+            if (i == 1)
+                lj2[5] |= 0x04;
+            BinaryPrimitives.WriteUInt32BigEndian(lj2.AsSpan(214, 4), SsdvCrc32.ComputeLongjiang2(lj2.AsSpan(0, 214)));
+            lj2Sys[i] = lj2;
+        }
+
+        var badLj2Repair = SsdvErasureFecCodec.EncodePacket(lj2Sys, 2, SsdvErasurePacketFormat.Longjiang218);
+        BinaryPrimitives.WriteUInt16BigEndian(badLj2Repair.AsSpan(1, 2), 0); // PacketId = 0 < k (2)
+        BinaryPrimitives.WriteUInt32BigEndian(badLj2Repair.AsSpan(214, 4), SsdvCrc32.ComputeLongjiang2(badLj2Repair.AsSpan(0, 214)));
+
+        Assert.Equal(
+            SsdvErasureDecodeStatus.InconsistentMetadata,
+            SsdvErasureFecCodec.TryDecode([badLj2Repair, lj2Sys[1]], SsdvErasurePacketFormat.Longjiang218, out _));
+    }
+
     private static void AssertExactReferenceDecode(
         byte[] ssdvBytes,
         byte[] expectedJpeg,

@@ -191,7 +191,7 @@ public static class SsdvErasureFecCodec
             if (isFec)
             {
                 var kField = BinaryPrimitives.ReadUInt16BigEndian(pkt.AsSpan(spec.ImageIdOffset + 3, 2));
-                if (fecK.HasValue && fecK.Value != kField)
+                if (kField == 0 || (fecK.HasValue && fecK.Value != kField))
                     return SsdvErasureDecodeStatus.InconsistentMetadata;
                 fecK = kField;
             }
@@ -249,6 +249,10 @@ public static class SsdvErasureFecCodec
                     return SsdvErasureDecodeStatus.InconsistentMetadata;
                 widthMcu = w;
                 heightMcu = h;
+            }
+            else if (packetId < k)
+            {
+                return SsdvErasureDecodeStatus.InconsistentMetadata;
             }
         }
 

@@ -85,6 +85,14 @@ public static class SsdvPacketParser
                     return false;
             }
         }
+        else
+        {
+            // daniestevez/ssdv-fec repair packet: bytes 9..10 hold the 16-bit systematic count k,
+            // EOI must not be set, and repair packet IDs must be >= k.
+            var k = (header.WidthMcu << 8) | header.HeightMcu;
+            if (header.IsEoi || k == 0 || header.PacketId < k)
+                return false;
+        }
 
         packet = new SsdvPacket(header, copy, correctedErrors);
         return true;
