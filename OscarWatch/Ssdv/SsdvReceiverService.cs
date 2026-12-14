@@ -45,6 +45,9 @@ public sealed class SsdvReceiverService : IDisposable
     private readonly object _gate = new();
     private readonly SsdvSessionManager _sessions = new();
     private readonly Dictionary<SsdvImageKey, (string? ImagePath, string? PacketsPath)> _savedPaths = new();
+    private readonly Dictionary<SsdvImageKey, RawJpegState> _rawJpegSessions = new();
+    private byte _nextRawJpegImageId;
+    private int _rawJpegUpdateCount;
 
     private CancellationTokenSource? _cts;
     private Task? _udpTask;
@@ -184,6 +187,22 @@ public sealed class SsdvReceiverService : IDisposable
 
         var wav = SsdvWavReader.Read(filePath);
         var added = 0;
+        var rawJpegUpdates = 0;
+        SsdvImageKey? wavRawKey = null;
+
+        void HandlePacket(SsdvPacket packet)
+        {
+            if (IngestParsedPacket(packet, settings, forceEmit: false))
+                added++;
+        }
+
+        void HandleRawJpeg(byte[] jpegBytes)
+        {
+            wavRawKey = IngestRawJpeg(jpegBytes, wavRawKey, settings, forceEmit: false);
+            if (wavRawKey.HasValue)
+                rawJpegUpdates++;
+        }
+
         if (wav.Channels == 2)
         {
             const int chunkFloats = 8192; // 4096 complex I/Q pairs
@@ -196,12 +215,13 @@ public sealed class SsdvReceiverService : IDisposable
                 pipeline.ProcessComplexIq(
                     wav.Samples.AsSpan(offset, len),
                     wav.SampleRate,
-                    packet =>
-                    {
-                        if (IngestParsedPacket(packet, settings, forceEmit: false))
-                            added++;
-                    });
+                    HandlePacket,
+                    HandleRawJpeg);
             }
+
+            // Flush trailing silence so resampler/cluster delay lines emit the final frame.
+            var flushPairs = Math.Clamp(wav.SampleRate / 20, 256, 8192);
+            pipeline.ProcessComplexIq(new float[flushPairs * 2], wav.SampleRate, HandlePacket, HandleRawJpeg);
         }
         else
         {
@@ -212,18 +232,20 @@ public sealed class SsdvReceiverService : IDisposable
                 pipeline.ProcessMono(
                     wav.Samples.AsSpan(offset, len),
                     wav.SampleRate,
-                    packet =>
-                    {
-                        if (IngestParsedPacket(packet, settings, forceEmit: false))
-                            added++;
-                    });
+                    HandlePacket,
+                    HandleRawJpeg);
             }
+
+            var flushSamples = Math.Clamp(wav.SampleRate / 20, 256, 8192);
+            pipeline.ProcessMono(new float[flushSamples], wav.SampleRate, HandlePacket, HandleRawJpeg);
         }
 
         // Flush final preview for all sessions touched.
         EmitAllSessions(settings);
+        if (wavRawKey.HasValue)
+            EmitAndPersistRawJpeg(wavRawKey.Value, settings, forceEmit: true);
         RaiseStatusChanged();
-        return added;
+        return added + rawJpegUpdates;
     }
 
     /// <summary>Ingests raw SSDV packet bytes (e.g. from UDP or file) and updates active sessions.</summary>
@@ -249,11 +271,18 @@ public sealed class SsdvReceiverService : IDisposable
     public SsdvSessionSnapshot? SaveSessionToFolder(SsdvImageKey key, SsdvSettings settings)
     {
         SsdvImageSession? session;
+        RawJpegState? rawState = null;
         lock (_gate)
         {
-            if (!_sessions.TryGetSession(key, out session) || session is null)
-                return null;
+            if (!_sessions.TryGetSession(key, out session))
+                _rawJpegSessions.TryGetValue(key, out rawState);
         }
+
+        if (session is null && rawState is not null)
+            return SaveRawJpegToFolder(key, rawState, settings);
+
+        if (session is null)
+            return null;
 
         var jpeg = session.ReconstructJpeg();
         if (jpeg.Length == 0)
@@ -306,6 +335,8 @@ public sealed class SsdvReceiverService : IDisposable
         {
             _sessions.Clear();
             _savedPaths.Clear();
+            _rawJpegSessions.Clear();
+            _rawJpegUpdateCount = 0;
         }
 
         RaiseStatusChanged();
@@ -438,6 +469,7 @@ public sealed class SsdvReceiverService : IDisposable
     private async Task RunAudioLoopAsync(ISsdvAudioPipeline pipeline, CancellationToken ct)
     {
         var buffer = new float[2048];
+        SsdvImageKey? liveRawKey = null;
         try
         {
             while (!ct.IsCancellationRequested)
@@ -460,6 +492,15 @@ public sealed class SsdvReceiverService : IDisposable
                     {
                         if (IngestParsedPacket(packet, currentSettings, forceEmit: false))
                             RaiseStatusChanged();
+                    },
+                    jpeg =>
+                    {
+                        var updatedKey = IngestRawJpeg(jpeg, liveRawKey, currentSettings, forceEmit: false);
+                        if (updatedKey.HasValue)
+                        {
+                            liveRawKey = updatedKey;
+                            RaiseStatusChanged();
+                        }
                     });
             }
         }
@@ -489,6 +530,203 @@ public sealed class SsdvReceiverService : IDisposable
         StatusChanged?.Invoke(status);
     }
 
+    private SsdvImageKey? IngestRawJpeg(
+        byte[] jpegBytes,
+        SsdvImageKey? existingKey,
+        SsdvSettings settings,
+        bool forceEmit)
+    {
+        if (jpegBytes.Length < 4 || jpegBytes[0] != 0xFF || jpegBytes[1] != 0xD8)
+            return null;
+
+        var now = DateTime.UtcNow;
+        SsdvImageKey key;
+        lock (_gate)
+        {
+            _activeSettings = settings;
+            if (existingKey.HasValue && _rawJpegSessions.TryGetValue(existingKey.Value, out var state))
+            {
+                key = existingKey.Value;
+                state.JpegBytes = jpegBytes;
+                state.LastPacketUtc = now;
+                state.ChunkCount++;
+                if (TryReadJpegDimensions(jpegBytes, out var w, out var h))
+                {
+                    state.Width = w;
+                    state.Height = h;
+                }
+            }
+            else
+            {
+                var sat = SatelliteNameProvider?.Invoke();
+                var label = string.IsNullOrWhiteSpace(sat) ? "GEOSCAN" : sat.ToUpperInvariant();
+                key = new SsdvImageKey(label, _nextRawJpegImageId++);
+                TryReadJpegDimensions(jpegBytes, out var w, out var h);
+                _rawJpegSessions[key] = new RawJpegState
+                {
+                    JpegBytes = jpegBytes,
+                    FirstPacketUtc = now,
+                    LastPacketUtc = now,
+                    ChunkCount = 1,
+                    Width = w,
+                    Height = h
+                };
+            }
+
+            _rawJpegUpdateCount++;
+        }
+
+        EmitAndPersistRawJpeg(key, settings, forceEmit);
+        return key;
+    }
+
+    private void EmitAndPersistRawJpeg(SsdvImageKey key, SsdvSettings settings, bool forceEmit)
+    {
+        RawJpegState? state;
+        bool shouldEmit;
+        lock (_gate)
+        {
+            if (!_rawJpegSessions.TryGetValue(key, out state) || state is null)
+                return;
+
+            var now = DateTime.UtcNow;
+            shouldEmit = forceEmit || (now - _lastPreviewEmitUtc) >= PreviewThrottle;
+            if (shouldEmit)
+                _lastPreviewEmitUtc = now;
+        }
+
+        if (!shouldEmit)
+            return;
+
+        if (settings.AutoSaveImages)
+        {
+            SaveRawJpegToFolder(key, state, settings);
+            return;
+        }
+
+        string? imagePath = null;
+        lock (_gate)
+        {
+            if (_savedPaths.TryGetValue(key, out var existing))
+                imagePath = existing.ImagePath;
+        }
+
+        var snapshot = BuildRawJpegSnapshot(key, state, SatelliteNameProvider?.Invoke(), imagePath);
+        SessionUpdated?.Invoke(snapshot);
+    }
+
+    private SsdvSessionSnapshot SaveRawJpegToFolder(SsdvImageKey key, RawJpegState state, SsdvSettings settings)
+    {
+        var dir = SsdvPaths.ResolveDirectory(settings.OutputFolder).Path;
+        var satellite = SatelliteNameProvider?.Invoke();
+        var stem = SsdvPaths.PictureStem(state.FirstPacketUtc, satellite, key.Callsign, key.ImageId);
+
+        string imagePath;
+        lock (_gate)
+        {
+            if (_savedPaths.TryGetValue(key, out var existing) && existing.ImagePath is not null)
+                imagePath = existing.ImagePath;
+            else
+                imagePath = SsdvPaths.UniqueFilePath(dir, stem, ".jpg");
+        }
+
+        File.WriteAllBytes(imagePath, state.JpegBytes);
+        lock (_gate)
+            _savedPaths[key] = (imagePath, null);
+
+        var snapshot = BuildRawJpegSnapshot(key, state, satellite, imagePath);
+        SessionUpdated?.Invoke(snapshot);
+        return snapshot;
+    }
+
+    private static SsdvSessionSnapshot BuildRawJpegSnapshot(
+        SsdvImageKey key,
+        RawJpegState state,
+        string? satellite,
+        string? imagePath)
+    {
+        var hasEoi = state.JpegBytes.Length >= 4
+            && state.JpegBytes[^2] == 0xFF
+            && state.JpegBytes[^1] == 0xD9;
+        var stats = new SsdvImageStats(
+            Callsign: key.Callsign,
+            ImageId: key.ImageId,
+            WidthPixels: state.Width,
+            HeightPixels: state.Height,
+            Quality: 4,
+            Subsampling: SsdvSubsamplingMode.Yuv420,
+            ReceivedPacketCount: state.ChunkCount,
+            EstimatedTotalPackets: state.ChunkCount,
+            HasEoi: hasEoi,
+            TotalRsCorrectedBytes: 0,
+            ErasureRecoveredPacketCount: 0,
+            PacketMap: []);
+
+        return new SsdvSessionSnapshot(
+            key,
+            stats,
+            state.JpegBytes,
+            state.LastPacketUtc,
+            satellite,
+            imagePath,
+            SavedPacketsPath: null);
+    }
+
+    private static bool TryReadJpegDimensions(ReadOnlySpan<byte> jpeg, out int width, out int height)
+    {
+        width = 0;
+        height = 0;
+        if (jpeg.Length < 11 || jpeg[0] != 0xFF || jpeg[1] != 0xD8)
+            return false;
+
+        var pos = 2;
+        while (pos + 4 < jpeg.Length)
+        {
+            if (jpeg[pos] != 0xFF)
+            {
+                pos++;
+                continue;
+            }
+
+            while (pos < jpeg.Length && jpeg[pos] == 0xFF)
+                pos++;
+            if (pos >= jpeg.Length)
+                break;
+
+            var marker = jpeg[pos++];
+            if (marker is 0xD8 or 0xD9 or 0x01 or (>= 0xD0 and <= 0xD7))
+                continue;
+            if (pos + 2 > jpeg.Length)
+                break;
+
+            var segLen = (jpeg[pos] << 8) | jpeg[pos + 1];
+            if (segLen < 2 || pos + segLen > jpeg.Length)
+                break;
+
+            // SOF0 / SOF1 / SOF2 frame header contains height & width at +3..+6.
+            if (marker is 0xC0 or 0xC1 or 0xC2 && segLen >= 7)
+            {
+                height = (jpeg[pos + 3] << 8) | jpeg[pos + 4];
+                width = (jpeg[pos + 5] << 8) | jpeg[pos + 6];
+                return width > 0 && height > 0;
+            }
+
+            pos += segLen;
+        }
+
+        return false;
+    }
+
+    private sealed class RawJpegState
+    {
+        public byte[] JpegBytes { get; set; } = [];
+        public DateTime FirstPacketUtc { get; init; }
+        public DateTime LastPacketUtc { get; set; }
+        public int ChunkCount { get; set; }
+        public int Width { get; set; }
+        public int Height { get; set; }
+    }
+
     private SsdvReceiverStatus BuildStatusUnlocked() => new(
         IsRunning: _cts is not null && !_cts.IsCancellationRequested,
         ActiveProfile: _activeProfile,
@@ -497,7 +735,7 @@ public sealed class SsdvReceiverService : IDisposable
         IsAudioCapturing: _isAudioCapturing,
         IsModemLocked: _activePipeline?.IsLocked ?? false,
         CarrierOffsetHz: _activePipeline?.CarrierOffsetHz ?? 0,
-        TotalValidPackets: _sessions.TotalValidPackets,
+        TotalValidPackets: _sessions.TotalValidPackets + _rawJpegUpdateCount,
         TotalRsCorrectedBytes: _sessions.TotalRsCorrectedBytes,
         TotalErasureRecovered: _sessions.TotalErasureRecoveredPackets,
         LastError: _lastError);

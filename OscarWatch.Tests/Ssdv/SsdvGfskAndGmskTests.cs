@@ -1,0 +1,313 @@
+using System.Buffers.Binary;
+using OscarWatch.Core.Ssdv;
+using OscarWatch.Core.Ssdv.Framing;
+using OscarWatch.Core.Ssdv.Modem;
+using OscarWatch.Core.Terminal;
+using OscarWatch.Core.Terminal.Modem;
+using OscarWatch.Ssdv;
+
+namespace OscarWatch.Tests.Ssdv;
+
+public sealed class SsdvGfskAndGmskTests
+{
+    private static readonly byte[] ColorFecSsdv = Convert.FromBase64String(
+        "VWYGEC0cKgAAAwIAAAAA5u1sfmxjnGf81tWln909ATjpVlbIxgFRhun4VtWNkDaq/fkjjvmrr4fS5GHxXvuPYxL20x5Xfbn+lWbS25X5eo9avajPa2Sq11KNwBPlj7x/AfTr0rDXxDdS3YitYVij5CM3zNx+nT6/WsYYGrOHuyt8v+HMpurWxPNFaOx0PnW1lD5lxKsa5wAep+g6nrXNnXt26Oxi6ZHmuP5D8uv5UrK7S7mdnLdWY5JP1PsKpNaAYZRhuh+la0cLTw95ylz+W3+Z1YvD0o8rm7tX9IRRC68fUYJzaLiKZKrtkgod3QRM00aGsnSyKGumSFODaFBtAlVmBhAtHCoAAQMCAAEAAz+5PPp9s/lyO8kg4KRAEj69vw61i3muXzObS3Agt16bTlznB5bjv6AcVPHbJF8+VPbGabJaIZ2fcBjBwD6Cqp4DDRerTNq1KlhoKUfj7+RQhszJyVOR7VdXTjbJ9oRGLr0BHBzx/WtLT7dZd5Bx075rRki3QMmF+XAz+NTUjCMuXmsTLEqVJ1Hvrb1MSFZZRlkH4A1qW2mRyDEhKn0ziobi7tdLXbPINxG4IOWP4fh16VBda5cM5a1iWNG+UMwy3Xr6dO2D9azdOcPfpO/Q+I0O7xffwayA88WTKiAD60hGh79bTvcbjwjB3r63OWFS9BFVZgYQLRwqAAIDAgT////rsc2FVbF35lot2z8tPoOMKWqfWGXW+2ThgpewnW5zPJmajwjVBusUUbKHYA2eY+wJyn+4RTbbxMHidxB9zlOcefpvaLVmy3QxEmfA7f5DTOkqXxgllrskoUJXcF0uM/xZWk/Ilcar1BFyRyDNXiOsyYo/eAX2m4SBojfQPY4TXDm6Lyh1Jos08dIngK2+Awyp6h/Y5VZ75GECFzAd7vO8GRoPiFWGa5TRMgfgjR7jbIlK/zjFtltEQWL3kP1O0xz5eu/oNeZL9LGS50BtNFk7YjZJG7WOK8hjMh/ucHJXKzHiN9QTud/iqGpJc29hIGrL");
+
+    private static readonly byte[] ColorFecRefJpeg = Convert.FromBase64String(
+        "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDABAMDA4MChAODg4SEhAUGCgaGBYWGDIkJh4oOjQ+PDo0ODhASFxOQERYRjg4UG5SWGBiaGhoPk5yenBkeFxmaGT/2wBDARISEhYWFjAaGjBkQjhCZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGT/wAARCAAgADADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDm7Wx+bGOcZ/zW1aWf3T0BOOlWVsjGAVGG6fhW1Y2QNqr9+SOO+auvh9LkYfFe+49jEvbTHld9uf6VZtLblfl6j1q9qM9rZKrXUo3AE+WPvH8B9OvSsNfEN1LdiK1hWKPkIzfM3H6dPr9axhgas4e7K3y/4cym6tbE80Vo7HQ+dbWUPmXEqxrnAB6n6Dqetc2de3bo7GLpkea4/kPy6/lSsrtLuZ2ct1Zjkk/U+wqk1oBhlGG6H6VrRwtPD3nKXP5bf5nVi8PSjyubu1f0Oinn0+2fy5HeSQcFIgCR9e34daxbzXL5nNpbgQW69Npy5zg8tx39AOKnjtki+fKntjNNktEM7PuAxg4B9BRTwGGi9WmaVqVLDQUo/H38ihDZmTkqcj2q6unG2T7QiMXXoCODnj+taWn26y7yDjp3zWjJFugZML8uBn8ampGEZcvNYmWJUqTqPfW3qYkKyyjLIPwBrUttMjkGJCVPpnFQ3F3a6Wu2eQbiNwQcsfw/Dr0qC61y4Zy1rEsaN8oZhluvX06dsH61m6c4e/Sd/XY5sKq2LvzLRbtn/9k=");
+
+    [Fact]
+    public void Geoscan_pn9_matches_ti_cc1101_vector_and_is_self_inverse()
+    {
+        var zeros = new byte[12];
+        GeoscanDeframer.ApplyPn9(zeros);
+
+        // TI CC1101 / CC1125 PN9 keystream starts with 0xFF, 0xE1, 0x1D, 0x9A.
+        Assert.Equal(0xFF, zeros[0]);
+        Assert.Equal(0xE1, zeros[1]);
+        Assert.Equal(0x1D, zeros[2]);
+        Assert.Equal(0x9A, zeros[3]);
+
+        // Verify self-inverse across both cached (<= 256) and uncached (> 256) paths.
+        var longData = new byte[300];
+        for (var i = 0; i < longData.Length; i++)
+            longData[i] = (byte)((i * 37 + 11) & 0xFF);
+
+        var copy = (byte[])longData.Clone();
+        GeoscanDeframer.ApplyPn9(copy);
+        Assert.NotEqual(longData, copy);
+        GeoscanDeframer.ApplyPn9(copy);
+        Assert.Equal(longData, copy);
+    }
+
+    [Fact]
+    public void Geoscan_crc16_cc11xx_validates_and_detects_bit_flip()
+    {
+        var payload = new byte[64];
+        for (var i = 0; i < payload.Length; i++)
+            payload[i] = (byte)(i ^ 0x5A);
+
+        var frame = new byte[66];
+        payload.CopyTo(frame, 0);
+        BinaryPrimitives.WriteUInt16BigEndian(frame.AsSpan(64, 2), GeoscanDeframer.ComputeCrc16Cc11xx(payload));
+
+        Assert.True(GeoscanDeframer.VerifyCrc16Cc11xx(frame));
+
+        frame[17] ^= 0x04;
+        Assert.False(GeoscanDeframer.VerifyCrc16Cc11xx(frame));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GeoscanDeframer_reassembles_v2_and_v1_jpegs_including_inverted_polarity_and_sync_error(bool inverted)
+    {
+        // --- Geoscan v2 (74-byte frames, 54-byte chunks, marker 0x6F6B6F31) ---
+        var wireV2 = new List<byte>();
+        for (var offset = 0; offset < ColorFecRefJpeg.Length; offset += 54)
+        {
+            var len = Math.Min(54, ColorFecRefJpeg.Length - offset);
+            var payload = GeoscanDeframer.BuildV2ImagePayload(
+                satNum: 0x0C, // Geoscan-2
+                fileNum: 7,
+                offset: (uint)offset,
+                ColorFecRefJpeg.AsSpan(offset, len));
+            var frame = GeoscanDeframer.EncodeFrame(payload, preambleBytes: 6);
+            if (offset == 0)
+                frame[6] ^= 0x01; // inject 1-bit sync error
+            wireV2.AddRange(frame);
+        }
+
+        var deframerV2 = new GeoscanDeframer();
+        byte[]? latestV2 = null;
+        foreach (var b in wireV2)
+        {
+            for (var bit = 7; bit >= 0; bit--)
+            {
+                var rx = ((b >> bit) & 1) ^ (inverted ? 1 : 0);
+                deframerV2.PushBit(rx, jpeg => latestV2 = jpeg);
+            }
+        }
+
+        Assert.NotNull(latestV2);
+        Assert.Equal(ColorFecRefJpeg, latestV2);
+        Assert.True(deframerV2.ValidFramesCount >= 15);
+
+        // --- Geoscan v1 (66-byte frames, 56-byte chunks, 0x0901 / 0x0905) ---
+        var wireV1 = new List<byte>();
+        for (var offset = 0; offset < ColorFecRefJpeg.Length; offset += 56)
+        {
+            var len = Math.Min(56, ColorFecRefJpeg.Length - offset);
+            var mtype = offset == 0 ? (ushort)0x0901 : (ushort)0x0905;
+            var payload = GeoscanDeframer.BuildV1ImagePayload(
+                satNum: 0x01,
+                messageType: mtype,
+                offset: (uint)(0x1000 + offset), // non-zero base offset to verify SOI rebasing
+                ColorFecRefJpeg.AsSpan(offset, len));
+            wireV1.AddRange(GeoscanDeframer.EncodeFrame(payload, preambleBytes: 6));
+        }
+
+        var deframerV1 = new GeoscanDeframer();
+        byte[]? latestV1 = null;
+        foreach (var b in wireV1)
+        {
+            for (var bit = 7; bit >= 0; bit--)
+            {
+                var rx = ((b >> bit) & 1) ^ (inverted ? 1 : 0);
+                deframerV1.PushBit(rx, jpeg => latestV1 = jpeg);
+            }
+        }
+
+        Assert.NotNull(latestV1);
+        Assert.Equal(ColorFecRefJpeg, latestV1);
+    }
+
+    [Fact]
+    public void GeoscanGfsk9600Pipeline_decodes_48khz_mono_and_complex_iq_loopback()
+    {
+        var wire = new List<byte>();
+        // Leading clock-sync preamble so the 9k6 PLL settles before the first sync word.
+        wire.AddRange(Enumerable.Repeat((byte)0xAA, 32));
+        for (var offset = 0; offset < ColorFecRefJpeg.Length; offset += 54)
+        {
+            var len = Math.Min(54, ColorFecRefJpeg.Length - offset);
+            var payload = GeoscanDeframer.BuildV2ImagePayload(
+                satNum: 0x09, // 239Alferov
+                fileNum: 3,
+                offset: (uint)offset,
+                ColorFecRefJpeg.AsSpan(offset, len));
+            wire.AddRange(GeoscanDeframer.EncodeFrame(payload, preambleBytes: 8));
+        }
+
+        wire.AddRange(Enumerable.Repeat((byte)0xAA, 16));
+        var baseband = GeoscanGfsk9600Pipeline.ModulateBaseband9600(wire.ToArray(), sampleRate: 48000);
+
+        // 1) Mono 48 kHz discriminator audio loopback.
+        var monoPipeline = SsdvPipelineFactory.Create(SsdvProfileId.GeoscanGfsk9600);
+        Assert.NotNull(monoPipeline);
+        byte[]? monoJpeg = null;
+        FeedInChunks(baseband, 2048, chunk => monoPipeline!.ProcessMono(chunk, 48000, _ => { }, jpg => monoJpeg = jpg));
+        Assert.NotNull(monoJpeg);
+        Assert.Equal(ColorFecRefJpeg, monoJpeg);
+
+        // 2) Stereo complex I/Q 48 kHz FM loopback with +1200 Hz carrier offset.
+        var iq = FmIqFrontEnd9600.ModulateComplexFm(baseband, sampleRate: 48000, deviationHz: 4800.0, carrierOffsetHz: 1200.0);
+        var iqPipeline = new GeoscanGfsk9600Pipeline();
+        byte[]? iqJpeg = null;
+        FeedInChunks(iq, 4096, chunk => iqPipeline.ProcessComplexIq(chunk, 48000, _ => { }, jpg => iqJpeg = jpg));
+        Assert.NotNull(iqJpeg);
+        Assert.Equal(ColorFecRefJpeg, iqJpeg);
+        Assert.True(iqPipeline.IsLocked);
+    }
+
+    [Fact]
+    public void HadesGmsk9600Pipeline_decodes_ax25_hades_and_raw_ssdv_over_9k6_audio_and_iq()
+    {
+        var pkt0 = ColorFecSsdv[..256];
+        var pkt1 = ColorFecSsdv[256..512];
+        var pkt2 = ColorFecSsdv[512..768];
+
+        // --- Path A: 9k6 G3RUH AX.25 UI frame carrying SSDV packet ---
+        var ax25Frame = new Ax25Frame(
+            new Ax25Address("CQ", 0),
+            new Ax25Address("DP0EMZ", 0),
+            [],
+            Ax25Frame.UiControl,
+            Ax25Frame.NoLayer3Pid,
+            pkt0);
+        var hdlcBits = HdlcEncoder.EncodeBits([ax25Frame.Encode()], preambleFlags: 40, tailFlags: 12);
+        var nrziBits = HdlcEncoder.ApplyNrzi(hdlcBits);
+        var scrambledBits = G3ruhScrambler.ScrambleBits(nrziBits);
+        var ax25Audio = G3ruhModulator.Modulate(scrambledBits, sampleRate: 48000, amplitude: 0.75);
+        var ax25WithTail = new float[ax25Audio.Length + 2400];
+        ax25Audio.CopyTo(ax25WithTail, 0);
+
+        var pipelineA = SsdvPipelineFactory.Create(SsdvProfileId.HadesGmsk9600);
+        Assert.NotNull(pipelineA);
+        var decodedA = new List<SsdvPacket>();
+        FeedInChunks(ax25WithTail, 2048, chunk => pipelineA!.ProcessMono(chunk, 48000, p => decodedA.Add(p)));
+        Assert.Single(decodedA);
+        Assert.Equal(pkt0, decodedA[0].RawBytes);
+
+        // Also verify AX.25 path through complex I/Q FM discriminator.
+        var ax25Iq = FmIqFrontEnd9600.ModulateComplexFm(ax25WithTail, sampleRate: 48000, deviationHz: 4800.0, carrierOffsetHz: -900.0);
+        var pipelineIq = new HadesGmsk9600Pipeline();
+        var decodedIq = new List<SsdvPacket>();
+        FeedInChunks(ax25Iq, 4096, chunk => pipelineIq.ProcessComplexIq(chunk, 48000, p => decodedIq.Add(p)));
+        Assert.Single(decodedIq);
+        Assert.Equal(pkt0, decodedIq[0].RawBytes);
+
+        // --- Path B: 9k6 HADES 0xBF35 framed SSDV packet ---
+        var hadesWire = new List<byte>();
+        hadesWire.AddRange(Enumerable.Repeat((byte)0xAA, 32));
+        hadesWire.AddRange(HadesSsdvDeframer.EncodeHadesSsdvFrame(pkt1, trainingBytes: 16));
+        hadesWire.AddRange(Enumerable.Repeat((byte)0xAA, 16));
+        var hadesAudio = GeoscanGfsk9600Pipeline.ModulateBaseband9600(hadesWire.ToArray(), sampleRate: 48000);
+
+        var pipelineB = new HadesGmsk9600Pipeline();
+        var decodedB = new List<SsdvPacket>();
+        FeedInChunks(hadesAudio, 2048, chunk => pipelineB.ProcessMono(chunk, 48000, p => decodedB.Add(p)));
+        Assert.Single(decodedB);
+        Assert.Equal((ushort)1, decodedB[0].Header.PacketId);
+        Assert.Equal(pkt1[15..220], decodedB[0].RawBytes[15..220]);
+
+        // --- Path C: 9k6 raw standard 0x55 0x66 SSDV packet (inverted discriminator polarity) ---
+        var rawWire = new List<byte>();
+        rawWire.AddRange(Enumerable.Repeat((byte)0xAA, 32));
+        rawWire.AddRange(pkt2);
+        rawWire.AddRange(Enumerable.Repeat((byte)0xAA, 16));
+        var rawAudio = GeoscanGfsk9600Pipeline.ModulateBaseband9600(rawWire.ToArray(), sampleRate: 48000);
+        for (var i = 0; i < rawAudio.Length; i++)
+            rawAudio[i] = -rawAudio[i]; // inverted polarity
+
+        var pipelineC = new HadesGmsk9600Pipeline();
+        var decodedC = new List<SsdvPacket>();
+        FeedInChunks(rawAudio, 2048, chunk => pipelineC.ProcessMono(chunk, 48000, p => decodedC.Add(p)));
+        Assert.Single(decodedC);
+        Assert.Equal(pkt2, decodedC[0].RawBytes);
+    }
+
+    [Fact]
+    public void SsdvReceiverService_DecodeWavFile_decodes_geoscan_wav_and_saves_jpeg()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"oscarwatch-geoscan-test-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var wire = new List<byte>();
+            wire.AddRange(Enumerable.Repeat((byte)0xAA, 32));
+            for (var offset = 0; offset < ColorFecRefJpeg.Length; offset += 54)
+            {
+                var len = Math.Min(54, ColorFecRefJpeg.Length - offset);
+                var payload = GeoscanDeframer.BuildV2ImagePayload(0x0E, 1, (uint)offset, ColorFecRefJpeg.AsSpan(offset, len));
+                wire.AddRange(GeoscanDeframer.EncodeFrame(payload, preambleBytes: 8));
+            }
+
+            wire.AddRange(Enumerable.Repeat((byte)0xAA, 16));
+            var baseband = GeoscanGfsk9600Pipeline.ModulateBaseband9600(wire.ToArray(), sampleRate: 48000);
+
+            var wavPath = Path.Combine(tempDir, "geoscan_v2.wav");
+            WriteMonoPcm16Wav(wavPath, baseband, 48000);
+
+            using var audio = new SsdvAudioService();
+            using var receiver = new SsdvReceiverService(audio);
+            receiver.SatelliteNameProvider = () => "Geoscan-4";
+
+            SsdvSessionSnapshot? lastSnapshot = null;
+            receiver.SessionUpdated += s => lastSnapshot = s;
+
+            var settings = new SsdvSettings
+            {
+                OutputFolder = tempDir,
+                AutoSaveImages = true,
+                SaveRawPackets = false
+            };
+
+            var updates = receiver.DecodeWavFile(wavPath, SsdvProfileId.GeoscanGfsk9600, settings);
+            Assert.True(updates > 0);
+            Assert.NotNull(lastSnapshot);
+            Assert.Equal(ColorFecRefJpeg, lastSnapshot!.JpegBytes);
+            Assert.Equal(48, lastSnapshot.Stats.WidthPixels);
+            Assert.Equal(32, lastSnapshot.Stats.HeightPixels);
+            Assert.True(lastSnapshot.Stats.HasEoi);
+            Assert.False(string.IsNullOrWhiteSpace(lastSnapshot.SavedImagePath));
+            Assert.True(File.Exists(lastSnapshot.SavedImagePath));
+            Assert.Equal(ColorFecRefJpeg, File.ReadAllBytes(lastSnapshot.SavedImagePath!));
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, recursive: true); } catch { /* ignore */ }
+        }
+    }
+
+    private static void FeedInChunks(float[] samples, int chunkSize, Action<ReadOnlySpan<float>> feed)
+    {
+        for (var offset = 0; offset < samples.Length; offset += chunkSize)
+        {
+            var len = Math.Min(chunkSize, samples.Length - offset);
+            feed(samples.AsSpan(offset, len));
+        }
+    }
+
+    private static void WriteMonoPcm16Wav(string path, float[] samples, int sampleRate)
+    {
+        using var fs = File.Create(path);
+        using var bw = new BinaryWriter(fs);
+        var dataBytes = samples.Length * 2;
+        bw.Write("RIFF"u8);
+        bw.Write(36 + dataBytes);
+        bw.Write("WAVE"u8);
+        bw.Write("fmt "u8);
+        bw.Write(16);
+        bw.Write((short)1); // PCM
+        bw.Write((short)1); // Mono
+        bw.Write(sampleRate);
+        bw.Write(sampleRate * 2);
+        bw.Write((short)2);
+        bw.Write((short)16);
+        bw.Write("data"u8);
+        bw.Write(dataBytes);
+        foreach (var s in samples)
+            bw.Write((short)Math.Clamp((int)Math.Round(s * 32767f), -32768, 32767));
+    }
+}
