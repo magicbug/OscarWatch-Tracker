@@ -118,7 +118,11 @@ public sealed class SsdvReceiverService : IDisposable
         {
             try
             {
-                _audio.StartCapture(settings.InputDeviceId, settings.InputDeviceDisplayName);
+                var channels = settings.InputChannelMode == SsdvInputChannelMode.StereoIq
+                    || _activePipeline.RequiresComplexIq
+                    ? 2
+                    : 1;
+                _audio.StartCapture(settings.InputDeviceId, settings.InputDeviceDisplayName, channels);
                 lock (_gate)
                     _isAudioCapturing = true;
                 _audioTask = Task.Run(() => RunAudioLoopAsync(_activePipeline, cts.Token), cts.Token);
@@ -468,40 +472,64 @@ public sealed class SsdvReceiverService : IDisposable
 
     private async Task RunAudioLoopAsync(ISsdvAudioPipeline pipeline, CancellationToken ct)
     {
-        var buffer = new float[2048];
+        var buffer = new float[4096];
+        var leftoverValid = false;
+        var leftoverSample = 0f;
         SsdvImageKey? liveRawKey = null;
         try
         {
             while (!ct.IsCancellationRequested)
             {
-                var read = _audio.ReadCaptureSamples(buffer);
+                var offset = leftoverValid ? 1 : 0;
+                if (leftoverValid)
+                    buffer[0] = leftoverSample;
+
+                var read = _audio.ReadCaptureSamples(buffer.AsSpan(offset));
                 if (read <= 0)
                 {
                     await Task.Delay(15, ct).ConfigureAwait(false);
                     continue;
                 }
 
+                var total = offset + read;
+                leftoverValid = false;
+
                 SsdvSettings currentSettings;
                 lock (_gate)
                     currentSettings = _activeSettings;
 
-                pipeline.ProcessMono(
-                    buffer.AsSpan(0, read),
-                    _audio.CaptureSampleRate,
-                    packet =>
+                void OnPacket(SsdvPacket packet)
+                {
+                    if (IngestParsedPacket(packet, currentSettings, forceEmit: false))
+                        RaiseStatusChanged();
+                }
+
+                void OnRawJpeg(byte[] jpeg)
+                {
+                    var updatedKey = IngestRawJpeg(jpeg, liveRawKey, currentSettings, forceEmit: false);
+                    if (updatedKey.HasValue)
                     {
-                        if (IngestParsedPacket(packet, currentSettings, forceEmit: false))
-                            RaiseStatusChanged();
-                    },
-                    jpeg =>
+                        liveRawKey = updatedKey;
+                        RaiseStatusChanged();
+                    }
+                }
+
+                if (_audio.CaptureChannelCount == 2)
+                {
+                    if ((total & 1) != 0)
                     {
-                        var updatedKey = IngestRawJpeg(jpeg, liveRawKey, currentSettings, forceEmit: false);
-                        if (updatedKey.HasValue)
-                        {
-                            liveRawKey = updatedKey;
-                            RaiseStatusChanged();
-                        }
-                    });
+                        leftoverSample = buffer[total - 1];
+                        leftoverValid = true;
+                        total--;
+                    }
+
+                    if (total > 0)
+                        pipeline.ProcessComplexIq(buffer.AsSpan(0, total), _audio.CaptureSampleRate, OnPacket, OnRawJpeg);
+                }
+                else
+                {
+                    pipeline.ProcessMono(buffer.AsSpan(0, total), _audio.CaptureSampleRate, OnPacket, OnRawJpeg);
+                }
             }
         }
         catch (OperationCanceledException)

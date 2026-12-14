@@ -11,6 +11,7 @@ public static class SsdvPipelineFactory
         SsdvProfileId.HadesFsk => new HadesFskAudioPipeline(),
         SsdvProfileId.GeoscanGfsk9600 => new GeoscanGfsk9600Pipeline(),
         SsdvProfileId.HadesGmsk9600 => new HadesGmsk9600Pipeline(),
+        SsdvProfileId.Ao123Bpsk9600 => new Ao123Bpsk9600Pipeline(),
         _ => null
     };
 }

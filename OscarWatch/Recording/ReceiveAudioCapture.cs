@@ -27,6 +27,7 @@ public abstract class ReceiveAudioCapture : IDisposable
     /// </summary>
     private const double MinSharedInputLatencySeconds = 0.03;
     private int _captureSampleRate = 48000;
+    private int _captureChannelCount = 1;
     private float _peak;
     private int _overflows;
     private long _droppedSamples;
@@ -50,6 +51,8 @@ public abstract class ReceiveAudioCapture : IDisposable
     }
 
     public int CaptureSampleRate => _captureSampleRate;
+
+    public int CaptureChannelCount => _captureChannelCount;
 
     /// <summary>Recent input peak (0 to 1). Reading it lets it decay, for a level meter.</summary>
     public double InputPeak
@@ -79,8 +82,9 @@ public abstract class ReceiveAudioCapture : IDisposable
         return RecordingDeviceListBuilder.Build(candidates);
     }
 
-    public void StartCapture(string? deviceId, string? deviceDisplayName)
+    public void StartCapture(string? deviceId, string? deviceDisplayName, int channelCount = 1)
     {
+        var requestedChannels = Math.Clamp(channelCount, 1, 2);
         lock (_gate)
         {
             if (!PortAudioRuntime.EnsureInitialized())
@@ -93,19 +97,19 @@ public abstract class ReceiveAudioCapture : IDisposable
 
             try
             {
-                OpenCaptureWithFallback(deviceId, deviceDisplayName);
+                OpenCaptureWithFallback(deviceId, deviceDisplayName, requestedChannels);
             }
-            catch (Exception ex) when (TryRefreshAndReopen(deviceId, deviceDisplayName, ex))
+            catch (Exception ex) when (TryRefreshAndReopen(deviceId, deviceDisplayName, requestedChannels, ex))
             {
             }
         }
     }
 
-    private void OpenCaptureWithFallback(string? deviceId, string? deviceDisplayName)
+    private void OpenCaptureWithFallback(string? deviceId, string? deviceDisplayName, int channelCount)
     {
         try
         {
-            OpenCaptureUnlocked(deviceId, deviceDisplayName, preferLowLatencyShared: true);
+            OpenCaptureUnlocked(deviceId, deviceDisplayName, channelCount, preferLowLatencyShared: true);
         }
         catch (Exception ex)
         {
@@ -116,11 +120,11 @@ public abstract class ReceiveAudioCapture : IDisposable
 
             Log.Warning(ex, "{Decoder} low-latency capture open failed; retrying the shareable device", _label);
             StopCaptureUnlocked();
-            OpenCaptureUnlocked(deviceId, deviceDisplayName, preferLowLatencyShared: false);
+            OpenCaptureUnlocked(deviceId, deviceDisplayName, channelCount, preferLowLatencyShared: false);
         }
     }
 
-    private bool TryRefreshAndReopen(string? deviceId, string? deviceDisplayName, Exception firstError)
+    private bool TryRefreshAndReopen(string? deviceId, string? deviceDisplayName, int channelCount, Exception firstError)
     {
         StopCaptureUnlocked();
         if (!PortAudioRuntime.TryRefreshHost())
@@ -129,7 +133,7 @@ public abstract class ReceiveAudioCapture : IDisposable
         Log.Information("{Decoder} retrying capture after refreshing the PortAudio host", _label);
         try
         {
-            OpenCaptureWithFallback(deviceId, deviceDisplayName);
+            OpenCaptureWithFallback(deviceId, deviceDisplayName, channelCount);
             return true;
         }
         catch (Exception retryEx)
@@ -159,16 +163,21 @@ public abstract class ReceiveAudioCapture : IDisposable
         return n;
     }
 
-    private void OpenCaptureUnlocked(string? deviceId, string? deviceDisplayName, bool preferLowLatencyShared)
+    private void OpenCaptureUnlocked(string? deviceId, string? deviceDisplayName, int channelCount, bool preferLowLatencyShared)
     {
         var deviceIndex = ResolveDeviceIndex(deviceId, deviceDisplayName, preferLowLatencyShared);
         if (deviceIndex < 0)
             throw new InvalidOperationException($"The {_label} input soundcard is no longer available. Re-select the input device.");
 
         var info = PortAudio.GetDeviceInfo(deviceIndex);
+        if (info.maxInputChannels < channelCount)
+            throw new InvalidOperationException(
+                $"The {_label} input '{info.name}' only supports {info.maxInputChannels} channel(s), but {channelCount} channel(s) were requested.");
+
         _captureSampleRate = (int)Math.Round(info.defaultSampleRate);
         if (_captureSampleRate < 8000)
             _captureSampleRate = 48000;
+        _captureChannelCount = channelCount;
 
         Interlocked.Exchange(ref _overflows, 0);
         Interlocked.Exchange(ref _droppedSamples, 0);
@@ -184,7 +193,7 @@ public abstract class ReceiveAudioCapture : IDisposable
             var param = new StreamParameters
             {
                 device = deviceIndex,
-                channelCount = 1,
+                channelCount = channelCount,
                 sampleFormat = SampleFormat.Float32,
                 suggestedLatency = attempt.SuggestedLatencySeconds,
                 hostApiSpecificStreamInfo = IntPtr.Zero,
@@ -292,8 +301,10 @@ public abstract class ReceiveAudioCapture : IDisposable
         unsafe
         {
             var ptr = (float*)input.ToPointer();
+            var channels = _captureChannelCount;
+            var totalSamples = checked((int)frameCount * channels);
             var peak = Volatile.Read(ref _peak);
-            for (var i = 0; i < frameCount; i++)
+            for (var i = 0; i < totalSamples; i++)
             {
                 var sample = ptr[i];
                 _captureRing.Enqueue(sample);
@@ -303,10 +314,26 @@ public abstract class ReceiveAudioCapture : IDisposable
             }
 
             Volatile.Write(ref _peak, peak);
-            // Bound memory if the decoder falls behind (30 s).
+            // Bound memory if the decoder falls behind (30 s), preserving stereo I/Q pair alignment.
+            var maxFloats = _captureSampleRate * channels * 30;
             var dropped = 0;
-            while (_captureRing.Count > _captureSampleRate * 30 && _captureRing.TryDequeue(out _))
-                dropped++;
+            while (_captureRing.Count > maxFloats)
+            {
+                var removedAll = true;
+                for (var c = 0; c < channels; c++)
+                {
+                    if (!_captureRing.TryDequeue(out _))
+                    {
+                        removedAll = false;
+                        break;
+                    }
+
+                    dropped++;
+                }
+
+                if (!removedAll)
+                    break;
+            }
             if (dropped > 0)
                 Interlocked.Add(ref _droppedSamples, dropped);
         }
