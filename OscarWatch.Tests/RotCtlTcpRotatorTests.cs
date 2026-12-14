@@ -669,6 +669,7 @@ public sealed class RotCtlTcpRotatorTests
         controller.UpdateSynchronously(settings, null);
         Assert.True(controller.GetPositionStatus().IsConnected);
         await serverTask.WaitAsync(TimeSpan.FromSeconds(3));
+        listener.Stop();
 
         // Give loopback FIN a moment to arrive, then probe: must report Failed and tear down dead session.
         await Task.Delay(30);
@@ -739,6 +740,7 @@ public sealed class RotCtlTcpRotatorTests
 
                 closeActivePeer.Set();
                 await eofAccept.WaitAsync(TimeSpan.FromSeconds(3));
+                eofListener.Stop();
                 await Task.Delay(30);
 
                 var active = controller.TryProbeNetworkConnection(

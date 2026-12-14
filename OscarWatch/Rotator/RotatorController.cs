@@ -1496,6 +1496,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
             else if (el is not null)
                 _displayElevation = el;
 
+            RefreshPositionSnapshot();
             dispatch.Completion.TrySetResult(ActiveProbeDecision.Completed(
                 RotatorNetworkConnectionTester.BuildPositionResult(settings, az, el)));
         }
@@ -1504,6 +1505,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
             RotatorTrace.Event($"Active network probe failed: {ex.GetType().Name}: {ex.Message}. Closing the connection.");
             Log.Debug(ex, "Rotator active network probe failed");
             TearDownRotator();
+            RefreshPositionSnapshot();
             dispatch.Completion.TrySetResult(ActiveProbeDecision.Completed(new RotatorConnectionTestResult(
                 RotatorConnectionTestOutcome.Failed,
                 null,
