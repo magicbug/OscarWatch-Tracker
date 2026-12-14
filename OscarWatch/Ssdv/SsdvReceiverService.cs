@@ -62,7 +62,7 @@ public sealed class SsdvReceiverService : IDisposable
         Func<SsdvProfileId, ISsdvAudioPipeline?>? pipelineFactory = null)
     {
         _audio = audio;
-        _pipelineFactory = pipelineFactory ?? (_ => null);
+        _pipelineFactory = pipelineFactory ?? SsdvPipelineFactory.Create;
     }
 
     public SsdvAudioService Audio => _audio;
@@ -172,7 +172,7 @@ public sealed class SsdvReceiverService : IDisposable
         return IngestPacketBytes(bytes, settings, forceEmit: true);
     }
 
-    /// <summary>Decodes a WAV audio recording using the active RF demodulator pipeline for <paramref name="profile"/>.</summary>
+    /// <summary>Decodes a mono audio or stereo I/Q WAV recording using the RF demodulator pipeline for <paramref name="profile"/>.</summary>
     public int DecodeWavFile(string filePath, SsdvProfileId profile, SsdvSettings settings)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
@@ -180,22 +180,44 @@ public sealed class SsdvReceiverService : IDisposable
 
         var pipeline = _pipelineFactory(profile);
         if (pipeline is null)
-            throw new InvalidOperationException($"No built-in RF demodulator is installed yet for profile '{profile}'.");
+            throw new InvalidOperationException($"No built-in RF demodulator is available for profile '{profile}'.");
 
-        var wav = SstvWavReader.Read(filePath);
+        var wav = SsdvWavReader.Read(filePath);
         var added = 0;
-        const int chunkSize = 4096;
-        for (var offset = 0; offset < wav.Samples.Length; offset += chunkSize)
+        if (wav.Channels == 2)
         {
-            var len = Math.Min(chunkSize, wav.Samples.Length - offset);
-            pipeline.ProcessMono(
-                wav.Samples.AsSpan(offset, len),
-                wav.SampleRate,
-                packet =>
-                {
-                    if (IngestParsedPacket(packet, settings, forceEmit: false))
-                        added++;
-                });
+            const int chunkFloats = 8192; // 4096 complex I/Q pairs
+            for (var offset = 0; offset < wav.Samples.Length; offset += chunkFloats)
+            {
+                var len = Math.Min(chunkFloats, wav.Samples.Length - offset);
+                len &= ~1; // keep even I/Q pair length
+                if (len <= 0)
+                    break;
+                pipeline.ProcessComplexIq(
+                    wav.Samples.AsSpan(offset, len),
+                    wav.SampleRate,
+                    packet =>
+                    {
+                        if (IngestParsedPacket(packet, settings, forceEmit: false))
+                            added++;
+                    });
+            }
+        }
+        else
+        {
+            const int chunkSize = 4096;
+            for (var offset = 0; offset < wav.Samples.Length; offset += chunkSize)
+            {
+                var len = Math.Min(chunkSize, wav.Samples.Length - offset);
+                pipeline.ProcessMono(
+                    wav.Samples.AsSpan(offset, len),
+                    wav.SampleRate,
+                    packet =>
+                    {
+                        if (IngestParsedPacket(packet, settings, forceEmit: false))
+                            added++;
+                    });
+            }
         }
 
         // Flush final preview for all sessions touched.

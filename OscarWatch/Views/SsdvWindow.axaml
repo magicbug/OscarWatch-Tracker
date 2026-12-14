@@ -69,6 +69,9 @@
           <Button Content="{loc:Localize Key=Ssdv.ImportPackets}"
                   Click="OnImportPacketsClick"
                   Margin="0,0,6,4" />
+          <Button Content="{loc:Localize Key=Ssdv.DecodeWav}"
+                  Click="OnDecodeWavClick"
+                  Margin="0,0,6,4" />
           <Button Content="{loc:Localize Key=Ssdv.Clear}"
                   Command="{Binding ClearSessionCommand}"
                   Margin="0,0,6,4" />

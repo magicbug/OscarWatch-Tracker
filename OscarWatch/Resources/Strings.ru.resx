@@ -8692,4 +8692,16 @@ LOS: {2}
   <data name="Ssdv.Settings.KeepAwake" xml:space="preserve">
     <value>Keep computer awake while listening</value>
   </data>
+  <data name="Ssdv.DecodeWav" xml:space="preserve">
+    <value>Decode WAV...</value>
+  </data>
+  <data name="Ssdv.Picker.WavTitle" xml:space="preserve">
+    <value>Decode SSDV WAV / IQ recording</value>
+  </data>
+  <data name="Ssdv.Picker.Wav" xml:space="preserve">
+    <value>WAV audio / I/Q recordings</value>
+  </data>
+  <data name="Ssdv.Status.DecodedWav" xml:space="preserve">
+    <value>Decoded {0} ({1} packet(s)).</value>
+  </data>
 </root>

@@ -78,4 +78,26 @@ public partial class SsdvWindow : Window
         foreach (var file in files)
             await vm.ImportPacketFileAsync(file.Path.LocalPath).ConfigureAwait(true);
     }
+
+    private async void OnDecodeWavClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not SsdvViewModel vm)
+            return;
+
+        var l = LocalizationService.Instance;
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = l.Get("Ssdv.Picker.WavTitle"),
+            AllowMultiple = false,
+            FileTypeFilter =
+            [
+                new FilePickerFileType(l.Get("Ssdv.Picker.Wav")) { Patterns = ["*.wav"] },
+            ],
+        }).ConfigureAwait(true);
+
+        if (files.Count == 0)
+            return;
+
+        await vm.DecodeWavFileAsync(files[0].Path.LocalPath).ConfigureAwait(true);
+    }
 }

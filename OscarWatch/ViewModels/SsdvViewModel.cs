@@ -423,6 +423,26 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
         }
     }
 
+    public async Task DecodeWavFileAsync(string path)
+    {
+        try
+        {
+            var settings = _settingsService.Current.Ssdv;
+            var profile = ResolveActiveProfile(settings.Profile);
+            if (profile == SsdvProfileId.PacketStreamOnly)
+                profile = SsdvProfileId.HadesFsk;
+
+            var packets = await Task.Run(() => _receiver.DecodeWavFile(path, profile, settings)).ConfigureAwait(true);
+            StatusText = packets > 0
+                ? _l.Get("Ssdv.Status.DecodedWav", Path.GetFileName(path), packets)
+                : _l.Get("Ssdv.Status.NoPacketsFound", Path.GetFileName(path));
+        }
+        catch (Exception ex)
+        {
+            StatusText = _l.Get("Ssdv.Status.Error", ex.Message);
+        }
+    }
+
     public static void ReleaseActiveBitmapsOnUiThread()
     {
         List<SsdvViewModel> live = [];
