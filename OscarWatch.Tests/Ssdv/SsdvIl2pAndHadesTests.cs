@@ -200,6 +200,51 @@ public sealed class SsdvIl2pAndHadesTests
         Assert.Equal(0xD9, jpeg[^1]);
     }
 
+    [Theory]
+    [InlineData(800, 48000, 1500.0, 820.0)]
+    [InlineData(800, 48000, 1650.0, 820.0)]
+    [InlineData(200, 48000, 1500.0, 820.0)]
+    public void HadesFskAudioPipeline_decodes_full_image_end_to_end_from_real_audio_mono_subcarrier_fsk(
+        int baud,
+        int sampleRate,
+        double centerHz,
+        double deviationHz)
+    {
+        var wireBytes = new List<byte>();
+        for (var i = 0; i < 3; i++)
+        {
+            var pkt = ColorFecSsdv.AsSpan(i * 256, 256);
+            wireBytes.AddRange(HadesSsdvDeframer.EncodeHadesSsdvFrame(pkt, trainingBytes: 24));
+            wireBytes.AddRange(Enumerable.Repeat((byte)0xAA, 8));
+        }
+
+        var audio = HadesFskAudioPipeline.ModulateMonoAudioFsk(
+            wireBytes.ToArray(),
+            sampleRate: sampleRate,
+            baud: baud,
+            centerHz: centerHz,
+            deviationHz: deviationHz);
+
+        var padded = new float[audio.Length + sampleRate / 4];
+        Array.Copy(audio, padded, audio.Length);
+
+        var pipeline = new HadesFskAudioPipeline();
+        var sessions = new SsdvSessionManager();
+
+        const int chunk = 4096;
+        for (var off = 0; off < padded.Length; off += chunk)
+        {
+            var len = Math.Min(chunk, padded.Length - off);
+            pipeline.ProcessMono(padded.AsSpan(off, len), sampleRate, pkt => sessions.IngestPacket(pkt));
+        }
+
+        Assert.Single(sessions.Sessions);
+        var session = sessions.Sessions[0];
+        Assert.True(session.IsComplete);
+        Assert.Equal(3, session.SystematicPacketCount);
+        Assert.Equal(ColorFecRefJpeg, session.ReconstructJpeg());
+    }
+
     [Fact]
     public void HadesSsdvDeframer_repairs_damaged_bytes_with_ccsds_rs()
     {

@@ -12,6 +12,7 @@ public sealed class HadesFskAudioPipeline : ISsdvAudioPipeline
 {
     private const int TargetDecimatedRate = 10000;
     private const double ChannelCutoffHz = 2400.0;
+    private const double MonoSubcarrierCutoffHz = 1500.0;
     private const float ClipHz = 2500f;
 
     private readonly BaudBranch[] _iqBranches = [new(200), new(800)];
@@ -30,13 +31,16 @@ public sealed class HadesFskAudioPipeline : ISsdvAudioPipeline
     private float _iqPrevRe = 1f;
     private float _iqPrevIm;
 
-    // Mono audio subcarrier-to-complex mixer (centered at 1500 Hz) + decimator state.
+    // Mono audio subcarrier-to-complex mixer (centered at 1500 Hz) + polyphase LPF/decimator state.
+    private int _monoSampleRate;
     private int _monoDecimFactor = 1;
     private int _monoDecimRate = TargetDecimatedRate;
     private int _monoDecimCount;
     private float _monoAccumBaseband;
-    private float _monoAccumRe;
-    private float _monoAccumIm;
+    private float[] _monoFirTaps = [1f];
+    private float[] _monoDelayRe = [0f];
+    private float[] _monoDelayIm = [0f];
+    private int _monoDelayPos;
     private double _monoMixerPhase;
     private float _monoPrevRe = 1f;
     private float _monoPrevIm;
@@ -60,7 +64,9 @@ public sealed class HadesFskAudioPipeline : ISsdvAudioPipeline
 
         _monoDecimCount = 0;
         _monoAccumBaseband = 0f;
-        _monoAccumRe = _monoAccumIm = 0f;
+        Array.Clear(_monoDelayRe);
+        Array.Clear(_monoDelayIm);
+        _monoDelayPos = 0;
         _monoMixerPhase = 0;
         _monoPrevRe = 1f;
         _monoPrevIm = 0f;
@@ -148,30 +154,46 @@ public sealed class HadesFskAudioPipeline : ISsdvAudioPipeline
         EnsureMonoRate(sampleRate);
         var scaleHz = (float)(_monoDecimRate / (2.0 * Math.PI));
         var mixerStep = 2.0 * Math.PI * 1500.0 / sampleRate;
+        var taps = _monoFirTaps;
+        var tapLen = taps.Length;
+        var delayRe = _monoDelayRe;
+        var delayIm = _monoDelayIm;
 
         for (var i = 0; i < samples.Length; i++)
         {
             var s = samples[i];
             _monoAccumBaseband += s;
 
-            // Mix mono SSB/audio FSK tones around 1500 Hz down to complex baseband.
+            // Mix mono SSB/audio FSK tones around 1500 Hz down to complex baseband and push
+            // into the persistent Blackman LPF delay line to reject the conjugate image.
             var cos = (float)Math.Cos(_monoMixerPhase);
             var sin = (float)Math.Sin(_monoMixerPhase);
             _monoMixerPhase += mixerStep;
             if (_monoMixerPhase >= 2.0 * Math.PI)
                 _monoMixerPhase -= 2.0 * Math.PI;
 
-            _monoAccumRe += s * cos;
-            _monoAccumIm -= s * sin;
+            delayRe[_monoDelayPos] = s * cos;
+            delayIm[_monoDelayPos] = -s * sin;
+            if (++_monoDelayPos >= tapLen)
+                _monoDelayPos = 0;
 
             if (++_monoDecimCount < _monoDecimFactor)
                 continue;
 
             var bb = _monoAccumBaseband / _monoDecimFactor;
-            var re = _monoAccumRe / _monoDecimFactor;
-            var im = _monoAccumIm / _monoDecimFactor;
-            _monoAccumBaseband = _monoAccumRe = _monoAccumIm = 0f;
+            _monoAccumBaseband = 0f;
             _monoDecimCount = 0;
+
+            float re = 0f, im = 0f;
+            var idx = _monoDelayPos;
+            for (var k = 0; k < tapLen; k++)
+            {
+                if (--idx < 0)
+                    idx = tapLen - 1;
+                var w = taps[k];
+                re += delayRe[idx] * w;
+                im += delayIm[idx] * w;
+            }
 
             var dot = re * _monoPrevRe + im * _monoPrevIm;
             var cross = im * _monoPrevRe - re * _monoPrevIm;
@@ -237,6 +259,39 @@ public sealed class HadesFskAudioPipeline : ISsdvAudioPipeline
         return iq;
     }
 
+    /// <summary>Generates synthetic real-audio 2-FSK samples centered at <paramref name="centerHz"/> (lower tone = mark = 1) for unit tests.</summary>
+    public static float[] ModulateMonoAudioFsk(
+        ReadOnlySpan<byte> wireBytes,
+        int sampleRate = 48000,
+        int baud = 800,
+        double centerHz = 1500.0,
+        double deviationHz = 820.0)
+    {
+        var totalBits = wireBytes.Length * 8;
+        var totalSamples = (int)Math.Ceiling(totalBits * (double)sampleRate / baud);
+        var audio = new float[totalSamples];
+        var phase = 0.0;
+
+        for (var n = 0; n < totalSamples; n++)
+        {
+            var bitIdx = (int)((long)n * baud / sampleRate);
+            if (bitIdx >= totalBits)
+                bitIdx = totalBits - 1;
+            var bit = (wireBytes[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1;
+            // Lower tone = mark (1), higher tone = space (0).
+            var freq = centerHz + (bit != 0 ? -deviationHz : +deviationHz);
+            phase += 2.0 * Math.PI * freq / sampleRate;
+            if (phase >= 2.0 * Math.PI)
+                phase -= 2.0 * Math.PI;
+            else if (phase < -2.0 * Math.PI)
+                phase += 2.0 * Math.PI;
+
+            audio[n] = (float)(0.7 * Math.Cos(phase));
+        }
+
+        return audio;
+    }
+
     private void EnsureIqRate(int sampleRate)
     {
         if (sampleRate == _iqSampleRate)
@@ -292,15 +347,27 @@ public sealed class HadesFskAudioPipeline : ISsdvAudioPipeline
 
     private void EnsureMonoRate(int sampleRate)
     {
+        if (sampleRate == _monoSampleRate)
+            return;
+
+        _monoSampleRate = sampleRate;
         var factor = Math.Max(1, (int)Math.Round(sampleRate / (double)TargetDecimatedRate));
         var decimated = Math.Max(1, sampleRate / factor);
-        if (factor == _monoDecimFactor && decimated == _monoDecimRate)
-            return;
 
         _monoDecimFactor = factor;
         _monoDecimRate = decimated;
         _monoDecimCount = 0;
-        _monoAccumBaseband = _monoAccumRe = _monoAccumIm = 0f;
+        _monoAccumBaseband = 0f;
+
+        var tapCount = Math.Clamp((int)Math.Ceiling(sampleRate / 180.0) | 1, 65, 513);
+        var cutoff = Math.Min(MonoSubcarrierCutoffHz, 0.42 * decimated);
+        _monoFirTaps = DesignLowPassFir(tapCount, cutoff, sampleRate);
+        _monoDelayRe = new float[tapCount];
+        _monoDelayIm = new float[tapCount];
+        _monoDelayPos = 0;
+        _monoPrevRe = 1f;
+        _monoPrevIm = 0f;
+
         foreach (var b in _monoBasebandBranches)
             b.Reset(decimated);
         foreach (var b in _monoSubcarrierBranches)
@@ -331,7 +398,7 @@ public sealed class HadesFskAudioPipeline : ISsdvAudioPipeline
         public void Reset(int sampleRate)
         {
             var sps = Math.Max(2.0, sampleRate / (double)_baud);
-            var dcLen = Math.Max(8, (int)Math.Round(24.0 * sps));
+            var dcLen = Math.Max(8, (int)Math.Round(128.0 * sps));
             var smoothLen = Math.Max(1, (int)Math.Round(sps / 4.0));
 
             _dcRing = new float[dcLen];

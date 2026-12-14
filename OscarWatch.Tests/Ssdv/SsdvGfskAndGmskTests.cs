@@ -394,6 +394,36 @@ public sealed class SsdvGfskAndGmskTests
     }
 
     [Fact]
+    public void GeoscanDeframer_resets_safely_on_oversized_v1_rebase_without_hanging()
+    {
+        var deframer = new GeoscanDeframer();
+        var frames = new List<SsdvRawJpegFrame>();
+
+        // 1) Non-SOI starter chunk at offset 0x200000 (2 MiB) with 56 bytes.
+        var distantPayload = GeoscanDeframer.BuildV1ImagePayload(
+            satNum: 0x01,
+            messageType: 0x0901,
+            offset: 0x200000,
+            jpegChunk: new byte[56]);
+        deframer.ProcessValidatedPayload(distantPayload, f => frames.Add(f));
+        Assert.Empty(frames);
+
+        // 2) SOI chunk at offset 0 — rebasing would require 2,097,208 bytes (> 2 MiB limit)
+        // and must safely discard the incompatible distant fragment instead of looping forever.
+        byte[] miniJpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x04, 0x00, 0x00, 0xFF, 0xD9];
+        var soiPayload = GeoscanDeframer.BuildV1ImagePayload(
+            satNum: 0x01,
+            messageType: 0x0901,
+            offset: 0,
+            jpegChunk: miniJpeg);
+        deframer.ProcessValidatedPayload(soiPayload, f => frames.Add(f));
+
+        Assert.Single(frames);
+        Assert.True(frames[0].HasEoi);
+        Assert.Equal(miniJpeg, frames[0].JpegBytes);
+    }
+
+    [Fact]
     public void SsdvReceiverService_namespaces_geoscan_v1_generated_ids_across_separate_wav_decodes()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"oscarwatch-geoscan-v1-{Guid.NewGuid():N}");

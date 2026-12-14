@@ -528,11 +528,20 @@ public sealed class GeoscanDeframer
             }
             else
             {
-                var pad = -shift;
-                EnsureCapacity(_length + pad);
-                Buffer.BlockCopy(_bytes, 0, _bytes, pad, _length);
-                Array.Clear(_bytes, 0, pad);
-                _length += pad;
+                var pad = (long)BaseOffset - newBaseOffset;
+                if (_length + pad > MaxImageSizeBytes)
+                {
+                    Array.Clear(_bytes, 0, _length);
+                    _length = 0;
+                    BaseOffset = newBaseOffset;
+                    return;
+                }
+
+                var padInt = (int)pad;
+                EnsureCapacity(_length + padInt);
+                Buffer.BlockCopy(_bytes, 0, _bytes, padInt, _length);
+                Array.Clear(_bytes, 0, padInt);
+                _length += padInt;
             }
 
             BaseOffset = newBaseOffset;
@@ -643,11 +652,13 @@ public sealed class GeoscanDeframer
 
         private void EnsureCapacity(int required)
         {
+            if (required > MaxImageSizeBytes)
+                throw new ArgumentOutOfRangeException(nameof(required), $"Required image buffer size {required} exceeds limit {MaxImageSizeBytes}.");
             if (required <= _bytes.Length)
                 return;
 
             var next = _bytes.Length;
-            while (next < required)
+            while (next < required && next < MaxImageSizeBytes)
                 next = Math.Min(MaxImageSizeBytes, next * 2);
 
             Array.Resize(ref _bytes, next);
