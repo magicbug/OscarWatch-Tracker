@@ -356,10 +356,11 @@ public sealed class RotCtlTcpRotatorTests
     }
 
     [Fact]
-    public void RotatorController_TryProbeActiveNetworkConnection_reuses_active_session()
+    public void RotatorController_TryProbeNetworkConnection_reuses_active_session()
     {
         var created = 0;
         var stopCalls = 0;
+        var standaloneCalls = 0;
         using var controller = new RotatorController(driverFactory: _ =>
         {
             Interlocked.Increment(ref created);
@@ -386,40 +387,64 @@ public sealed class RotCtlTcpRotatorTests
         Assert.Equal(1, Volatile.Read(ref created));
 
         // Probing the same endpoint must reuse the live driver without creating a second session or stopping.
-        var sameResult = controller.TryProbeActiveNetworkConnection(new RotatorSettings
-        {
-            Type = RotatorType.SpidMd01,
-            NetworkHost = " 192.168.1.50 ",
-            NetworkPort = 23
-        });
+        var sameResult = controller.TryProbeNetworkConnection(
+            new RotatorSettings
+            {
+                Type = RotatorType.SpidMd01,
+                NetworkHost = " 192.168.1.50 ",
+                NetworkPort = 23
+            },
+            _ =>
+            {
+                Interlocked.Increment(ref standaloneCalls);
+                return new RotatorConnectionTestResult(RotatorConnectionTestOutcome.Failed, null, null, "unexpected standalone");
+            });
         Assert.NotNull(sameResult);
         Assert.Equal(RotatorConnectionTestOutcome.ConnectedWithPosition, sameResult.Value.Outcome);
         Assert.Equal(185, sameResult.Value.AzimuthDeg);
         Assert.Equal(42, sameResult.Value.ElevationDeg);
         Assert.Equal(1, Volatile.Read(ref created));
         Assert.Equal(0, Volatile.Read(ref stopCalls));
+        Assert.Equal(0, Volatile.Read(ref standaloneCalls));
 
-        // Probing the same occupied host:port with a different Type must fail rather than return null
+        // Probing the same occupied host:port with a different Type must fail rather than invoke standalone probe
         // (which would otherwise open a competing TCP connection).
-        var mismatchedType = controller.TryProbeActiveNetworkConnection(new RotatorSettings
-        {
-            Type = RotatorType.YaesuGs232,
-            TransportKind = RotatorTransportKind.Tcp,
-            NetworkHost = "192.168.1.50",
-            NetworkPort = 23
-        });
+        var mismatchedType = controller.TryProbeNetworkConnection(
+            new RotatorSettings
+            {
+                Type = RotatorType.YaesuGs232,
+                TransportKind = RotatorTransportKind.Tcp,
+                NetworkHost = "192.168.1.50",
+                NetworkPort = 23
+            },
+            _ =>
+            {
+                Interlocked.Increment(ref standaloneCalls);
+                return new RotatorConnectionTestResult(RotatorConnectionTestOutcome.Failed, null, null, "unexpected standalone");
+            });
         Assert.NotNull(mismatchedType);
         Assert.Equal(RotatorConnectionTestOutcome.Failed, mismatchedType.Value.Outcome);
         Assert.Equal(1, Volatile.Read(ref created));
+        Assert.Equal(0, Volatile.Read(ref standaloneCalls));
 
-        // Probing a different endpoint returns null so Settings falls back to a standalone read-only probe.
-        var otherResult = controller.TryProbeActiveNetworkConnection(new RotatorSettings
-        {
-            Type = RotatorType.SpidMd01,
-            NetworkHost = "192.168.1.99",
-            NetworkPort = 23
-        });
-        Assert.Null(otherResult);
+        // Probing a different endpoint runs the standalone probe callback.
+        var otherResult = controller.TryProbeNetworkConnection(
+            new RotatorSettings
+            {
+                Type = RotatorType.SpidMd01,
+                NetworkHost = "192.168.1.99",
+                NetworkPort = 23
+            },
+            _ =>
+            {
+                Interlocked.Increment(ref standaloneCalls);
+                return new RotatorConnectionTestResult(RotatorConnectionTestOutcome.ConnectedWithPosition, 90, 15, null);
+            });
+        Assert.NotNull(otherResult);
+        Assert.Equal(RotatorConnectionTestOutcome.ConnectedWithPosition, otherResult.Value.Outcome);
+        Assert.Equal(90, otherResult.Value.AzimuthDeg);
+        Assert.Equal(15, otherResult.Value.ElevationDeg);
+        Assert.Equal(1, Volatile.Read(ref standaloneCalls));
     }
 
     [Fact]
@@ -504,7 +529,7 @@ public sealed class RotCtlTcpRotatorTests
     }
 
     [Fact]
-    public async Task RotatorController_TryProbeActiveNetworkConnection_returns_failed_timeout_when_worker_is_busy()
+    public async Task RotatorController_TryProbeNetworkConnection_returns_failed_timeout_when_worker_is_busy()
     {
         using var releaseWorker = new ManualResetEventSlim(false);
         using var workerBlocked = new ManualResetEventSlim(false);
@@ -541,7 +566,9 @@ public sealed class RotCtlTcpRotatorTests
 
         try
         {
-            var timedOut = controller.TryProbeActiveNetworkConnection(settings);
+            var timedOut = controller.TryProbeNetworkConnection(
+                settings,
+                _ => throw new InvalidOperationException("Standalone probe must not run on timeout"));
             Assert.NotNull(timedOut);
             Assert.Equal(RotatorConnectionTestOutcome.Failed, timedOut.Value.Outcome);
             Assert.False(string.IsNullOrWhiteSpace(timedOut.Value.ErrorMessage));
@@ -556,11 +583,287 @@ public sealed class RotCtlTcpRotatorTests
         // Verify the worker thread survived the late probe completion without throwing
         // ObjectDisposedException and continues processing subsequent commands.
         controller.ActiveProbeWaitTimeout = TimeSpan.FromSeconds(2);
-        var afterRecovery = controller.TryProbeActiveNetworkConnection(settings);
+        var afterRecovery = controller.TryProbeNetworkConnection(
+            settings,
+            _ => throw new InvalidOperationException("Standalone probe must not run when active"));
         Assert.NotNull(afterRecovery);
         Assert.Equal(RotatorConnectionTestOutcome.ConnectedWithPosition, afterRecovery.Value.Outcome);
         Assert.Equal(180, afterRecovery.Value.AzimuthDeg);
         Assert.Equal(45, afterRecovery.Value.ElevationDeg);
+    }
+
+    [Fact]
+    public void Spid_active_probe_timeout_returns_no_position_without_tearing_down_or_stopping_session()
+    {
+        // First status frame succeeds on Open() variant detection; subsequent probe reads time out.
+        var spidStatusFrame = new byte[] { 0x57, 0x05, 0x04, 0x00, 0x00, 0x02, 0x04, 0x00, 0x05, 0x00, 0x02, 0x20 };
+        var transport = new RecordingSerialTransport([], binaryReply: spidStatusFrame);
+
+        using var controller = new RotatorController(driverFactory: _ =>
+            new SpidRotator(transport, expectSetPositionResponse: true, clockMs: () => 1000, stopOnOpen: false, stopOnDispose: true));
+
+        var settings = new RotatorSettings
+        {
+            Enabled = true,
+            Type = RotatorType.SpidMd01,
+            NetworkHost = "192.168.1.70",
+            NetworkPort = 23
+        };
+
+        controller.UpdateSynchronously(settings, null);
+        Assert.True(controller.GetPositionStatus().IsConnected);
+        Assert.DoesNotContain(transport.BinaryWrites, frame => frame.Length >= 12 && frame[11] == 0x0F);
+
+        // ProbePosition exhausts its 3 status query retries with timeouts -> must return ConnectedNoPosition
+        // and keep the active session alive (no TearDownRotator / no 0x0F Stop frame sent).
+        var result = controller.TryProbeNetworkConnection(
+            settings,
+            _ => throw new InvalidOperationException("Standalone probe must not run when active"));
+
+        Assert.NotNull(result);
+        Assert.Equal(RotatorConnectionTestOutcome.ConnectedNoPosition, result.Value.Outcome);
+        Assert.True(controller.GetPositionStatus().IsConnected);
+        Assert.True(transport.IsOpen);
+        Assert.DoesNotContain(transport.BinaryWrites, frame => frame.Length >= 12 && frame[11] == 0x0F);
+    }
+
+    [Fact]
+    public async Task Spid_tcp_probe_throws_and_tears_down_active_session_on_peer_eof()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+
+        var spidStatusFrame = new byte[] { 0x57, 0x05, 0x04, 0x00, 0x00, 0x02, 0x04, 0x00, 0x05, 0x00, 0x02, 0x20 };
+        var serverTask = Task.Run(async () =>
+        {
+            using var client = await listener.AcceptTcpClientAsync();
+            var stream = client.GetStream();
+            var buf = new byte[64];
+            // Answer Open() variant detection status query, then immediately close peer socket.
+            var read = await stream.ReadAsync(buf);
+            if (read > 0)
+            {
+                await stream.WriteAsync(spidStatusFrame);
+                await stream.FlushAsync();
+            }
+            client.Close();
+        });
+
+        using var controller = new RotatorController(driverFactory: _ =>
+            new SpidRotator(
+                new TcpRotatorTransport("127.0.0.1", port, 300, 300, "\n"),
+                expectSetPositionResponse: true,
+                clockMs: () => 1000,
+                stopOnOpen: false,
+                stopOnDispose: false));
+
+        var settings = new RotatorSettings
+        {
+            Enabled = true,
+            Type = RotatorType.SpidMd01,
+            NetworkHost = "127.0.0.1",
+            NetworkPort = port
+        };
+
+        controller.UpdateSynchronously(settings, null);
+        Assert.True(controller.GetPositionStatus().IsConnected);
+        await serverTask.WaitAsync(TimeSpan.FromSeconds(3));
+
+        // Give loopback FIN a moment to arrive, then probe: must report Failed and tear down dead session.
+        await Task.Delay(30);
+        var result = controller.TryProbeNetworkConnection(
+            settings,
+            _ => throw new InvalidOperationException("Standalone probe must not run while active session existed"));
+
+        Assert.NotNull(result);
+        Assert.Equal(RotatorConnectionTestOutcome.Failed, result.Value.Outcome);
+        Assert.False(controller.GetPositionStatus().IsConnected);
+    }
+
+    [Fact]
+    public async Task Urc_probe_reports_failed_on_peer_eof_and_no_position_on_timeout()
+    {
+        // 1) Peer closes connection immediately -> standalone probe fails; peer closes after
+        // initial connect/poll -> active probe fails and tears down the dead session.
+        using (var eofListener = new TcpListener(IPAddress.Loopback, 0))
+        {
+            eofListener.Start();
+            var eofPort = ((IPEndPoint)eofListener.LocalEndpoint).Port;
+            using var closeActivePeer = new ManualResetEventSlim(false);
+            var eofAccept = Task.Run(async () =>
+            {
+                // Connection 1 (standalone probe): accept and immediately close -> EOF.
+                using (var standaloneClient = await eofListener.AcceptTcpClientAsync())
+                {
+                    standaloneClient.Close();
+                }
+
+                // Connection 2 (active controller session): answer initial POLL, then close on signal.
+                using (var activeClient = await eofListener.AcceptTcpClientAsync())
+                {
+                    var stream = activeClient.GetStream();
+                    var buf = new byte[256];
+                    var read = await stream.ReadAsync(buf);
+                    if (read > 0)
+                    {
+                        var reply = Encoding.UTF8.GetBytes("{\"AZ\":120,\"EL\":30}\n");
+                        await stream.WriteAsync(reply);
+                        await stream.FlushAsync();
+                    }
+
+                    closeActivePeer.Wait(TimeSpan.FromSeconds(5));
+                    activeClient.Close();
+                }
+            });
+
+            var eofSettings = new RotatorSettings
+            {
+                Enabled = true,
+                Type = RotatorType.UrcTcp,
+                NetworkHost = "127.0.0.1",
+                NetworkPort = eofPort
+            };
+
+            try
+            {
+                var standalone = RotatorNetworkConnectionTester.Test(
+                    eofSettings,
+                    s => new UrcTcpRotator(s.NetworkHost, s.NetworkPort, commandTimeoutMs: 250));
+                Assert.Equal(RotatorConnectionTestOutcome.Failed, standalone.Outcome);
+
+                using var controller = new RotatorController(driverFactory: s =>
+                    new UrcTcpRotator(s.NetworkHost, s.NetworkPort, commandTimeoutMs: 250));
+                controller.UpdateSynchronously(eofSettings, null);
+                Assert.True(controller.GetPositionStatus().IsConnected);
+
+                closeActivePeer.Set();
+                await eofAccept.WaitAsync(TimeSpan.FromSeconds(3));
+                await Task.Delay(30);
+
+                var active = controller.TryProbeNetworkConnection(
+                    eofSettings,
+                    _ => throw new InvalidOperationException("Standalone probe must not run while active session existed"));
+                Assert.NotNull(active);
+                Assert.Equal(RotatorConnectionTestOutcome.Failed, active.Value.Outcome);
+                Assert.False(controller.GetPositionStatus().IsConnected);
+            }
+            finally
+            {
+                closeActivePeer.Set();
+                await eofAccept.WaitAsync(TimeSpan.FromSeconds(3));
+            }
+        }
+
+        // 2) Peer accepts connection and stays open silently -> probe times out and returns ConnectedNoPosition
+        // without tearing down the active URC session.
+        using (var silentListener = new TcpListener(IPAddress.Loopback, 0))
+        {
+            silentListener.Start();
+            var silentPort = ((IPEndPoint)silentListener.LocalEndpoint).Port;
+            using var releasePeer = new ManualResetEventSlim(false);
+            var silentAccept = Task.Run(async () =>
+            {
+                using var client = await silentListener.AcceptTcpClientAsync();
+                releasePeer.Wait(TimeSpan.FromSeconds(5));
+            });
+
+            var silentSettings = new RotatorSettings
+            {
+                Enabled = true,
+                Type = RotatorType.UrcTcp,
+                NetworkHost = "127.0.0.1",
+                NetworkPort = silentPort
+            };
+
+            try
+            {
+                using var controller = new RotatorController(driverFactory: s =>
+                    new UrcTcpRotator(s.NetworkHost, s.NetworkPort, commandTimeoutMs: 200));
+                controller.UpdateSynchronously(silentSettings, null);
+                Assert.True(controller.GetPositionStatus().IsConnected);
+
+                var activeTimeout = controller.TryProbeNetworkConnection(
+                    silentSettings,
+                    _ => throw new InvalidOperationException("Standalone probe must not run when active"));
+                Assert.NotNull(activeTimeout);
+                Assert.Equal(RotatorConnectionTestOutcome.ConnectedNoPosition, activeTimeout.Value.Outcome);
+                Assert.True(controller.GetPositionStatus().IsConnected);
+            }
+            finally
+            {
+                releasePeer.Set();
+                await silentAccept.WaitAsync(TimeSpan.FromSeconds(3));
+            }
+        }
+    }
+
+    [Fact]
+    public async Task RotatorController_standalone_probe_reserves_endpoint_against_concurrent_worker_connect()
+    {
+        var connectAttempts = 0;
+        using var controller = new RotatorController(driverFactory: _ =>
+        {
+            Interlocked.Increment(ref connectAttempts);
+            return new CountingFakeDriver(180, 45, () => { });
+        });
+
+        var disabledSettings = new RotatorSettings
+        {
+            Enabled = false,
+            Type = RotatorType.SpidMd01,
+            NetworkHost = "192.168.1.80",
+            NetworkPort = 23
+        };
+        var enabledSettings = new RotatorSettings
+        {
+            Enabled = true,
+            Type = RotatorType.SpidMd01,
+            NetworkHost = "192.168.1.80",
+            NetworkPort = 23
+        };
+
+        // Start the worker while disconnected.
+        controller.UpdateSynchronously(disabledSettings, null);
+        Assert.False(controller.GetPositionStatus().IsConnected);
+        Assert.Equal(0, Volatile.Read(ref connectAttempts));
+
+        using var probeStarted = new ManualResetEventSlim(false);
+        using var allowProbeFinish = new ManualResetEventSlim(false);
+
+        var probeTask = Task.Run(() => controller.TryProbeNetworkConnection(
+            enabledSettings,
+            _ =>
+            {
+                probeStarted.Set();
+                allowProbeFinish.Wait(TimeSpan.FromSeconds(5));
+                return new RotatorConnectionTestResult(RotatorConnectionTestOutcome.ConnectedWithPosition, 123, 45, null);
+            }));
+
+        Assert.True(probeStarted.Wait(TimeSpan.FromSeconds(2)));
+
+        try
+        {
+            // While the standalone probe owns the endpoint reservation, the worker must NOT connect to it.
+            controller.UpdateSynchronously(enabledSettings, null);
+            Assert.False(controller.GetPositionStatus().IsConnected);
+            Assert.Equal(0, Volatile.Read(ref connectAttempts));
+        }
+        finally
+        {
+            allowProbeFinish.Set();
+        }
+
+        var probeResult = await probeTask.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.NotNull(probeResult);
+        Assert.Equal(RotatorConnectionTestOutcome.ConnectedWithPosition, probeResult.Value.Outcome);
+        Assert.Equal(123, probeResult.Value.AzimuthDeg);
+        Assert.Equal(45, probeResult.Value.ElevationDeg);
+
+        // Once the standalone probe finishes and releases its reservation, the worker connects cleanly.
+        controller.UpdateSynchronously(enabledSettings, null);
+        Assert.True(controller.GetPositionStatus().IsConnected);
+        Assert.Equal(1, Volatile.Read(ref connectAttempts));
     }
 
     private sealed class BlockingFakeDriver(Func<(int?, int?)> onGetPosition) : IRotatorDriver

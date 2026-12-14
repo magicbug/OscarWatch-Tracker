@@ -206,7 +206,29 @@ internal sealed class TcpRotatorTransport : IRotatorSerialTransport
                 return fromBuffer;
             }
 
-            return _stream!.Read(buffer, offset, count);
+            try
+            {
+                var read = _stream!.Read(buffer, offset, count);
+                if (read <= 0)
+                {
+                    DisconnectUnlocked();
+                    throw new IOException($"TCP serial peer {_host}:{_port} closed the connection.");
+                }
+
+                return read;
+            }
+            catch (IOException ex) when (ex.InnerException is SocketException
+            {
+                SocketErrorCode: SocketError.TimedOut or SocketError.WouldBlock or SocketError.TryAgain
+            })
+            {
+                throw new TimeoutException("TCP serial Read timed out.", ex);
+            }
+            catch (Exception ex) when (ex is IOException or SocketException)
+            {
+                DisconnectUnlocked();
+                throw;
+            }
         }
     }
 

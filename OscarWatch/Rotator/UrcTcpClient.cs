@@ -65,7 +65,35 @@ internal sealed class UrcTcpClient : IDisposable
             var bytes = Encoding.UTF8.GetBytes(requestJson);
             _stream!.Write(bytes, 0, bytes.Length);
             _stream.Flush();
-            return ReadJsonObjectUnlocked();
+            return ReadJsonObjectUnlocked(throwOnTransportError: false);
+        }
+    }
+
+    /// <summary>
+    /// Sends a read-only probe request over the current connection without silently reconnecting.
+    /// Propagates peer EOF and socket failures (disconnecting the dead socket) while returning an
+    /// empty string on a reply timeout.
+    /// </summary>
+    public string Probe(string requestJson)
+    {
+        lock (_gate)
+        {
+            if (_client?.Connected != true || _stream is null)
+                throw new IOException($"URC connection to {_host}:{_port} is not open.");
+
+            var bytes = Encoding.UTF8.GetBytes(requestJson);
+            try
+            {
+                _stream.Write(bytes, 0, bytes.Length);
+                _stream.Flush();
+            }
+            catch (Exception ex) when (ex is IOException or SocketException)
+            {
+                DisconnectUnlocked();
+                throw;
+            }
+
+            return ReadJsonObjectUnlocked(throwOnTransportError: true);
         }
     }
 
@@ -92,7 +120,7 @@ internal sealed class UrcTcpClient : IDisposable
         _rxBuffer.Clear();
     }
 
-    private string ReadJsonObjectUnlocked()
+    private string ReadJsonObjectUnlocked(bool throwOnTransportError)
     {
         if (_stream is null)
             return "";
@@ -108,22 +136,46 @@ internal sealed class UrcTcpClient : IDisposable
                     return json;
 
                 var remainingMs = (int)Math.Max(1, (deadline - DateTime.UtcNow).TotalMilliseconds);
-                _stream.ReadTimeout = remainingMs;
 
                 try
                 {
+                    _stream.ReadTimeout = remainingMs;
                     var read = _stream.Read(_readBuffer, 0, _readBuffer.Length);
                     if (read <= 0)
+                    {
+                        if (throwOnTransportError)
+                        {
+                            DisconnectUnlocked();
+                            throw new IOException($"URC peer {_host}:{_port} closed the connection.");
+                        }
+
                         break;
+                    }
 
                     _rxBuffer.Append(Encoding.UTF8.GetString(_readBuffer, 0, read));
                     if (UrcJsonCodec.TryExtractCompleteObject(_rxBuffer, out json))
                         return json;
                 }
-                catch (IOException)
+                catch (IOException ex) when (ex.InnerException is SocketException
+                {
+                    SocketErrorCode: SocketError.TimedOut or SocketError.WouldBlock or SocketError.TryAgain
+                })
                 {
                     if (UrcJsonCodec.TryExtractCompleteObject(_rxBuffer, out var partial))
                         return partial;
+                    break;
+                }
+                catch (Exception ex) when (ex is IOException or SocketException)
+                {
+                    if (UrcJsonCodec.TryExtractCompleteObject(_rxBuffer, out var partial))
+                        return partial;
+
+                    if (throwOnTransportError)
+                    {
+                        DisconnectUnlocked();
+                        throw;
+                    }
+
                     break;
                 }
             }
@@ -135,7 +187,10 @@ internal sealed class UrcTcpClient : IDisposable
         }
         finally
         {
-            _stream.ReadTimeout = savedTimeout;
+            if (_stream is not null)
+            {
+                try { _stream.ReadTimeout = savedTimeout; } catch { /* ignore */ }
+            }
         }
     }
 

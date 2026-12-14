@@ -2233,7 +2233,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         RotatorNetworkTestStatus = _l.Get("Settings.Rotator.NetworkTesting");
 
         var result = await Task.Run(() =>
-            _rotatorController?.TryProbeActiveNetworkConnection(draft)
+            _rotatorController?.TryProbeNetworkConnection(draft, static s => RotatorNetworkConnectionTester.Test(s))
             ?? RotatorNetworkConnectionTester.Test(draft)).ConfigureAwait(true);
 
         if (requestId != _rotatorNetworkTestRequestId)

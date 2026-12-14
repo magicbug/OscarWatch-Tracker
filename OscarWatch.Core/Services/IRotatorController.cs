@@ -23,9 +23,13 @@ public interface IRotatorController
     RotatorPositionStatus GetPositionStatus();
 
     /// <summary>
-    /// Probes a network rotator endpoint by reusing the active worker connection when it already
-    /// targets the same type and host/port, avoiding competing sessions on single-client controllers.
-    /// Returns <see langword="null"/> when no active session matches so callers can run a standalone probe.
+    /// Probes a network rotator endpoint while coordinating with the background worker so single-client
+    /// controllers never see competing TCP sessions. Reuses an active matching session on the worker,
+    /// fails if the endpoint is already held by a different configuration, or reserves the endpoint
+    /// against worker connection attempts while <paramref name="standaloneProbe"/> runs.
+    /// Returns <see langword="null"/> when the implementation does not support session-aware probing.
     /// </summary>
-    RotatorConnectionTestResult? TryProbeActiveNetworkConnection(RotatorSettings settings) => null;
+    RotatorConnectionTestResult? TryProbeNetworkConnection(
+        RotatorSettings settings,
+        Func<RotatorSettings, RotatorConnectionTestResult> standaloneProbe) => null;
 }

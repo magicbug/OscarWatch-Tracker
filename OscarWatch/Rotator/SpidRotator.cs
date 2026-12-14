@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using OscarWatch.Core.Models;
 
 namespace OscarWatch.Rotator;
@@ -153,12 +154,10 @@ public sealed class SpidRotator : IRotatorDriver
                 throw new IOException("SPID rotator transport is not open.");
 
             SpidRotatorCodec.BuildStatusCommand(_commandBuffer);
-            var length = Query(_commandBuffer);
+            if (!TryQuery(_commandBuffer, propagateTransportErrors: true, out var length))
+                return (null, null);
+
             return TryApplyPosition(length, out var position) ? position : (null, null);
-        }
-        catch (TimeoutException)
-        {
-            return (null, null);
         }
         finally
         {
@@ -211,14 +210,23 @@ public sealed class SpidRotator : IRotatorDriver
     /// </summary>
     private int Query(byte[] command)
     {
+        if (TryQuery(command, propagateTransportErrors: false, out var length))
+            return length;
+
+        throw new InvalidOperationException("SPID rotator did not return a valid status frame.");
+    }
+
+    private bool TryQuery(byte[] command, bool propagateTransportErrors, out int length)
+    {
         for (var attempt = 0; attempt < MaxQueryAttempts; attempt++)
         {
             WriteCommand(command);
-            if (TryReadFrame(out var length) && IsValidFrame(length))
-                return length;
+            if (TryReadFrame(out length, propagateTransportErrors) && IsValidFrame(length))
+                return true;
         }
 
-        throw new InvalidOperationException("SPID rotator did not return a valid status frame.");
+        length = 0;
+        return false;
     }
 
     private void WriteCommand(byte[] command)
@@ -231,7 +239,7 @@ public sealed class SpidRotator : IRotatorDriver
     /// Reads one frame, skipping any bytes before the start byte. A Rot1 frame has the end byte
     /// at index 4; a Rot2 frame has a 0 to 9 digit there and the end byte at index 11.
     /// </summary>
-    private bool TryReadFrame(out int length)
+    private bool TryReadFrame(out int length, bool propagateTransportErrors = false)
     {
         length = 0;
         try
@@ -271,7 +279,14 @@ public sealed class SpidRotator : IRotatorDriver
         {
             return false;
         }
-        catch (IOException)
+        catch (IOException ex) when (ex.InnerException is SocketException
+        {
+            SocketErrorCode: SocketError.TimedOut or SocketError.WouldBlock or SocketError.TryAgain
+        })
+        {
+            return false;
+        }
+        catch (IOException) when (!propagateTransportErrors)
         {
             return false;
         }
