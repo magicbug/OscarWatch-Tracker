@@ -63,14 +63,21 @@ public sealed class SsdvSessionManager
         SsdvImageKey key;
         SsdvImageSession session;
 
-        if (_activeKeys.TryGetValue(baseId, out var currentKey)
+        // 1) Always check exact retransmission matches across all retained generations first so an
+        //    older generation's retransmitted packet never leaks into a newer generation's empty slot.
+        if (TryFindIdenticalRetainedSession(baseId, packet, out var exactKey, out var exactSession))
+        {
+            key = exactKey;
+            session = exactSession;
+        }
+        else if (_activeKeys.TryGetValue(baseId, out var currentKey)
             && _sessions.TryGetValue(currentKey, out var currentSession)
             && !currentSession.ConflictsWith(packet))
         {
             key = currentKey;
             session = currentSession;
         }
-        else if (TryFindRetainedSession(baseId, packet, out var retainedKey, out var retainedSession))
+        else if (TryFindCompatibleRetainedSession(baseId, packet, out var retainedKey, out var retainedSession))
         {
             key = retainedKey;
             session = retainedSession;
@@ -121,7 +128,7 @@ public sealed class SsdvSessionManager
         TotalErasureRecoveredPackets = 0;
     }
 
-    private bool TryFindRetainedSession(
+    private bool TryFindIdenticalRetainedSession(
         (string Callsign, int RawImageId) baseId,
         SsdvPacket packet,
         out SsdvImageKey matchedKey,
@@ -132,7 +139,6 @@ public sealed class SsdvSessionManager
         if (!_generationsByBaseId.TryGetValue(baseId, out var keys) || keys.Count == 0)
             return false;
 
-        // First prefer an exact retransmission match in any retained generation (newest first).
         for (var i = keys.Count - 1; i >= 0; i--)
         {
             var k = keys[i];
@@ -144,7 +150,20 @@ public sealed class SsdvSessionManager
             }
         }
 
-        // Otherwise route to the newest retained generation that does not conflict with this packet.
+        return false;
+    }
+
+    private bool TryFindCompatibleRetainedSession(
+        (string Callsign, int RawImageId) baseId,
+        SsdvPacket packet,
+        out SsdvImageKey matchedKey,
+        out SsdvImageSession matchedSession)
+    {
+        matchedKey = default;
+        matchedSession = null!;
+        if (!_generationsByBaseId.TryGetValue(baseId, out var keys) || keys.Count == 0)
+            return false;
+
         for (var i = keys.Count - 1; i >= 0; i--)
         {
             var k = keys[i];

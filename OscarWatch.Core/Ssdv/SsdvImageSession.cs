@@ -112,6 +112,10 @@ public sealed class SsdvImageSession
         }
 
         return _systematicPackets.TryGetValue(h.PacketId, out var existing)
+            && existing.Header.WidthMcu == h.WidthMcu
+            && existing.Header.HeightMcu == h.HeightMcu
+            && existing.Header.Quality == h.Quality
+            && existing.Header.Subsampling == h.Subsampling
             && existing.Header.McuOffset == h.McuOffset
             && existing.Header.McuId == h.McuId
             && existing.Header.IsEoi == h.IsEoi

@@ -268,10 +268,27 @@ public sealed class SsdvSessionAndServiceTests
         Assert.Equal(1, keyGen1.Value.Generation);
         Assert.Equal(2, manager.Sessions.Count);
 
-        // Retransmitting the original generation-0 packet must deduplicate against generation 0
-        // rather than spawning a spurious generation 2.
+        // Retransmitting either packet 0 OR packet 1 from generation 0 must deduplicate against
+        // generation 0 rather than leaking packet 1 into generation 1's empty slot or spawning generation 2!
         Assert.Null(manager.IngestPacket(pkt0!));
+        Assert.Null(manager.IngestPacket(pkt1!));
         Assert.Equal(2, manager.Sessions.Count);
+        Assert.True(manager.TryGetSession(keyGen1.Value, out var gen1Session));
+        Assert.Equal(1, gen1Session!.SystematicPacketCount);
+
+        // Same payload/MCU fields as pkt0 but changed quality metadata must open a new generation (2),
+        // not match HasIdenticalPacket against generation 0!
+        var diffMetaRaw = ColorFecSsdv[..256].ToArray();
+        diffMetaRaw[11] ^= 0x08; // toggle one quality bit
+        var crcMeta = SsdvCrc32.Compute(diffMetaRaw.AsSpan(1, 219));
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(diffMetaRaw.AsSpan(220, 4), crcMeta);
+        OscarWatch.Core.Ssdv.Fec.CcsdsReedSolomon255.Encode(diffMetaRaw.AsSpan(1, 223), diffMetaRaw.AsSpan(224, 32));
+        Assert.True(SsdvPacketParser.TryParsePacket(diffMetaRaw, out var diffMetaPkt0));
+
+        var keyGen2 = manager.IngestPacket(diffMetaPkt0!);
+        Assert.NotNull(keyGen2);
+        Assert.Equal(2, keyGen2!.Value.Generation);
+        Assert.Equal(3, manager.Sessions.Count);
     }
 
     [Fact]
