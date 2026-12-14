@@ -79,7 +79,44 @@ public sealed class SsdvImageSession
         ? _eoiPacketId.Value + 1
         : (_systematicPackets.Count > 0 ? _highestSystematicId + 1 : 0);
 
-    public bool IsComplete => _eoiPacketId.HasValue && _systematicPackets.Count >= _eoiPacketId.Value + 1;
+    public bool IsComplete
+    {
+        get
+        {
+            if (!_eoiPacketId.HasValue)
+                return false;
+
+            var eoi = _eoiPacketId.Value;
+            if (_systematicPackets.Count < eoi + 1)
+                return false;
+
+            for (var id = 0; id <= eoi; id++)
+            {
+                if (!_systematicPackets.ContainsKey((ushort)id))
+                    return false;
+            }
+
+            return true;
+        }
+    }
+
+    /// <summary>Returns <see langword="true"/> if this session already holds an identical copy of <paramref name="packet"/>.</summary>
+    public bool HasIdenticalPacket(SsdvPacket packet)
+    {
+        ArgumentNullException.ThrowIfNull(packet);
+        var h = packet.Header;
+        if (h.IsErasureFec)
+        {
+            return _erasureFecPackets.TryGetValue(h.PacketId, out var existingFec)
+                && existingFec.RawBytes.AsSpan().SequenceEqual(packet.RawBytes);
+        }
+
+        return _systematicPackets.TryGetValue(h.PacketId, out var existing)
+            && existing.Header.McuOffset == h.McuOffset
+            && existing.Header.McuId == h.McuId
+            && existing.Header.IsEoi == h.IsEoi
+            && existing.Payload.SequenceEqual(packet.Payload);
+    }
 
     /// <summary>
     /// Returns <see langword="true"/> when <paramref name="packet"/> clearly belongs to a different image

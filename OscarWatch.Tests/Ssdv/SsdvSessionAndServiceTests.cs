@@ -267,6 +267,11 @@ public sealed class SsdvSessionAndServiceTests
         Assert.Equal(key0.Value.ImageId, keyGen1.Value.ImageId);
         Assert.Equal(1, keyGen1.Value.Generation);
         Assert.Equal(2, manager.Sessions.Count);
+
+        // Retransmitting the original generation-0 packet must deduplicate against generation 0
+        // rather than spawning a spurious generation 2.
+        Assert.Null(manager.IngestPacket(pkt0!));
+        Assert.Equal(2, manager.Sessions.Count);
     }
 
     [Fact]

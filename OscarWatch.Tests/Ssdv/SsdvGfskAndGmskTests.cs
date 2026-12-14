@@ -437,6 +437,63 @@ public sealed class SsdvGfskAndGmskTests
         }
     }
 
+    [Fact]
+    public void SsdvReceiverService_preserves_complete_geoscan_v2_image_when_subsequent_run_is_partial()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"oscarwatch-geoscan-v2-runs-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var fullWire = new List<byte>();
+            fullWire.AddRange(Enumerable.Repeat((byte)0xAA, 32));
+            for (var offset = 0; offset < ColorFecRefJpeg.Length; offset += 54)
+            {
+                var len = Math.Min(54, ColorFecRefJpeg.Length - offset);
+                var payload = GeoscanDeframer.BuildV2ImagePayload(0x0E, 1, (uint)offset, ColorFecRefJpeg.AsSpan(offset, len));
+                fullWire.AddRange(GeoscanDeframer.EncodeFrame(payload, preambleBytes: 8));
+            }
+
+            fullWire.AddRange(Enumerable.Repeat((byte)0xAA, 16));
+
+            var partialWire = new List<byte>();
+            partialWire.AddRange(Enumerable.Repeat((byte)0xAA, 32));
+            for (var offset = 0; offset < 54 * 3; offset += 54)
+            {
+                var payload = GeoscanDeframer.BuildV2ImagePayload(0x0E, 1, (uint)offset, ColorFecRefJpeg.AsSpan(offset, 54));
+                partialWire.AddRange(GeoscanDeframer.EncodeFrame(payload, preambleBytes: 8));
+            }
+
+            partialWire.AddRange(Enumerable.Repeat((byte)0xAA, 16));
+
+            var fullWav = Path.Combine(tempDir, "full.wav");
+            var partialWav = Path.Combine(tempDir, "partial.wav");
+            WriteMonoPcm16Wav(fullWav, GeoscanGfsk9600Pipeline.ModulateBaseband9600(fullWire.ToArray(), 48000), 48000);
+            WriteMonoPcm16Wav(partialWav, GeoscanGfsk9600Pipeline.ModulateBaseband9600(partialWire.ToArray(), 48000), 48000);
+
+            using var audio = new SsdvAudioService();
+            using var receiver = new SsdvReceiverService(audio);
+            var snapshots = new Dictionary<SsdvImageKey, SsdvSessionSnapshot>();
+            receiver.SessionUpdated += s => snapshots[s.Key] = s;
+
+            var settings = new SsdvSettings { OutputFolder = tempDir, AutoSaveImages = true };
+            receiver.DecodeWavFile(fullWav, SsdvProfileId.GeoscanGfsk9600, settings);
+            receiver.DecodeWavFile(partialWav, SsdvProfileId.GeoscanGfsk9600, settings);
+
+            Assert.Equal(2, snapshots.Count);
+            var completeSnap = snapshots[new SsdvImageKey("GEOSCAN-4", 1, 0)];
+            var partialSnap = snapshots[new SsdvImageKey("GEOSCAN-4", 1, 1)];
+
+            Assert.True(completeSnap.Stats.HasEoi);
+            Assert.False(partialSnap.Stats.HasEoi);
+            Assert.NotEqual(completeSnap.SavedImagePath, partialSnap.SavedImagePath);
+            Assert.Equal(ColorFecRefJpeg, File.ReadAllBytes(completeSnap.SavedImagePath!));
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, recursive: true); } catch { /* ignore */ }
+        }
+    }
+
     private static void FeedInChunks(float[] samples, int chunkSize, Action<ReadOnlySpan<float>> feed)
     {
         for (var offset = 0; offset < samples.Length; offset += chunkSize)

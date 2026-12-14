@@ -11,6 +11,7 @@ public sealed class SsdvSessionManager
 {
     private readonly Dictionary<SsdvImageKey, SsdvImageSession> _sessions = new();
     private readonly Dictionary<(string Callsign, int RawImageId), SsdvImageKey> _activeKeys = new();
+    private readonly Dictionary<(string Callsign, int RawImageId), List<SsdvImageKey>> _generationsByBaseId = new();
     private readonly Dictionary<(string Callsign, int RawImageId), int> _nextGeneration = new();
     private readonly List<SsdvImageKey> _order = [];
 
@@ -69,6 +70,11 @@ public sealed class SsdvSessionManager
             key = currentKey;
             session = currentSession;
         }
+        else if (TryFindRetainedSession(baseId, packet, out var retainedKey, out var retainedSession))
+        {
+            key = retainedKey;
+            session = retainedSession;
+        }
         else
         {
             _nextGeneration.TryGetValue(baseId, out var gen);
@@ -77,6 +83,13 @@ public sealed class SsdvSessionManager
             session = new SsdvImageSession(key);
             _sessions[key] = session;
             _activeKeys[baseId] = key;
+            if (!_generationsByBaseId.TryGetValue(baseId, out var genList))
+            {
+                genList = [];
+                _generationsByBaseId[baseId] = genList;
+            }
+
+            genList.Add(key);
             _order.Add(key);
         }
 
@@ -99,12 +112,51 @@ public sealed class SsdvSessionManager
     {
         _sessions.Clear();
         _activeKeys.Clear();
+        _generationsByBaseId.Clear();
         _nextGeneration.Clear();
         _order.Clear();
         ActiveKey = null;
         TotalValidPackets = 0;
         TotalRsCorrectedBytes = 0;
         TotalErasureRecoveredPackets = 0;
+    }
+
+    private bool TryFindRetainedSession(
+        (string Callsign, int RawImageId) baseId,
+        SsdvPacket packet,
+        out SsdvImageKey matchedKey,
+        out SsdvImageSession matchedSession)
+    {
+        matchedKey = default;
+        matchedSession = null!;
+        if (!_generationsByBaseId.TryGetValue(baseId, out var keys) || keys.Count == 0)
+            return false;
+
+        // First prefer an exact retransmission match in any retained generation (newest first).
+        for (var i = keys.Count - 1; i >= 0; i--)
+        {
+            var k = keys[i];
+            if (_sessions.TryGetValue(k, out var s) && s.HasIdenticalPacket(packet))
+            {
+                matchedKey = k;
+                matchedSession = s;
+                return true;
+            }
+        }
+
+        // Otherwise route to the newest retained generation that does not conflict with this packet.
+        for (var i = keys.Count - 1; i >= 0; i--)
+        {
+            var k = keys[i];
+            if (_sessions.TryGetValue(k, out var s) && !s.ConflictsWith(packet))
+            {
+                matchedKey = k;
+                matchedSession = s;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void TryRunErasureRecovery(SsdvImageSession session, DateTime? receivedUtc)

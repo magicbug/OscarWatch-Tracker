@@ -170,18 +170,22 @@ public sealed class CcsdsSsdvDeframer
 
         // 2) Streaming standard 256-byte SSDV packets across consecutive interleave-1 (223 B) or
         //    interleave-5 (1115 B) CCSDS frames, always retaining trailing partial packet bytes.
+        HashSet<ulong>? emittedThisPayload = null;
         _streamBuffer.AddRange(payload);
-        var streamFoundCount = 0;
         if (_streamBuffer.Count >= SsdvPacket.StandardPacketSize)
         {
             var span = _streamBuffer.ToArray();
             var found = new List<SsdvPacket>();
             SsdvPacketParser.ExtractPackets(span, found, out var consumedBytes);
-            streamFoundCount = found.Count;
-            if (streamFoundCount > 0)
+            if (found.Count > 0)
             {
+                emittedThisPayload = new HashSet<ulong>(found.Count);
                 foreach (var pkt in found)
+                {
+                    emittedThisPayload.Add(ComputePacketHash(pkt.RawBytes));
                     onPacket(pkt);
+                }
+
                 if (consumedBytes > 0)
                     _streamBuffer.RemoveRange(0, consumedBytes);
             }
@@ -193,13 +197,27 @@ public sealed class CcsdsSsdvDeframer
             }
         }
 
-        // 3) KISS stream encapsulated in CCSDS TM frames (ASRTU-1 / BY70-4 "TM short KISS":
-        //    6-byte CCSDS TM primary header when version bits == 0, or raw KISS bytes).
-        if (streamFoundCount == 0)
+        // 3) Always feed the KISS accumulator for CCSDS TM frames (ASRTU-1 / BY70-4 "TM short KISS")
+        //    so multi-frame KISS streams are never dropped even if raw scanning matched a packet.
+        var tmData = payload.Length > 6 && (payload[0] & 0xC0) == 0 ? payload.AsSpan(6) : payload.AsSpan();
+        _kiss.PushBytes(tmData, kissFrame => ExtractFromKissFrame(kissFrame, pkt =>
         {
-            var tmData = payload.Length > 6 && (payload[0] & 0xC0) == 0 ? payload.AsSpan(6) : payload.AsSpan();
-            _kiss.PushBytes(tmData, kissFrame => ExtractFromKissFrame(kissFrame, onPacket));
+            if (emittedThisPayload is not null && emittedThisPayload.Contains(ComputePacketHash(pkt.RawBytes)))
+                return;
+            onPacket(pkt);
+        }));
+    }
+
+    private static ulong ComputePacketHash(byte[] data)
+    {
+        var h = 14695981039346656037UL;
+        foreach (var b in data)
+        {
+            h ^= b;
+            h *= 1099511628211UL;
         }
+
+        return h ^ (ulong)data.Length;
     }
 
     private static void ExtractFromKissFrame(ReadOnlySpan<byte> kissFrame, Action<SsdvPacket> onPacket)

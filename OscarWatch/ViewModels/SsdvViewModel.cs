@@ -316,12 +316,16 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
 
     partial void OnUdpListenEnabledChanged(bool value)
     {
+        if (IsRunning)
+            return;
         _settingsService.Current.Ssdv.UdpListenEnabled = value;
         _settingsService.RequestSave();
     }
 
     partial void OnUdpListenPortChanged(int value)
     {
+        if (IsRunning)
+            return;
         _settingsService.Current.Ssdv.UdpListenPort = SsdvSettings.ClampUdpPort(value);
         _settingsService.RequestSave();
     }
@@ -347,6 +351,15 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
     public void OnWindowClosed()
     {
         _meterTimer.Stop();
+        if (_receiver.IsRunning)
+        {
+            _receiver.Stop();
+            UpdateReceiverStatus(_receiver.GetStatus());
+        }
+        else
+        {
+            UpdateKeepAwake();
+        }
     }
 
     [RelayCommand(CanExecute = nameof(CanStart))]

@@ -311,6 +311,51 @@ public sealed class SsdvCoreTests
         Assert.Equal(ColorFecRefJpeg, SsdvJpegReconstructor.Reconstruct(converted));
     }
 
+    [Fact]
+    public void SsdvImageSession_IsComplete_requires_every_packet_id_through_eoi()
+    {
+        Assert.True(SsdvPacketParser.TryParsePacket(ColorFecSsdv.AsSpan(0, 256), out var pkt0));
+        Assert.True(SsdvPacketParser.TryParsePacket(ColorFecSsdv.AsSpan(256, 256), out var pkt1));
+        Assert.True(SsdvPacketParser.TryParsePacket(ColorFecSsdv.AsSpan(512, 256), out var pkt2Eoi));
+
+        // Craft a valid synthetic packet with ID 3 (beyond EOI ID 2).
+        var raw3 = ColorFecSsdv[512..768].ToArray();
+        raw3[7] = 0;
+        raw3[8] = 3;
+        raw3[11] = (byte)(raw3[11] & ~0x04); // clear EOI flag
+        var crc3 = SsdvCrc32.Compute(raw3.AsSpan(1, 219));
+        BinaryPrimitives.WriteUInt32BigEndian(raw3.AsSpan(220, 4), crc3);
+        CcsdsReedSolomon255.Encode(raw3.AsSpan(1, 223), raw3.AsSpan(224, 32));
+        Assert.True(SsdvPacketParser.TryParsePacket(raw3, out var pkt3));
+
+        var session = new SsdvImageSession(new SsdvImageKey(pkt0!.Header.Callsign, pkt0.Header.ImageId));
+        session.AddPacket(pkt0);
+        session.AddPacket(pkt2Eoi!);
+        session.AddPacket(pkt3!);
+
+        // Has 3 packets (>= EOI + 1), but ID 1 is still missing -> must NOT report complete!
+        Assert.False(session.IsComplete);
+
+        session.AddPacket(pkt1!);
+        Assert.True(session.IsComplete);
+    }
+
+    [Fact]
+    public void SsdvPacketParser_ExtractPackets_recovers_aligned_packet_with_corrupted_sync_and_type()
+    {
+        var damaged = ColorFecSsdv[..512].ToArray();
+        // Corrupt BOTH sync (0x55 -> 0x00) and type (0x66 -> 0xFF) on aligned packet 0 and packet 1.
+        damaged[0] = 0x00;
+        damaged[1] = 0xFF;
+        damaged[256] = 0xAA;
+        damaged[257] = 0x00;
+
+        var extracted = new List<SsdvPacket>();
+        Assert.Equal(2, SsdvPacketParser.ExtractPackets(damaged, extracted));
+        Assert.Equal(ColorFecSsdv[..256], extracted[0].RawBytes);
+        Assert.Equal(ColorFecSsdv[256..512], extracted[1].RawBytes);
+    }
+
     private static void AssertExactReferenceDecode(
         byte[] ssdvBytes,
         byte[] expectedJpeg,
