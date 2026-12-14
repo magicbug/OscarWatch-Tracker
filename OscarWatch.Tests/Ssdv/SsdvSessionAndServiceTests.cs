@@ -304,6 +304,194 @@ public sealed class SsdvSessionAndServiceTests
         Assert.Equal(263, described.ImageId);
     }
 
+    [Fact]
+    public async Task SsdvReceiverService_autosave_failure_keeps_udp_loop_alive_and_publishes_unsaved_preview()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"ow-ssdv-autosave-fail-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var shouldFailWrites = true;
+            var settings = new SsdvSettings
+            {
+                OutputFolder = tempDir,
+                AutoSaveImages = true,
+                SaveRawPackets = true,
+                UdpListenEnabled = true,
+                UdpListenPort = FindFreeUdpPort()
+            };
+
+            using var audio = new SsdvAudioService();
+            using var receiver = new SsdvReceiverService(
+                audio,
+                fileWriter: (path, bytes) =>
+                {
+                    if (Volatile.Read(ref shouldFailWrites))
+                        throw new IOException("Simulated disk full");
+                    File.WriteAllBytes(path, bytes);
+                });
+
+            SsdvSessionSnapshot? firstSnapshot = null;
+            SsdvSessionSnapshot? completeSnapshot = null;
+            using var gotFirst = new ManualResetEventSlim(false);
+            using var gotComplete = new ManualResetEventSlim(false);
+            receiver.SessionUpdated += snap =>
+            {
+                firstSnapshot ??= snap;
+                gotFirst.Set();
+                if (snap.Stats.HasEoi && snap.Stats.ReceivedPacketCount == 3)
+                {
+                    completeSnapshot = snap;
+                    gotComplete.Set();
+                }
+            };
+
+            receiver.Start(settings, SsdvProfileId.PacketStreamOnly);
+            var bindDeadline = DateTime.UtcNow.AddSeconds(2);
+            while (DateTime.UtcNow < bindDeadline && !receiver.GetStatus().IsUdpListening)
+                await Task.Delay(15);
+
+            var status = receiver.GetStatus();
+            Assert.True(status.IsRunning);
+            Assert.True(status.IsUdpListening);
+
+            using var sender = new UdpClient();
+            var ep = new IPEndPoint(IPAddress.Loopback, status.UdpPort);
+
+            // Send packet 0 while disk writes fail — autosave fails, unsaved preview still publishes,
+            // and the UDP listener remains alive for packets 1 and 2.
+            await sender.SendAsync(ColorFecSsdv[..256], 256, ep);
+            Assert.True(gotFirst.Wait(TimeSpan.FromSeconds(5)), "Unsaved preview was not published after autosave failure.");
+            Assert.NotNull(firstSnapshot);
+            Assert.Null(firstSnapshot!.SavedImagePath);
+            Assert.Contains("Simulated disk full", receiver.GetStatus().LastError, StringComparison.Ordinal);
+            Assert.True(receiver.GetStatus().IsUdpListening);
+
+            await sender.SendAsync(ColorFecSsdv[256..512], 256, ep);
+            await sender.SendAsync(ColorFecSsdv[512..768], 256, ep);
+            Assert.True(gotComplete.Wait(TimeSpan.FromSeconds(5)), "UDP loop did not survive autosave failure.");
+            Assert.NotNull(completeSnapshot);
+            Assert.True(completeSnapshot!.Stats.HasEoi);
+            Assert.Equal(3, completeSnapshot.Stats.ReceivedPacketCount);
+            Assert.Null(completeSnapshot.SavedImagePath);
+            Assert.True(completeSnapshot.JpegBytes.Length > 500);
+            Assert.True(receiver.GetStatus().IsUdpListening);
+
+            // Explicit manual SaveSessionToFolder must still surface the I/O exception.
+            Assert.Throws<IOException>(() => receiver.SaveSessionToFolder(completeSnapshot.Key, settings));
+
+            // Once the disk recovers, manual SaveSessionToFolder succeeds without stale path reservations.
+            Volatile.Write(ref shouldFailWrites, false);
+            var saved = receiver.SaveSessionToFolder(completeSnapshot.Key, settings);
+            Assert.NotNull(saved);
+            Assert.NotNull(saved!.SavedImagePath);
+            Assert.True(File.Exists(saved.SavedImagePath));
+            Assert.NotNull(saved.SavedPacketsPath);
+            Assert.True(File.Exists(saved.SavedPacketsPath));
+
+            receiver.Stop();
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, recursive: true); } catch { /* ignore */ }
+        }
+    }
+
+    [Fact]
+    public void SsdvReceiverService_raw_jpeg_autosave_failure_continues_and_publishes_unsaved_preview()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"ow-ssdv-raw-fail-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var wavPath = Path.Combine(tempDir, "stub.wav");
+            WriteMinimalMonoWav(wavPath, 8000, new short[800]);
+
+            var settings = new SsdvSettings
+            {
+                OutputFolder = tempDir,
+                AutoSaveImages = true
+            };
+
+            using var audio = new SsdvAudioService();
+            using var receiver = new SsdvReceiverService(
+                audio,
+                pipelineFactory: _ => new StubRawJpegPipeline(),
+                fileWriter: (_, _) => throw new IOException("Simulated raw disk full"));
+
+            var snapshots = new List<SsdvSessionSnapshot>();
+            receiver.SessionUpdated += snap => snapshots.Add(snap);
+
+            var count = receiver.DecodeWavFile(wavPath, SsdvProfileId.GeoscanGfsk9600, settings);
+            Assert.Equal(2, count);
+            Assert.NotEmpty(snapshots);
+            var last = snapshots[^1];
+            Assert.True(last.Stats.HasEoi);
+            Assert.Null(last.SavedImagePath);
+            Assert.Equal([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x02, 0xFF, 0xD9], last.JpegBytes);
+            Assert.Contains("Simulated raw disk full", receiver.GetStatus().LastError, StringComparison.Ordinal);
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, recursive: true); } catch { /* ignore */ }
+        }
+    }
+
+    private sealed class StubRawJpegPipeline : ISsdvAudioPipeline
+    {
+        private bool _emitted;
+
+        public SsdvProfileId Profile => SsdvProfileId.GeoscanGfsk9600;
+        public bool RequiresComplexIq => false;
+        public bool IsLocked => true;
+        public double CarrierOffsetHz => 0;
+
+        public void Reset() => _emitted = false;
+
+        public void ProcessMono(
+            ReadOnlySpan<float> samples,
+            int sampleRate,
+            Action<SsdvPacket> onPacket,
+            Action<SsdvRawJpegFrame>? onRawJpeg = null)
+        {
+            if (_emitted || onRawJpeg is null)
+                return;
+            _emitted = true;
+            onRawJpeg(new SsdvRawJpegFrame("GEOSCAN-2", 7, [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x02], HasEoi: false));
+            onRawJpeg(new SsdvRawJpegFrame("GEOSCAN-2", 7, [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x02, 0xFF, 0xD9], HasEoi: true));
+        }
+
+        public void ProcessComplexIq(
+            ReadOnlySpan<float> interleavedIq,
+            int sampleRate,
+            Action<SsdvPacket> onPacket,
+            Action<SsdvRawJpegFrame>? onRawJpeg = null)
+        {
+        }
+    }
+
+    private static void WriteMinimalMonoWav(string path, int sampleRate, short[] samples)
+    {
+        using var fs = File.Create(path);
+        using var bw = new BinaryWriter(fs);
+        var dataBytes = samples.Length * 2;
+        bw.Write("RIFF"u8);
+        bw.Write(36 + dataBytes);
+        bw.Write("WAVE"u8);
+        bw.Write("fmt "u8);
+        bw.Write(16);
+        bw.Write((short)1);
+        bw.Write((short)1);
+        bw.Write(sampleRate);
+        bw.Write(sampleRate * 2);
+        bw.Write((short)2);
+        bw.Write((short)16);
+        bw.Write("data"u8);
+        bw.Write(dataBytes);
+        foreach (var s in samples)
+            bw.Write(s);
+    }
+
     private static int FindFreeUdpPort()
     {
         using var udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));

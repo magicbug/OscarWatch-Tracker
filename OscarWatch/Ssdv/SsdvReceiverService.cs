@@ -43,6 +43,7 @@ public sealed class SsdvReceiverService : IDisposable
 
     private readonly SsdvAudioService _audio;
     private readonly Func<SsdvProfileId, ISsdvAudioPipeline?> _pipelineFactory;
+    private readonly Action<string, byte[]> _fileWriter;
     private readonly object _gate = new();
     private readonly ReaderWriterLockSlim _clearGate = new(LockRecursionPolicy.NoRecursion);
     private readonly SsdvSessionManager _sessions = new();
@@ -75,10 +76,12 @@ public sealed class SsdvReceiverService : IDisposable
 
     public SsdvReceiverService(
         SsdvAudioService audio,
-        Func<SsdvProfileId, ISsdvAudioPipeline?>? pipelineFactory = null)
+        Func<SsdvProfileId, ISsdvAudioPipeline?>? pipelineFactory = null,
+        Action<string, byte[]>? fileWriter = null)
     {
         _audio = audio;
         _pipelineFactory = pipelineFactory ?? SsdvPipelineFactory.Create;
+        _fileWriter = fileWriter ?? File.WriteAllBytes;
         _flushTimer = new Timer(_ => FlushPendingUpdates(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
@@ -388,19 +391,39 @@ public sealed class SsdvReceiverService : IDisposable
         var stem = SsdvPaths.PictureStem(capture.FirstPacketUtc, satellite, key.Callsign, key.ImageId);
 
         string imagePath;
+        bool newlyReserved;
         lock (_gate)
         {
             if (_sessionGeneration != capturedGeneration)
                 return null;
-            imagePath = ResolveOrReserveImagePathUnlocked(key, dir, stem);
+            (imagePath, newlyReserved) = ResolveOrReserveImagePathUnlocked(key, dir, stem);
         }
 
         // Always honor the current SaveRawPackets setting on each save.
         var packetsPath = settings.SaveRawPackets ? Path.ChangeExtension(imagePath, ".ssdv") : null;
+        var imageWritten = false;
+        try
+        {
+            _fileWriter(imagePath, jpeg);
+            imageWritten = true;
+            if (packetsPath is not null)
+                _fileWriter(packetsPath, capture.ExportRawPackets());
+        }
+        catch
+        {
+            lock (_gate)
+            {
+                if (_sessionGeneration == capturedGeneration)
+                {
+                    if (imageWritten)
+                        _savedPaths[key] = (imagePath, null);
+                    else if (newlyReserved)
+                        _reservedPaths.Remove(imagePath);
+                }
+            }
 
-        File.WriteAllBytes(imagePath, jpeg);
-        if (packetsPath is not null)
-            File.WriteAllBytes(packetsPath, capture.ExportRawPackets());
+            throw;
+        }
 
         lock (_gate)
         {
@@ -430,14 +453,32 @@ public sealed class SsdvReceiverService : IDisposable
         var stem = SsdvPaths.PictureStem(capture.FirstPacketUtc, satellite, key.Callsign, key.ImageId);
 
         string imagePath;
+        bool newlyReserved;
         lock (_gate)
         {
             if (_sessionGeneration != capturedGeneration)
                 return null;
-            imagePath = ResolveOrReserveImagePathUnlocked(key, dir, stem);
+            (imagePath, newlyReserved) = ResolveOrReserveImagePathUnlocked(key, dir, stem);
         }
 
-        File.WriteAllBytes(imagePath, capture.JpegBytes);
+        try
+        {
+            _fileWriter(imagePath, capture.JpegBytes);
+        }
+        catch
+        {
+            if (newlyReserved)
+            {
+                lock (_gate)
+                {
+                    if (_sessionGeneration == capturedGeneration)
+                        _reservedPaths.Remove(imagePath);
+                }
+            }
+
+            throw;
+        }
+
         lock (_gate)
         {
             if (_sessionGeneration != capturedGeneration)
@@ -448,10 +489,13 @@ public sealed class SsdvReceiverService : IDisposable
         return BuildRawJpegSnapshot(key, capture, satellite, imagePath);
     }
 
-    private string ResolveOrReserveImagePathUnlocked(SsdvImageKey key, string dir, string stem)
+    private (string ImagePath, bool NewlyReserved) ResolveOrReserveImagePathUnlocked(
+        SsdvImageKey key,
+        string dir,
+        string stem)
     {
         if (_savedPaths.TryGetValue(key, out var existing) && existing.ImagePath is not null)
-            return existing.ImagePath;
+            return (existing.ImagePath, false);
 
         string chosen;
         var candidate = Path.Combine(dir, stem + ".jpg");
@@ -479,9 +523,7 @@ public sealed class SsdvReceiverService : IDisposable
             }
         }
 
-        // Persist the reserved path immediately under _gate so no concurrent save can claim the same filename.
-        _savedPaths[key] = (chosen, null);
-        return chosen;
+        return (chosen, true);
     }
 
     private bool IngestParsedPacket(SsdvPacket packet, SsdvSettings settings, bool forceEmit)
@@ -575,7 +617,63 @@ public sealed class SsdvReceiverService : IDisposable
             _clearGate.ExitReadLock();
         }
 
-        SaveSessionToFolder(key, settings);
+        try
+        {
+            SaveSessionToFolder(key, settings);
+            return;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "SSDV autosave failed for {Key}; publishing unsaved preview", key);
+            lock (_gate)
+                _lastError = ex.Message;
+            RaiseStatusChanged();
+        }
+
+        PublishSessionPreview(key);
+    }
+
+    private void PublishSessionPreview(SsdvImageKey key)
+    {
+        _clearGate.EnterReadLock();
+        try
+        {
+            SsdvSessionCapture? capture = null;
+            string? imagePath = null;
+            string? packetsPath = null;
+
+            lock (_gate)
+            {
+                if (!_sessions.TryGetSession(key, out var session) || session is null)
+                    return;
+
+                capture = session.CaptureSnapshot();
+                if (_savedPaths.TryGetValue(key, out var existing))
+                {
+                    imagePath = existing.ImagePath;
+                    packetsPath = existing.PacketsPath;
+                }
+            }
+
+            var jpeg = capture.ReconstructJpeg();
+            if (jpeg.Length == 0)
+                return;
+
+            var snapshot = new SsdvSessionSnapshot(
+                key,
+                capture.Stats,
+                jpeg,
+                capture.LastPacketUtc,
+                SatelliteNameProvider?.Invoke(),
+                imagePath,
+                packetsPath);
+
+            SessionUpdated?.Invoke(snapshot);
+        }
+        finally
+        {
+            _clearGate.ExitReadLock();
+        }
     }
 
     private SsdvImageKey? IngestRawJpeg(
@@ -703,7 +801,47 @@ public sealed class SsdvReceiverService : IDisposable
             _clearGate.ExitReadLock();
         }
 
-        SaveSessionToFolder(key, settings);
+        try
+        {
+            SaveSessionToFolder(key, settings);
+            return;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "SSDV raw JPEG autosave failed for {Key}; publishing unsaved preview", key);
+            lock (_gate)
+                _lastError = ex.Message;
+            RaiseStatusChanged();
+        }
+
+        PublishRawJpegPreview(key);
+    }
+
+    private void PublishRawJpegPreview(SsdvImageKey key)
+    {
+        _clearGate.EnterReadLock();
+        try
+        {
+            RawJpegCapture? capture = null;
+            string? imagePath = null;
+
+            lock (_gate)
+            {
+                if (!_rawJpegSessions.TryGetValue(key, out var state))
+                    return;
+
+                capture = state.CaptureSnapshot();
+                if (_savedPaths.TryGetValue(key, out var existing))
+                    imagePath = existing.ImagePath;
+            }
+
+            var snapshot = BuildRawJpegSnapshot(key, capture, SatelliteNameProvider?.Invoke(), imagePath);
+            SessionUpdated?.Invoke(snapshot);
+        }
+        finally
+        {
+            _clearGate.ExitReadLock();
+        }
     }
 
     private void ArmFlushTimerUnlocked()
