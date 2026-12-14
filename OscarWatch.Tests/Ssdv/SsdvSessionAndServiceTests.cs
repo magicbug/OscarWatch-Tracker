@@ -492,6 +492,237 @@ public sealed class SsdvSessionAndServiceTests
             bw.Write(s);
     }
 
+    [Fact]
+    public async Task SsdvReceiverService_stop_async_waits_for_slow_autosave_so_immediate_restart_rebinds_udp_port()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"ow-ssdv-slow-stop-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var writeStarted = new ManualResetEventSlim(false);
+            var releaseSlowWrite = new ManualResetEventSlim(false);
+            var slowOnce = 1;
+
+            var port = FindFreeUdpPort();
+            var settings = new SsdvSettings
+            {
+                OutputFolder = tempDir,
+                AutoSaveImages = true,
+                SaveRawPackets = false,
+                UdpListenEnabled = true,
+                UdpListenPort = port
+            };
+
+            using var audio = new SsdvAudioService();
+            using var receiver = new SsdvReceiverService(
+                audio,
+                fileWriter: (path, bytes) =>
+                {
+                    if (Interlocked.Exchange(ref slowOnce, 0) == 1)
+                    {
+                        writeStarted.Set();
+                        releaseSlowWrite.Wait(TimeSpan.FromSeconds(5));
+                    }
+
+                    File.WriteAllBytes(path, bytes);
+                });
+
+            await receiver.StartAsync(settings, SsdvProfileId.PacketStreamOnly);
+            var bindDeadline = DateTime.UtcNow.AddSeconds(2);
+            while (DateTime.UtcNow < bindDeadline && !receiver.GetStatus().IsUdpListening)
+                await Task.Delay(15);
+            Assert.True(receiver.GetStatus().IsUdpListening);
+
+            using var sender = new UdpClient();
+            var ep = new IPEndPoint(IPAddress.Loopback, port);
+            await sender.SendAsync(ColorFecSsdv[..256], 256, ep);
+            Assert.True(writeStarted.Wait(TimeSpan.FromSeconds(5)));
+
+            // Begin StopAsync while the UDP worker is blocked in a >1 s autosave write.
+            var stopTask = receiver.StopAsync();
+            await Task.Delay(1200);
+            Assert.False(stopTask.IsCompleted, "StopAsync must wait for the in-flight autosave worker to release the UDP socket.");
+
+            releaseSlowWrite.Set();
+            await stopTask;
+
+            // Immediate restart on the same UDP port must succeed cleanly without port conflicts or stale status.
+            await receiver.StartAsync(settings, SsdvProfileId.PacketStreamOnly);
+            var rebindDeadline = DateTime.UtcNow.AddSeconds(2);
+            while (DateTime.UtcNow < rebindDeadline && !receiver.GetStatus().IsUdpListening)
+                await Task.Delay(15);
+
+            var status = receiver.GetStatus();
+            Assert.True(status.IsRunning);
+            Assert.True(status.IsUdpListening);
+            Assert.Null(status.LastError);
+
+            await receiver.StopAsync();
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, recursive: true); } catch { /* ignore */ }
+        }
+    }
+
+    [Fact]
+    public async Task SsdvReceiverService_concurrent_publishers_assign_monotonic_revisions_and_clear_drains_inflight_save()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"ow-ssdv-rev-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var saveEntered = new ManualResetEventSlim(false);
+            var allowSaveFinish = new ManualResetEventSlim(false);
+            var blockFirstSave = 1;
+
+            var settings = new SsdvSettings
+            {
+                OutputFolder = tempDir,
+                AutoSaveImages = false,
+                SaveRawPackets = false
+            };
+
+            using var audio = new SsdvAudioService();
+            using var receiver = new SsdvReceiverService(
+                audio,
+                fileWriter: (path, bytes) =>
+                {
+                    if (Interlocked.Exchange(ref blockFirstSave, 0) == 1)
+                    {
+                        saveEntered.Set();
+                        allowSaveFinish.Wait(TimeSpan.FromSeconds(5));
+                    }
+
+                    File.WriteAllBytes(path, bytes);
+                });
+
+            var events = new List<(long Revision, int PacketCount, long EpochAtCallback)>();
+            long uiEpoch = 0;
+            receiver.SessionUpdated += snap =>
+            {
+                lock (events)
+                    events.Add((snap.Revision, snap.Stats.ReceivedPacketCount, Volatile.Read(ref uiEpoch)));
+            };
+
+            // Packet 0 ingested -> revision 1.
+            Assert.Equal(1, receiver.IngestPacketBytes(ColorFecSsdv[..256], settings, forceEmit: true));
+            var key = new SsdvImageKey("G4DPZ", 42);
+
+            // Start a slow manual save capturing packet 0 only (revision 2).
+            var slowSaveTask = Task.Run(() => receiver.SaveSessionToFolder(key, settings));
+            Assert.True(saveEntered.Wait(TimeSpan.FromSeconds(5)));
+
+            // While slow save is blocked on disk, ingest packet 1 and packet 2 (higher revisions!).
+            Assert.Equal(1, receiver.IngestPacketBytes(ColorFecSsdv[256..768], settings, forceEmit: true));
+
+            // Now start ClearSessions on another thread while slowSaveTask still holds _clearGate.ReadLock.
+            var clearTask = Task.Run(() => receiver.ClearSessions(() => Interlocked.Increment(ref uiEpoch)));
+            await Task.Delay(50);
+
+            // Release slowSaveTask: its snapshot (packetCount=1, revision=2) publishes BEFORE ClearSessions
+            // acquires the write lock and increments uiEpoch, so its callback sees epoch 0 (< post-clear epoch 1).
+            allowSaveFinish.Set();
+            await slowSaveTask;
+            await clearTask;
+
+            Assert.Equal(1, Volatile.Read(ref uiEpoch));
+            lock (events)
+            {
+                Assert.True(events.Count >= 3);
+                // Every pre-clear callback was stamped with epoch 0 (so the UI epoch check drops all of them!).
+                Assert.All(events, e => Assert.Equal(0, e.EpochAtCallback));
+
+                // The newer 3-packet snapshot has a strictly higher revision than the delayed 1-packet save,
+                // even though the 1-packet save published last.
+                var threePktRev = events.First(e => e.PacketCount == 3).Revision;
+                var delayedOnePktRev = events[^1].Revision;
+                Assert.Equal(1, events[^1].PacketCount);
+                Assert.True(threePktRev > delayedOnePktRev, $"Expected 3-packet rev ({threePktRev}) > delayed 1-packet rev ({delayedOnePktRev}).");
+            }
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, recursive: true); } catch { /* ignore */ }
+        }
+    }
+
+    [Theory]
+    [InlineData(1, 16, 1)]
+    [InlineData(2, 16, 1)]
+    [InlineData(1, 24, 1)]
+    [InlineData(2, 24, 1)]
+    [InlineData(1, 32, 3)]
+    [InlineData(2, 32, 3)]
+    public void SsdvWavReader_Stream_matches_Read_across_formats_and_preserves_frame_alignment(
+        int channels,
+        int bitsPerSample,
+        ushort audioFormat)
+    {
+        const int sampleRate = 48000;
+        const int totalFrames = 100; // intentionally not a multiple of block size 17
+        var expected = new float[totalFrames * channels];
+        for (var i = 0; i < expected.Length; i++)
+            expected[i] = (float)Math.Sin(i * 0.13) * 0.75f;
+
+        using var ms = new MemoryStream();
+        using (var bw = new BinaryWriter(ms, System.Text.Encoding.ASCII, leaveOpen: true))
+        {
+            var bytesPerSample = bitsPerSample / 8;
+            var dataBytes = totalFrames * channels * bytesPerSample;
+            bw.Write("RIFF"u8);
+            bw.Write(36 + dataBytes);
+            bw.Write("WAVE"u8);
+            bw.Write("fmt "u8);
+            bw.Write(16);
+            bw.Write(audioFormat);
+            bw.Write((ushort)channels);
+            bw.Write(sampleRate);
+            bw.Write(sampleRate * channels * bytesPerSample);
+            bw.Write((ushort)(channels * bytesPerSample));
+            bw.Write((ushort)bitsPerSample);
+            bw.Write("data"u8);
+            bw.Write(dataBytes);
+            foreach (var s in expected)
+            {
+                if (audioFormat == 1 && bitsPerSample == 16)
+                {
+                    bw.Write((short)Math.Clamp((int)Math.Round(s * 32767f), -32768, 32767));
+                }
+                else if (audioFormat == 1 && bitsPerSample == 24)
+                {
+                    var v = Math.Clamp((int)Math.Round(s * 8388607f), -8388608, 8388607);
+                    bw.Write((byte)(v & 0xFF));
+                    bw.Write((byte)((v >> 8) & 0xFF));
+                    bw.Write((byte)((v >> 16) & 0xFF));
+                }
+                else
+                {
+                    bw.Write(s);
+                }
+            }
+        }
+
+        ms.Position = 0;
+        var fullRead = SsdvWavReader.Read(ms);
+
+        ms.Position = 0;
+        var streamed = new List<float>();
+        var blockCount = 0;
+        var fmt = SsdvWavReader.Stream(ms, (f, block) =>
+        {
+            blockCount++;
+            Assert.Equal(0, block.Length % channels); // always frame-aligned (never splits an I/Q pair)
+            streamed.AddRange(block.ToArray());
+        }, maxFramesPerBlock: 17);
+
+        Assert.Equal(sampleRate, fmt.SampleRate);
+        Assert.Equal(channels, fmt.Channels);
+        Assert.Equal(totalFrames, fmt.TotalFrames);
+        Assert.True(blockCount > 1);
+        Assert.Equal(fullRead.Samples, streamed.ToArray());
+    }
+
     private static int FindFreeUdpPort()
     {
         using var udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));

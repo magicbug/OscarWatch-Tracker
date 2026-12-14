@@ -337,4 +337,48 @@ public sealed class SsdvBpskCcsdsTests
 
         return frames;
     }
+
+    [Fact]
+    public void CcsdsSsdvDeframer_decodes_zero_prefix_interleave5_frame_without_truncating_at_255()
+    {
+        // Build an interleave-5 CCSDS payload whose first 255 bytes are all zeros (so the first
+        // 255 randomized-then-derandomized bytes are a zero-error RS(255,223) codeword with e1 == 0),
+        // followed by a valid 256-byte SSDV packet at offset 300.
+        var payload1115 = new byte[CcsdsSsdvDeframer.Interleave5PayloadBytes];
+        ColorFecSsdv.AsSpan(0, 256).CopyTo(payload1115.AsSpan(300));
+
+        // Encode across 5 interleaved dual-basis RS(255,223) codewords + CCSDS randomizer + ASM.
+        var raw1275 = new byte[CcsdsSsdvDeframer.Interleave5FrameBytes];
+        Span<byte> cw = stackalloc byte[CcsdsSsdvDeframer.Interleave1FrameBytes];
+        for (var branch = 0; branch < 5; branch++)
+        {
+            for (var j = 0; j < CcsdsSsdvDeframer.Interleave1PayloadBytes; j++)
+                cw[j] = payload1115[j * 5 + branch];
+            CcsdsReedSolomon255.EncodeDualBasis(cw[..CcsdsSsdvDeframer.Interleave1PayloadBytes], cw[CcsdsSsdvDeframer.Interleave1PayloadBytes..]);
+            for (var j = 0; j < CcsdsSsdvDeframer.Interleave1FrameBytes; j++)
+                raw1275[j * 5 + branch] = cw[j];
+        }
+
+        CcsdsSsdvDeframer.ApplyCcsdsRandomizer(raw1275);
+
+        var wire = new List<byte>(8 + 4 + raw1275.Length);
+        wire.AddRange(Enumerable.Repeat((byte)0x55, 8));
+        wire.Add(0x1A);
+        wire.Add(0xCF);
+        wire.Add(0xFC);
+        wire.Add(0x1D);
+        wire.AddRange(raw1275);
+
+        var deframer = new CcsdsSsdvDeframer();
+        var packets = new List<SsdvPacket>();
+        foreach (var b in wire)
+        {
+            for (var bit = 7; bit >= 0; bit--)
+                deframer.PushBit((b >> bit) & 1, p => packets.Add(p));
+        }
+
+        Assert.Equal(1, deframer.ValidCcsdsFramesCount);
+        Assert.Single(packets);
+        Assert.Equal(ColorFecSsdv[..256], packets[0].RawBytes);
+    }
 }

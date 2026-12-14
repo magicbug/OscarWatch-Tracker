@@ -30,6 +30,7 @@ public sealed class GeoscanDeframer
     private readonly List<CandidateCapture> _candidates = new(MaxActiveCandidates);
     private readonly Dictionary<(byte SatNum, int FileId), GeoscanImageBuffer> _images = new();
     private readonly Dictionary<byte, int> _v1ImageSeqBySat = new();
+    private long _imageTouchSeq;
     private uint _shiftReg;
     private int _bitsReceived;
 
@@ -48,6 +49,7 @@ public sealed class GeoscanDeframer
         _candidates.Clear();
         _images.Clear();
         _v1ImageSeqBySat.Clear();
+        _imageTouchSeq = 0;
         ValidFramesCount = 0;
         ImageChunksCount = 0;
     }
@@ -378,12 +380,14 @@ public sealed class GeoscanDeframer
 
         if (!_images.TryGetValue(key, out var buffer) || (isStarter && buffer.HasData))
         {
-            if (_images.Count >= MaxTrackedImages)
-                _images.Clear();
+            if (!_images.ContainsKey(key) && _images.Count >= MaxTrackedImages)
+                EvictOldestImage();
             var imageId = AllocateImageId(satNum, fileId);
             buffer = new GeoscanImageBuffer(imageId);
             _images[key] = buffer;
         }
+
+        buffer.LastTouchedSeq = ++_imageTouchSeq;
 
         if (isStarter || (hasSoi && !buffer.HasSoi))
         {
@@ -424,6 +428,23 @@ public sealed class GeoscanDeframer
                     hasEoi,
                     IsGeneratedImageId: fileId < 0));
         }
+    }
+
+    private void EvictOldestImage()
+    {
+        (byte SatNum, int FileId)? oldestKey = null;
+        var oldestSeq = long.MaxValue;
+        foreach (var kv in _images)
+        {
+            if (kv.Value.LastTouchedSeq < oldestSeq)
+            {
+                oldestSeq = kv.Value.LastTouchedSeq;
+                oldestKey = kv.Key;
+            }
+        }
+
+        if (oldestKey.HasValue)
+            _images.Remove(oldestKey.Value);
     }
 
     private int AllocateImageId(byte satNum, int fileId)
@@ -499,6 +520,7 @@ public sealed class GeoscanDeframer
         public int BaseOffset { get; set; }
         public bool HasSoi { get; set; }
         public bool HasData => _length > 0;
+        public long LastTouchedSeq { get; set; }
 
         public void RebaseTo(int newBaseOffset)
         {

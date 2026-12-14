@@ -393,14 +393,13 @@ public sealed class CcsdsSsdvDeframer
                 {
                     if (TryDecodeInterleave1(c.Buffer.AsSpan(0, Interleave1FrameBytes), out var p1, out var e1))
                     {
-                        // Keep candidate alive through Interleave5FrameBytes when RS needed repairs (e1 > 0):
-                        // an interleave-5 payload beginning with a 256-byte Normal-FEC (0x55 0x66) SSDV packet
-                        // is within 1 byte of a cyclically-shifted RS(255,223) codeword at byte 255.
-                        if (e1 == 0)
-                            _candidates.RemoveAt(i);
-                        onValidPayload(p1, e1);
-                        if (e1 == 0)
-                            continue;
+                        // Always keep the candidate alive through Interleave5FrameBytes:
+                        // an interleave-5 frame whose first 255 bytes are all-zero (or coincide with a valid
+                        // RS(255,223) codeword) also passes interleave-1 here with e1 == 0.
+                        if (IsAllZero(p1))
+                            c.DeferredAllZeroInterleave1 = (p1, e1);
+                        else
+                            onValidPayload(p1, e1);
                     }
                 }
 
@@ -409,6 +408,8 @@ public sealed class CcsdsSsdvDeframer
                     _candidates.RemoveAt(i);
                     if (TryDecodeInterleave5(c.Buffer.AsSpan(0, Interleave5FrameBytes), out var p5, out var e5))
                         onValidPayload(p5, e5);
+                    else if (c.DeferredAllZeroInterleave1 is { } deferred)
+                        onValidPayload(deferred.Payload, deferred.Errors);
                 }
             }
 
@@ -437,6 +438,17 @@ public sealed class CcsdsSsdvDeframer
             _candidates.Add(new Candidate(inverted));
         }
 
+        private static bool IsAllZero(ReadOnlySpan<byte> data)
+        {
+            foreach (var b in data)
+            {
+                if (b != 0)
+                    return false;
+            }
+
+            return true;
+        }
+
         private sealed class Candidate(bool inverted)
         {
             public bool Inverted { get; } = inverted;
@@ -444,6 +456,7 @@ public sealed class CcsdsSsdvDeframer
             public int ByteIndex;
             public byte CurrentByte;
             public int BitInByte;
+            public (byte[] Payload, int Errors)? DeferredAllZeroInterleave1;
         }
     }
 

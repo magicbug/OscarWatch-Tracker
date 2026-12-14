@@ -38,7 +38,8 @@ public sealed partial class SsdvGalleryItem : ObservableObject, IDisposable
         DateTime lastPacketUtc,
         string? satellite,
         string? savedImagePath,
-        string? savedPacketsPath)
+        string? savedPacketsPath,
+        long revision = 0)
     {
         Key = key;
         _stats = stats;
@@ -47,9 +48,11 @@ public sealed partial class SsdvGalleryItem : ObservableObject, IDisposable
         _satellite = satellite;
         _savedImagePath = savedImagePath;
         _savedPacketsPath = savedPacketsPath;
+        LastAppliedRevision = revision;
     }
 
     public SsdvImageKey Key { get; }
+    public long LastAppliedRevision { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Caption))]
@@ -100,6 +103,8 @@ public sealed partial class SsdvGalleryItem : ObservableObject, IDisposable
         Satellite = snapshot.Satellite;
         SavedImagePath = snapshot.SavedImagePath;
         SavedPacketsPath = snapshot.SavedPacketsPath;
+        if (snapshot.Revision > LastAppliedRevision)
+            LastAppliedRevision = snapshot.Revision;
         old.Dispose();
     }
 
@@ -353,8 +358,7 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
         _meterTimer.Stop();
         if (_receiver.IsRunning)
         {
-            _receiver.Stop();
-            UpdateReceiverStatus(_receiver.GetStatus());
+            _ = StopOnWindowClosedAsync();
         }
         else
         {
@@ -362,19 +366,32 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
         }
     }
 
+    private async Task StopOnWindowClosedAsync()
+    {
+        try
+        {
+            await _receiver.StopAsync().ConfigureAwait(true);
+            UpdateReceiverStatus(_receiver.GetStatus());
+        }
+        catch
+        {
+            UpdateKeepAwake();
+        }
+    }
+
     [RelayCommand(CanExecute = nameof(CanStart))]
-    private void Start()
+    private async Task StartAsync()
     {
         var settings = _settingsService.Current.Ssdv;
         var profile = ResolveActiveProfile(settings.Profile);
-        _receiver.Start(settings, profile);
+        await _receiver.StartAsync(settings, profile).ConfigureAwait(true);
         UpdateReceiverStatus(_receiver.GetStatus());
     }
 
     [RelayCommand(CanExecute = nameof(IsRunning))]
-    private void Stop()
+    private async Task StopAsync()
     {
-        _receiver.Stop();
+        await _receiver.StopAsync().ConfigureAwait(true);
         UpdateReceiverStatus(_receiver.GetStatus());
     }
 
@@ -412,8 +429,9 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ClearSession()
     {
-        Interlocked.Increment(ref _uiClearEpoch);
-        _receiver.ClearSessions();
+        // Increment the UI clear epoch atomically inside _receiver's write lock after all
+        // in-flight publishers have finished, so no pre-clear snapshot can be stamped with the new epoch.
+        _receiver.ClearSessions(() => Interlocked.Increment(ref _uiClearEpoch));
         SelectedGalleryItem = null;
         foreach (var item in Gallery)
             item.Dispose();
@@ -547,6 +565,10 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
 
     private void ApplySnapshotOnUiThread(SsdvSessionSnapshot snapshot)
     {
+        var existing = Gallery.FirstOrDefault(g => g.Key == snapshot.Key);
+        if (existing is not null && snapshot.Revision > 0 && snapshot.Revision < existing.LastAppliedRevision)
+            return;
+
         Bitmap bitmap;
         try
         {
@@ -558,7 +580,6 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var existing = Gallery.FirstOrDefault(g => g.Key == snapshot.Key);
         if (existing is not null)
         {
             existing.UpdateFrom(snapshot, bitmap);
@@ -582,7 +603,8 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
                 snapshot.LastPacketUtc,
                 snapshot.Satellite,
                 snapshot.SavedImagePath,
-                snapshot.SavedPacketsPath);
+                snapshot.SavedPacketsPath,
+                snapshot.Revision);
             Gallery.Insert(0, created);
             SelectedGalleryItem = created;
         }
