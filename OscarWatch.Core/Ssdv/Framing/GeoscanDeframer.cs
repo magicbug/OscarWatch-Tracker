@@ -29,7 +29,7 @@ public sealed class GeoscanDeframer
     private readonly int _maxSyncBitErrors;
     private readonly List<CandidateCapture> _candidates = new(MaxActiveCandidates);
     private readonly Dictionary<(byte SatNum, int FileId), GeoscanImageBuffer> _images = new();
-    private readonly Dictionary<byte, byte> _v1ImageSeqBySat = new();
+    private readonly Dictionary<byte, int> _v1ImageSeqBySat = new();
     private uint _shiftReg;
     private int _bitsReceived;
 
@@ -380,18 +380,7 @@ public sealed class GeoscanDeframer
         {
             if (_images.Count >= MaxTrackedImages)
                 _images.Clear();
-            byte imageId;
-            if (fileId >= 0)
-            {
-                imageId = (byte)(fileId & 0xFF);
-            }
-            else
-            {
-                _v1ImageSeqBySat.TryGetValue(satNum, out var nextSeq);
-                imageId = nextSeq;
-                _v1ImageSeqBySat[satNum] = unchecked((byte)(nextSeq + 1));
-            }
-
+            var imageId = AllocateImageId(satNum, fileId);
             buffer = new GeoscanImageBuffer(imageId);
             _images[key] = buffer;
         }
@@ -408,18 +397,7 @@ public sealed class GeoscanDeframer
         {
             if (hasSoi)
             {
-                byte imageId;
-                if (fileId >= 0)
-                {
-                    imageId = (byte)(fileId & 0xFF);
-                }
-                else
-                {
-                    _v1ImageSeqBySat.TryGetValue(satNum, out var nextSeq);
-                    imageId = nextSeq;
-                    _v1ImageSeqBySat[satNum] = unchecked((byte)(nextSeq + 1));
-                }
-
+                var imageId = AllocateImageId(satNum, fileId);
                 buffer = new GeoscanImageBuffer(imageId) { BaseOffset = rawOffset, HasSoi = true };
                 _images[key] = buffer;
                 relOffset = 0;
@@ -441,6 +419,16 @@ public sealed class GeoscanDeframer
             if (jpeg.Length >= 4)
                 onRawJpeg(new SsdvRawJpegFrame(GetSatelliteLabel(satNum), buffer.ImageId, jpeg, hasEoi));
         }
+    }
+
+    private int AllocateImageId(byte satNum, int fileId)
+    {
+        if (fileId >= 0)
+            return fileId;
+
+        _v1ImageSeqBySat.TryGetValue(satNum, out var nextSeq);
+        _v1ImageSeqBySat[satNum] = nextSeq + 1;
+        return nextSeq;
     }
 
     private static string GetSatelliteLabel(byte satNum) => satNum switch
@@ -497,12 +485,12 @@ public sealed class GeoscanDeframer
         public int BitInByte { get; set; }
     }
 
-    private sealed class GeoscanImageBuffer(byte imageId)
+    private sealed class GeoscanImageBuffer(int imageId)
     {
         private byte[] _bytes = new byte[4096];
         private int _length;
 
-        public byte ImageId { get; } = imageId;
+        public int ImageId { get; } = imageId;
         public int BaseOffset { get; set; }
         public bool HasSoi { get; set; }
         public bool HasData => _length > 0;
@@ -560,18 +548,16 @@ public sealed class GeoscanDeframer
             if (_length < 2 || _bytes[0] != 0xFF || _bytes[1] != 0xD8)
                 return [];
 
-            // Trim cleanly right after the last EOI marker (0xFF 0xD9) if received
-            // (searching from the end avoids stopping early inside an embedded EXIF thumbnail).
-            for (var i = _length - 2; i >= 2; i--)
+            // Parse JPEG segments forward (ITU-T T.81), skipping length-delimited metadata segments
+            // (APP0..APP15 including EXIF thumbnails, COM, DQT, DHT, SOF*) so embedded thumbnail EOI
+            // markers can never trigger premature completion or truncate main image data.
+            var eoiEnd = FindOuterEoiEnd(_bytes.AsSpan(0, _length));
+            if (eoiEnd > 0)
             {
-                if (_bytes[i] == 0xFF && _bytes[i + 1] == 0xD9)
-                {
-                    hasEoi = true;
-                    var completeLen = i + 2;
-                    var complete = new byte[completeLen];
-                    Buffer.BlockCopy(_bytes, 0, complete, 0, completeLen);
-                    return complete;
-                }
+                hasEoi = true;
+                var complete = new byte[eoiEnd];
+                Buffer.BlockCopy(_bytes, 0, complete, 0, eoiEnd);
+                return complete;
             }
 
             // Append synthetic EOI so progressive partial images decode cleanly in Avalonia,
@@ -581,6 +567,73 @@ public sealed class GeoscanDeframer
             partial[_length] = 0xFF;
             partial[_length + 1] = 0xD9;
             return partial;
+        }
+
+        private static int FindOuterEoiEnd(ReadOnlySpan<byte> data)
+        {
+            var pos = 2;
+            while (pos < data.Length)
+            {
+                // Advance to next marker prefix 0xFF.
+                if (data[pos] != 0xFF)
+                {
+                    pos++;
+                    continue;
+                }
+
+                while (pos < data.Length && data[pos] == 0xFF)
+                    pos++;
+                if (pos >= data.Length)
+                    return -1;
+
+                var marker = data[pos++];
+                if (marker == 0xD9) // Outer EOI
+                    return pos;
+                if (marker is 0x00 or 0x01 or 0xD8 or (>= 0xD0 and <= 0xD7))
+                    continue;
+
+                // All remaining JPEG markers carry a 2-byte big-endian segment length (including the 2 length bytes).
+                if (pos + 2 > data.Length)
+                    return -1;
+                var segLen = (data[pos] << 8) | data[pos + 1];
+                if (segLen < 2 || pos + segLen > data.Length)
+                    return -1;
+
+                pos += segLen;
+
+                // Start of Scan (0xDA) is followed immediately by entropy-coded scan data until the next
+                // non-stuffed (not 0x00), non-restart (not 0xD0..0xD7) marker.
+                if (marker == 0xDA)
+                {
+                    while (pos < data.Length)
+                    {
+                        if (data[pos] != 0xFF)
+                        {
+                            pos++;
+                            continue;
+                        }
+
+                        var markerStart = pos;
+                        while (pos < data.Length && data[pos] == 0xFF)
+                            pos++;
+                        if (pos >= data.Length)
+                            return -1;
+
+                        var scanByte = data[pos];
+                        if (scanByte is 0x00 or (>= 0xD0 and <= 0xD7))
+                        {
+                            pos++;
+                            continue;
+                        }
+
+                        // Real marker encountered at end of scan: rewind to markerStart so the outer loop parses it.
+                        pos = markerStart;
+                        break;
+                    }
+                }
+            }
+
+            return -1;
         }
 
         private void EnsureCapacity(int required)

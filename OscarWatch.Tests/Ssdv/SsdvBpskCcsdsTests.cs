@@ -139,6 +139,65 @@ public sealed class SsdvBpskCcsdsTests
         Assert.Equal(ColorFecSsdv[256..512], decoded[1].RawBytes);
     }
 
+    [Fact]
+    public void CcsdsSsdvDeframer_retains_trailing_partial_packet_across_interleave5_frames()
+    {
+        // Build 5 complete 256-byte SSDV packets (1280 bytes) split across two interleave-5
+        // (1115-byte) CCSDS frames: frame 0 holds 4 packets (1024 B) + 91 bytes of packet 5;
+        // frame 1 holds the remaining 165 bytes of packet 5.
+        var fivePackets = new byte[5 * 256];
+        ColorFecSsdv.AsSpan(0, 256).CopyTo(fivePackets.AsSpan(0, 256));
+        ColorFecSsdv.AsSpan(256, 256).CopyTo(fivePackets.AsSpan(256, 256));
+        ColorFecSsdv.AsSpan(512, 256).CopyTo(fivePackets.AsSpan(512, 256));
+        ColorFecSsdv.AsSpan(0, 256).CopyTo(fivePackets.AsSpan(768, 256));
+        ColorFecSsdv.AsSpan(256, 256).CopyTo(fivePackets.AsSpan(1024, 256));
+
+        var wire = new List<byte>();
+        for (var offset = 0; offset < fivePackets.Length; offset += CcsdsSsdvDeframer.Interleave5PayloadBytes)
+        {
+            var payload = new byte[CcsdsSsdvDeframer.Interleave5PayloadBytes];
+            var len = Math.Min(payload.Length, fivePackets.Length - offset);
+            fivePackets.AsSpan(offset, len).CopyTo(payload);
+            wire.AddRange(EncodeInterleave5CcsdsFrame(payload));
+        }
+
+        var deframer = new CcsdsSsdvDeframer();
+        var decoded = new List<SsdvPacket>();
+        foreach (var b in wire)
+        {
+            for (var bit = 7; bit >= 0; bit--)
+                deframer.PushBit((b >> bit) & 1, p => decoded.Add(p));
+        }
+
+        Assert.Equal(5, decoded.Count);
+        Assert.Equal(ColorFecSsdv[256..512], decoded[4].RawBytes);
+    }
+
+    private static byte[] EncodeInterleave5CcsdsFrame(ReadOnlySpan<byte> payload1115)
+    {
+        var cadu = new byte[8 + 4 + CcsdsSsdvDeframer.Interleave5FrameBytes];
+        cadu.AsSpan(0, 8).Fill(0x55);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(
+            cadu.AsSpan(8, 4),
+            CcsdsSsdvDeframer.AttachedSyncMarker);
+
+        var body = cadu.AsSpan(12, CcsdsSsdvDeframer.Interleave5FrameBytes);
+        Span<byte> cw = stackalloc byte[CcsdsSsdvDeframer.Interleave1FrameBytes];
+        for (var branch = 0; branch < 5; branch++)
+        {
+            for (var j = 0; j < CcsdsSsdvDeframer.Interleave1PayloadBytes; j++)
+                cw[j] = payload1115[j * 5 + branch];
+            CcsdsReedSolomon255.EncodeDualBasis(
+                cw[..CcsdsSsdvDeframer.Interleave1PayloadBytes],
+                cw[CcsdsSsdvDeframer.Interleave1PayloadBytes..]);
+            for (var j = 0; j < CcsdsSsdvDeframer.Interleave1FrameBytes; j++)
+                body[j * 5 + branch] = cw[j];
+        }
+
+        CcsdsSsdvDeframer.ApplyCcsdsRandomizer(body);
+        return cadu;
+    }
+
     [Theory]
     [InlineData(48000, 600.0, 0.0)]
     [InlineData(48000, 0.0, 0.22)]

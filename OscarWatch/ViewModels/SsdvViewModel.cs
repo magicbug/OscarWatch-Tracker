@@ -80,7 +80,8 @@ public sealed partial class SsdvGalleryItem : ObservableObject, IDisposable
             var call = string.IsNullOrWhiteSpace(Stats.Callsign) ? "UNKNOWN" : Stats.Callsign;
             var satPrefix = string.IsNullOrWhiteSpace(Satellite) ? "" : $"{Satellite} · ";
             var eoiMark = Stats.HasEoi ? " (EOI)" : "";
-            return $"{satPrefix}{call} #{Stats.ImageId:X2} · {Stats.ReceivedPacketCount}/{Stats.EstimatedTotalPackets}{eoiMark}";
+            var idHex = Stats.ImageId is >= 0 and <= 0xFF ? $"{Stats.ImageId:X2}" : $"{Stats.ImageId:X4}";
+            return $"{satPrefix}{call} #{idHex} · {Stats.ReceivedPacketCount}/{Stats.EstimatedTotalPackets}{eoiMark}";
         }
     }
 
@@ -209,7 +210,12 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(StartCommand))]
     [NotifyCanExecuteChangedFor(nameof(StopCommand))]
+    [NotifyPropertyChangedFor(nameof(CanEditNetworkSettings))]
+    [NotifyPropertyChangedFor(nameof(CanEditUdpPort))]
     private bool _isRunning;
+
+    public bool CanEditNetworkSettings => !IsRunning;
+    public bool CanEditUdpPort => !IsRunning && UdpListenEnabled;
 
     [ObservableProperty]
     private string _statusText;
@@ -245,6 +251,7 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
     private bool _saveRawPackets;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanEditUdpPort))]
     private bool _udpListenEnabled;
 
     [ObservableProperty]
@@ -375,9 +382,16 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
         if (SelectedGalleryItem is not { } item)
             return;
 
-        var saved = _receiver.SaveSessionToFolder(item.Key, _settingsService.Current.Ssdv);
-        if (saved?.SavedImagePath is { } path)
-            StatusText = _l.Get("Ssdv.Status.Saved", Path.GetFileName(path));
+        try
+        {
+            var saved = _receiver.SaveSessionToFolder(item.Key, _settingsService.Current.Ssdv);
+            if (saved?.SavedImagePath is { } path)
+                StatusText = _l.Get("Ssdv.Status.Saved", Path.GetFileName(path));
+        }
+        catch (Exception ex)
+        {
+            StatusText = _l.Get("Ssdv.Status.Error", ex.Message);
+        }
     }
 
     [RelayCommand]

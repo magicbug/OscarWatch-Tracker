@@ -7,7 +7,7 @@ namespace OscarWatch.Core.Ssdv;
 /// </summary>
 public sealed record SsdvRawJpegFrame(
     string SourceId,
-    byte ImageId,
+    int ImageId,
     byte[] JpegBytes,
     bool HasEoi);
 

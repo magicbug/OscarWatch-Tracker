@@ -149,18 +149,8 @@ public sealed class CcsdsSsdvDeframer
         TotalRsCorrectedBytes += rsCorrected;
         onCcsdsPayload?.Invoke(payload);
 
-        // 1) Direct standard 256-byte SSDV packet(s) inside payload (e.g. interleave-5 1115-byte frames).
-        var extracted = new List<SsdvPacket>();
-        SsdvPacketParser.ExtractPackets(payload, extracted);
-        if (extracted.Count > 0)
-        {
-            foreach (var pkt in extracted)
-                onPacket(pkt);
-            return;
-        }
-
-        // 2) Direct 218-byte Longjiang-2 / ASRTU SSDV packet inside a 223-byte CCSDS frame (at offset 0 or 5).
-        if (payload.Length >= 218)
+        // 1) Direct 218-byte Longjiang-2 / ASRTU SSDV packet inside a 223-byte CCSDS frame (at offset 0 or 5).
+        if (payload.Length >= 218 && payload.Length <= Interleave1PayloadBytes)
         {
             if (SsdvErasureFecCodec.TryConvertLongjiang2ToStandardPacket(payload.AsSpan(0, 218), "AO123", out var lj0)
                 && lj0 is not null)
@@ -178,29 +168,37 @@ public sealed class CcsdsSsdvDeframer
             }
         }
 
-        // 3) KISS stream encapsulated in CCSDS TM frames (ASRTU-1 / BY70-4 "TM short KISS":
-        //    6-byte CCSDS TM primary header when version bits == 0, or raw KISS bytes).
-        var tmData = payload.Length > 6 && (payload[0] & 0xC0) == 0 ? payload.AsSpan(6) : payload.AsSpan();
-        _kiss.PushBytes(tmData, kissFrame => ExtractFromKissFrame(kissFrame, onPacket));
-
-        // 4) Streaming standard 256-byte SSDV packets spanning consecutive 223-byte CCSDS frames.
+        // 2) Streaming standard 256-byte SSDV packets across consecutive interleave-1 (223 B) or
+        //    interleave-5 (1115 B) CCSDS frames, always retaining trailing partial packet bytes.
         _streamBuffer.AddRange(payload);
+        var streamFoundCount = 0;
         if (_streamBuffer.Count >= SsdvPacket.StandardPacketSize)
         {
             var span = _streamBuffer.ToArray();
             var found = new List<SsdvPacket>();
             SsdvPacketParser.ExtractPackets(span, found, out var consumedBytes);
-            if (found.Count > 0)
+            streamFoundCount = found.Count;
+            if (streamFoundCount > 0)
             {
                 foreach (var pkt in found)
                     onPacket(pkt);
                 if (consumedBytes > 0)
                     _streamBuffer.RemoveRange(0, consumedBytes);
             }
-            else if (_streamBuffer.Count > 1024)
+            else
             {
-                _streamBuffer.RemoveRange(0, _streamBuffer.Count - SsdvPacket.StandardPacketSize);
+                var maxKeep = Math.Max(2048, payload.Length + SsdvPacket.StandardPacketSize);
+                if (_streamBuffer.Count > maxKeep)
+                    _streamBuffer.RemoveRange(0, _streamBuffer.Count - SsdvPacket.StandardPacketSize);
             }
+        }
+
+        // 3) KISS stream encapsulated in CCSDS TM frames (ASRTU-1 / BY70-4 "TM short KISS":
+        //    6-byte CCSDS TM primary header when version bits == 0, or raw KISS bytes).
+        if (streamFoundCount == 0)
+        {
+            var tmData = payload.Length > 6 && (payload[0] & 0xC0) == 0 ? payload.AsSpan(6) : payload.AsSpan();
+            _kiss.PushBytes(tmData, kissFrame => ExtractFromKissFrame(kissFrame, onPacket));
         }
     }
 
@@ -377,9 +375,14 @@ public sealed class CcsdsSsdvDeframer
                 {
                     if (TryDecodeInterleave1(c.Buffer.AsSpan(0, Interleave1FrameBytes), out var p1, out var e1))
                     {
-                        _candidates.RemoveAt(i);
+                        // Keep candidate alive through Interleave5FrameBytes when RS needed repairs (e1 > 0):
+                        // an interleave-5 payload beginning with a 256-byte Normal-FEC (0x55 0x66) SSDV packet
+                        // is within 1 byte of a cyclically-shifted RS(255,223) codeword at byte 255.
+                        if (e1 == 0)
+                            _candidates.RemoveAt(i);
                         onValidPayload(p1, e1);
-                        continue;
+                        if (e1 == 0)
+                            continue;
                     }
                 }
 

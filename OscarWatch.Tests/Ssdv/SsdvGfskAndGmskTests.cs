@@ -340,6 +340,59 @@ public sealed class SsdvGfskAndGmskTests
         }
     }
 
+    [Fact]
+    public void GeoscanDeframer_preserves_16bit_file_numbers_and_ignores_exif_thumbnail_eoi()
+    {
+        // Build a synthetic JPEG containing an APP1 EXIF segment with an embedded thumbnail EOI (0xFF 0xD9)
+        // before the main SOS scan and outer EOI.
+        var jpegWithExif = new List<byte>
+        {
+            0xFF, 0xD8,             // Outer SOI
+            0xFF, 0xE1, 0x00, 0x0C, // APP1 length = 12 (2 length bytes + 10 payload bytes)
+            (byte)'E', (byte)'x', (byte)'i', (byte)'f', 0x00, 0x00,
+            0xFF, 0xD8, 0xFF, 0xD9, // Embedded EXIF thumbnail SOI + EOI inside APP1!
+            0xFF, 0xDA, 0x00, 0x08, // SOS header length = 8
+            0x01, 0x01, 0x00, 0x00, 0x3F, 0x00,
+        };
+        // Main image scan data (> 54 bytes so chunk 0 contains APP1 + partial scan, chunk 1 ends with outer EOI).
+        for (var i = 0; i < 60; i++)
+            jpegWithExif.Add((byte)(0x10 + (i % 64)));
+        jpegWithExif.Add(0xFF);
+        jpegWithExif.Add(0xD9); // True outer EOI
+        var fullBytes = jpegWithExif.ToArray();
+
+        var deframer = new GeoscanDeframer();
+        var frames = new List<SsdvRawJpegFrame>();
+
+        // Feed chunk 0 of file #263 (contains the APP1 EXIF thumbnail EOI, but NOT the outer EOI).
+        var chunk0 = GeoscanDeframer.BuildV2ImagePayload(0x0C, fileNum: 263, offset: 0, fullBytes.AsSpan(0, 54));
+        deframer.ProcessValidatedPayload(chunk0, f => frames.Add(f));
+        Assert.Single(frames);
+        Assert.Equal(263, frames[0].ImageId);
+        Assert.False(frames[0].HasEoi); // Must NOT falsely trigger EOI on the EXIF thumbnail!
+        Assert.Equal(54 + 2, frames[0].JpegBytes.Length); // Must NOT truncate at the APP1 EOI!
+
+        // Feed chunk 1 of file #263 (completes the outer EOI).
+        var chunk1 = GeoscanDeframer.BuildV2ImagePayload(0x0C, fileNum: 263, offset: 54, fullBytes.AsSpan(54));
+        deframer.ProcessValidatedPayload(chunk1, f => frames.Add(f));
+        Assert.Equal(2, frames.Count);
+        Assert.Equal(263, frames[1].ImageId);
+        Assert.True(frames[1].HasEoi);
+        Assert.Equal(fullBytes, frames[1].JpegBytes);
+
+        // Feed file #7 (same low byte as 263 = 0x0107) and verify distinct 16-bit identity & picture stem.
+        var file7Chunk = GeoscanDeframer.BuildV2ImagePayload(0x0C, fileNum: 7, offset: 0, fullBytes.AsSpan(0, 54));
+        deframer.ProcessValidatedPayload(file7Chunk, f => frames.Add(f));
+        Assert.Equal(3, frames.Count);
+        Assert.Equal(7, frames[2].ImageId);
+        Assert.False(frames[2].HasEoi);
+
+        var now = new DateTime(2026, 12, 14, 12, 0, 0, DateTimeKind.Utc);
+        Assert.NotEqual(
+            SsdvPaths.PictureStem(now, "Geoscan-2", "GEOSCAN-2", 7),
+            SsdvPaths.PictureStem(now, "Geoscan-2", "GEOSCAN-2", 263));
+    }
+
     private static void FeedInChunks(float[] samples, int chunkSize, Action<ReadOnlySpan<float>> feed)
     {
         for (var offset = 0; offset < samples.Length; offset += chunkSize)

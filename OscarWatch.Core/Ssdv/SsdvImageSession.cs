@@ -1,7 +1,7 @@
 namespace OscarWatch.Core.Ssdv;
 
-/// <summary>Key identifying a unique SSDV image stream.</summary>
-public readonly record struct SsdvImageKey(string Callsign, byte ImageId);
+/// <summary>Key identifying a unique SSDV or raw-JPEG image stream.</summary>
+public readonly record struct SsdvImageKey(string Callsign, int ImageId);
 
 /// <summary>Per-packet reception state for UI coverage visualizations.</summary>
 public enum SsdvPacketSlotState : byte
@@ -15,7 +15,7 @@ public enum SsdvPacketSlotState : byte
 /// <summary>Snapshot of an <see cref="SsdvImageSession"/>'s reception statistics.</summary>
 public sealed record SsdvImageStats(
     string Callsign,
-    byte ImageId,
+    int ImageId,
     int WidthPixels,
     int HeightPixels,
     byte Quality,

@@ -71,7 +71,7 @@ public static class SsdvPaths
         return new SsdvOutputDirectory(fallback, FellBack: requested is not null, Requested: requested);
     }
 
-    public static string PictureStem(DateTime receivedUtc, string? satellite, string callsign, byte imageId)
+    public static string PictureStem(DateTime receivedUtc, string? satellite, string callsign, int imageId)
     {
         var stamp = receivedUtc.ToUniversalTime().ToString("yyyyMMdd_HHmmss'Z'", CultureInfo.InvariantCulture);
         var parts = new List<string>(4) { stamp };
@@ -82,7 +82,10 @@ public static class SsdvPaths
 
         var safeCall = SanitizeToken(callsign);
         parts.Add(safeCall.Length > 0 ? safeCall : "UNKNOWN");
-        parts.Add(string.Create(CultureInfo.InvariantCulture, $"img{imageId:X2}"));
+        var idToken = imageId is >= 0 and <= 0xFF
+            ? string.Create(CultureInfo.InvariantCulture, $"img{imageId:X2}")
+            : string.Create(CultureInfo.InvariantCulture, $"img{imageId:X4}");
+        parts.Add(idToken);
 
         return string.Join('_', parts);
     }
