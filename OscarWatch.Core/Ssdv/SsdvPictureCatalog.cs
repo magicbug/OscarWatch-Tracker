@@ -9,7 +9,7 @@ public sealed record SsdvStoredPicture(
     DateTime ReceivedUtc,
     string? Satellite,
     string Callsign,
-    byte? ImageId,
+    int? ImageId,
     long Bytes);
 
 /// <summary>Lists saved SSDV images in the SSDV output directory, newest first.</summary>
@@ -63,7 +63,7 @@ public static class SsdvPictureCatalog
 
             if (rest.Count >= 2
                 && rest[^1].StartsWith("img", StringComparison.OrdinalIgnoreCase)
-                && byte.TryParse(rest[^1].AsSpan(3), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var imgId))
+                && int.TryParse(rest[^1].AsSpan(3), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var imgId))
             {
                 var callsign = rest[^2];
                 var satellite = rest.Count > 2 ? string.Join('_', rest.Take(rest.Count - 2)) : null;

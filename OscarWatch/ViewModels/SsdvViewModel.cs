@@ -81,7 +81,8 @@ public sealed partial class SsdvGalleryItem : ObservableObject, IDisposable
             var satPrefix = string.IsNullOrWhiteSpace(Satellite) ? "" : $"{Satellite} · ";
             var eoiMark = Stats.HasEoi ? " (EOI)" : "";
             var idHex = Stats.ImageId is >= 0 and <= 0xFF ? $"{Stats.ImageId:X2}" : $"{Stats.ImageId:X4}";
-            return $"{satPrefix}{call} #{idHex} · {Stats.ReceivedPacketCount}/{Stats.EstimatedTotalPackets}{eoiMark}";
+            var genSuffix = Key.Generation > 0 ? $" ({Key.Generation + 1})" : "";
+            return $"{satPrefix}{call} #{idHex}{genSuffix} · {Stats.ReceivedPacketCount}/{Stats.EstimatedTotalPackets}{eoiMark}";
         }
     }
 
@@ -122,6 +123,7 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
     private readonly DispatcherTimer _meterTimer;
 
     private IDisposable? _keepAwakeLease;
+    private long _uiClearEpoch;
 
     public SsdvViewModel(
         SsdvReceiverService receiver,
@@ -353,14 +355,14 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
         var settings = _settingsService.Current.Ssdv;
         var profile = ResolveActiveProfile(settings.Profile);
         _receiver.Start(settings, profile);
-        UpdateKeepAwake();
+        UpdateReceiverStatus(_receiver.GetStatus());
     }
 
     [RelayCommand(CanExecute = nameof(IsRunning))]
     private void Stop()
     {
         _receiver.Stop();
-        UpdateKeepAwake();
+        UpdateReceiverStatus(_receiver.GetStatus());
     }
 
     [RelayCommand]
@@ -397,6 +399,7 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ClearSession()
     {
+        Interlocked.Increment(ref _uiClearEpoch);
         _receiver.ClearSessions();
         SelectedGalleryItem = null;
         foreach (var item in Gallery)
@@ -515,7 +518,13 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
 
     private void OnSessionUpdated(SsdvSessionSnapshot snapshot)
     {
-        Dispatcher.UIThread.Post(() => ApplySnapshotOnUiThread(snapshot));
+        var epoch = Volatile.Read(ref _uiClearEpoch);
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (epoch != Volatile.Read(ref _uiClearEpoch))
+                return;
+            ApplySnapshotOnUiThread(snapshot);
+        });
     }
 
     private void OnStatusChanged(SsdvReceiverStatus status)

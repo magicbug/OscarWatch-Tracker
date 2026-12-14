@@ -237,6 +237,51 @@ public sealed class SsdvSessionAndServiceTests
         }
     }
 
+    [Fact]
+    public void SsdvSessionManager_separates_reused_image_id_generations_while_merging_retransmissions()
+    {
+        var manager = new SsdvSessionManager();
+        Assert.True(SsdvPacketParser.TryParsePacket(ColorFecSsdv.AsSpan(0, 256), out var pkt0));
+        Assert.True(SsdvPacketParser.TryParsePacket(ColorFecSsdv.AsSpan(256, 256), out var pkt1));
+
+        var key0 = manager.IngestPacket(pkt0!);
+        Assert.NotNull(key0);
+        Assert.Equal(0, key0!.Value.Generation);
+
+        // Genuine retransmission of identical packet 0 merges without creating a new generation.
+        Assert.Null(manager.IngestPacket(pkt0!));
+        Assert.Equal(key0, manager.IngestPacket(pkt1!));
+        Assert.Single(manager.Sessions);
+
+        // Build a different valid SSDV packet reusing the exact same callsign + 8-bit ImageId + PacketId=0.
+        var newImgRaw = ColorFecSsdv[..256].ToArray();
+        newImgRaw[20] ^= 0x5A; // distinct JPEG payload
+        var crc = SsdvCrc32.Compute(newImgRaw.AsSpan(1, 219));
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(newImgRaw.AsSpan(220, 4), crc);
+        OscarWatch.Core.Ssdv.Fec.CcsdsReedSolomon255.Encode(newImgRaw.AsSpan(1, 223), newImgRaw.AsSpan(224, 32));
+        Assert.True(SsdvPacketParser.TryParsePacket(newImgRaw, out var newImgPkt0));
+
+        var keyGen1 = manager.IngestPacket(newImgPkt0!);
+        Assert.NotNull(keyGen1);
+        Assert.Equal(key0.Value.Callsign, keyGen1!.Value.Callsign);
+        Assert.Equal(key0.Value.ImageId, keyGen1.Value.ImageId);
+        Assert.Equal(1, keyGen1.Value.Generation);
+        Assert.Equal(2, manager.Sessions.Count);
+    }
+
+    [Fact]
+    public void SsdvPictureCatalog_round_trips_16bit_geoscan_image_ids()
+    {
+        var utc = new DateTime(2026, 12, 14, 13, 0, 0, DateTimeKind.Utc);
+        var stem = SsdvPaths.PictureStem(utc, "Geoscan-2", "GEOSCAN-2", 263);
+        Assert.EndsWith("_img0107", stem, StringComparison.Ordinal);
+
+        var described = SsdvPictureCatalog.Describe(Path.Combine("/tmp", stem + ".jpg"), utc, 12345);
+        Assert.Equal("Geoscan-2", described.Satellite);
+        Assert.Equal("GEOSCAN-2", described.Callsign);
+        Assert.Equal(263, described.ImageId);
+    }
+
     private static int FindFreeUdpPort()
     {
         using var udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));

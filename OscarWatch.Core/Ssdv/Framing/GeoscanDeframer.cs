@@ -417,7 +417,12 @@ public sealed class GeoscanDeframer
         {
             var jpeg = buffer.BuildJpegSnapshot(out var hasEoi);
             if (jpeg.Length >= 4)
-                onRawJpeg(new SsdvRawJpegFrame(GetSatelliteLabel(satNum), buffer.ImageId, jpeg, hasEoi));
+                onRawJpeg(new SsdvRawJpegFrame(
+                    GetSatelliteLabel(satNum),
+                    buffer.ImageId,
+                    jpeg,
+                    hasEoi,
+                    IsGeneratedImageId: fileId < 0));
         }
     }
 

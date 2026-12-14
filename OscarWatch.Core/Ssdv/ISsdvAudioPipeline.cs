@@ -9,7 +9,8 @@ public sealed record SsdvRawJpegFrame(
     string SourceId,
     int ImageId,
     byte[] JpegBytes,
-    bool HasEoi);
+    bool HasEoi,
+    bool IsGeneratedImageId = false);
 
 /// <summary>
 /// Pluggable RF demodulator + satellite framing pipeline that converts mono audio or stereo

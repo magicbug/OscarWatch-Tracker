@@ -44,9 +44,12 @@ public sealed class SsdvReceiverService : IDisposable
     private readonly SsdvAudioService _audio;
     private readonly Func<SsdvProfileId, ISsdvAudioPipeline?> _pipelineFactory;
     private readonly object _gate = new();
+    private readonly ReaderWriterLockSlim _clearGate = new(LockRecursionPolicy.NoRecursion);
     private readonly SsdvSessionManager _sessions = new();
     private readonly Dictionary<SsdvImageKey, (string? ImagePath, string? PacketsPath)> _savedPaths = new();
     private readonly Dictionary<SsdvImageKey, RawJpegState> _rawJpegSessions = new();
+    private readonly Dictionary<(long RunId, string SourceId, int LocalId), int> _generatedRawIdMap = new();
+    private readonly Dictionary<string, int> _nextGeneratedRawIdBySource = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<SsdvImageKey, object> _sessionPersistGates = new();
     private readonly HashSet<SsdvImageKey> _pendingSessionKeys = [];
     private readonly HashSet<SsdvImageKey> _pendingRawKeys = [];
@@ -65,6 +68,7 @@ public sealed class SsdvReceiverService : IDisposable
     private DateTime _lastPreviewEmitUtc = DateTime.MinValue;
     private int _rawJpegUpdateCount;
     private long _sessionGeneration;
+    private long _nextReceptionRunId;
     private bool _disposed;
 
     public SsdvReceiverService(
@@ -104,6 +108,8 @@ public sealed class SsdvReceiverService : IDisposable
 
         Stop();
 
+        var runId = Interlocked.Increment(ref _nextReceptionRunId);
+        var boundUdpPort = SsdvSettings.ClampUdpPort(settings.UdpListenPort);
         var cts = new CancellationTokenSource();
         lock (_gate)
         {
@@ -112,17 +118,13 @@ public sealed class SsdvReceiverService : IDisposable
             _activeProfile = resolvedProfile;
             _lastError = null;
             _isUdpListening = false;
+            _boundUdpPort = boundUdpPort;
             _isAudioCapturing = false;
             _activePipeline = _pipelineFactory(resolvedProfile);
         }
 
         if (settings.UdpListenEnabled)
-        {
-            var port = SsdvSettings.ClampUdpPort(settings.UdpListenPort);
-            lock (_gate)
-                _boundUdpPort = port;
-            _udpTask = Task.Run(() => RunUdpListenerAsync(port, cts.Token), cts.Token);
-        }
+            _udpTask = Task.Run(() => RunUdpListenerAsync(boundUdpPort, cts.Token), cts.Token);
 
         if (_activePipeline is not null && _audio.IsAvailable)
         {
@@ -135,7 +137,7 @@ public sealed class SsdvReceiverService : IDisposable
                 _audio.StartCapture(settings.InputDeviceId, settings.InputDeviceDisplayName, channels);
                 lock (_gate)
                     _isAudioCapturing = true;
-                _audioTask = Task.Run(() => RunAudioLoopAsync(_activePipeline, cts.Token), cts.Token);
+                _audioTask = Task.Run(() => RunAudioLoopAsync(_activePipeline, runId, cts.Token), cts.Token);
             }
             catch (Exception ex)
             {
@@ -203,6 +205,7 @@ public sealed class SsdvReceiverService : IDisposable
             throw new InvalidOperationException($"No built-in RF demodulator is available for profile '{profile}'.");
 
         var wav = SsdvWavReader.Read(filePath);
+        var runId = Interlocked.Increment(ref _nextReceptionRunId);
         var added = 0;
         var rawJpegUpdates = 0;
         var touchedRawKeys = new HashSet<SsdvImageKey>();
@@ -215,7 +218,7 @@ public sealed class SsdvReceiverService : IDisposable
 
         void HandleRawJpeg(SsdvRawJpegFrame frame)
         {
-            var key = IngestRawJpeg(frame, settings, forceEmit: false);
+            var key = IngestRawJpeg(frame, runId, settings, forceEmit: false);
             if (key.HasValue)
             {
                 touchedRawKeys.Add(key.Value);
@@ -292,55 +295,66 @@ public sealed class SsdvReceiverService : IDisposable
     {
         ArgumentNullException.ThrowIfNull(settings);
 
-        var persistGate = _sessionPersistGates.GetOrAdd(key, _ => new object());
-        SsdvSessionSnapshot? snapshot;
-        long capturedGeneration;
-        lock (persistGate)
+        _clearGate.EnterReadLock();
+        try
         {
-            SsdvSessionCapture? capture = null;
-            RawJpegCapture? rawCapture = null;
-            lock (_gate)
+            var persistGate = _sessionPersistGates.GetOrAdd(key, _ => new object());
+            SsdvSessionSnapshot? snapshot;
+            long capturedGeneration;
+            lock (persistGate)
             {
-                capturedGeneration = _sessionGeneration;
-                if (_sessions.TryGetSession(key, out var session) && session is not null)
-                    capture = session.CaptureSnapshot();
-                else if (_rawJpegSessions.TryGetValue(key, out var rawState))
-                    rawCapture = rawState.CaptureSnapshot();
+                SsdvSessionCapture? capture = null;
+                RawJpegCapture? rawCapture = null;
+                lock (_gate)
+                {
+                    capturedGeneration = _sessionGeneration;
+                    if (_sessions.TryGetSession(key, out var session) && session is not null)
+                        capture = session.CaptureSnapshot();
+                    else if (_rawJpegSessions.TryGetValue(key, out var rawState))
+                        rawCapture = rawState.CaptureSnapshot();
+                }
+
+                if (capture is null && rawCapture is not null)
+                    snapshot = SaveRawJpegUnlocked(key, rawCapture, capturedGeneration, settings);
+                else if (capture is not null)
+                    snapshot = SaveStandardSessionUnlocked(key, capture, capturedGeneration, settings);
+                else
+                    return null;
             }
 
-            if (capture is null && rawCapture is not null)
-                snapshot = SaveRawJpegUnlocked(key, rawCapture, capturedGeneration, settings);
-            else if (capture is not null)
-                snapshot = SaveStandardSessionUnlocked(key, capture, capturedGeneration, settings);
-            else
-                return null;
-        }
-
-        if (snapshot is not null)
-        {
-            bool isCurrent;
-            lock (_gate)
-                isCurrent = _sessionGeneration == capturedGeneration;
-            if (isCurrent)
+            if (snapshot is not null)
                 SessionUpdated?.Invoke(snapshot);
-            else
-                return null;
+            return snapshot;
         }
-
-        return snapshot;
+        finally
+        {
+            _clearGate.ExitReadLock();
+        }
     }
 
     public void ClearSessions()
     {
-        lock (_gate)
+        // Write lock waits for every in-flight save or preview publish to complete before clearing,
+        // ensuring no stale paths or snapshots can be committed after ClearSessions returns.
+        _clearGate.EnterWriteLock();
+        try
         {
-            _sessionGeneration++;
-            _sessions.Clear();
-            _savedPaths.Clear();
-            _rawJpegSessions.Clear();
-            _pendingSessionKeys.Clear();
-            _pendingRawKeys.Clear();
-            _rawJpegUpdateCount = 0;
+            lock (_gate)
+            {
+                _sessionGeneration++;
+                _sessions.Clear();
+                _savedPaths.Clear();
+                _rawJpegSessions.Clear();
+                _generatedRawIdMap.Clear();
+                _nextGeneratedRawIdBySource.Clear();
+                _pendingSessionKeys.Clear();
+                _pendingRawKeys.Clear();
+                _rawJpegUpdateCount = 0;
+            }
+        }
+        finally
+        {
+            _clearGate.ExitWriteLock();
         }
 
         RaiseStatusChanged();
@@ -352,6 +366,7 @@ public sealed class SsdvReceiverService : IDisposable
         lock (_gate)
             _disposed = true;
         _flushTimer.Dispose();
+        _clearGate.Dispose();
     }
 
     private SsdvSessionSnapshot? SaveStandardSessionUnlocked(
@@ -463,75 +478,75 @@ public sealed class SsdvReceiverService : IDisposable
 
     private void EmitAndPersistSession(SsdvImageKey key, SsdvSettings settings, bool forceEmit)
     {
-        SsdvSessionCapture? capture = null;
-        bool shouldEmit;
-        bool autoSave = settings.AutoSaveImages;
-        string? imagePath = null;
-        string? packetsPath = null;
-        long capturedGeneration;
-
-        lock (_gate)
+        var autoSave = settings.AutoSaveImages;
+        _clearGate.EnterReadLock();
+        try
         {
-            if (!_sessions.TryGetSession(key, out var session) || session is null)
-                return;
+            SsdvSessionCapture? capture = null;
+            string? imagePath = null;
+            string? packetsPath = null;
 
-            var now = DateTime.UtcNow;
-            shouldEmit = forceEmit || session.IsComplete || (now - _lastPreviewEmitUtc) >= PreviewThrottle;
-            if (!shouldEmit)
+            lock (_gate)
             {
-                _pendingSessionKeys.Add(key);
-                ArmFlushTimerUnlocked();
-                return;
-            }
+                if (!_sessions.TryGetSession(key, out var session) || session is null)
+                    return;
 
-            _pendingSessionKeys.Remove(key);
-            _lastPreviewEmitUtc = now;
-            capturedGeneration = _sessionGeneration;
+                var now = DateTime.UtcNow;
+                var shouldEmit = forceEmit || session.IsComplete || (now - _lastPreviewEmitUtc) >= PreviewThrottle;
+                if (!shouldEmit)
+                {
+                    _pendingSessionKeys.Add(key);
+                    ArmFlushTimerUnlocked();
+                    return;
+                }
+
+                _pendingSessionKeys.Remove(key);
+                _lastPreviewEmitUtc = now;
+
+                if (!autoSave)
+                {
+                    capture = session.CaptureSnapshot();
+                    if (_savedPaths.TryGetValue(key, out var existing))
+                    {
+                        imagePath = existing.ImagePath;
+                        packetsPath = existing.PacketsPath;
+                    }
+                }
+            }
 
             if (!autoSave)
             {
-                capture = session.CaptureSnapshot();
-                if (_savedPaths.TryGetValue(key, out var existing))
-                {
-                    imagePath = existing.ImagePath;
-                    packetsPath = existing.PacketsPath;
-                }
+                if (capture is null)
+                    return;
+
+                var jpeg = capture.ReconstructJpeg();
+                if (jpeg.Length == 0)
+                    return;
+
+                var snapshot = new SsdvSessionSnapshot(
+                    key,
+                    capture.Stats,
+                    jpeg,
+                    capture.LastPacketUtc,
+                    SatelliteNameProvider?.Invoke(),
+                    imagePath,
+                    packetsPath);
+
+                SessionUpdated?.Invoke(snapshot);
+                return;
             }
         }
-
-        if (autoSave)
+        finally
         {
-            SaveSessionToFolder(key, settings);
-            return;
+            _clearGate.ExitReadLock();
         }
 
-        if (capture is null)
-            return;
-
-        var jpeg = capture.ReconstructJpeg();
-        if (jpeg.Length == 0)
-            return;
-
-        lock (_gate)
-        {
-            if (_sessionGeneration != capturedGeneration)
-                return;
-        }
-
-        var snapshot = new SsdvSessionSnapshot(
-            key,
-            capture.Stats,
-            jpeg,
-            capture.LastPacketUtc,
-            SatelliteNameProvider?.Invoke(),
-            imagePath,
-            packetsPath);
-
-        SessionUpdated?.Invoke(snapshot);
+        SaveSessionToFolder(key, settings);
     }
 
     private SsdvImageKey? IngestRawJpeg(
         SsdvRawJpegFrame frame,
+        long receptionRunId,
         SsdvSettings settings,
         bool forceEmit)
     {
@@ -543,11 +558,29 @@ public sealed class SsdvReceiverService : IDisposable
         var label = string.IsNullOrWhiteSpace(frame.SourceId)
             ? (string.IsNullOrWhiteSpace(SatelliteNameProvider?.Invoke()) ? "GEOSCAN" : SatelliteNameProvider!.Invoke()!.ToUpperInvariant())
             : frame.SourceId.ToUpperInvariant();
-        var key = new SsdvImageKey(label, frame.ImageId);
 
+        SsdvImageKey key;
         lock (_gate)
         {
             _activeSettings = settings;
+
+            int resolvedImageId;
+            if (frame.IsGeneratedImageId)
+            {
+                var runKey = (receptionRunId, label, frame.ImageId);
+                if (!_generatedRawIdMap.TryGetValue(runKey, out resolvedImageId))
+                {
+                    _nextGeneratedRawIdBySource.TryGetValue(label, out resolvedImageId);
+                    _nextGeneratedRawIdBySource[label] = resolvedImageId + 1;
+                    _generatedRawIdMap[runKey] = resolvedImageId;
+                }
+            }
+            else
+            {
+                resolvedImageId = frame.ImageId;
+            }
+
+            key = new SsdvImageKey(label, resolvedImageId);
             if (_rawJpegSessions.TryGetValue(key, out var state))
             {
                 state.JpegBytes = jpegBytes;
@@ -584,54 +617,54 @@ public sealed class SsdvReceiverService : IDisposable
 
     private void EmitAndPersistRawJpeg(SsdvImageKey key, SsdvSettings settings, bool forceEmit)
     {
-        RawJpegCapture? capture = null;
-        string? imagePath = null;
         var autoSave = settings.AutoSaveImages;
-        long capturedGeneration;
-
-        lock (_gate)
+        _clearGate.EnterReadLock();
+        try
         {
-            if (!_rawJpegSessions.TryGetValue(key, out var state))
-                return;
+            RawJpegCapture? capture = null;
+            string? imagePath = null;
 
-            var now = DateTime.UtcNow;
-            var shouldEmit = forceEmit || state.HasEoi || (now - _lastPreviewEmitUtc) >= PreviewThrottle;
-            if (!shouldEmit)
+            lock (_gate)
             {
-                _pendingRawKeys.Add(key);
-                ArmFlushTimerUnlocked();
-                return;
-            }
+                if (!_rawJpegSessions.TryGetValue(key, out var state))
+                    return;
 
-            _pendingRawKeys.Remove(key);
-            _lastPreviewEmitUtc = now;
-            capturedGeneration = _sessionGeneration;
+                var now = DateTime.UtcNow;
+                var shouldEmit = forceEmit || state.HasEoi || (now - _lastPreviewEmitUtc) >= PreviewThrottle;
+                if (!shouldEmit)
+                {
+                    _pendingRawKeys.Add(key);
+                    ArmFlushTimerUnlocked();
+                    return;
+                }
+
+                _pendingRawKeys.Remove(key);
+                _lastPreviewEmitUtc = now;
+
+                if (!autoSave)
+                {
+                    capture = state.CaptureSnapshot();
+                    if (_savedPaths.TryGetValue(key, out var existing))
+                        imagePath = existing.ImagePath;
+                }
+            }
 
             if (!autoSave)
             {
-                capture = state.CaptureSnapshot();
-                if (_savedPaths.TryGetValue(key, out var existing))
-                    imagePath = existing.ImagePath;
+                if (capture is null)
+                    return;
+
+                var snapshot = BuildRawJpegSnapshot(key, capture, SatelliteNameProvider?.Invoke(), imagePath);
+                SessionUpdated?.Invoke(snapshot);
+                return;
             }
         }
-
-        if (autoSave)
+        finally
         {
-            SaveSessionToFolder(key, settings);
-            return;
+            _clearGate.ExitReadLock();
         }
 
-        if (capture is null)
-            return;
-
-        lock (_gate)
-        {
-            if (_sessionGeneration != capturedGeneration)
-                return;
-        }
-
-        var snapshot = BuildRawJpegSnapshot(key, capture, SatelliteNameProvider?.Invoke(), imagePath);
-        SessionUpdated?.Invoke(snapshot);
+        SaveSessionToFolder(key, settings);
     }
 
     private void ArmFlushTimerUnlocked()
@@ -743,7 +776,7 @@ public sealed class SsdvReceiverService : IDisposable
         }
     }
 
-    private async Task RunAudioLoopAsync(ISsdvAudioPipeline pipeline, CancellationToken ct)
+    private async Task RunAudioLoopAsync(ISsdvAudioPipeline pipeline, long receptionRunId, CancellationToken ct)
     {
         var buffer = new float[4096];
         try
@@ -769,7 +802,7 @@ public sealed class SsdvReceiverService : IDisposable
 
                 void OnRawJpeg(SsdvRawJpegFrame frame)
                 {
-                    if (IngestRawJpeg(frame, currentSettings, forceEmit: false).HasValue)
+                    if (IngestRawJpeg(frame, receptionRunId, currentSettings, forceEmit: false).HasValue)
                         RaiseStatusChanged();
                 }
 

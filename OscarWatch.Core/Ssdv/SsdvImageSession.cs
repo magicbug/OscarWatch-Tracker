@@ -1,7 +1,7 @@
 namespace OscarWatch.Core.Ssdv;
 
-/// <summary>Key identifying a unique SSDV or raw-JPEG image stream.</summary>
-public readonly record struct SsdvImageKey(string Callsign, int ImageId);
+/// <summary>Key identifying a unique SSDV or raw-JPEG image stream (including wraparound generation).</summary>
+public readonly record struct SsdvImageKey(string Callsign, int ImageId, int Generation = 0);
 
 /// <summary>Per-packet reception state for UI coverage visualizations.</summary>
 public enum SsdvPacketSlotState : byte
@@ -80,6 +80,42 @@ public sealed class SsdvImageSession
         : (_systematicPackets.Count > 0 ? _highestSystematicId + 1 : 0);
 
     public bool IsComplete => _eoiPacketId.HasValue && _systematicPackets.Count >= _eoiPacketId.Value + 1;
+
+    /// <summary>
+    /// Returns <see langword="true"/> when <paramref name="packet"/> clearly belongs to a different image
+    /// reusing the same <c>(Callsign, ImageId)</c> (for example after an 8-bit image ID wraparound or
+    /// spacecraft reboot) rather than being a genuine retransmission of this session.
+    /// </summary>
+    public bool ConflictsWith(SsdvPacket packet)
+    {
+        ArgumentNullException.ThrowIfNull(packet);
+        var h = packet.Header;
+
+        if (h.IsErasureFec)
+        {
+            return _erasureFecPackets.TryGetValue(h.PacketId, out var existingFec)
+                && !existingFec.RawBytes.AsSpan().SequenceEqual(packet.RawBytes);
+        }
+
+        if (_referenceHeader is { } r
+            && (h.WidthMcu != r.WidthMcu
+                || h.HeightMcu != r.HeightMcu
+                || h.Quality != r.Quality
+                || h.Subsampling != r.Subsampling))
+        {
+            return true;
+        }
+
+        if (_systematicPackets.TryGetValue(h.PacketId, out var existing))
+        {
+            return existing.Header.McuOffset != h.McuOffset
+                || existing.Header.McuId != h.McuId
+                || existing.Header.IsEoi != h.IsEoi
+                || !existing.Payload.SequenceEqual(packet.Payload);
+        }
+
+        return false;
+    }
 
     /// <summary>
     /// Adds a validated packet to this session. Deduplicates by <see cref="SsdvPacketHeader.PacketId"/>,

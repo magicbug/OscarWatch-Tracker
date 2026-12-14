@@ -393,6 +393,50 @@ public sealed class SsdvGfskAndGmskTests
             SsdvPaths.PictureStem(now, "Geoscan-2", "GEOSCAN-2", 263));
     }
 
+    [Fact]
+    public void SsdvReceiverService_namespaces_geoscan_v1_generated_ids_across_separate_wav_decodes()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"oscarwatch-geoscan-v1-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var wire = new List<byte>();
+            wire.AddRange(Enumerable.Repeat((byte)0xAA, 32));
+            for (var offset = 0; offset < ColorFecRefJpeg.Length; offset += 56)
+            {
+                var len = Math.Min(56, ColorFecRefJpeg.Length - offset);
+                var mtype = offset == 0 ? (ushort)0x0901 : (ushort)0x0905;
+                var payload = GeoscanDeframer.BuildV1ImagePayload(0x01, mtype, (uint)offset, ColorFecRefJpeg.AsSpan(offset, len));
+                wire.AddRange(GeoscanDeframer.EncodeFrame(payload, preambleBytes: 8));
+            }
+
+            wire.AddRange(Enumerable.Repeat((byte)0xAA, 16));
+            var baseband = GeoscanGfsk9600Pipeline.ModulateBaseband9600(wire.ToArray(), sampleRate: 48000);
+            var wav1 = Path.Combine(tempDir, "pass1.wav");
+            var wav2 = Path.Combine(tempDir, "pass2.wav");
+            WriteMonoPcm16Wav(wav1, baseband, 48000);
+            WriteMonoPcm16Wav(wav2, baseband, 48000);
+
+            using var audio = new SsdvAudioService();
+            using var receiver = new SsdvReceiverService(audio);
+            var snapshots = new Dictionary<SsdvImageKey, SsdvSessionSnapshot>();
+            receiver.SessionUpdated += s => snapshots[s.Key] = s;
+
+            var settings = new SsdvSettings { OutputFolder = tempDir, AutoSaveImages = true };
+            receiver.DecodeWavFile(wav1, SsdvProfileId.GeoscanGfsk9600, settings);
+            receiver.DecodeWavFile(wav2, SsdvProfileId.GeoscanGfsk9600, settings);
+
+            Assert.Equal(2, snapshots.Count);
+            var savedPaths = snapshots.Values.Select(s => s.SavedImagePath).Distinct().ToList();
+            Assert.Equal(2, savedPaths.Count);
+            Assert.All(savedPaths, p => Assert.True(File.Exists(p)));
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, recursive: true); } catch { /* ignore */ }
+        }
+    }
+
     private static void FeedInChunks(float[] samples, int chunkSize, Action<ReadOnlySpan<float>> feed)
     {
         for (var offset = 0; offset < samples.Length; offset += chunkSize)

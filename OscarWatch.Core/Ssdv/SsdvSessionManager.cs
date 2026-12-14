@@ -10,6 +10,8 @@ namespace OscarWatch.Core.Ssdv;
 public sealed class SsdvSessionManager
 {
     private readonly Dictionary<SsdvImageKey, SsdvImageSession> _sessions = new();
+    private readonly Dictionary<(string Callsign, int RawImageId), SsdvImageKey> _activeKeys = new();
+    private readonly Dictionary<(string Callsign, int RawImageId), int> _nextGeneration = new();
     private readonly List<SsdvImageKey> _order = [];
 
     public SsdvImageKey? ActiveKey { get; private set; }
@@ -56,11 +58,25 @@ public sealed class SsdvSessionManager
     {
         ArgumentNullException.ThrowIfNull(packet);
 
-        var key = new SsdvImageKey(packet.Header.Callsign, packet.Header.ImageId);
-        if (!_sessions.TryGetValue(key, out var session))
+        var baseId = (packet.Header.Callsign, (int)packet.Header.ImageId);
+        SsdvImageKey key;
+        SsdvImageSession session;
+
+        if (_activeKeys.TryGetValue(baseId, out var currentKey)
+            && _sessions.TryGetValue(currentKey, out var currentSession)
+            && !currentSession.ConflictsWith(packet))
         {
+            key = currentKey;
+            session = currentSession;
+        }
+        else
+        {
+            _nextGeneration.TryGetValue(baseId, out var gen);
+            _nextGeneration[baseId] = gen + 1;
+            key = new SsdvImageKey(packet.Header.Callsign, packet.Header.ImageId, gen);
             session = new SsdvImageSession(key);
             _sessions[key] = session;
+            _activeKeys[baseId] = key;
             _order.Add(key);
         }
 
@@ -82,6 +98,8 @@ public sealed class SsdvSessionManager
     public void Clear()
     {
         _sessions.Clear();
+        _activeKeys.Clear();
+        _nextGeneration.Clear();
         _order.Clear();
         ActiveKey = null;
         TotalValidPackets = 0;
