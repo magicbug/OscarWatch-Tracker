@@ -158,8 +158,11 @@ public partial class App : Application
         services.AddSingleton(CreateSstvPictureUploader);
         services.AddSingleton<OscarWatch.Sstv.SstvAudioService>();
         services.AddSingleton<OscarWatch.Sstv.SstvReceiverService>();
+        services.AddSingleton<OscarWatch.Ssdv.SsdvAudioService>();
+        services.AddSingleton<OscarWatch.Ssdv.SsdvReceiverService>();
         services.AddSingleton<IKeepAwake, KeepAwakeService>();
         services.AddSingleton<SstvViewModel>();
+        services.AddSingleton<SsdvViewModel>();
         services.AddSingleton<OscarWatch.Services.QsoLogbookEntryBridge>();
         services.AddSingleton<OscarWatch.Cw.CwAudioService>();
         services.AddSingleton<OscarWatch.Cw.CwReceiverService>();
@@ -244,6 +247,7 @@ public partial class App : Application
         try
         {
             SstvViewModel.ReleaseActiveBitmapsOnUiThread();
+            SsdvViewModel.ReleaseActiveBitmapsOnUiThread();
             OscarWatchHttpClients.DisposeSharedHandler();
             DisposeServices();
         }

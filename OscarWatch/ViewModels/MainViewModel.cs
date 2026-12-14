@@ -3512,6 +3512,28 @@ public partial class MainViewModel : ViewModelBase
         window.Show(App.MainWindow);
     }
 
+    private static SsdvWindow? _openSsdvWindow;
+
+    [RelayCommand]
+    private void OpenSsdv()
+    {
+        _trackerSnapshot.FocusedNoradId = FocusedNoradId;
+        if (_openSsdvWindow is { IsVisible: true })
+        {
+            _openSsdvWindow.Activate();
+            return;
+        }
+
+        var vm = App.Services.GetRequiredService<SsdvViewModel>();
+        var window = new SsdvWindow { DataContext = vm };
+        window.Closed += (_, _) => _openSsdvWindow = null;
+        _openSsdvWindow = window;
+        if (App.MainWindow is null)
+            return;
+
+        window.Show(App.MainWindow);
+    }
+
     private static CwWindow? _openCwWindow;
 
     [RelayCommand]

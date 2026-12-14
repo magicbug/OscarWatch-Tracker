@@ -1,0 +1,73 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:OscarWatch.ViewModels"
+        xmlns:loc="using:OscarWatch.Localization"
+        x:Class="OscarWatch.Views.SsdvSettingsWindow"
+        x:DataType="vm:SsdvViewModel"
+        Title="{loc:Localize Key=Window.SsdvSettings.Title}"
+        Width="560"
+        Height="470"
+        MinWidth="480"
+        MinHeight="380"
+        WindowStartupLocation="CenterOwner"
+        CanResize="True">
+  <DockPanel Margin="14">
+    <StackPanel DockPanel.Dock="Bottom"
+                Orientation="Horizontal"
+                HorizontalAlignment="Right"
+                Margin="0,12,0,0">
+      <Button Content="{loc:Localize Key=Common.Close}"
+              Classes="dialog-footer"
+              Click="OnCloseClick"
+              IsDefault="True"
+              IsCancel="True"
+              MinWidth="100" />
+    </StackPanel>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel Spacing="10">
+        <TextBlock Text="{loc:Localize Key=Ssdv.Settings.Audio}" FontSize="13" FontWeight="SemiBold" />
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+          <TextBlock Grid.Column="0" Text="{loc:Localize Key=Ssdv.Settings.InputDevice}" VerticalAlignment="Center" />
+          <ComboBox Grid.Column="1"
+                    ItemsSource="{Binding InputDeviceOptions}"
+                    SelectedItem="{Binding SelectedInputDevice}"
+                    HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{loc:Localize Key=Ssdv.Settings.InputDevice}" />
+          <Button Grid.Column="2"
+                  Content="{loc:Localize Key=Ssdv.Settings.Refresh}"
+                  Command="{Binding RefreshInputDevicesCommand}"
+                  IsEnabled="{Binding CanStart}" />
+        </Grid>
+
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <TextBlock Grid.Column="0" Text="{loc:Localize Key=Ssdv.Settings.ChannelMode}" VerticalAlignment="Center" />
+          <ComboBox Grid.Column="1"
+                    ItemsSource="{Binding ChannelModeOptions}"
+                    SelectedItem="{Binding SelectedChannelModeOption}"
+                    HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{loc:Localize Key=Ssdv.Settings.ChannelMode}" />
+        </Grid>
+
+        <Separator Margin="0,4" />
+        <TextBlock Text="{loc:Localize Key=Ssdv.Settings.Network}" FontSize="13" FontWeight="SemiBold" />
+        <CheckBox Content="{loc:Localize Key=Ssdv.Settings.UdpEnabled}" IsChecked="{Binding UdpListenEnabled}" />
+        <StackPanel Orientation="Horizontal" Spacing="10" Margin="28,0,0,0">
+          <TextBlock Text="{loc:Localize Key=Ssdv.Settings.UdpPort}" VerticalAlignment="Center" />
+          <NumericUpDown Value="{Binding UdpListenPort}"
+                         IsEnabled="{Binding UdpListenEnabled}"
+                         Minimum="1024" Maximum="65535" Increment="1"
+                         FormatString="0"
+                         Width="140"
+                         AutomationProperties.Name="{loc:Localize Key=Ssdv.Settings.UdpPort}" />
+        </StackPanel>
+
+        <Separator Margin="0,4" />
+        <TextBlock Text="{loc:Localize Key=Ssdv.Settings.Storage}" FontSize="13" FontWeight="SemiBold" />
+        <CheckBox Content="{loc:Localize Key=Ssdv.Settings.AutoSave}" IsChecked="{Binding AutoSaveImages}" />
+        <CheckBox Content="{loc:Localize Key=Ssdv.Settings.SaveRawPackets}" IsChecked="{Binding SaveRawPackets}" />
+        <CheckBox Content="{loc:Localize Key=Ssdv.Settings.KeepAwake}" IsChecked="{Binding KeepAwakeWhileListening}" />
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

@@ -8542,4 +8542,154 @@ LOS: {2}
   <data name="Terminal.Modem.Fx25.Help">
     <value>Reed-Solomon FEC ที่เข้ากันได้ย้อนหลังสำหรับ 1200 AFSK (ใช้งานร่วมกับ Direwolf และ UZ7HO ได้) ควรตั้งเป็นรับอย่างเดียวสำหรับดิจิพีทเตอร์ดาวเทียมที่หนาแน่น เช่น ISS</value>
   </data>
+  <data name="Menu.Tools.Ssdv" xml:space="preserve">
+    <value>SSDV</value>
+  </data>
+  <data name="Window.Ssdv.Title" xml:space="preserve">
+    <value>SSDV Receiver</value>
+  </data>
+  <data name="Window.SsdvSettings.Title" xml:space="preserve">
+    <value>SSDV Settings</value>
+  </data>
+  <data name="Ssdv.OpenSettings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Ssdv.Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Ssdv.Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Ssdv.Profile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="Ssdv.Profile.Auto" xml:space="preserve">
+    <value>Auto (from satellite)</value>
+  </data>
+  <data name="Ssdv.Profile.PacketStream" xml:space="preserve">
+    <value>Raw Packet Stream / UDP</value>
+  </data>
+  <data name="Ssdv.Profile.Io86Il2p" xml:space="preserve">
+    <value>IO-86 (1k2 AFSK IL2P)</value>
+  </data>
+  <data name="Ssdv.Profile.HadesFsk" xml:space="preserve">
+    <value>HADES (FSK 0xBF35)</value>
+  </data>
+  <data name="Ssdv.Profile.GeoscanGfsk" xml:space="preserve">
+    <value>Geoscan (9k6 GFSK)</value>
+  </data>
+  <data name="Ssdv.Profile.HadesGmsk" xml:space="preserve">
+    <value>AO-129/130 (9k6 GMSK)</value>
+  </data>
+  <data name="Ssdv.Profile.Ao123Bpsk" xml:space="preserve">
+    <value>AO-123 / BY70-4 (9k6 BPSK CCSDS)</value>
+  </data>
+  <data name="Ssdv.ChannelMode.Mono" xml:space="preserve">
+    <value>Mono audio / discriminator</value>
+  </data>
+  <data name="Ssdv.ChannelMode.StereoIq" xml:space="preserve">
+    <value>Stereo I/Q (SDR baseband)</value>
+  </data>
+  <data name="Ssdv.ImportPackets" xml:space="preserve">
+    <value>Import .ssdv...</value>
+  </data>
+  <data name="Ssdv.Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Ssdv.OpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="Ssdv.Level" xml:space="preserve">
+    <value>Level</value>
+  </data>
+  <data name="Ssdv.Progress" xml:space="preserve">
+    <value>Packet progress</value>
+  </data>
+  <data name="Ssdv.Picture" xml:space="preserve">
+    <value>Decoded SSDV image</value>
+  </data>
+  <data name="Ssdv.Gallery" xml:space="preserve">
+    <value>Decoded images</value>
+  </data>
+  <data name="Ssdv.SaveImage" xml:space="preserve">
+    <value>Save image</value>
+  </data>
+  <data name="Ssdv.EmptyCaption" xml:space="preserve">
+    <value>Waiting for SSDV packets...</value>
+  </data>
+  <data name="Ssdv.Input.Default" xml:space="preserve">
+    <value>System default input</value>
+  </data>
+  <data name="Ssdv.PacketProgress" xml:space="preserve">
+    <value>Packets: {0} / {1} (RS fixed {2} B)</value>
+  </data>
+  <data name="Ssdv.Telemetry" xml:space="preserve">
+    <value>Total valid packets: {0}  |  RS corrected: {1} B  |  Erasure recovered: {2}</value>
+  </data>
+  <data name="Ssdv.Status.Idle" xml:space="preserve">
+    <value>Stopped — click Start or import an .ssdv packet file.</value>
+  </data>
+  <data name="Ssdv.Status.Ready" xml:space="preserve">
+    <value>Ready.</value>
+  </data>
+  <data name="Ssdv.Status.ListeningUdp" xml:space="preserve">
+    <value>Listening for SSDV packets on UDP port {0}.</value>
+  </data>
+  <data name="Ssdv.Status.ListeningAudio" xml:space="preserve">
+    <value>Listening on audio ({0}).</value>
+  </data>
+  <data name="Ssdv.Status.ListeningAudioAndUdp" xml:space="preserve">
+    <value>Listening on audio ({0}) and UDP port {1}.</value>
+  </data>
+  <data name="Ssdv.Status.Saved" xml:space="preserve">
+    <value>Saved {0}.</value>
+  </data>
+  <data name="Ssdv.Status.Imported" xml:space="preserve">
+    <value>Imported {0} ({1} image(s) updated).</value>
+  </data>
+  <data name="Ssdv.Status.NoPacketsFound" xml:space="preserve">
+    <value>No valid SSDV packets found in {0}.</value>
+  </data>
+  <data name="Ssdv.Status.Error" xml:space="preserve">
+    <value>SSDV error: {0}</value>
+  </data>
+  <data name="Ssdv.Picker.Title" xml:space="preserve">
+    <value>Import SSDV packet file</value>
+  </data>
+  <data name="Ssdv.Picker.Packets" xml:space="preserve">
+    <value>SSDV packet files</value>
+  </data>
+  <data name="Ssdv.Settings.Audio" xml:space="preserve">
+    <value>Audio input</value>
+  </data>
+  <data name="Ssdv.Settings.InputDevice" xml:space="preserve">
+    <value>Input device</value>
+  </data>
+  <data name="Ssdv.Settings.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Ssdv.Settings.ChannelMode" xml:space="preserve">
+    <value>Channel mode</value>
+  </data>
+  <data name="Ssdv.Settings.Network" xml:space="preserve">
+    <value>UDP packet input</value>
+  </data>
+  <data name="Ssdv.Settings.UdpEnabled" xml:space="preserve">
+    <value>Listen for raw SSDV packets over UDP</value>
+  </data>
+  <data name="Ssdv.Settings.UdpPort" xml:space="preserve">
+    <value>UDP port</value>
+  </data>
+  <data name="Ssdv.Settings.Storage" xml:space="preserve">
+    <value>Saving and power</value>
+  </data>
+  <data name="Ssdv.Settings.AutoSave" xml:space="preserve">
+    <value>Automatically save decoded JPEG images</value>
+  </data>
+  <data name="Ssdv.Settings.SaveRawPackets" xml:space="preserve">
+    <value>Save raw .ssdv packet archive alongside JPEG</value>
+  </data>
+  <data name="Ssdv.Settings.KeepAwake" xml:space="preserve">
+    <value>Keep computer awake while listening</value>
+  </data>
 </root>
