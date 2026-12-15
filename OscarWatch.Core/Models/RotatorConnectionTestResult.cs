@@ -4,6 +4,7 @@ public enum RotatorConnectionTestOutcome
 {
     ConnectedWithPosition,
     ConnectedNoPosition,
+    ConnectedPositionFailed,
     Failed
 }
 

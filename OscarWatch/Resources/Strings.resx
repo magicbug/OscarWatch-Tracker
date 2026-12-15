@@ -3764,7 +3764,7 @@ Continue?</value>
     <value>MuseLab AntRunner over USB. Point it north and level before power-on.</value>
   </data>
   <data name="Settings.Rotator.TypeNote.RotCtlTcp">
-    <value>Hamlib rotctld over TCP (default port 4533), including compatible network adaptors such as the G-5500 Hamlib Adaptor.</value>
+    <value>Reads position, moves, and stops over the rotctld TCP protocol (default port 4533, e.g. rotctld or compatible network adaptors). Does not include general Hamlib setup, device back-end support, or Hamlib radio control.</value>
   </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>Azimuth only</value>
@@ -3821,7 +3821,7 @@ Continue?</value>
     <value>Compass heading at the physical anticlockwise travel limit (0° north, 180° south). This is not a calibration offset.</value>
   </data>
   <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
-    <value>OscarWatch connects as a TCP client using the Hamlib rotctld protocol (p / P / S). Default TCP port is 4533. Works with Hamlib rotctld and compatible network adaptors such as the G-5500 Hamlib Adaptor.</value>
+    <value>OscarWatch connects as a TCP client using rotctld commands (p / P / S) on port 4533 by default. This covers rotator position, move, and stop only — it does not configure Hamlib back ends or add Hamlib radio control.</value>
   </data>
   <data name="Settings.Rotator.TestConnection">
     <value>Test connection</value>
@@ -3840,6 +3840,9 @@ Continue?</value>
   </data>
   <data name="Settings.Rotator.NetworkConnectionNoPosition">
     <value>Connected, but no position reply was received.</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionPositionFailed" xml:space="preserve">
+    <value>Connected, but the position request failed ({0}).</value>
   </data>
   <data name="Settings.Rotator.NetworkConnectionFailed">
     <value>Connection failed: {0}</value>

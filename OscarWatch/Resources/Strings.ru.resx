@@ -3716,7 +3716,7 @@ LOS: {2}
     <value>MuseLab AntRunner по USB. Перед включением направьте на север и выставьте по горизонту.</value>
   </data>
   <data name="Settings.Rotator.TypeNote.RotCtlTcp">
-    <value>Hamlib rotctld по TCP (порт по умолчанию 4533), включая совместимые сетевые адаптеры, такие как G-5500 Hamlib Adaptor.</value>
+    <value>Считывает положение, перемещает и останавливает по протоколу TCP rotctld (порт по умолчанию 4533, например rotctld или совместимые сетевые адаптеры). Не включает общую поддержку Hamlib, настройку бэкендов или управление трансивером через Hamlib.</value>
   </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>Только азимут</value>
@@ -3773,7 +3773,7 @@ LOS: {2}
     <value>Азимут по компасу при повороте против часовой стрелки до механического упора (0° на север, 180° на юг). Это не калибровочная поправка.</value>
   </data>
   <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
-    <value>OscarWatch подключается как TCP-клиент по протоколу Hamlib rotctld (p / P / S). TCP-порт по умолчанию — 4533. Работает с Hamlib rotctld и совместимыми сетевыми адаптерами, такими как G-5500 Hamlib Adaptor.</value>
+    <value>OscarWatch подключается как TCP-клиент по командам rotctld (p / P / S), порт по умолчанию 4533. Поддерживаются только чтение позиции, поворот и остановка — без настройки бэкендов и управления радио Hamlib.</value>
   </data>
   <data name="Settings.Rotator.TestConnection">
     <value>Проверить подключение</value>
@@ -3792,6 +3792,9 @@ LOS: {2}
   </data>
   <data name="Settings.Rotator.NetworkConnectionNoPosition">
     <value>Подключено, но ответ о положении не получен.</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionPositionFailed" xml:space="preserve">
+    <value>Подключено, но запрос позиции завершился ошибкой ({0}).</value>
   </data>
   <data name="Settings.Rotator.NetworkConnectionFailed">
     <value>Ошибка подключения: {0}</value>

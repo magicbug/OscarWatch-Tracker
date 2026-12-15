@@ -63,9 +63,51 @@ internal sealed class RotCtlTcpClient : IDisposable
         }
     }
 
-    /// <summary>Sends a command expecting an <c>RPRT &lt;code&gt;</c> reply (e.g. <c>P</c> or <c>S</c>).</summary>
+    /// <summary>Sends an idempotent command expecting an <c>RPRT &lt;code&gt;</c> reply (e.g. <c>S</c>).</summary>
     public string SendExpectReport(string command) =>
         SendWithSingleReconnect(command, RotCtlCodec.HasCompleteReportReply);
+
+    /// <summary>
+    /// Sends a motion command (<c>P</c>) once without blindly resending it if the connection
+    /// drops while waiting for <c>RPRT</c>. On failure the socket is closed cleanly and the caller
+    /// can reconnect and poll position before deciding whether another move is needed.
+    /// </summary>
+    public string SendMoveOnce(string command)
+    {
+        lock (_gate)
+        {
+            if (_client?.Connected != true || _stream is null || IsPeerClosedUnlocked())
+            {
+                DisconnectUnlocked(sendQuit: false);
+                ConnectUnlocked();
+            }
+
+            try
+            {
+                return TransactUnlocked(command, RotCtlCodec.HasCompleteReportReply);
+            }
+            catch
+            {
+                DisconnectUnlocked(sendQuit: false);
+                throw;
+            }
+        }
+    }
+
+    private bool IsPeerClosedUnlocked()
+    {
+        var socket = _client?.Client;
+        if (socket is null)
+            return true;
+        try
+        {
+            return socket.Poll(0, SelectMode.SelectRead) && socket.Available == 0;
+        }
+        catch
+        {
+            return true;
+        }
+    }
 
     /// <summary>Sends a <c>p</c> position query expecting two coordinate lines (or an <c>RPRT</c> error).</summary>
     public string SendExpectPosition(string command) =>

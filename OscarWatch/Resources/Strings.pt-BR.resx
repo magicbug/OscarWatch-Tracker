@@ -3716,7 +3716,7 @@ Continuar?</value>
     <value>MuseLab AntRunner via USB. Aponte para o norte e nivele antes de ligar.</value>
   </data>
   <data name="Settings.Rotator.TypeNote.RotCtlTcp">
-    <value>Hamlib rotctld via TCP (porta padrão 4533), incluindo adaptadores de rede compatíveis como o G-5500 Hamlib Adaptor.</value>
+    <value>Lê posição, move e para pelo protocolo TCP rotctld (porta padrão 4533, ex.: rotctld ou adaptadores de rede compatíveis). Não inclui suporte geral ao Hamlib, configuração de backends ou controle de rádio via Hamlib.</value>
   </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>Somente azimute</value>
@@ -3773,7 +3773,7 @@ Continuar?</value>
     <value>Rumo da bússola no limite físico de rotação no sentido anti-horário (0° norte, 180° sul). Não é uma correção de calibração.</value>
   </data>
   <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
-    <value>O OscarWatch conecta-se como cliente TCP usando o protocolo Hamlib rotctld (p / P / S). A porta TCP padrão é 4533. Funciona com Hamlib rotctld e adaptadores de rede compatíveis como o G-5500 Hamlib Adaptor.</value>
+    <value>O OscarWatch conecta-se como cliente TCP usando comandos rotctld (p / P / S), porta padrão 4533. Cobre apenas posição, movimento e parada — não configura backends do Hamlib nem adiciona controle de rádio.</value>
   </data>
   <data name="Settings.Rotator.TestConnection">
     <value>Testar conexão</value>
@@ -3792,6 +3792,9 @@ Continuar?</value>
   </data>
   <data name="Settings.Rotator.NetworkConnectionNoPosition">
     <value>Conectado, mas nenhuma resposta de posição foi recebida.</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionPositionFailed" xml:space="preserve">
+    <value>Conectado, mas a solicitação de posição falhou ({0}).</value>
   </data>
   <data name="Settings.Rotator.NetworkConnectionFailed">
     <value>Falha na conexão: {0}</value>

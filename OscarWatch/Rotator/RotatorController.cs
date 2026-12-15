@@ -104,6 +104,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
     private SatelliteTrackState? _cachedTarget;
     private RotatorConnectionKind _connectionKind = RotatorConnectionKind.Disconnected;
     private string? _connectionDetail;
+    private string? _unconfirmedStopDetail;
     private RotatorPositionStatus _positionStatus = new(false, null, null);
 
     // Keyhole avoidance state
@@ -422,6 +423,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
                 case RotatorCommandKind.ResumeTracking:
                     _cachedSettings = command.Settings;
                     _trackingHoldAfterStop = false;
+                    _unconfirmedStopDetail = null;
                     break;
 
                 case RotatorCommandKind.SetStandby:
@@ -490,8 +492,16 @@ public sealed class RotatorController : IRotatorController, IDisposable
         if (!EnsureConnected(settings))
             return;
 
-        _connectionKind = RotatorConnectionKind.Connected;
-        _connectionDetail = null;
+        if (_unconfirmedStopDetail is not null && (_trackingHoldAfterStop || _standbyManualActive))
+        {
+            _connectionKind = RotatorConnectionKind.ConnectFailed;
+            _connectionDetail = _unconfirmedStopDetail;
+        }
+        else
+        {
+            _connectionKind = RotatorConnectionKind.Connected;
+            _connectionDetail = null;
+        }
 
         PollPosition();
 
@@ -680,6 +690,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
             el = 0;
 
         _standbyManualActive = true;
+        _unconfirmedStopDetail = null;
         _parked = false;
         CancelParkUnwind();
         if (!AllowAzimuth(az))
@@ -712,11 +723,31 @@ public sealed class RotatorController : IRotatorController, IDisposable
 
     private void StopOnWorker(RotatorSettings settings)
     {
+        // Hold tracking and cancel pending moves/park-unwind immediately before attempting
+        // hardware I/O so a disconnected controller or rejected Stop command cannot allow
+        // the next tracking tick to resume slewing without an explicit Resume.
+        _endStopHeld = false;
+        _retryUntilArrived = false;
+        CancelParkUnwind();
+        if (_standbyActive)
+            _standbyManualActive = true; // Stop also cancels a park waiting for a safe route.
+        else
+            _trackingHoldAfterStop = true;
+
         if (!settings.Enabled || !settings.HasConfiguredEndpoint)
             return;
 
         if (!EnsureConnected(settings))
+        {
+            var reason = string.IsNullOrWhiteSpace(_connectionDetail)
+                ? "Hardware stop not confirmed: controller is not connected."
+                : $"Hardware stop not confirmed: {_connectionDetail}";
+            _unconfirmedStopDetail = reason;
+            _connectionKind = RotatorConnectionKind.ConnectFailed;
+            _connectionDetail = reason;
+            RotatorTrace.Event("Stop held locally; hardware stop not confirmed (not connected)");
             return;
+        }
 
         if (_rotator is null)
             return;
@@ -725,19 +756,18 @@ public sealed class RotatorController : IRotatorController, IDisposable
         {
             RotatorTrace.Event("Stop");
             _rotator.Stop();
-            _endStopHeld = false;
-            _retryUntilArrived = false;
-            CancelParkUnwind();
-            if (_standbyActive)
-                _standbyManualActive = true; // Stop also cancels a park waiting for a safe route.
-            else
-                _trackingHoldAfterStop = true;
+            _unconfirmedStopDetail = null;
         }
         catch (Exception ex)
         {
-            RotatorTrace.Event($"Stop failed: {ex.GetType().Name}: {ex.Message}");
-            Log.Warning(ex, "Rotator stop failed");
+            var reason = $"Hardware stop not confirmed: {ex.Message}";
+            _unconfirmedStopDetail = reason;
+            RotatorTrace.Event($"Stop held locally; hardware stop not confirmed ({ex.GetType().Name}: {ex.Message})");
+            Log.Warning(ex, "Rotator stop was not confirmed by hardware; tracking remains held");
             TearDownRotator();
+            _connectionKind = RotatorConnectionKind.ConnectFailed;
+            _connectionDetail = reason;
+            return;
         }
 
         PollPosition();
@@ -759,6 +789,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
             _manualParkActive = false;
             _standbyManualActive = false;
             _trackingHoldAfterStop = false;
+            _unconfirmedStopDetail = null;
             _retryUntilArrived = false;
             _passTrackingActive = false;
             _parkAfterPassStreak = 0;
@@ -814,6 +845,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
         // Standby belongs to the main window, which does not resend it after a disconnect.
         _standbyManualActive = false;
         _trackingHoldAfterStop = false;
+        _unconfirmedStopDetail = null;
         _retryUntilArrived = false;
         _passTrackingActive = false;
         _parkAfterPassStreak = 0;
@@ -1488,17 +1520,30 @@ public sealed class RotatorController : IRotatorController, IDisposable
 
         try
         {
-            var (az, el) = _rotator.ProbePosition();
-            if (az is not null)
-                _displayAzimuth = az;
+            var (az, el) = _rotator.ProbePositionDegrees();
             if (_connectedAzimuthOnly)
-                _displayElevation = null;
-            else if (el is not null)
-                _displayElevation = el;
+                el = null;
+            _latestPoll = (az, el);
+            _endStopGuard.Observe(_cachedSettings, az);
+            if (!_cachedSettings.UsesAzimuthEndStopGuard)
+                _endStopHeld = false;
+            _lastKnownAzimuth = az ?? _lastKnownAzimuth;
+            _lastKnownElevation = el ?? _lastKnownElevation;
 
             RefreshPositionSnapshot();
             dispatch.Completion.TrySetResult(ActiveProbeDecision.Completed(
-                RotatorNetworkConnectionTester.BuildPositionResult(settings, az, el)));
+                RotatorNetworkConnectionTester.BuildPositionResult(settings, DisplayDegrees(az), DisplayDegrees(el))));
+        }
+        catch (RotatorPositionRejectedException ex)
+        {
+            RotatorTrace.Event($"Active network probe position rejected: {ex.Message}");
+            Log.Debug(ex, "Rotator active network probe position request rejected");
+            RefreshPositionSnapshot();
+            dispatch.Completion.TrySetResult(ActiveProbeDecision.Completed(new RotatorConnectionTestResult(
+                RotatorConnectionTestOutcome.ConnectedPositionFailed,
+                null,
+                null,
+                ex.Message)));
         }
         catch (Exception ex)
         {

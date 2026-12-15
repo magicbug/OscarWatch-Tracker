@@ -3716,7 +3716,7 @@
     <value>MuseLab AntRunner，通过 USB 连接。通电前请指向正北并调平。</value>
   </data>
   <data name="Settings.Rotator.TypeNote.RotCtlTcp">
-    <value>通过 TCP 的 Hamlib rotctld（默认端口 4533），包括 G-5500 Hamlib Adaptor 等兼容网络适配器。</value>
+    <value>通过 rotctld TCP 协议（默认端口 4533，如 rotctld 或兼容网络适配器）读取位置、转动和停止。不包含通用 Hamlib 支持、后端配置或 Hamlib 电台控制。</value>
   </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>仅方位角</value>
@@ -3773,7 +3773,7 @@
     <value>逆时针转到机械限位时的罗盘方位角（0° 为北，180° 为南）。这不是校准偏移量。</value>
   </data>
   <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
-    <value>OscarWatch 作为 TCP 客户端使用 Hamlib rotctld 协议（p / P / S）连接。默认 TCP 端口为 4533。兼容 Hamlib rotctld 以及 G-5500 Hamlib Adaptor 等网络适配器。</value>
+    <value>OscarWatch 作为 TCP 客户端使用 rotctld 命令（p / P / S，默认端口 4533）连接。仅涵盖位置读取、转动和停止，不负责 Hamlib 后端配置或电台控制。</value>
   </data>
   <data name="Settings.Rotator.TestConnection">
     <value>测试连接</value>
@@ -3792,6 +3792,9 @@
   </data>
   <data name="Settings.Rotator.NetworkConnectionNoPosition">
     <value>已连接，但未收到位置响应。</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionPositionFailed" xml:space="preserve">
+    <value>已连接，但位置查询失败 ({0})。</value>
   </data>
   <data name="Settings.Rotator.NetworkConnectionFailed">
     <value>连接失败：{0}</value>

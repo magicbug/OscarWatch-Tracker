@@ -255,8 +255,18 @@ public sealed class RotCtlTcpRotatorTests
         Assert.True(server.WaitForQuit(TimeSpan.FromSeconds(2)));
 
         server.FailGetPosWithError = true;
-        var noPos = RotatorNetworkConnectionTester.Test(settings);
+        server.GetPosErrorCode = -1;
+        var rejected = RotatorNetworkConnectionTester.Test(settings);
+        Assert.Equal(RotatorConnectionTestOutcome.ConnectedPositionFailed, rejected.Outcome);
+        Assert.Contains("RPRT -1", rejected.ErrorMessage, StringComparison.Ordinal);
+
+        server.FailGetPosWithError = false;
+        server.IgnoreGetPos = true;
+        var noPos = RotatorNetworkConnectionTester.Test(
+            settings,
+            s => new RotCtlTcpRotator(s.NetworkHost, s.NetworkPort, commandTimeoutMs: 250, stopOnDispose: false));
         Assert.Equal(RotatorConnectionTestOutcome.ConnectedNoPosition, noPos.Outcome);
+        server.IgnoreGetPos = false;
 
         // Unreachable port fails cleanly.
         int closedPort;
@@ -956,8 +966,12 @@ public sealed class RotCtlTcpRotatorTests
 
         public int Port { get; }
         public bool FailGetPosWithError { get; set; }
+        public int GetPosErrorCode { get; set; } = 1;
+        public bool IgnoreGetPos { get; set; }
         public bool FailSetPosWithError { get; set; }
         public bool FailStopWithError { get; set; }
+        public bool DropAfterAcceptingMoveOnce { get; set; }
+        public bool UpdatePositionOnDroppedMove { get; set; } = true;
         public bool UseLabeledGetPosWithDelayedRprt { get; set; }
         public int AcceptedConnections => Volatile.Read(ref _acceptedConnections);
         public int StopCount => Volatile.Read(ref _stopCount);
@@ -1059,9 +1073,12 @@ public sealed class RotCtlTcpRotatorTests
                         byte[]? delayedTrailer = null;
                         if (text is "p" or "\\get_pos")
                         {
+                            if (IgnoreGetPos)
+                                continue;
+
                             if (FailGetPosWithError)
                             {
-                                replyBytes = Encoding.ASCII.GetBytes("RPRT 1\n");
+                                replyBytes = Encoding.ASCII.GetBytes($"RPRT {GetPosErrorCode}\n");
                             }
                             else
                             {
@@ -1104,6 +1121,15 @@ public sealed class RotCtlTcpRotatorTests
                                 && double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var az)
                                 && double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var el))
                             {
+                                if (DropAfterAcceptingMoveOnce)
+                                {
+                                    DropAfterAcceptingMoveOnce = false;
+                                    if (UpdatePositionOnDroppedMove)
+                                        SetCurrentPosition(az, el);
+                                    shouldClose = true;
+                                    break;
+                                }
+
                                 SetCurrentPosition(az, el);
                                 replyBytes = Encoding.ASCII.GetBytes("RPRT 0\n");
                             }
@@ -1156,4 +1182,209 @@ public sealed class RotCtlTcpRotatorTests
             _quitReceived.Dispose();
         }
     }
+
+    [Fact]
+    public void RotatorController_stop_holds_tracking_even_when_hardware_rejects_stop()
+    {
+        using var server = new RotCtlTcpStubServer(padGetPosTo15BytesWithNuls: false)
+        {
+            FailStopWithError = true
+        };
+        server.SetCurrentPosition(30.0, 10.0);
+
+        var settings = new RotatorSettings
+        {
+            Enabled = true,
+            Type = RotatorType.RotCtlTcp,
+            NetworkHost = "127.0.0.1",
+            NetworkPort = server.Port,
+            TrackStartElevationDeg = -3,
+            MovementThresholdDeg = 1.0,
+            AzimuthRange = RotatorAzimuthRange.Deg450,
+            ElevationRange = RotatorElevationRange.Deg180
+        };
+
+        using var controller = new RotatorController(driverFactory: s =>
+            new RotCtlTcpRotator(s.NetworkHost, s.NetworkPort, commandTimeoutMs: 500, stopOnDispose: false));
+
+        var initialTarget = BuildTrackTarget("25544", 30.0, 10.0);
+        controller.UpdateSynchronously(settings, initialTarget);
+        var movesBeforeStop = server.Commands.Count(c => c.StartsWith("P ", StringComparison.Ordinal));
+        Assert.Equal(1, movesBeforeStop);
+
+        // Hardware rejects S with RPRT 1: local hold must still take effect and report unconfirmed stop.
+        controller.Stop(settings);
+        controller.DrainCommandQueueForTests();
+        var statusAfterStop = controller.GetPositionStatus();
+        Assert.Equal(RotatorConnectionKind.ConnectFailed, statusAfterStop.ConnectionKind);
+        Assert.Contains("not confirmed", statusAfterStop.ConnectionDetail, StringComparison.OrdinalIgnoreCase);
+
+        // Next tracking tick with a new target must NOT send a new P until ResumeTracking is called.
+        var nextTarget = BuildTrackTarget("25544", 60.0, 0.0);
+        controller.UpdateSynchronously(settings, nextTarget);
+        Assert.Equal(movesBeforeStop, server.Commands.Count(c => c.StartsWith("P ", StringComparison.Ordinal)));
+
+        // Explicit ResumeTracking releases the hold and resumes sending P.
+        controller.ResumeTracking(settings);
+        controller.UpdateSynchronously(settings, nextTarget);
+        Assert.True(server.Commands.Count(c => c.StartsWith("P ", StringComparison.Ordinal)) > movesBeforeStop);
+        Assert.Equal(RotatorConnectionKind.Connected, controller.GetPositionStatus().ConnectionKind);
+    }
+
+    [Fact]
+    public void RotatorController_fractional_rotctld_feedback_within_threshold_does_not_repeat_move()
+    {
+        using var server = new RotCtlTcpStubServer(padGetPosTo15BytesWithNuls: false);
+        server.SetCurrentPosition(40.0, 0.9);
+
+        var settings = new RotatorSettings
+        {
+            Enabled = true,
+            Type = RotatorType.RotCtlTcp,
+            NetworkHost = "127.0.0.1",
+            NetworkPort = server.Port,
+            TrackStartElevationDeg = -3,
+            MovementThresholdDeg = 1.0,
+            AzimuthRange = RotatorAzimuthRange.Deg450,
+            ElevationRange = RotatorElevationRange.Deg180
+        };
+
+        using var controller = new RotatorController(driverFactory: s =>
+            new RotCtlTcpRotator(s.NetworkHost, s.NetworkPort, commandTimeoutMs: 500, stopOnDispose: false));
+
+        var target = BuildTrackTarget("25544", 40.0, 0.0);
+        controller.UpdateSynchronously(settings, target);
+        Assert.Equal(1, server.Commands.Count(c => c.StartsWith("P ", StringComparison.Ordinal)));
+
+        // Controller reports 40.0 / 0.90 (within 1.0 deg tolerance of 40.0 / 0.0).
+        // Next tracking tick must NOT resend P 40.00 0.00.
+        server.SetCurrentPosition(40.0, 0.9);
+        controller.UpdateSynchronously(settings, target);
+        Assert.Equal(1, server.Commands.Count(c => c.StartsWith("P ", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void RotatorController_rotctld_450_north_stop_tracks_across_360_and_reports_overlap_without_wrapping()
+    {
+        using var server = new RotCtlTcpStubServer(padGetPosTo15BytesWithNuls: false);
+        server.SetCurrentPosition(350.0, 20.0);
+
+        var settings = new RotatorSettings
+        {
+            Enabled = true,
+            Type = RotatorType.RotCtlTcp,
+            NetworkHost = "127.0.0.1",
+            NetworkPort = server.Port,
+            TrackStartElevationDeg = -3,
+            MovementThresholdDeg = 1.0,
+            AzimuthRange = RotatorAzimuthRange.Deg450,
+            AzimuthEndStopDeg = 0,
+            SmartAzimuth450 = true,
+            ElevationRange = RotatorElevationRange.Deg180
+        };
+
+        using var controller = new RotatorController(driverFactory: s =>
+            new RotCtlTcpRotator(s.NetworkHost, s.NetworkPort, commandTimeoutMs: 500, stopOnDispose: false));
+
+        controller.UpdateSynchronously(settings, BuildTrackTarget("25544", 350.0, 20.0));
+        controller.UpdateSynchronously(settings, BuildTrackTarget("25544", 15.0, 25.0));
+
+        // Smart 450° with north (0°) end stop must command 375.00° (360 + 15) across north into overlap.
+        Assert.Contains(server.Commands, c => c == "P 375.00 25.00");
+        Assert.Equal(375.0, server.LastCommandedAzimuth, precision: 2);
+
+        // Position reported above 360° must stay above 360° without wrapping to 15°.
+        server.SetCurrentPosition(375.4, 25.0);
+        controller.UpdateSynchronously(settings, BuildTrackTarget("25544", 15.0, 25.0));
+        var pos = controller.GetPositionStatus();
+        Assert.Equal(375, pos.AzimuthDeg);
+        Assert.Equal(25, pos.ElevationDeg);
+    }
+
+    [Fact]
+    public void RotCtlTcpRotator_does_not_resend_move_when_peer_drops_connection_before_ack()
+    {
+        var settings = new RotatorSettings
+        {
+            Type = RotatorType.RotCtlTcp,
+            AzimuthRange = RotatorAzimuthRange.Deg450,
+            ElevationRange = RotatorElevationRange.Deg180,
+            MovementThresholdDeg = 1.0
+        };
+
+        // Case 1: Peer accepts P 185.00 45.00, moves to 185/45, and closes before sending RPRT 0.
+        // SetPosition must reconnect and poll p, confirm arrival, and NOT send P a second time.
+        using (var server = new RotCtlTcpStubServer(padGetPosTo15BytesWithNuls: false)
+        {
+            DropAfterAcceptingMoveOnce = true,
+            UpdatePositionOnDroppedMove = true
+        })
+        {
+            server.SetCurrentPosition(10.0, 10.0);
+            using var rotator = new RotCtlTcpRotator("127.0.0.1", server.Port, commandTimeoutMs: 500, stopOnDispose: false);
+            rotator.Open();
+
+            rotator.SetPosition(185.0, 45.0, settings);
+            Assert.Equal(1, server.Commands.Count(c => c.StartsWith("P ", StringComparison.Ordinal)));
+            Assert.Contains(server.Commands, c => c == "p");
+        }
+
+        // Case 2: Peer accepts P 185.00 45.00 and closes before moving or replying.
+        // SetPosition must poll p and throw without blindly resending P or sending Stop.
+        using (var server = new RotCtlTcpStubServer(padGetPosTo15BytesWithNuls: false)
+        {
+            DropAfterAcceptingMoveOnce = true,
+            UpdatePositionOnDroppedMove = false
+        })
+        {
+            server.SetCurrentPosition(10.0, 10.0);
+            using var rotator = new RotCtlTcpRotator("127.0.0.1", server.Port, commandTimeoutMs: 500, stopOnDispose: false);
+            rotator.Open();
+
+            Assert.ThrowsAny<IOException>(() => rotator.SetPosition(185.0, 45.0, settings));
+            Assert.Equal(1, server.Commands.Count(c => c.StartsWith("P ", StringComparison.Ordinal)));
+            Assert.Equal(0, server.StopCount);
+        }
+    }
+
+    [Fact]
+    public void Active_rotctld_probe_reports_position_rejected_without_tearing_down_session()
+    {
+        using var server = new RotCtlTcpStubServer(padGetPosTo15BytesWithNuls: false);
+        server.SetCurrentPosition(90.0, 15.0);
+
+        var settings = new RotatorSettings
+        {
+            Enabled = true,
+            Type = RotatorType.RotCtlTcp,
+            NetworkHost = "127.0.0.1",
+            NetworkPort = server.Port
+        };
+
+        using var controller = new RotatorController(driverFactory: s =>
+            new RotCtlTcpRotator(s.NetworkHost, s.NetworkPort, commandTimeoutMs: 500, stopOnDispose: false));
+
+        controller.UpdateSynchronously(settings, null);
+        Assert.True(controller.GetPositionStatus().IsConnected);
+
+        server.FailGetPosWithError = true;
+        server.GetPosErrorCode = -11;
+        var result = controller.TryProbeNetworkConnection(
+            settings,
+            _ => throw new InvalidOperationException("Standalone probe must not run when active"));
+
+        Assert.NotNull(result);
+        Assert.Equal(RotatorConnectionTestOutcome.ConnectedPositionFailed, result.Value.Outcome);
+        Assert.Contains("RPRT -11", result.Value.ErrorMessage, StringComparison.Ordinal);
+        Assert.True(controller.GetPositionStatus().IsConnected);
+        Assert.Equal(0, server.StopCount);
+    }
+
+    private static SatelliteTrackState BuildTrackTarget(string noradId, double azDeg, double elDeg) => new()
+    {
+        NoradId = noradId,
+        Name = "ISS",
+        LookAngles = new LookAngles(azDeg, elDeg, 1000.0, 0.0),
+        Subpoint = new GeoCoordinate(0, 0)
+    };
 }

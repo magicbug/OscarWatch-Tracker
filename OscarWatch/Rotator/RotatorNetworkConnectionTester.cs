@@ -31,6 +31,14 @@ public static class RotatorNetworkConnectionTester
             var (az, el) = driver.ProbePosition();
             return BuildPositionResult(settings, az, el);
         }
+        catch (RotatorPositionRejectedException ex)
+        {
+            return new RotatorConnectionTestResult(
+                RotatorConnectionTestOutcome.ConnectedPositionFailed,
+                null,
+                null,
+                ex.Message);
+        }
         catch (Exception ex)
         {
             return new RotatorConnectionTestResult(

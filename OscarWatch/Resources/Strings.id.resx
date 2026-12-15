@@ -3716,7 +3716,7 @@ Lanjutkan?</value>
     <value>MuseLab AntRunner lewat USB. Arahkan ke utara dan datarkan sebelum dinyalakan.</value>
   </data>
   <data name="Settings.Rotator.TypeNote.RotCtlTcp">
-    <value>Hamlib rotctld melalui TCP (port default 4533), termasuk adaptor jaringan yang kompatibel seperti G-5500 Hamlib Adaptor.</value>
+    <value>Membaca posisi, menggerakkan, dan menghentikan melalui protokol TCP rotctld (port default 4533, mis. rotctld atau adaptor jaringan kompatibel). Tidak mencakup dukungan umum Hamlib, pengaturan backend perangkat, atau kontrol radio Hamlib.</value>
   </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>Hanya azimut</value>
@@ -3773,7 +3773,7 @@ Lanjutkan?</value>
     <value>Arah kompas pada batas fisik putaran berlawanan arah jarum jam (0° utara, 180° selatan). Nilai ini bukan koreksi kalibrasi.</value>
   </data>
   <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
-    <value>OscarWatch terhubung sebagai klien TCP menggunakan protokol Hamlib rotctld (p / P / S). Port TCP default adalah 4533. Kompatibel dengan Hamlib rotctld dan adaptor jaringan seperti G-5500 Hamlib Adaptor.</value>
+    <value>OscarWatch terhubung sebagai klien TCP menggunakan perintah rotctld (p / P / S) pada port 4533 secara default. Ini hanya mencakup posisi, gerak, dan henti rotator — tidak mengonfigurasi backend Hamlib atau kontrol radio Hamlib.</value>
   </data>
   <data name="Settings.Rotator.TestConnection">
     <value>Uji koneksi</value>
@@ -3792,6 +3792,9 @@ Lanjutkan?</value>
   </data>
   <data name="Settings.Rotator.NetworkConnectionNoPosition">
     <value>Terhubung, tetapi tidak ada balasan posisi yang diterima.</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionPositionFailed" xml:space="preserve">
+    <value>Terhubung, tetapi permintaan posisi gagal ({0}).</value>
   </data>
   <data name="Settings.Rotator.NetworkConnectionFailed">
     <value>Koneksi gagal: {0}</value>

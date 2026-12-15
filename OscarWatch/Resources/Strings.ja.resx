@@ -2036,7 +2036,7 @@ LOS: {2} UTC
     <value>MuseLab AntRunner（USB）。電源投入前に北へ向けて水平にしてください。</value>
   </data>
   <data name="Settings.Rotator.TypeNote.RotCtlTcp">
-    <value>TCP 経由の Hamlib rotctld（既定ポート 4533）。G-5500 Hamlib Adaptor などの互換ネットワークアダプターにも対応します。</value>
+    <value>rotctld TCPプロトコル（既定ポート 4533、rotctld や互換ネットワークアダプタ）で位置読み取り・移動・停止を行います。一般的なHamlibサポート、バックエンド設定、Hamlib無線機制御は含みません。</value>
   </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>アジマスのみ</value>
@@ -2093,7 +2093,7 @@ LOS: {2} UTC
     <value>反時計回りに機械的な限界まで回したときのコンパス方位です（北は0°、南は180°）。校正用のオフセットではありません。</value>
   </data>
   <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
-    <value>OscarWatch は Hamlib rotctld プロトコル（p / P / S）の TCP クライアントとして接続します。既定の TCP ポートは 4533 です。Hamlib rotctld および G-5500 Hamlib Adaptor などの互換ネットワークアダプターで動作します。</value>
+    <value>OscarWatch は TCP クライアントとして rotctld コマンド（p / P / S、既定ポート 4533）で接続します。位置・移動・停止のみを対象とし、Hamlib バックエンド設定や無線機制御は含みません。</value>
   </data>
   <data name="Settings.Rotator.TestConnection">
     <value>接続テスト</value>
@@ -2112,6 +2112,9 @@ LOS: {2} UTC
   </data>
   <data name="Settings.Rotator.NetworkConnectionNoPosition">
     <value>接続できましたが、位置応答を受信できませんでした。</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionPositionFailed" xml:space="preserve">
+    <value>接続しましたが、位置の取得に失敗しました ({0})。</value>
   </data>
   <data name="Settings.Rotator.NetworkConnectionFailed">
     <value>接続に失敗しました: {0}</value>

@@ -1115,7 +1115,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             new(RotatorType.EasyComm, "EasyComm"),
             new(RotatorType.Saebrt, "SAEBRTrack"),
             new(RotatorType.UrcTcp, "OZ9AAR URC (TCP)"),
-            new(RotatorType.RotCtlTcp, "Hamlib rotctld (TCP)"),
+            new(RotatorType.RotCtlTcp, "Network rotator (rotctld TCP)"),
             new(RotatorType.GreenHeronRt21, "Green Heron RT-21 Az-El"),
             new(RotatorType.AntRunner, "AntRunner (GRBL)")
         ];
@@ -2247,6 +2247,8 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
                 _l.Get("Settings.Rotator.NetworkConnectionOkPosition", result.AzimuthDeg!, result.ElevationDeg!),
             RotatorConnectionTestOutcome.ConnectedNoPosition =>
                 _l.Get("Settings.Rotator.NetworkConnectionNoPosition"),
+            RotatorConnectionTestOutcome.ConnectedPositionFailed =>
+                _l.Get("Settings.Rotator.NetworkConnectionPositionFailed", result.ErrorMessage ?? ""),
             _ => _l.Get("Settings.Rotator.NetworkConnectionFailed", result.ErrorMessage ?? "")
         };
     }
