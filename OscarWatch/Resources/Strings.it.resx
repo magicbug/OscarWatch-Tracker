@@ -2032,6 +2032,15 @@ Continuare?</value>
   <data name="Logbook.Settings.Awards.ShowWwff">
     <value>Mostra WWFF</value>
   </data>
+  <data name="Logbook.Settings.Worked.Section">
+    <value>Ombreggiatura decode</value>
+  </data>
+  <data name="Logbook.Settings.Worked.Intro">
+    <value>FT4, OscarWatch CW e Terminal evidenziano nuovi nominativi e nuovi grid rispetto ai logbook. Spunta l'opzione sotto quando un logbook di evento speciale o secondo nominativo deve considerare lavorate solo le stazioni di quel logbook.</value>
+  </data>
+  <data name="Logbook.Settings.Worked.ActiveLogbookOnly">
+    <value>Segna nuovi nominativi e nuovi grid solo rispetto al logbook selezionato</value>
+  </data>
   <data name="Logbook.Error.PotaRef">
     <value>Il riferimento POTA non è valido. Usare un parco come US-1356, o più parchi separati da virgole.</value>
   </data>
@@ -5427,6 +5436,9 @@ Ultima versione: {1} ({2})</value>
   </data>
   <data name="Ft4.Decode.Text">
     <value>Testo</value>
+  </data>
+  <data name="Ft4.Decode.WorkedActiveLogbook.Note">
+    <value>Disattivato di default: contano tutti i logbook. Attivalo per un logbook di evento speciale o secondo nominativo così le stazioni lavorate con il nominativo principale restano nuove. La stessa opzione è in Logbook → Impostazioni → Awards.</value>
   </data>
   <data name="Ft4.Decode.ColourNote">
     <value>Sfumature di sfondo per le righe decodificate: messaggi diretti a te, al partner del QSO in corso, chiamate CQ, nominativi non ancora presenti nel logbook o locator di 4 caratteri non ancora registrati. Usa i selettori dei colori; minore è la trasparenza, più intensa è la tonalità. Il testo segue il tema finché non scegli un colore. Le righe dell'eco mantengono il proprio colore. Puoi impostare il colore del testo trasmesso.</value>

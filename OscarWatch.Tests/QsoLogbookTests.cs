@@ -427,6 +427,55 @@ public class QsoLogbookRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task LoadWorkedCallAndGridFields_can_scope_to_one_logbook()
+    {
+        await _repository.InitializeAsync();
+        var home = await _repository.CreateLogbookAsync(new QsoLogbookCreateRequest
+        {
+            Name = "Home",
+            MyCallsign = "MM9SQL",
+            MyGridSquare = "IO87IP"
+        });
+        var eventBook = await _repository.CreateLogbookAsync(new QsoLogbookCreateRequest
+        {
+            Name = "Special event",
+            MyCallsign = "GB9SQL",
+            MyGridSquare = "IO87IP"
+        });
+
+        await _repository.AddQsoAsync(new QsoRecordCreateRequest
+        {
+            LogbookId = home.Id,
+            QsoUtc = new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc),
+            Call = "G0ABC",
+            GridSquare = "IO91WM",
+            SatName = "RS-44",
+            Mode = "FT4"
+        });
+        await _repository.AddQsoAsync(new QsoRecordCreateRequest
+        {
+            LogbookId = eventBook.Id,
+            QsoUtc = new DateTime(2026, 3, 1, 12, 5, 0, DateTimeKind.Utc),
+            Call = "DF1LON",
+            GridSquare = "JO31AA",
+            SatName = "RS-44",
+            Mode = "FT4"
+        });
+
+        var (allCalls, allGrids) = await _repository.LoadWorkedCallAndGridFieldsAsync();
+        Assert.Contains("G0ABC", allCalls);
+        Assert.Contains("DF1LON", allCalls);
+        Assert.Contains("IO91", allGrids);
+        Assert.Contains("JO31", allGrids);
+
+        var (eventCalls, eventGrids) = await _repository.LoadWorkedCallAndGridFieldsAsync(eventBook.Id);
+        Assert.DoesNotContain("G0ABC", eventCalls);
+        Assert.Contains("DF1LON", eventCalls);
+        Assert.DoesNotContain("IO91", eventGrids);
+        Assert.Contains("JO31", eventGrids);
+    }
+
+    [Fact]
     public async Task ListRecentNonStandardCalls_returns_slash_and_long_calls_newest_first()
     {
         await _repository.InitializeAsync();

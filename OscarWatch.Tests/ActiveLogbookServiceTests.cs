@@ -74,6 +74,24 @@ public class ActiveLogbookServiceTests : IDisposable
         Assert.Single(listed);
     }
 
+    [Fact]
+    public async Task SetActiveLogbookId_and_NotifyWorkedLookupScopeChanged_raise_Changed()
+    {
+        await _repository.InitializeAsync();
+        var first = await _repository.CreateLogbookAsync(Request("First"));
+        var second = await _repository.CreateLogbookAsync(Request("Second"));
+        var service = CreateService();
+        var count = 0;
+        service.Changed += () => count++;
+
+        service.SetActiveLogbookId(first.Id);
+        service.SetActiveLogbookId(first.Id);
+        service.SetActiveLogbookId(second.Id);
+        service.NotifyWorkedLookupScopeChanged();
+
+        Assert.Equal(3, count);
+    }
+
     private ActiveLogbookService CreateService() => new(_repository, _settings);
 
     private static QsoLogbookCreateRequest Request(string name) => new()

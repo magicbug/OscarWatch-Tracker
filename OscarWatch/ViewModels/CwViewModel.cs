@@ -31,6 +31,7 @@ public partial class CwViewModel : ViewModelBase, IDisposable
     private readonly CwReceiverService _receiver;
     private readonly QsoLogbookEntryBridge _logbook;
     private readonly IQsoLogbookRepository _logbookRepository;
+    private readonly IActiveLogbookService _activeLogbook;
     private readonly CwKeyerPanelViewModel _cwKeyer;
     /// <summary>Null until the logbook has been read; words are left unshaded until then.</summary>
     private IReadOnlySet<string>? _workedCalls;
@@ -69,9 +70,11 @@ public partial class CwViewModel : ViewModelBase, IDisposable
         CwReceiverService receiver,
         QsoLogbookEntryBridge logbook,
         IQsoLogbookRepository logbookRepository,
+        IActiveLogbookService activeLogbook,
         CwKeyerPanelViewModel cwKeyer)
     {
         _logbookRepository = logbookRepository;
+        _activeLogbook = activeLogbook;
         _settings = settings;
         _frequencyOverlay = frequencyOverlay;
         _tracker = tracker;
@@ -339,6 +342,7 @@ public partial class CwViewModel : ViewModelBase, IDisposable
         {
             _watchingLogbook = true;
             _logbookRepository.QsosChanged += OnLogbookQsosChanged;
+            _activeLogbook.Changed += OnActiveLogbookChanged;
         }
 
         _cwKeyer.AttachHost(CwKeyerHost.Decoder);
@@ -762,12 +766,12 @@ public partial class CwViewModel : ViewModelBase, IDisposable
         _ => action,
     };
 
-    /// <summary>Read the worked calls and grid fields from every logbook, then re-mark the copy.</summary>
+    /// <summary>Read the worked calls and grid fields, then re-mark the copy.</summary>
     private async Task RefreshWorkedAsync()
     {
         try
         {
-            var (calls, grids) = await _logbookRepository.LoadWorkedCallAndGridFieldsAsync().ConfigureAwait(false);
+            var (calls, grids) = await LoadWorkedCallAndGridFieldsAsync().ConfigureAwait(false);
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 if (_disposed)
@@ -784,7 +788,23 @@ public partial class CwViewModel : ViewModelBase, IDisposable
         }
     }
 
+    private Task<(IReadOnlySet<string> Calls, IReadOnlySet<string> GridFields)> LoadWorkedCallAndGridFieldsAsync()
+    {
+        if (!_settings.Current.QsoLogbook.WorkedLookupActiveLogbookOnly)
+            return _logbookRepository.LoadWorkedCallAndGridFieldsAsync();
+
+        if (_activeLogbook.ActiveLogbookId is not long id)
+        {
+            IReadOnlySet<string> empty = new HashSet<string>(StringComparer.Ordinal);
+            return Task.FromResult((empty, empty));
+        }
+
+        return _logbookRepository.LoadWorkedCallAndGridFieldsAsync(id);
+    }
+
     private void OnLogbookQsosChanged(long logbookId) => _ = RefreshWorkedAsync();
+
+    private void OnActiveLogbookChanged() => _ = RefreshWorkedAsync();
 
     private void UpdateOwnStation()
     {
@@ -1073,7 +1093,10 @@ public partial class CwViewModel : ViewModelBase, IDisposable
         _uiTimer.Stop();
         UpdateWaterfallTimerState();
         if (_watchingLogbook)
+        {
             _logbookRepository.QsosChanged -= OnLogbookQsosChanged;
+            _activeLogbook.Changed -= OnActiveLogbookChanged;
+        }
         _receiver.TextDecoded -= OnTextDecoded;
         _receiver.Faulted -= OnReceiverFaulted;
         _receiver.Stopped -= OnReceiverStopped;

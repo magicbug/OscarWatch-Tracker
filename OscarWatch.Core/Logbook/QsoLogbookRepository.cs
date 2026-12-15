@@ -828,6 +828,7 @@ public sealed class QsoLogbookRepository : IQsoLogbookRepository, IDisposable
     }
 
     public async Task<(IReadOnlySet<string> Calls, IReadOnlySet<string> GridFields)> LoadWorkedCallAndGridFieldsAsync(
+        long? logbookId = null,
         CancellationToken cancellationToken = default)
     {
         await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
@@ -836,11 +837,25 @@ public sealed class QsoLogbookRepository : IQsoLogbookRepository, IDisposable
 
         await using var connection = OpenConnection();
         await using var command = connection.CreateCommand();
-        command.CommandText = """
-            SELECT call, grid_square
-            FROM qsos
-            WHERE length(trim(call)) > 0
-            """;
+        if (logbookId is long id)
+        {
+            command.CommandText = """
+                SELECT call, grid_square
+                FROM qsos
+                WHERE logbook_id = $logbookId
+                  AND length(trim(call)) > 0
+                """;
+            command.Parameters.AddWithValue("$logbookId", id);
+        }
+        else
+        {
+            command.CommandText = """
+                SELECT call, grid_square
+                FROM qsos
+                WHERE length(trim(call)) > 0
+                """;
+        }
+
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {

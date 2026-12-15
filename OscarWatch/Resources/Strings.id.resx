@@ -2032,6 +2032,15 @@ Lanjutkan?</value>
   <data name="Logbook.Settings.Awards.ShowWwff">
     <value>Tampilkan WWFF</value>
   </data>
+  <data name="Logbook.Settings.Worked.Section">
+    <value>Penyorotan dekode</value>
+  </data>
+  <data name="Logbook.Settings.Worked.Intro">
+    <value>FT4, OscarWatch CW, dan Terminal menandai callsign dan grid baru berdasarkan logbook Anda. Centang opsi di bawah jika logbook acara khusus atau callsign kedua hanya boleh menghitung stasiun di logbook itu sebagai sudah di-work.</value>
+  </data>
+  <data name="Logbook.Settings.Worked.ActiveLogbookOnly">
+    <value>Tandai callsign dan grid baru hanya terhadap logbook yang dipilih</value>
+  </data>
   <data name="Logbook.Error.PotaRef">
     <value>Referensi POTA tidak valid. Gunakan taman seperti US-1356, atau beberapa dipisahkan koma.</value>
   </data>
@@ -5427,6 +5436,9 @@ Terbaru: {1} ({2})</value>
   </data>
   <data name="Ft4.Decode.Text">
     <value>Teks</value>
+  </data>
+  <data name="Ft4.Decode.WorkedActiveLogbook.Note">
+    <value>Nonaktif secara default: semua logbook dihitung. Aktifkan untuk logbook acara khusus atau callsign kedua agar stasiun yang di-work dengan callsign utama tetap tampil baru. Opsi yang sama ada di Logbook → Pengaturan → Awards.</value>
   </data>
   <data name="Ft4.Decode.ColourNote">
     <value>Latar baris decode: ditujukan kepada Anda, stasiun QSO saat ini, panggilan CQ, callsign yang belum ada di logbook, atau grid 4 karakter yang belum Anda catat. Gunakan pemilih warna; transparansi lebih rendah memberi warna lebih kuat. Warna teks mengikuti tema sampai Anda memilihnya. Baris gema mempertahankan warnanya. Anda dapat mengatur warna teks yang dipancarkan.</value>

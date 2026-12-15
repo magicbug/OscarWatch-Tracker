@@ -26,6 +26,7 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
     private readonly ILocalizationService _l;
     private readonly Ft4ModemService _modem;
     private readonly IQsoLogbookRepository _logbook;
+    private readonly IActiveLogbookService _activeLogbook;
     private readonly DispatcherTimer _uiTimer;
     private int _waterfallTicksSinceRow;
     private bool _disposed;
@@ -48,6 +49,7 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
         ILocalizationService localization,
         Ft4ModemService modem,
         IQsoLogbookRepository logbook,
+        IActiveLogbookService activeLogbook,
         IAlertSoundService alertSound)
     {
         _settings = settings;
@@ -56,6 +58,7 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
         _l = localization;
         _modem = modem;
         _logbook = logbook;
+        _activeLogbook = activeLogbook;
         _alertSound = alertSound;
 
         PttMethodOptions =
@@ -122,6 +125,7 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
         _showDtWsjtxConvention = ft4.ShowDtWsjtxConvention;
         _showSlotDividers = ft4.ShowSlotDividers;
         _newestDecodesAtBottom = ft4.NewestDecodesAtBottom;
+        _workedLookupActiveLogbookOnly = _settings.Current.QsoLogbook.WorkedLookupActiveLogbookOnly;
         _txWatchdogMinutes = Ft4TxWatchdog.ClampMinutes(ft4.TxWatchdogMinutes);
         _pskReporterEnabled = ft4.PskReporterEnabled;
         _oscarWatchSpotsTokenAvailable = Ft4OscarWatchSpots.HasApiToken(_settings.Current.SatelliteStatus.ApiToken);
@@ -189,6 +193,7 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
         _modem.Changed += OnModemChanged;
         ((INotifyCollectionChanged)_modem.Decodes).CollectionChanged += OnDecodesChanged;
         _logbook.QsosChanged += OnLogbookQsosChanged;
+        _activeLogbook.Changed += OnActiveLogbookChanged;
         _ = RefreshWorkedSetsAsync();
 
         _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(Ft4Settings.WaterfallUiTickMs) };
@@ -436,6 +441,9 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
     /// <summary>When true, Band activity and Calling me put new decodes at the bottom.</summary>
     [ObservableProperty] private bool _newestDecodesAtBottom;
 
+    /// <summary>Shade new call / new grid against the active logbook only.</summary>
+    [ObservableProperty] private bool _workedLookupActiveLogbookOnly;
+
     [ObservableProperty] private int _txWatchdogMinutes = Ft4TxWatchdog.DefaultMinutes;
     [ObservableProperty] private bool _pskReporterEnabled;
 
@@ -634,6 +642,17 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
         _settings.Current.Ft4.NewestDecodesAtBottom = value;
         _settings.RequestSave();
         SyncDecodeRows(_callAlertPartner);
+    }
+
+    partial void OnWorkedLookupActiveLogbookOnlyChanged(bool value)
+    {
+        if (_settings.Current.QsoLogbook.WorkedLookupActiveLogbookOnly == value)
+            return;
+
+        _settings.Current.QsoLogbook.WorkedLookupActiveLogbookOnly = value;
+        _settings.RequestSave();
+        _activeLogbook.NotifyWorkedLookupScopeChanged();
+        _ = RefreshWorkedSetsAsync();
     }
 
     [RelayCommand]
@@ -2077,11 +2096,17 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
 
     private void OnLogbookQsosChanged(long logbookId) => _ = RefreshWorkedSetsAsync();
 
+    private void OnActiveLogbookChanged()
+    {
+        WorkedLookupActiveLogbookOnly = _settings.Current.QsoLogbook.WorkedLookupActiveLogbookOnly;
+        _ = RefreshWorkedSetsAsync();
+    }
+
     private async Task RefreshWorkedSetsAsync()
     {
         try
         {
-            var (calls, grids) = await _logbook.LoadWorkedCallAndGridFieldsAsync().ConfigureAwait(false);
+            var (calls, grids) = await LoadWorkedCallAndGridFieldsAsync().ConfigureAwait(false);
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 _workedCalls = calls;
@@ -2093,6 +2118,20 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
         {
             Log.Warning(ex, "FT4 worked-call / grid refresh failed");
         }
+    }
+
+    private Task<(IReadOnlySet<string> Calls, IReadOnlySet<string> GridFields)> LoadWorkedCallAndGridFieldsAsync()
+    {
+        if (!_settings.Current.QsoLogbook.WorkedLookupActiveLogbookOnly)
+            return _logbook.LoadWorkedCallAndGridFieldsAsync();
+
+        if (_activeLogbook.ActiveLogbookId is not long id)
+        {
+            IReadOnlySet<string> empty = new HashSet<string>(StringComparer.Ordinal);
+            return Task.FromResult((empty, empty));
+        }
+
+        return _logbook.LoadWorkedCallAndGridFieldsAsync(id);
     }
 
     private void SyncOscarWatchSpotAvailability()
@@ -2214,6 +2253,7 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
         _modem.Changed -= OnModemChanged;
         ((INotifyCollectionChanged)_modem.Decodes).CollectionChanged -= OnDecodesChanged;
         _logbook.QsosChanged -= OnLogbookQsosChanged;
+        _activeLogbook.Changed -= OnActiveLogbookChanged;
         _ = StopSessionAsync();
     }
 }

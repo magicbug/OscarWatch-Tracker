@@ -32,6 +32,12 @@ public sealed class QsoLogbookSettings
 
     /// <summary>Show the WWFF box on the QSO entry row. Off until the operator turns it on.</summary>
     public bool ShowWwffField { get; set; }
+
+    /// <summary>
+    /// When true, FT4 / CW / Terminal "new call" and "new grid" shading only uses QSOs
+    /// in the active logbook. When false (default), every logbook counts.
+    /// </summary>
+    public bool WorkedLookupActiveLogbookOnly { get; set; }
 }
 
 public static class QsoLogbookWindowDefaults

@@ -378,7 +378,9 @@ public class QsoLogbookCorrespondentLookupTests
             Task.FromResult<IReadOnlyList<QsoRecord>>([]);
         public Task ResetFailedCloudlogUploadsAsync(long logbookId, CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
-        public Task<(IReadOnlySet<string> Calls, IReadOnlySet<string> GridFields)> LoadWorkedCallAndGridFieldsAsync(CancellationToken cancellationToken = default) =>
+        public Task<(IReadOnlySet<string> Calls, IReadOnlySet<string> GridFields)> LoadWorkedCallAndGridFieldsAsync(
+            long? logbookId = null,
+            CancellationToken cancellationToken = default) =>
             Task.FromResult<(IReadOnlySet<string>, IReadOnlySet<string>)>(
                 (new HashSet<string>(), new HashSet<string>()));
         public Task<IReadOnlyList<string>> ListRecentNonStandardCallsAsync(int limit, CancellationToken cancellationToken = default) =>

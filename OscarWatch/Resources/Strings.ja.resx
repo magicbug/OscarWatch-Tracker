@@ -3553,6 +3553,15 @@ LOS: {2} UTC
   <data name="Logbook.Settings.Awards.ShowWwff">
     <value>WWFF を表示</value>
   </data>
+  <data name="Logbook.Settings.Worked.Section">
+    <value>デコードの色分け</value>
+  </data>
+  <data name="Logbook.Settings.Worked.Intro">
+    <value>FT4、OscarWatch CW、Terminal はログブックに基づき新規コールと新規グリッドを色分けします。特別イベントや第二コール用ログブックで、そのログブック内の局だけを既交信として扱う場合は下のオプションをオンにしてください。</value>
+  </data>
+  <data name="Logbook.Settings.Worked.ActiveLogbookOnly">
+    <value>新規コールと新規グリッドを選択中のログブックだけに対して判定する</value>
+  </data>
   <data name="Logbook.Error.PotaRef">
     <value>POTA リファレンスが正しくありません。US-1356 のようなパークを指定するか、カンマで区切って複数指定してください。</value>
   </data>
@@ -5427,6 +5436,9 @@ LOS: {2} UTC
   </data>
   <data name="Ft4.Decode.Text">
     <value>文字</value>
+  </data>
+  <data name="Ft4.Decode.WorkedActiveLogbook.Note">
+    <value>既定はオフで、すべてのログブックを対象にします。特別イベントや第二コール用ではオンにすると、ホームコールで交信済みの局も新規として表示されます。同じ設定はログブック → 設定 → Awards にあります。</value>
   </data>
   <data name="Ft4.Decode.ColourNote">
     <value>デコード行の背景色: 自局宛て、現在のQSO相手、CQ、ログにないコールサイン、未ログの4文字グリッド。色選択で設定。透明度を下げると濃くなります。文字色は選ぶまでテーマに従います。エコー行は専用の色のままです。送信した文字の色は選べます。</value>

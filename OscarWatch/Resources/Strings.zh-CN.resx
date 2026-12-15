@@ -2029,6 +2029,15 @@
   <data name="Logbook.Settings.Awards.ShowWwff">
     <value>显示 WWFF</value>
   </data>
+  <data name="Logbook.Settings.Worked.Section">
+    <value>解码着色</value>
+  </data>
+  <data name="Logbook.Settings.Worked.Intro">
+    <value>FT4、OscarWatch CW 与 Terminal 会根据日志本为新呼号和新网格着色。若特殊活动或第二呼号日志本只应将本日志中的台站视为已通联，请勾选下方选项。</value>
+  </data>
+  <data name="Logbook.Settings.Worked.ActiveLogbookOnly">
+    <value>仅按所选日志本判定新呼号与新网格</value>
+  </data>
   <data name="Logbook.Error.PotaRef">
     <value>POTA 参考编号无效。请使用公园编号，例如 US-1356，多个请用逗号分隔。</value>
   </data>
@@ -5427,6 +5436,9 @@
   </data>
   <data name="Ft4.Decode.Text">
     <value>文字</value>
+  </data>
+  <data name="Ft4.Decode.WorkedActiveLogbook.Note">
+    <value>默认关闭：统计全部日志本。为特殊活动或第二呼号日志本开启后，在主呼号下已通联的台站仍会显示为新台。相同选项位于日志本 → 设置 → Awards。</value>
   </data>
   <data name="Ft4.Decode.ColourNote">
     <value>解码行背景色：发给你的、当前QSO对方、CQ、日志中尚无的呼号、尚未记录的4字符网格。用颜色选择器设置；透明度越低颜色越深。文字颜色在你选择之前跟随主题。回波行保持原有颜色。你可以设置自己发射文字的颜色。</value>

@@ -2029,6 +2029,15 @@ Duración: {4}</value>
   <data name="Logbook.Settings.Awards.ShowWwff">
     <value>Mostrar WWFF</value>
   </data>
+  <data name="Logbook.Settings.Worked.Section">
+    <value>Sombreado de decodificación</value>
+  </data>
+  <data name="Logbook.Settings.Worked.Intro">
+    <value>FT4, OscarWatch CW y Terminal sombrean indicativos y reticulas nuevas según sus libros de guardia. Marque la opción de abajo cuando un libro de evento especial o segundo indicativo deba tratar como trabajadas solo las estaciones de ese libro.</value>
+  </data>
+  <data name="Logbook.Settings.Worked.ActiveLogbookOnly">
+    <value>Marcar indicativos y reticulas nuevas solo respecto al libro de guardia seleccionado</value>
+  </data>
   <data name="Logbook.Error.PotaRef">
     <value>La referencia POTA no es válida. Use un parque como US-1356, o varios separados por comas.</value>
   </data>
@@ -5427,6 +5436,9 @@ Está utilizando la versión {0}.
   </data>
   <data name="Ft4.Decode.Text">
     <value>Texto</value>
+  </data>
+  <data name="Ft4.Decode.WorkedActiveLogbook.Note">
+    <value>Desactivado por defecto: cuentan todos los libros. Actívelo para un libro de evento especial o segundo indicativo para que las estaciones trabajadas con su indicativo habitual sigan mostrando como nuevas. La misma opción está en Libro de guardia → Ajustes → Premios.</value>
   </data>
   <data name="Ft4.Decode.ColourNote">
     <value>Fondos de las líneas de decodificación: dirigidas a ti, la estación del QSO actual, llamadas CQ, un indicativo aún no en el libro de guardia, o un grid de 4 caracteres que no has registrado. Use el selector de color; menos transparencia da un tono más fuerte. El color del texto sigue el tema hasta que elija uno. Las líneas de eco conservan su color. Puede elegir el color del texto que transmite.</value>

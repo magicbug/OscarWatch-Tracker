@@ -2032,6 +2032,15 @@ Continue?</value>
   <data name="Logbook.Settings.Awards.ShowWwff">
     <value>Show WWFF</value>
   </data>
+  <data name="Logbook.Settings.Worked.Section">
+    <value>Decode shading</value>
+  </data>
+  <data name="Logbook.Settings.Worked.Intro">
+    <value>FT4, OscarWatch CW, and Terminal shade new calls and new grids against your logbooks. Tick the option below when a special-event or second-call logbook should treat stations worked only in that logbook as already worked.</value>
+  </data>
+  <data name="Logbook.Settings.Worked.ActiveLogbookOnly">
+    <value>Mark new calls and new grids against the selected logbook only</value>
+  </data>
   <data name="Logbook.Error.PotaRef">
     <value>The POTA reference is not valid. Use a park such as US-1356, or several separated by commas.</value>
   </data>
@@ -5475,6 +5484,9 @@ Latest: {1} ({2})</value>
   </data>
   <data name="Ft4.Decode.Text">
     <value>Text</value>
+  </data>
+  <data name="Ft4.Decode.WorkedActiveLogbook.Note">
+    <value>Off by default: every logbook counts. Turn it on for a special-event or second-call logbook so stations worked under your home call still show as new. The same option is under Logbook → Settings → Awards.</value>
   </data>
   <data name="Ft4.Decode.ColourNote">
     <value>Background shades for decode lines: directed to you, the current QSO partner, CQ calls, a callsign not yet in the logbook, or a 4-character grid you have not logged. Use the colour selectors; the lower the transparency, the stronger the shade. Text follows the theme until you choose a colour. Echo lines keep their colour. You can set the colour of the text you transmit.</value>

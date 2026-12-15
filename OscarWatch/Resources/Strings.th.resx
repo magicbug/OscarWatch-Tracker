@@ -2032,6 +2032,15 @@ LOS: {2}
   <data name="Logbook.Settings.Awards.ShowWwff">
     <value>แสดง WWFF</value>
   </data>
+  <data name="Logbook.Settings.Worked.Section">
+    <value>การแรเงาการถอดรหัส</value>
+  </data>
+  <data name="Logbook.Settings.Worked.Intro">
+    <value>FT4, OscarWatch CW และ Terminal แรเงาสัญญาณเรียกและกริดใหม่ตามสมุดบันทึก ติ๊กตัวเลือกด้านล่างเมื่อสมุดงานพิเศษหรือสัญญาณเรียกที่สองควรนับเฉพาะสถานีในสมุดนั้นว่าเคยติดต่อแล้ว</value>
+  </data>
+  <data name="Logbook.Settings.Worked.ActiveLogbookOnly">
+    <value>ทำเครื่องหมายสัญญาณเรียกและกริดใหม่เทียบกับสมุดบันทึกที่เลือกเท่านั้น</value>
+  </data>
   <data name="Logbook.Error.PotaRef">
     <value>รหัสอ้างอิง POTA ไม่ถูกต้อง ใช้พาร์ค เช่น US-1356 หรือหลายพาร์คคั่นด้วยจุลภาค</value>
   </data>
@@ -5427,6 +5436,9 @@ LOS: {2}
   </data>
   <data name="Ft4.Decode.Text">
     <value>ข้อความ</value>
+  </data>
+  <data name="Ft4.Decode.WorkedActiveLogbook.Note">
+    <value>ปิดเป็นค่าเริ่มต้น: นับทุกสมุด เปิดสำหรับสมุดงานพิเศษหรือสัญญาณเรียกที่สองเพื่อให้สถานีที่เคยติดต่อด้วยสัญญาณเรียกหลักยังแสดงเป็นใหม่ ตัวเลือกเดียวกันอยู่ใน สมุดบันทึก → การตั้งค่า → Awards</value>
   </data>
   <data name="Ft4.Decode.ColourNote">
     <value>สีพื้นหลังบรรทัดถอดรหัส: ที่เรียกหาคุณ สถานีใน QSO ปัจจุบัน CQ สัญญาณเรียกที่ยังไม่มีในสมุดบันทึก หรือกริด 4 ตัวอักษที่ยังไม่ได้บันทึก ใช้ตัวเลือกสี ความโปร่งใสต่ำจะเข้มขึ้น สีข้อความจะตามธีมจนกว่าคุณจะเลือก บรรทัดเสียงสะท้อนคงสีเดิม คุณตั้งสีข้อความที่ส่งได้</value>

@@ -19,6 +19,7 @@ public partial class LogbookSettingsViewModel : ViewModelBase
     private readonly IQrzCallbookService _qrz;
     private readonly IHamQthCallbookService _hamQth;
     private readonly IWsjtxUdpBroadcastService _wsjtxUdp;
+    private readonly IActiveLogbookService _activeLogbook;
     private long _logbookId;
 
     public LogbookSettingsViewModel(
@@ -29,7 +30,8 @@ public partial class LogbookSettingsViewModel : ViewModelBase
         ICloudlogQsoUploadService upload,
         IQrzCallbookService qrz,
         IHamQthCallbookService hamQth,
-        IWsjtxUdpBroadcastService wsjtxUdp)
+        IWsjtxUdpBroadcastService wsjtxUdp,
+        IActiveLogbookService activeLogbook)
     {
         _settings = settings;
         _l = localization;
@@ -39,6 +41,7 @@ public partial class LogbookSettingsViewModel : ViewModelBase
         _qrz = qrz;
         _hamQth = hamQth;
         _wsjtxUdp = wsjtxUdp;
+        _activeLogbook = activeLogbook;
     }
 
     public ObservableCollection<CloudlogStationProfile> StationProfiles { get; } = [];
@@ -125,6 +128,9 @@ public partial class LogbookSettingsViewModel : ViewModelBase
     [ObservableProperty]
     private bool _showWwffField;
 
+    [ObservableProperty]
+    private bool _workedLookupActiveLogbookOnly;
+
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorText);
 
     public bool HasStatus => !string.IsNullOrWhiteSpace(StatusText);
@@ -171,6 +177,7 @@ public partial class LogbookSettingsViewModel : ViewModelBase
         ShowPotaField = awards.ShowPotaField;
         ShowSotaField = awards.ShowSotaField;
         ShowWwffField = awards.ShowWwffField;
+        WorkedLookupActiveLogbookOnly = awards.WorkedLookupActiveLogbookOnly;
 
         LoadCwKeyer();
     }
@@ -384,12 +391,17 @@ public partial class LogbookSettingsViewModel : ViewModelBase
             Password = HamQthPassword
         };
         SaveCwKeyer();
-        _settings.Current.QsoLogbook.ShowPotaField = ShowPotaField;
-        _settings.Current.QsoLogbook.ShowSotaField = ShowSotaField;
-        _settings.Current.QsoLogbook.ShowWwffField = ShowWwffField;
+        var qso = _settings.Current.QsoLogbook;
+        var workedScopeChanged = qso.WorkedLookupActiveLogbookOnly != WorkedLookupActiveLogbookOnly;
+        qso.ShowPotaField = ShowPotaField;
+        qso.ShowSotaField = ShowSotaField;
+        qso.ShowWwffField = ShowWwffField;
+        qso.WorkedLookupActiveLogbookOnly = WorkedLookupActiveLogbookOnly;
         _settings.Current.WsjtxUdp = wsjtx;
         _wsjtxUdp.ApplySettings(wsjtx);
         _settings.RequestSave();
+        if (workedScopeChanged)
+            _activeLogbook.NotifyWorkedLookupScopeChanged();
         return true;
     }
 

@@ -2032,6 +2032,15 @@ Fortfahren?</value>
   <data name="Logbook.Settings.Awards.ShowWwff">
     <value>WWFF anzeigen</value>
   </data>
+  <data name="Logbook.Settings.Worked.Section">
+    <value>Decode-Markierung</value>
+  </data>
+  <data name="Logbook.Settings.Worked.Intro">
+    <value>FT4, OscarWatch CW und Terminal markieren neue Rufzeichen und neue Felder anhand Ihrer Logbücher. Aktivieren Sie die Option unten, wenn ein Sonderereignis- oder Zweitcall-Logbuch nur Stationen in diesem Logbuch als bereits gearbeitet zählen soll.</value>
+  </data>
+  <data name="Logbook.Settings.Worked.ActiveLogbookOnly">
+    <value>Neue Rufzeichen und neue Felder nur gegen das gewählte Logbuch markieren</value>
+  </data>
   <data name="Logbook.Error.PotaRef">
     <value>Die POTA-Referenz ist ungültig. Verwenden Sie einen Park wie US-1356 oder mehrere, durch Kommas getrennt.</value>
   </data>
@@ -5427,6 +5436,9 @@ Aktuell: {1} ({2})</value>
   </data>
   <data name="Ft4.Decode.Text">
     <value>Text</value>
+  </data>
+  <data name="Ft4.Decode.WorkedActiveLogbook.Note">
+    <value>Standardmäßig aus: jedes Logbuch zählt. Einschalten für ein Sonderereignis- oder Zweitcall-Logbuch, damit unter dem Heimcall gearbeitete Stationen weiterhin als neu erscheinen. Dieselbe Option steht unter Logbuch → Einstellungen → Awards.</value>
   </data>
   <data name="Ft4.Decode.ColourNote">
     <value>Hintergrundfarben für Decode-Zeilen: an dich gerichtet, aktuelle QSO-Station, CQ-Rufe, Rufzeichen noch nicht im Logbuch, oder 4-Zeichen-Grid noch nicht geloggt. Farbwähler nutzen; weniger Transparenz ergibt einen stärkeren Ton. Die Textfarbe folgt dem Design, bis du eine wählst. Echozeilen behalten ihre Farbe. Die Farbe des gesendeten Textes kannst du einstellen.</value>

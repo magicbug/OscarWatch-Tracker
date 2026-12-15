@@ -140,6 +140,17 @@
             <CheckBox Content="{loc:Localize Key=Logbook.Settings.Awards.ShowWwff}"
                       IsChecked="{Binding ShowWwffField, Mode=TwoWay}"
                       AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Awards.ShowWwff}" />
+
+            <TextBlock Text="{loc:Localize Key=Logbook.Settings.Worked.Section}"
+                       FontWeight="SemiBold"
+                       FontSize="13" />
+            <TextBlock Text="{loc:Localize Key=Logbook.Settings.Worked.Intro}"
+                       TextWrapping="Wrap"
+                       FontSize="11"
+                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+            <CheckBox Content="{loc:Localize Key=Logbook.Settings.Worked.ActiveLogbookOnly}"
+                      IsChecked="{Binding WorkedLookupActiveLogbookOnly, Mode=TwoWay}"
+                      AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Worked.ActiveLogbookOnly}" />
           </StackPanel>
         </ScrollViewer>
       </TabItem>

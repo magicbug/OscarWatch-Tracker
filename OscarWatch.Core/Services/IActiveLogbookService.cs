@@ -7,9 +7,18 @@ namespace OscarWatch.Core.Services;
 /// </summary>
 public interface IActiveLogbookService
 {
+    /// <summary>
+    /// Raised when the active logbook id changes, or when
+    /// <see cref="NotifyWorkedLookupScopeChanged"/> is called after the worked-lookup setting changes.
+    /// </summary>
+    event Action? Changed;
+
     long? ActiveLogbookId { get; }
 
     void SetActiveLogbookId(long? logbookId);
+
+    /// <summary>Tell FT4 / CW / Terminal to reload worked-call shading after the scope setting changes.</summary>
+    void NotifyWorkedLookupScopeChanged();
 
     /// <summary>
     /// Pick the logbook to show after loading the list. Updates persistence when falling back.

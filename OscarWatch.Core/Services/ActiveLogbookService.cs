@@ -13,6 +13,8 @@ public sealed class ActiveLogbookService : IActiveLogbookService
         _settings = settings;
     }
 
+    public event Action? Changed;
+
     public long? ActiveLogbookId => _settings.Current.QsoLogbook.ActiveLogbookId;
 
     public void SetActiveLogbookId(long? logbookId)
@@ -22,7 +24,10 @@ public sealed class ActiveLogbookService : IActiveLogbookService
 
         _settings.Current.QsoLogbook.ActiveLogbookId = logbookId;
         _settings.RequestSave();
+        Changed?.Invoke();
     }
+
+    public void NotifyWorkedLookupScopeChanged() => Changed?.Invoke();
 
     public QsoLogbook? ResolveSelection(IReadOnlyList<QsoLogbook> logbooks)
     {

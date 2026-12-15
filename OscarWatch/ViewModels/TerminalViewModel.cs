@@ -27,6 +27,7 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
     private readonly ILocalizationService _l;
     private readonly TerminalService _service;
     private readonly IQsoLogbookRepository _logbook;
+    private readonly IActiveLogbookService _activeLogbook;
     private readonly PttCrashRecovery? _pttRecovery;
     private readonly DispatcherTimer _uiTimer;
     private readonly List<TerminalMessageRowViewModel> _allRows = [];
@@ -44,6 +45,7 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
         ILocalizationService localization,
         TerminalService service,
         IQsoLogbookRepository logbook,
+        IActiveLogbookService activeLogbook,
         PttCrashRecovery? pttRecovery = null)
     {
         _settings = settings;
@@ -52,6 +54,7 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
         _l = localization;
         _service = service;
         _logbook = logbook;
+        _activeLogbook = activeLogbook;
         _pttRecovery = pttRecovery;
 
         var terminal = _settings.Current.Terminal;
@@ -71,6 +74,7 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
         _service.Changed += OnServiceChanged;
         _service.Logged += OnServiceLogged;
         _logbook.QsosChanged += OnLogbookQsosChanged;
+        _activeLogbook.Changed += OnActiveLogbookChanged;
 
         _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _uiTimer.Tick += (_, _) =>
@@ -911,11 +915,13 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
 
     private void OnLogbookQsosChanged(long logbookId) => _ = RefreshWorkedSetsAsync();
 
+    private void OnActiveLogbookChanged() => _ = RefreshWorkedSetsAsync();
+
     private async Task RefreshWorkedSetsAsync()
     {
         try
         {
-            var (calls, grids) = await _logbook.LoadWorkedCallAndGridFieldsAsync().ConfigureAwait(false);
+            var (calls, grids) = await LoadWorkedCallAndGridFieldsAsync().ConfigureAwait(false);
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 _workedCalls = calls;
@@ -926,6 +932,20 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
         {
             Log.Warning(ex, "Terminal worked-call refresh failed");
         }
+    }
+
+    private Task<(IReadOnlySet<string> Calls, IReadOnlySet<string> GridFields)> LoadWorkedCallAndGridFieldsAsync()
+    {
+        if (!_settings.Current.QsoLogbook.WorkedLookupActiveLogbookOnly)
+            return _logbook.LoadWorkedCallAndGridFieldsAsync();
+
+        if (_activeLogbook.ActiveLogbookId is not long id)
+        {
+            IReadOnlySet<string> empty = new HashSet<string>(StringComparer.Ordinal);
+            return Task.FromResult((empty, empty));
+        }
+
+        return _logbook.LoadWorkedCallAndGridFieldsAsync(id);
     }
 
     private async Task StopServiceAsync()
@@ -1269,5 +1289,6 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
         _service.Changed -= OnServiceChanged;
         _service.Logged -= OnServiceLogged;
         _logbook.QsosChanged -= OnLogbookQsosChanged;
+        _activeLogbook.Changed -= OnActiveLogbookChanged;
     }
 }

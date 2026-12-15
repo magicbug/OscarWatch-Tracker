@@ -109,10 +109,12 @@ public interface IQsoLogbookRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Distinct worked callsigns and 4-character Maidenhead fields from every logbook,
-    /// for FT4 decode shading of new stations and new grids.
+    /// Distinct worked callsigns and 4-character Maidenhead fields for FT4 / CW / Terminal
+    /// "new call" and "new grid" shading. When <paramref name="logbookId"/> is set, only that
+    /// logbook is read; otherwise every logbook counts.
     /// </summary>
     Task<(IReadOnlySet<string> Calls, IReadOnlySet<string> GridFields)> LoadWorkedCallAndGridFieldsAsync(
+        long? logbookId = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>

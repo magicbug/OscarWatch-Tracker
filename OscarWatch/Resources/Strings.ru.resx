@@ -2032,6 +2032,15 @@ LOS: {2}
   <data name="Logbook.Settings.Awards.ShowWwff">
     <value>Показывать WWFF</value>
   </data>
+  <data name="Logbook.Settings.Worked.Section">
+    <value>Подсветка декода</value>
+  </data>
+  <data name="Logbook.Settings.Worked.Intro">
+    <value>FT4, OscarWatch CW и Terminal отмечают новые позывные и поля по вашим журналам. Включите параметр ниже, если журнал спецмероприятия или второго позывного должен считать отработанными только станции из этого журнала.</value>
+  </data>
+  <data name="Logbook.Settings.Worked.ActiveLogbookOnly">
+    <value>Отмечать новые позывные и поля только по выбранному журналу</value>
+  </data>
   <data name="Logbook.Error.PotaRef">
     <value>Ссылка POTA недействительна. Укажите парк, например US-1356, или несколько через запятую.</value>
   </data>
@@ -5427,6 +5436,9 @@ LOS: {2}
   </data>
   <data name="Ft4.Decode.Text">
     <value>Текст</value>
+  </data>
+  <data name="Ft4.Decode.WorkedActiveLogbook.Note">
+    <value>По умолчанию выключено: учитываются все журналы. Включите для журнала спецмероприятия или второго позывного, чтобы станции, отработанные с основным позывным, по-прежнему считались новыми. Тот же параметр есть в Журнал → Настройки → Awards.</value>
   </data>
   <data name="Ft4.Decode.ColourNote">
     <value>Фон строк декодирования: адресованные вам, станция текущего QSO, вызовы CQ, позывной ещё не в журнале, или 4-символьный квадрат, который вы ещё не записывали. Выберите цвет; меньше прозрачности, сильнее оттенок. Цвет текста следует теме, пока вы его не выберете. Строки эха сохраняют свой цвет. Цвет переданного текста можно выбрать.</value>
