@@ -25,6 +25,7 @@ public sealed class GrblRotator : IRotatorDriver
     private const int ExpectedDirectionInvertMask = 3;
 
     private readonly IRotatorSerialTransport _port;
+    private readonly bool _stopOnDispose;
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     private (double X, double Y)? _target;
@@ -32,9 +33,10 @@ public sealed class GrblRotator : IRotatorDriver
     private bool _jogUnsupported;
     private bool _unlockSent;
 
-    internal GrblRotator(IRotatorSerialTransport transport)
+    internal GrblRotator(IRotatorSerialTransport transport, bool stopOnDispose = true)
     {
         _port = transport;
+        _stopOnDispose = stopOnDispose;
     }
 
     public void Open()
@@ -132,7 +134,7 @@ public sealed class GrblRotator : IRotatorDriver
     {
         try
         {
-            if (_port.IsOpen)
+            if (_stopOnDispose && _port.IsOpen)
             {
                 try { Stop(); } catch { /* ignore */ }
             }

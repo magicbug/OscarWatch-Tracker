@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net.Sockets;
 using OscarWatch.Core.Models;
 
 namespace OscarWatch.Rotator;
@@ -9,6 +10,7 @@ public sealed class EasyCommRotator : IRotatorDriver
     private const string LineEnding = "\n";
 
     private readonly IRotatorSerialTransport _port;
+    private readonly bool _stopOnDispose;
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     /// <summary>
@@ -22,9 +24,10 @@ public sealed class EasyCommRotator : IRotatorDriver
     {
     }
 
-    internal EasyCommRotator(IRotatorSerialTransport transport)
+    internal EasyCommRotator(IRotatorSerialTransport transport, bool stopOnDispose = true)
     {
         _port = transport;
+        _stopOnDispose = stopOnDispose;
     }
 
     public void Open() => _port.Open();
@@ -39,19 +42,28 @@ public sealed class EasyCommRotator : IRotatorDriver
 
     public void Stop() => SendCommand("SA SE");
 
-    public (int? Azimuth, int? Elevation) GetPosition()
+    public (int? Azimuth, int? Elevation) GetPosition() =>
+        ReadPosition(bypassFeedbackCache: false);
+
+    public (int? Azimuth, int? Elevation) ProbePosition() =>
+        ReadPosition(bypassFeedbackCache: true);
+
+    private (int? Azimuth, int? Elevation) ReadPosition(bool bypassFeedbackCache)
     {
         _gate.Wait();
         try
         {
-            if (_positionFeedback == false)
+            if (bypassFeedbackCache && !_port.IsOpen)
+                throw new IOException("EasyComm rotator transport is not open.");
+
+            if (!bypassFeedbackCache && _positionFeedback == false)
                 return (null, null);
 
-            var az = QueryAxis("AZ");
-            var el = QueryAxis("EL");
+            var az = QueryAxis("AZ", bypassFeedbackCache);
+            var el = QueryAxis("EL", bypassFeedbackCache);
             if (az is not null || el is not null)
                 _positionFeedback = true;
-            else
+            else if (!bypassFeedbackCache)
                 _positionFeedback ??= false;
             return (az, el);
         }
@@ -65,7 +77,7 @@ public sealed class EasyCommRotator : IRotatorDriver
     {
         try
         {
-            if (_port.IsOpen)
+            if (_stopOnDispose && _port.IsOpen)
             {
                 try { Stop(); } catch { /* ignore */ }
             }
@@ -79,11 +91,11 @@ public sealed class EasyCommRotator : IRotatorDriver
         _gate.Dispose();
     }
 
-    private int? QueryAxis(string axis)
+    private int? QueryAxis(string axis, bool throwOnTransportError = false)
     {
         _port.DiscardInBuffer();
         _port.Write(axis + LineEnding);
-        return EasyCommPositionParser.TryParseAxis(ReadLineResponse(), axis);
+        return EasyCommPositionParser.TryParseAxis(ReadLineResponse(throwOnTransportError), axis);
     }
 
     private void SendCommand(string command)
@@ -102,7 +114,7 @@ public sealed class EasyCommRotator : IRotatorDriver
         }
     }
 
-    private string? ReadLineResponse()
+    private string? ReadLineResponse(bool throwOnTransportError)
     {
         try
         {
@@ -113,6 +125,10 @@ public sealed class EasyCommRotator : IRotatorDriver
         catch (TimeoutException)
         {
             return ReadExistingLine();
+        }
+        catch (Exception ex) when (throwOnTransportError && ex is IOException or SocketException)
+        {
+            throw;
         }
         catch
         {

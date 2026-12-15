@@ -142,6 +142,40 @@ public sealed class RotatorSettingsTests
     }
 
     [Fact]
+    public void UsesNetworkEndpoint_true_for_rotctl_tcp_even_when_transport_serial()
+    {
+        var settings = new RotatorSettings
+        {
+            Type = RotatorType.RotCtlTcp,
+            TransportKind = RotatorTransportKind.Serial,
+            NetworkHost = "g5500-hamlib-adaptor",
+            NetworkPort = RotatorSettings.DefaultRotCtlNetworkPort,
+            Port = "COM3"
+        };
+        Assert.Equal(4533, RotatorSettings.DefaultRotCtlNetworkPort);
+        Assert.True(settings.UsesNetworkEndpoint);
+        Assert.False(settings.UsesSerialPort);
+        Assert.True(settings.HasConfiguredEndpoint);
+        Assert.Empty(settings.GetConfiguredSerialPorts());
+    }
+
+    [Fact]
+    public void HasConfiguredEndpoint_requires_host_for_rotctl_tcp()
+    {
+        var settings = new RotatorSettings
+        {
+            Type = RotatorType.RotCtlTcp,
+            NetworkHost = "",
+            NetworkPort = RotatorSettings.DefaultRotCtlNetworkPort,
+            Port = "COM3"
+        };
+        Assert.False(settings.HasConfiguredEndpoint);
+
+        settings.NetworkHost = "192.168.1.50";
+        Assert.True(settings.HasConfiguredEndpoint);
+    }
+
+    [Fact]
     public void UsesNetworkEndpoint_true_for_tcp_serial_transport()
     {
         var settings = new RotatorSettings

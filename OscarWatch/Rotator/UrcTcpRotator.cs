@@ -20,6 +20,11 @@ public sealed class UrcTcpRotator : IRotatorDriver
         _client = new UrcTcpClient(host, port);
     }
 
+    internal UrcTcpRotator(string host, int port, int commandTimeoutMs)
+    {
+        _client = new UrcTcpClient(host, port, commandTimeoutMs);
+    }
+
     public void Open() => _client.Open();
 
     public void SetPosition(double azimuthDeg, double elevationDeg, RotatorSettings settings)
@@ -59,6 +64,17 @@ public sealed class UrcTcpRotator : IRotatorDriver
     public (int? Azimuth, int? Elevation) GetPosition()
     {
         var reply = _client.Transact(UrcJsonCodec.PollRequest);
+        if (!UrcJsonCodec.TryParsePosition(reply, out var az, out var el))
+            return (null, null);
+
+        _lastAzimuthDeg = az;
+        _lastElevationDeg = el;
+        return ((int)Math.Round(az), (int)Math.Round(el));
+    }
+
+    public (int? Azimuth, int? Elevation) ProbePosition()
+    {
+        var reply = _client.Probe(UrcJsonCodec.PollRequest);
         if (!UrcJsonCodec.TryParsePosition(reply, out var az, out var el))
             return (null, null);
 

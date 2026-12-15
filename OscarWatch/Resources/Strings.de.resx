@@ -3724,6 +3724,9 @@ Fortfahren?</value>
   <data name="Settings.Rotator.TypeNote.AntRunner">
     <value>MuseLab AntRunner über USB. Vor dem Einschalten nach Norden ausrichten und waagerecht stellen.</value>
   </data>
+  <data name="Settings.Rotator.TypeNote.RotCtlTcp">
+    <value>Liest Position, bewegt und stoppt über das rotctld-TCP-Protokoll (Standardport 4533, z. B. rotctld oder kompatible Netzwerkadapter). Beinhaltet keinen allgemeinen Hamlib-Support, keine Backend-Einrichtung und keine Hamlib-Funkgerätesteuerung.</value>
+  </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>Nur Azimut</value>
   </data>
@@ -3777,6 +3780,33 @@ Fortfahren?</value>
   </data>
   <data name="Settings.Rotator.AzimuthEndStopNote">
     <value>Kompassrichtung am mechanischen Anschlag bei Drehung gegen den Uhrzeigersinn (0° Nord, 180° Süd). Dies ist kein Kalibrierungsversatz.</value>
+  </data>
+  <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
+    <value>OscarWatch verbindet sich als TCP-Client mit rotctld-Befehlen (p / P / S), standardmäßig auf Port 4533. Dies deckt nur Position, Bewegung und Stopp ab — keine Hamlib-Backend-Konfiguration oder Funkgerätesteuerung.</value>
+  </data>
+  <data name="Settings.Rotator.TestConnection">
+    <value>Verbindung testen</value>
+  </data>
+  <data name="Settings.Rotator.NetworkTesting">
+    <value>Verbindung wird getestet…</value>
+  </data>
+  <data name="Settings.Rotator.NetworkEnterHostPort">
+    <value>Geben Sie einen Host und einen gültigen TCP-Port (1–65535) ein.</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionOkPosition">
+    <value>Verbunden (Az {0}°, El {1}°).</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionOkAzOnly">
+    <value>Verbunden (Az {0}°).</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionNoPosition">
+    <value>Verbunden, aber keine Positionsantwort erhalten.</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionPositionFailed" xml:space="preserve">
+    <value>Verbunden, aber die Positionsabfrage ist fehlgeschlagen ({0}).</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionFailed">
+    <value>Verbindung fehlgeschlagen: {0}</value>
   </data>
   <data name="Settings.Rotator.SmartAzimuth">
     <value>Intelligentes 450°-Azimut</value>

@@ -44,6 +44,7 @@ public static class DeviceIdentityNames
         RotatorType.SpidMd01 => "SPID MD-01",
         RotatorType.Saebrt => "SAEBRTrack rotator",
         RotatorType.UrcTcp => "URC rotator",
+        RotatorType.RotCtlTcp => "Network rotator (rotctld TCP)",
         RotatorType.GreenHeronRt21 => "RT-21 rotator",
         RotatorType.AntRunner => "AntRunner rotator",
         _ => type.ToString()

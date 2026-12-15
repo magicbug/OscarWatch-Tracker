@@ -1438,6 +1438,13 @@
               <NumericUpDown Value="{Binding RotatorNetworkPort, Mode=TwoWay}"
                              Minimum="1" Maximum="65535"
                              Increment="1" FormatString="F0" />
+              <Button Content="{loc:Localize Key=Settings.Rotator.TestConnection}"
+                      Command="{Binding TestRotatorNetworkConnectionCommand}" />
+              <TextBlock Text="{Binding RotatorNetworkTestStatus}"
+                         IsVisible="{Binding HasRotatorNetworkTestStatus}"
+                         Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                         FontSize="11"
+                         TextWrapping="Wrap" />
               <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
                          FontSize="11"
                          TextWrapping="Wrap"
@@ -1448,6 +1455,11 @@
                          TextWrapping="Wrap"
                          IsVisible="{Binding ShowRotatorSpidMd01NetworkNote}"
                          Text="{loc:Localize Key=Settings.Rotator.NetworkNoteSpidMd01}" />
+              <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                         FontSize="11"
+                         TextWrapping="Wrap"
+                         IsVisible="{Binding ShowRotatorRotCtlNetworkNote}"
+                         Text="{loc:Localize Key=Settings.Rotator.NetworkNoteRotCtlTcp}" />
               <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
                          FontSize="11"
                          TextWrapping="Wrap"

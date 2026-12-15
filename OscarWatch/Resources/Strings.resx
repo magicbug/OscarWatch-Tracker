@@ -3772,6 +3772,9 @@ Continue?</value>
   <data name="Settings.Rotator.TypeNote.AntRunner">
     <value>MuseLab AntRunner over USB. Point it north and level before power-on.</value>
   </data>
+  <data name="Settings.Rotator.TypeNote.RotCtlTcp">
+    <value>Reads position, moves, and stops over the rotctld TCP protocol (default port 4533, e.g. rotctld or compatible network adaptors). Does not include general Hamlib setup, device back-end support, or Hamlib radio control.</value>
+  </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>Azimuth only</value>
   </data>
@@ -3825,6 +3828,33 @@ Continue?</value>
   </data>
   <data name="Settings.Rotator.AzimuthEndStopNote">
     <value>Compass heading at the physical anticlockwise travel limit (0° north, 180° south). This is not a calibration offset.</value>
+  </data>
+  <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
+    <value>OscarWatch connects as a TCP client using rotctld commands (p / P / S) on port 4533 by default. This covers rotator position, move, and stop only — it does not configure Hamlib back ends or add Hamlib radio control.</value>
+  </data>
+  <data name="Settings.Rotator.TestConnection">
+    <value>Test connection</value>
+  </data>
+  <data name="Settings.Rotator.NetworkTesting">
+    <value>Testing connection…</value>
+  </data>
+  <data name="Settings.Rotator.NetworkEnterHostPort">
+    <value>Enter a host and valid TCP port (1–65535).</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionOkPosition">
+    <value>Connected (Az {0}°, El {1}°).</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionOkAzOnly">
+    <value>Connected (Az {0}°).</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionNoPosition">
+    <value>Connected, but no position reply was received.</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionPositionFailed" xml:space="preserve">
+    <value>Connected, but the position request failed ({0}).</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionFailed">
+    <value>Connection failed: {0}</value>
   </data>
   <data name="Settings.Rotator.SmartAzimuth">
     <value>Smart 450° azimuth</value>

@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using OscarWatch.Core.Models;
 using OscarWatch.Diagnostics;
 
@@ -8,6 +9,7 @@ public sealed class Gs232Rotator : IRotatorDriver
     private readonly IRotatorSerialTransport _port;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly bool _azimuthOnly;
+    private readonly bool _stopOnDispose;
     private readonly Func<long> _nowMs;
     private readonly Action<int> _sleep;
 
@@ -43,10 +45,12 @@ public sealed class Gs232Rotator : IRotatorDriver
         bool azimuthOnly = false,
         int commandGapMs = 200,
         Func<long>? nowMs = null,
-        Action<int>? sleep = null)
+        Action<int>? sleep = null,
+        bool stopOnDispose = true)
     {
         _port = transport;
         _azimuthOnly = azimuthOnly;
+        _stopOnDispose = stopOnDispose;
         CommandGapMs = commandGapMs;
         _nowMs = nowMs ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         _sleep = sleep ?? Thread.Sleep;
@@ -80,47 +84,56 @@ public sealed class Gs232Rotator : IRotatorDriver
 
     public void Stop() => SendCommand("S");
 
-    public (int? Azimuth, int? Elevation) GetPosition()
+    public (int? Azimuth, int? Elevation) GetPosition() =>
+        ReadPosition(bypassFeedbackCache: false);
+
+    public (int? Azimuth, int? Elevation) ProbePosition() =>
+        ReadPosition(bypassFeedbackCache: true);
+
+    private (int? Azimuth, int? Elevation) ReadPosition(bool bypassFeedbackCache)
     {
         _gate.Wait();
         try
         {
-            if (_positionFeedback == false)
+            if (bypassFeedbackCache && !_port.IsOpen)
+                throw new IOException("GS-232 rotator transport is not open.");
+
+            if (!bypassFeedbackCache && _positionFeedback == false)
                 return (null, null);
 
             if (_azimuthOnly)
             {
-                int? azimuth = Gs232PositionParser.TryParseAzimuthLine(Query("C"), out var azOnly)
+                int? azimuth = Gs232PositionParser.TryParseAzimuthLine(Query("C", bypassFeedbackCache), out var azOnly)
                     ? azOnly
                     : null;
                 if (azimuth is not null)
                     _positionFeedback = true;
-                else
+                else if (!bypassFeedbackCache)
                     _positionFeedback ??= false;
                 return (azimuth, null);
             }
 
             // C2 then C/B for missing axis. GS-232B: AZ=/EL=; GS-232A: +0aaa+0eee / +0nnn.
-            Gs232PositionParser.TryParseParts(Query("C2"), out var az, out var el);
+            Gs232PositionParser.TryParseParts(Query("C2", bypassFeedbackCache), out var az, out var el);
 
-            if (az is null && Gs232PositionParser.TryParseAzimuthLine(Query("C"), out var azValue))
+            if (az is null && Gs232PositionParser.TryParseAzimuthLine(Query("C", bypassFeedbackCache), out var azValue))
                 az = azValue;
 
-            if (el is null && _elevationBFeedback != false)
+            if (el is null && (bypassFeedbackCache || _elevationBFeedback != false))
             {
-                var bReply = Query("B");
+                var bReply = Query("B", bypassFeedbackCache);
                 if (Gs232PositionParser.TryParseElevationLine(bReply, out var elValue))
                 {
                     el = elValue;
                     _elevationBFeedback = true;
                 }
-                else
+                else if (!bypassFeedbackCache)
                     _elevationBFeedback ??= false;
             }
 
             if (az is not null || el is not null)
                 _positionFeedback = true;
-            else
+            else if (!bypassFeedbackCache)
                 _positionFeedback ??= false;
             return (az, el);
         }
@@ -134,7 +147,7 @@ public sealed class Gs232Rotator : IRotatorDriver
     {
         try
         {
-            if (_port.IsOpen)
+            if (_stopOnDispose && _port.IsOpen)
             {
                 try { Stop(); } catch { /* ignore */ }
             }
@@ -148,12 +161,12 @@ public sealed class Gs232Rotator : IRotatorDriver
         _gate.Dispose();
     }
 
-    private string? Query(string command)
+    private string? Query(string command, bool throwOnTransportError = false)
     {
         WaitForCommandGap(command);
         _port.DiscardInBuffer();
         _port.Write(command + "\r");
-        var reply = ReadLineResponse();
+        var reply = ReadLineResponse(throwOnTransportError);
         MarkExchangeComplete();
         return reply;
     }
@@ -193,7 +206,7 @@ public sealed class Gs232Rotator : IRotatorDriver
 
     private void MarkExchangeComplete() => _lastExchangeUtcMs = _nowMs();
 
-    private string? ReadLineResponse()
+    private string? ReadLineResponse(bool throwOnTransportError)
     {
         try
         {
@@ -204,6 +217,10 @@ public sealed class Gs232Rotator : IRotatorDriver
         catch (TimeoutException)
         {
             return ReadExistingLine();
+        }
+        catch (Exception ex) when (throwOnTransportError && ex is IOException or SocketException)
+        {
+            throw;
         }
         catch
         {

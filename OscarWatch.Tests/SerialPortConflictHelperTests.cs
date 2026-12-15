@@ -146,6 +146,21 @@ public class SerialPortConflictHelperTests
     }
 
     [Fact]
+    public void No_conflict_when_rotator_is_rotctl_tcp()
+    {
+        var rotator = new RotatorSettings
+        {
+            Enabled = true,
+            Type = RotatorType.RotCtlTcp,
+            Port = "COM3",
+            NetworkHost = "127.0.0.1",
+            NetworkPort = RotatorSettings.DefaultRotCtlNetworkPort
+        };
+        var rig = new RigSettings { Enabled = true, Type = RigType.IcomIc910, Port = "COM3" };
+        Assert.False(SerialPortConflictHelper.HasConflict(rotator, rig));
+    }
+
+    [Fact]
     public void HasConflict_when_rt21_azimuth_and_elevation_share_port()
     {
         var rotator = new RotatorSettings

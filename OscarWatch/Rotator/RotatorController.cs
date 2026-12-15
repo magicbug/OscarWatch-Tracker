@@ -37,11 +37,16 @@ public sealed class RotatorController : IRotatorController, IDisposable
     /// <summary>Clock for the no-feedback overlap unwind wait. Tests replace it.</summary>
     internal Func<DateTime> UtcNow { get; set; } = static () => DateTime.UtcNow;
 
+    /// <summary>Maximum wait for an active network probe on the worker thread. Tests can shorten it.</summary>
+    internal TimeSpan ActiveProbeWaitTimeout { get; set; } = CommandWaitTimeout;
+
     private readonly Func<RotatorSettings, IRotatorDriver>? _driverFactory;
     private readonly IOrbitPropagator? _propagator;
     private readonly ISettingsService? _settingsService;
     private readonly object _statusLock = new();
     private readonly object _workerStartLock = new();
+    private readonly object _probeReservationLock = new();
+    private readonly Dictionary<(string Host, int Port), int> _reservedProbeEndpoints = new();
 
     private BlockingCollection<RotatorCommand>? _commands;
     private Thread? _worker;
@@ -99,6 +104,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
     private SatelliteTrackState? _cachedTarget;
     private RotatorConnectionKind _connectionKind = RotatorConnectionKind.Disconnected;
     private string? _connectionDetail;
+    private string? _unconfirmedStopDetail;
     private RotatorPositionStatus _positionStatus = new(false, null, null);
 
     // Keyhole avoidance state
@@ -121,6 +127,108 @@ public sealed class RotatorController : IRotatorController, IDisposable
     {
         lock (_statusLock)
             return _positionStatus;
+    }
+
+    public RotatorConnectionTestResult? TryProbeNetworkConnection(
+        RotatorSettings settings,
+        Func<RotatorSettings, RotatorConnectionTestResult> standaloneProbe)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(standaloneProbe);
+
+        if (!settings.UsesNetworkEndpoint || !settings.HasConfiguredEndpoint)
+            return standaloneProbe(settings);
+
+        var endpoint = NormalizeNetworkEndpoint(settings);
+
+        while (true)
+        {
+            BlockingCollection<RotatorCommand>? queue = null;
+            var reservedForStandalone = false;
+
+            lock (_workerStartLock)
+            {
+                if (Volatile.Read(ref _disposed) != 0 || _shutdownRequested || _worker is not { IsAlive: true })
+                {
+                    AcquireProbeReservation(endpoint);
+                    reservedForStandalone = true;
+                }
+                else
+                {
+                    queue = _commands;
+                }
+            }
+
+            if (reservedForStandalone)
+            {
+                try
+                {
+                    return standaloneProbe(settings);
+                }
+                finally
+                {
+                    ReleaseProbeReservation(endpoint);
+                }
+            }
+
+            if (queue is null)
+                continue;
+
+            var dispatch = new ProbeDispatchState();
+            var command = new RotatorCommand(
+                RotatorCommandKind.ProbeActiveNetwork,
+                settings: new RotatorSettings
+                {
+                    Type = settings.Type,
+                    TransportKind = settings.TransportKind,
+                    NetworkHost = settings.NetworkHost,
+                    NetworkPort = settings.NetworkPort,
+                    AzimuthOnly = settings.AzimuthOnly
+                })
+            {
+                ProbeDispatch = dispatch
+            };
+
+            try
+            {
+                queue.Add(command);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException)
+            {
+                continue;
+            }
+
+            if (!dispatch.Completion.Task.Wait(ActiveProbeWaitTimeout))
+            {
+                dispatch.MarkTimedOut(out var mustReleaseReservation);
+                if (mustReleaseReservation)
+                    ReleaseProbeReservation(endpoint);
+
+                return new RotatorConnectionTestResult(
+                    RotatorConnectionTestOutcome.Failed,
+                    null,
+                    null,
+                    "Timed out waiting for the active rotator session.");
+            }
+
+            var decision = dispatch.Completion.Task.GetAwaiter().GetResult();
+            if (decision.Kind == ActiveProbeDecisionKind.Completed)
+                return decision.Result;
+
+            if (decision.Kind == ActiveProbeDecisionKind.ReservedForStandalone)
+            {
+                try
+                {
+                    return standaloneProbe(settings);
+                }
+                finally
+                {
+                    ReleaseProbeReservation(endpoint);
+                }
+            }
+
+            // Worker shut down before processing this command; loop once to re-check worker state.
+        }
     }
 
     /// <summary>Enqueue latest pass/settings for the rotator thread (~1 Hz from UI).</summary>
@@ -263,6 +371,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
         }
         finally
         {
+            CompletePendingProbesAsStopped();
             TearDownRotator();
             RefreshPositionSnapshot();
         }
@@ -314,6 +423,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
                 case RotatorCommandKind.ResumeTracking:
                     _cachedSettings = command.Settings;
                     _trackingHoldAfterStop = false;
+                    _unconfirmedStopDetail = null;
                     break;
 
                 case RotatorCommandKind.SetStandby:
@@ -339,6 +449,10 @@ public sealed class RotatorController : IRotatorController, IDisposable
                 case RotatorCommandKind.Drain:
                     break;
 
+                case RotatorCommandKind.ProbeActiveNetwork:
+                    HandleProbeActiveNetworkOnWorker(command.Settings, command.ProbeDispatch);
+                    break;
+
                 case RotatorCommandKind.Shutdown:
                     _shutdownRequested = true;
                     break;
@@ -347,6 +461,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
         finally
         {
             RefreshPositionSnapshot();
+            command.ProbeDispatch?.Completion.TrySetResult(ActiveProbeDecision.WorkerStopped);
             command.Completed?.Set();
         }
 
@@ -377,8 +492,16 @@ public sealed class RotatorController : IRotatorController, IDisposable
         if (!EnsureConnected(settings))
             return;
 
-        _connectionKind = RotatorConnectionKind.Connected;
-        _connectionDetail = null;
+        if (_unconfirmedStopDetail is not null && (_trackingHoldAfterStop || _standbyManualActive))
+        {
+            _connectionKind = RotatorConnectionKind.ConnectFailed;
+            _connectionDetail = _unconfirmedStopDetail;
+        }
+        else
+        {
+            _connectionKind = RotatorConnectionKind.Connected;
+            _connectionDetail = null;
+        }
 
         PollPosition();
 
@@ -567,6 +690,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
             el = 0;
 
         _standbyManualActive = true;
+        _unconfirmedStopDetail = null;
         _parked = false;
         CancelParkUnwind();
         if (!AllowAzimuth(az))
@@ -599,11 +723,31 @@ public sealed class RotatorController : IRotatorController, IDisposable
 
     private void StopOnWorker(RotatorSettings settings)
     {
+        // Hold tracking and cancel pending moves/park-unwind immediately before attempting
+        // hardware I/O so a disconnected controller or rejected Stop command cannot allow
+        // the next tracking tick to resume slewing without an explicit Resume.
+        _endStopHeld = false;
+        _retryUntilArrived = false;
+        CancelParkUnwind();
+        if (_standbyActive)
+            _standbyManualActive = true; // Stop also cancels a park waiting for a safe route.
+        else
+            _trackingHoldAfterStop = true;
+
         if (!settings.Enabled || !settings.HasConfiguredEndpoint)
             return;
 
         if (!EnsureConnected(settings))
+        {
+            var reason = string.IsNullOrWhiteSpace(_connectionDetail)
+                ? "Hardware stop not confirmed: controller is not connected."
+                : $"Hardware stop not confirmed: {_connectionDetail}";
+            _unconfirmedStopDetail = reason;
+            _connectionKind = RotatorConnectionKind.ConnectFailed;
+            _connectionDetail = reason;
+            RotatorTrace.Event("Stop held locally; hardware stop not confirmed (not connected)");
             return;
+        }
 
         if (_rotator is null)
             return;
@@ -612,19 +756,18 @@ public sealed class RotatorController : IRotatorController, IDisposable
         {
             RotatorTrace.Event("Stop");
             _rotator.Stop();
-            _endStopHeld = false;
-            _retryUntilArrived = false;
-            CancelParkUnwind();
-            if (_standbyActive)
-                _standbyManualActive = true; // Stop also cancels a park waiting for a safe route.
-            else
-                _trackingHoldAfterStop = true;
+            _unconfirmedStopDetail = null;
         }
         catch (Exception ex)
         {
-            RotatorTrace.Event($"Stop failed: {ex.GetType().Name}: {ex.Message}");
-            Log.Warning(ex, "Rotator stop failed");
+            var reason = $"Hardware stop not confirmed: {ex.Message}";
+            _unconfirmedStopDetail = reason;
+            RotatorTrace.Event($"Stop held locally; hardware stop not confirmed ({ex.GetType().Name}: {ex.Message})");
+            Log.Warning(ex, "Rotator stop was not confirmed by hardware; tracking remains held");
             TearDownRotator();
+            _connectionKind = RotatorConnectionKind.ConnectFailed;
+            _connectionDetail = reason;
+            return;
         }
 
         PollPosition();
@@ -646,6 +789,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
             _manualParkActive = false;
             _standbyManualActive = false;
             _trackingHoldAfterStop = false;
+            _unconfirmedStopDetail = null;
             _retryUntilArrived = false;
             _passTrackingActive = false;
             _parkAfterPassStreak = 0;
@@ -701,6 +845,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
         // Standby belongs to the main window, which does not resend it after a disconnect.
         _standbyManualActive = false;
         _trackingHoldAfterStop = false;
+        _unconfirmedStopDetail = null;
         _retryUntilArrived = false;
         _passTrackingActive = false;
         _parkAfterPassStreak = 0;
@@ -902,6 +1047,9 @@ public sealed class RotatorController : IRotatorController, IDisposable
             && ConnectionIdentityMatches(settings))
             return true;
 
+        if (IsProbeEndpointReserved(settings))
+            return false;
+
         var endpoint = FormatEndpoint(settings);
         TearDownRotator();
 
@@ -942,7 +1090,10 @@ public sealed class RotatorController : IRotatorController, IDisposable
     {
         if (settings.UsesNetworkEndpoint)
         {
-            return string.Equals(_connectedNetworkHost, settings.NetworkHost, StringComparison.OrdinalIgnoreCase)
+            return string.Equals(
+                    (_connectedNetworkHost ?? "").Trim(),
+                    (settings.NetworkHost ?? "").Trim(),
+                    StringComparison.OrdinalIgnoreCase)
                 && _connectedNetworkPort == settings.NetworkPort;
         }
 
@@ -1342,6 +1493,192 @@ public sealed class RotatorController : IRotatorController, IDisposable
 
     private static int? DisplayDegrees(double? degrees) => degrees is { } d ? (int)Math.Round(d) : null;
 
+    private void HandleProbeActiveNetworkOnWorker(RotatorSettings settings, ProbeDispatchState? dispatch)
+    {
+        if (dispatch is null || dispatch.IsTimedOut)
+            return;
+
+        if (_rotator is null
+            || !_connectedUsesNetworkEndpoint
+            || !ConnectionIdentityMatches(settings))
+        {
+            var endpoint = NormalizeNetworkEndpoint(settings);
+            if (dispatch.TryReserveOnWorker(() => AcquireProbeReservation(endpoint)))
+                dispatch.Completion.TrySetResult(ActiveProbeDecision.ReservedForStandalone);
+            return;
+        }
+
+        if (_connectedType != settings.Type || _connectedAzimuthOnly != settings.IsAzimuthOnly)
+        {
+            dispatch.Completion.TrySetResult(ActiveProbeDecision.Completed(new RotatorConnectionTestResult(
+                RotatorConnectionTestOutcome.Failed,
+                null,
+                null,
+                "Endpoint is already connected with a different rotator configuration.")));
+            return;
+        }
+
+        try
+        {
+            var (az, el) = _rotator.ProbePositionDegrees();
+            if (_connectedAzimuthOnly)
+                el = null;
+            _latestPoll = (az, el);
+            _endStopGuard.Observe(_cachedSettings, az);
+            if (!_cachedSettings.UsesAzimuthEndStopGuard)
+                _endStopHeld = false;
+            _lastKnownAzimuth = az ?? _lastKnownAzimuth;
+            _lastKnownElevation = el ?? _lastKnownElevation;
+
+            RefreshPositionSnapshot();
+            dispatch.Completion.TrySetResult(ActiveProbeDecision.Completed(
+                RotatorNetworkConnectionTester.BuildPositionResult(settings, DisplayDegrees(az), DisplayDegrees(el))));
+        }
+        catch (RotatorPositionRejectedException ex)
+        {
+            RotatorTrace.Event($"Active network probe position rejected: {ex.Message}");
+            Log.Debug(ex, "Rotator active network probe position request rejected");
+            RefreshPositionSnapshot();
+            dispatch.Completion.TrySetResult(ActiveProbeDecision.Completed(new RotatorConnectionTestResult(
+                RotatorConnectionTestOutcome.ConnectedPositionFailed,
+                null,
+                null,
+                ex.Message)));
+        }
+        catch (Exception ex)
+        {
+            RotatorTrace.Event($"Active network probe failed: {ex.GetType().Name}: {ex.Message}. Closing the connection.");
+            Log.Debug(ex, "Rotator active network probe failed");
+            TearDownRotator();
+            RefreshPositionSnapshot();
+            dispatch.Completion.TrySetResult(ActiveProbeDecision.Completed(new RotatorConnectionTestResult(
+                RotatorConnectionTestOutcome.Failed,
+                null,
+                null,
+                ex.Message)));
+        }
+    }
+
+    private void CompletePendingProbesAsStopped()
+    {
+        var commands = _commands;
+        if (commands is null)
+            return;
+
+        try
+        {
+            commands.CompleteAdding();
+            while (commands.TryTake(out var pending, 0))
+            {
+                pending.ProbeDispatch?.Completion.TrySetResult(ActiveProbeDecision.WorkerStopped);
+                pending.Completed?.Set();
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+            // queue already disposed
+        }
+    }
+
+    private static (string Host, int Port) NormalizeNetworkEndpoint(RotatorSettings settings) =>
+        ((settings.NetworkHost ?? "").Trim().ToUpperInvariant(), settings.NetworkPort);
+
+    private void AcquireProbeReservation((string Host, int Port) endpoint)
+    {
+        lock (_probeReservationLock)
+        {
+            _reservedProbeEndpoints.TryGetValue(endpoint, out var count);
+            _reservedProbeEndpoints[endpoint] = count + 1;
+        }
+    }
+
+    private void ReleaseProbeReservation((string Host, int Port) endpoint)
+    {
+        lock (_probeReservationLock)
+        {
+            if (!_reservedProbeEndpoints.TryGetValue(endpoint, out var count))
+                return;
+
+            if (count <= 1)
+                _reservedProbeEndpoints.Remove(endpoint);
+            else
+                _reservedProbeEndpoints[endpoint] = count - 1;
+        }
+    }
+
+    private bool IsProbeEndpointReserved(RotatorSettings settings)
+    {
+        if (!settings.UsesNetworkEndpoint)
+            return false;
+
+        var endpoint = NormalizeNetworkEndpoint(settings);
+        lock (_probeReservationLock)
+            return _reservedProbeEndpoints.ContainsKey(endpoint);
+    }
+
+    private enum ActiveProbeDecisionKind
+    {
+        Completed,
+        ReservedForStandalone,
+        WorkerStopped
+    }
+
+    private readonly record struct ActiveProbeDecision(
+        ActiveProbeDecisionKind Kind,
+        RotatorConnectionTestResult? Result)
+    {
+        public static readonly ActiveProbeDecision ReservedForStandalone =
+            new(ActiveProbeDecisionKind.ReservedForStandalone, null);
+
+        public static readonly ActiveProbeDecision WorkerStopped =
+            new(ActiveProbeDecisionKind.WorkerStopped, null);
+
+        public static ActiveProbeDecision Completed(RotatorConnectionTestResult result) =>
+            new(ActiveProbeDecisionKind.Completed, result);
+    }
+
+    private sealed class ProbeDispatchState
+    {
+        private readonly object _gate = new();
+        private bool _timedOut;
+        private bool _reservedByWorker;
+
+        public TaskCompletionSource<ActiveProbeDecision> Completion { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public bool IsTimedOut
+        {
+            get
+            {
+                lock (_gate)
+                    return _timedOut;
+            }
+        }
+
+        public bool TryReserveOnWorker(Action acquireReservation)
+        {
+            lock (_gate)
+            {
+                if (_timedOut)
+                    return false;
+
+                acquireReservation();
+                _reservedByWorker = true;
+                return true;
+            }
+        }
+
+        public void MarkTimedOut(out bool mustReleaseReservation)
+        {
+            lock (_gate)
+            {
+                _timedOut = true;
+                mustReleaseReservation = _reservedByWorker;
+                _reservedByWorker = false;
+            }
+        }
+    }
+
     private enum RotatorCommandKind
     {
         PublishTarget,
@@ -1354,6 +1691,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
         SetActivePass,
         Disconnect,
         Drain,
+        ProbeActiveNetwork,
         Shutdown
     }
 
@@ -1385,5 +1723,6 @@ public sealed class RotatorController : IRotatorController, IDisposable
         public double? ElevationDeg { get; }
         public PassInfo? PassInfo { get; }
         public ManualResetEventSlim? Completed { get; set; }
+        public ProbeDispatchState? ProbeDispatch { get; set; }
     }
 }

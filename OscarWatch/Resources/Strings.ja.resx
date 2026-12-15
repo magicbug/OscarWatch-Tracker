@@ -2035,6 +2035,9 @@ LOS: {2} UTC
   <data name="Settings.Rotator.TypeNote.AntRunner">
     <value>MuseLab AntRunner（USB）。電源投入前に北へ向けて水平にしてください。</value>
   </data>
+  <data name="Settings.Rotator.TypeNote.RotCtlTcp">
+    <value>rotctld TCPプロトコル（既定ポート 4533、rotctld や互換ネットワークアダプタ）で位置読み取り・移動・停止を行います。一般的なHamlibサポート、バックエンド設定、Hamlib無線機制御は含みません。</value>
+  </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>アジマスのみ</value>
   </data>
@@ -2088,6 +2091,33 @@ LOS: {2} UTC
   </data>
   <data name="Settings.Rotator.AzimuthEndStopNote">
     <value>反時計回りに機械的な限界まで回したときのコンパス方位です（北は0°、南は180°）。校正用のオフセットではありません。</value>
+  </data>
+  <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
+    <value>OscarWatch は TCP クライアントとして rotctld コマンド（p / P / S、既定ポート 4533）で接続します。位置・移動・停止のみを対象とし、Hamlib バックエンド設定や無線機制御は含みません。</value>
+  </data>
+  <data name="Settings.Rotator.TestConnection">
+    <value>接続テスト</value>
+  </data>
+  <data name="Settings.Rotator.NetworkTesting">
+    <value>接続をテスト中…</value>
+  </data>
+  <data name="Settings.Rotator.NetworkEnterHostPort">
+    <value>ホストと有効な TCP ポート（1〜65535）を入力してください。</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionOkPosition">
+    <value>接続済み（方位 {0}°、仰角 {1}°）。</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionOkAzOnly">
+    <value>接続済み（方位 {0}°）。</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionNoPosition">
+    <value>接続できましたが、位置応答を受信できませんでした。</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionPositionFailed" xml:space="preserve">
+    <value>接続しましたが、位置の取得に失敗しました ({0})。</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionFailed">
+    <value>接続に失敗しました: {0}</value>
   </data>
   <data name="Settings.Rotator.SmartAzimuth">
     <value>スマート450°方位</value>

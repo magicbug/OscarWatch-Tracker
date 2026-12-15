@@ -3724,6 +3724,9 @@ LOS: {2}
   <data name="Settings.Rotator.TypeNote.AntRunner">
     <value>MuseLab AntRunner по USB. Перед включением направьте на север и выставьте по горизонту.</value>
   </data>
+  <data name="Settings.Rotator.TypeNote.RotCtlTcp">
+    <value>Считывает положение, перемещает и останавливает по протоколу TCP rotctld (порт по умолчанию 4533, например rotctld или совместимые сетевые адаптеры). Не включает общую поддержку Hamlib, настройку бэкендов или управление трансивером через Hamlib.</value>
+  </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>Только азимут</value>
   </data>
@@ -3777,6 +3780,33 @@ LOS: {2}
   </data>
   <data name="Settings.Rotator.AzimuthEndStopNote">
     <value>Азимут по компасу при повороте против часовой стрелки до механического упора (0° на север, 180° на юг). Это не калибровочная поправка.</value>
+  </data>
+  <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
+    <value>OscarWatch подключается как TCP-клиент по командам rotctld (p / P / S), порт по умолчанию 4533. Поддерживаются только чтение позиции, поворот и остановка — без настройки бэкендов и управления радио Hamlib.</value>
+  </data>
+  <data name="Settings.Rotator.TestConnection">
+    <value>Проверить подключение</value>
+  </data>
+  <data name="Settings.Rotator.NetworkTesting">
+    <value>Проверка подключения…</value>
+  </data>
+  <data name="Settings.Rotator.NetworkEnterHostPort">
+    <value>Введите хост и корректный TCP-порт (1–65535).</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionOkPosition">
+    <value>Подключено (Аз {0}°, Эл {1}°).</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionOkAzOnly">
+    <value>Подключено (Аз {0}°).</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionNoPosition">
+    <value>Подключено, но ответ о положении не получен.</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionPositionFailed" xml:space="preserve">
+    <value>Подключено, но запрос позиции завершился ошибкой ({0}).</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionFailed">
+    <value>Ошибка подключения: {0}</value>
   </data>
   <data name="Settings.Rotator.SmartAzimuth">
     <value>Умный азимут 450°</value>

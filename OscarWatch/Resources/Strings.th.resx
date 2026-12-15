@@ -3724,6 +3724,9 @@ LOS: {2}
   <data name="Settings.Rotator.TypeNote.AntRunner">
     <value>MuseLab AntRunner ผ่าน USB หันไปทางทิศเหนือและปรับให้ได้ระดับก่อนเปิดเครื่อง</value>
   </data>
+  <data name="Settings.Rotator.TypeNote.RotCtlTcp">
+    <value>อ่านตำแหน่ง หมุน และหยุดผ่านโปรโตคอล TCP rotctld (พอร์ตเริ่มต้น 4533 เช่น rotctld หรืออะแดปเตอร์เครือข่ายที่เข้ากันได้) ไม่รวมการรองรับ Hamlib ทั่วไป การตั้งค่าแบ็กเอนด์ หรือการควบคุมวิทยุผ่าน Hamlib</value>
+  </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>อะซิมัทเท่านั้น</value>
   </data>
@@ -3777,6 +3780,33 @@ LOS: {2}
   </data>
   <data name="Settings.Rotator.AzimuthEndStopNote">
     <value>ทิศบนเข็มทิศเมื่อหมุนทวนเข็มนาฬิกาจนถึงขีดจำกัดทางกล (0° คือทิศเหนือ 180° คือทิศใต้) ค่านี้ไม่ใช่ค่าชดเชยสำหรับการสอบเทียบ</value>
+  </data>
+  <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
+    <value>OscarWatch เชื่อมต่อเป็นไคลเอนต์ TCP โดยใช้คำสั่ง rotctld (p / P / S) พอร์ตเริ่มต้น 4533 รองรับเฉพาะตำแหน่ง การหมุน และการหยุด ไม่รวมการตั้งค่าแบ็กเอนด์หรือการควบคุมวิทยุของ Hamlib</value>
+  </data>
+  <data name="Settings.Rotator.TestConnection">
+    <value>ทดสอบการเชื่อมต่อ</value>
+  </data>
+  <data name="Settings.Rotator.NetworkTesting">
+    <value>กำลังทดสอบการเชื่อมต่อ…</value>
+  </data>
+  <data name="Settings.Rotator.NetworkEnterHostPort">
+    <value>ป้อนโฮสต์และพอร์ต TCP ที่ถูกต้อง (1–65535)</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionOkPosition">
+    <value>เชื่อมต่อแล้ว (Az {0}°, El {1}°)</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionOkAzOnly">
+    <value>เชื่อมต่อแล้ว (Az {0}°)</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionNoPosition">
+    <value>เชื่อมต่อแล้ว แต่ไม่ได้รับการตอบกลับตำแหน่ง</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionPositionFailed" xml:space="preserve">
+    <value>เชื่อมต่อแล้ว แต่คำขอตำแหน่งล้มเหลว ({0})</value>
+  </data>
+  <data name="Settings.Rotator.NetworkConnectionFailed">
+    <value>การเชื่อมต่อล้มเหลว: {0}</value>
   </data>
   <data name="Settings.Rotator.SmartAzimuth">
     <value>อะซิมัทอัจฉริยะ 450°</value>
