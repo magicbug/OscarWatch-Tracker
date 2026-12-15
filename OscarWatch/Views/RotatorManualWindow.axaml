@@ -5,7 +5,7 @@
         x:Class="OscarWatch.Views.RotatorManualWindow"
         x:DataType="vm:RotatorManualViewModel"
         Title="{loc:Localize Key=Window.RotatorManual.Title}"
-        Width="360" Height="280"
+        Width="360" SizeToContent="Height"
         MinWidth="320" MinHeight="260"
         CanResize="False"
         WindowStartupLocation="CenterOwner">
@@ -42,6 +42,9 @@
       <TextBlock Text="{Binding CurrentPositionText}"
                  FontSize="12"
                  FontFamily="Consolas,Courier New,monospace" />
+      <TextBlock Text="{loc:Localize Key=Rotator.EndStopHeld}"
+                 IsVisible="{Binding IsRotatorEndStopHeld}" TextWrapping="Wrap" FontSize="12"
+                 AutomationProperties.LiveSetting="Polite" />
       <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
         <StackPanel Grid.Column="0" Spacing="4">
           <TextBlock Text="{loc:Localize Key=RotatorManual.Azimuth}" />

@@ -857,7 +857,7 @@ public sealed class RotatorControllerTests
     public void Azimuth360_does_not_use_extended_azimuth()
     {
         var rotator = new RecordingRotatorDriver();
-        var controller = new RotatorController(_ => rotator);
+        using var controller = new RotatorController(_ => rotator);
         var settings = new RotatorSettings
         {
             Enabled = true,
@@ -869,8 +869,12 @@ public sealed class RotatorControllerTests
 
         var norad = "25544";
         controller.UpdateSynchronously(settings, TrackTarget(norad, 350, 20));
+        Assert.Equal(350, rotator.LastAzimuthDeg);
+
         controller.UpdateSynchronously(settings, TrackTarget(norad, 10, 20));
-        Assert.Equal(10, rotator.LastAzimuthDeg);
+        Assert.True(controller.GetPositionStatus().IsEndStopHeld);
+        Assert.Equal(1, rotator.SetPositionCallCount);
+        Assert.Equal(350, rotator.LastAzimuthDeg);
     }
 
     [Fact]

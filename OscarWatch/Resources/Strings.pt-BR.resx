@@ -3760,11 +3760,20 @@ Continuar?</value>
   <data name="Settings.Rotator.NetworkNoteSpidMd01">
     <value>O OscarWatch liga-se como cliente TCP à porta Ethernet do MD-01 / MD-02. No controlador, defina MOTOR CONFIGURATION como ETH e o protocolo como SPID ROT2. A porta TCP predefinida é 23. Só um cliente pode ligar de cada vez. Recomenda-se firmware 1.2507 ou posterior.</value>
   </data>
+  <data name="Rotator.EndStopHeld">
+    <value>A proteção do fim de curso do azimute bloqueou o movimento. Verifique a posição da antena e a configuração do fim de curso.</value>
+  </data>
+  <data name="Settings.Rotator.AzimuthEndStop">
+    <value>Rumo do fim de curso do azimute (°)</value>
+  </data>
+  <data name="Settings.Rotator.AzimuthEndStopNote">
+    <value>Rumo da bússola no limite físico de rotação no sentido anti-horário (0° norte, 180° sul). Não é uma correção de calibração.</value>
+  </data>
   <data name="Settings.Rotator.SmartAzimuth">
-    <value>Azimute inteligente 450° (caminho mais curto sobre o norte)</value>
+    <value>Azimute inteligente de 450°</value>
   </data>
   <data name="Settings.Rotator.SmartAzimuthNote">
-    <value>Em rotores de 450° (ex.: Yaesu G-5500), comandos de 361°–450° evitam uma longa rotação de volta por 0° quando a passagem cruzará o norte. Passagens que seguem para o norte mas permanecem a leste de 0° ficam na banda primária.</value>
+    <value>Com o fim de curso ao norte, o azimute inteligente de 450° pode usar os 90° extras quando o satélite cruza o norte. Com o fim de curso em qualquer outra direção, o rastreamento, os movimentos manuais e o estacionamento usam apenas a faixa de 0° a 360°.</value>
   </data>
   <data name="Settings.Rotator.ElevationRange">
     <value>Faixa de elevação</value>
@@ -3815,7 +3824,7 @@ Continuar?</value>
     <value>Estacionar rotor após a passagem</value>
   </data>
   <data name="Settings.Rotator.ParkNote">
-    <value>A posição de estacionamento é usada quando nenhum satélite está acima do limiar de rastreamento. A passagem focada ou o satélite ao vivo é rastreado automaticamente. Estacionamento manual na janela principal e modo standby não são afetados. O SPID Rot2Prog (serial ou MD-01 / MD-02) pode estacionar até -10°. Os outros controladores ficam em 0° ou acima. Num rotor de 450°, estacionar com a antena na sobreposição (cerca de 360° a 450°) gira primeiro pela faixa principal, para a antena parar no azimute de estacionamento com a sobreposição livre.</value>
+    <value>A posição de estacionamento é usada quando nenhum satélite está acima do limiar de rastreamento. A passagem focada ou o satélite ao vivo é rastreado automaticamente. Estacionamento manual na janela principal e modo standby não são afetados. O SPID Rot2Prog (serial ou MD-01 / MD-02) pode estacionar até -10°. Os outros controladores ficam em 0° ou acima. Num rotor de 450° com o fim de curso ao norte, estacionar com a antena na sobreposição (cerca de 360° a 450°) gira primeiro pela faixa principal, para a antena parar no azimute de estacionamento com a sobreposição livre.</value>
   </data>
   <data name="Settings.Rotator.CalibrationOffsets">
     <value>Offsets de calibração (°)</value>

@@ -127,7 +127,7 @@ public partial class PassVisualizerViewModel : ViewModelBase
         var rotator = _settings.Current.Rotator ?? new RotatorSettings();
         if (!SmartAzimuthPassPreview.TryApply(
                 plotData.Samples,
-                rotator.SmartAzimuth450,
+                rotator.SmartAzimuth450 && rotator.SupportsSmartAzimuth450,
                 rotator.MaxAzimuthDeg))
             return;
 

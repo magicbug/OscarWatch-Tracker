@@ -3760,11 +3760,20 @@
   <data name="Settings.Rotator.NetworkNoteSpidMd01">
     <value>OscarWatch 作为 TCP 客户端连接到 MD-01 / MD-02 的以太网端口。请在控制器上将 MOTOR CONFIGURATION 设为 ETH，协议设为 SPID ROT2。默认 TCP 端口为 23。同一时间只能连接一个客户端。建议使用固件 1.2507 或更高版本。</value>
   </data>
+  <data name="Rotator.EndStopHeld">
+    <value>方位轴限位保护已阻止此次转动。请检查天线位置和限位方向设置。</value>
+  </data>
+  <data name="Settings.Rotator.AzimuthEndStop">
+    <value>方位轴限位方向（°）</value>
+  </data>
+  <data name="Settings.Rotator.AzimuthEndStopNote">
+    <value>逆时针转到机械限位时的罗盘方位角（0° 为北，180° 为南）。这不是校准偏移量。</value>
+  </data>
   <data name="Settings.Rotator.SmartAzimuth">
-    <value>智能 450° 方位角（经北方最短路径）</value>
+    <value>智能 450° 方位角</value>
   </data>
   <data name="Settings.Rotator.SmartAzimuthNote">
-    <value>对于 450° 旋转器（如 Yaesu G-5500），仅当过境将穿过正北时才使用 361–450°，以避免长时间回转经过 0°。朝北但始终停在 0° 以东的过境保持在主带。</value>
+    <value>限位朝北时，智能 450° 方位角可在卫星经过正北时利用额外的 90° 行程。限位朝向其他方向时，跟踪、手动转动和停靠均仅使用 0° 至 360° 范围。</value>
   </data>
   <data name="Settings.Rotator.ElevationRange">
     <value>仰角范围</value>
@@ -3815,7 +3824,7 @@
     <value>过境结束后停靠旋转器</value>
   </data>
   <data name="Settings.Rotator.ParkNote">
-    <value>当没有卫星高于跟踪阈值时，使用停靠位置。自动跟踪聚焦的过境或实时卫星。主窗口的手动停靠和待机模式不受影响。SPID Rot2Prog（串口或 MD-01 / MD-02）可停靠至 -10°。其他控制器保持在 0° 或以上。对于 450° 转台，若停靠时天线处于重叠区（约 360° 至 450°），会先转回主行程，再停在停靠方位，重叠区随之退出。</value>
+    <value>当没有卫星高于跟踪阈值时，使用停靠位置。自动跟踪聚焦的过境或实时卫星。主窗口的手动停靠和待机模式不受影响。SPID Rot2Prog（串口或 MD-01 / MD-02）可停靠至 -10°。其他控制器保持在 0° 或以上。对于限位朝北的 450° 转台，若停靠时天线处于重叠区（约 360° 至 450°），会先转回主行程，再停在停靠方位，重叠区随之退出。</value>
   </data>
   <data name="Settings.Rotator.CalibrationOffsets">
     <value>校准偏移量（°）</value>

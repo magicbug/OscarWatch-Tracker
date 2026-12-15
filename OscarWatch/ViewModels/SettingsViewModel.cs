@@ -10,6 +10,7 @@ using OscarWatch.Core.Geo;
 using OscarWatch.Core.Hardware;
 using OscarWatch.Core.Models;
 using OscarWatch.Core.Radio;
+using OscarWatch.Core.Rotator;
 using OscarWatch.Core.SatelliteLink;
 using OscarWatch.Core.Services;
 using OscarWatch.Localization;
@@ -263,6 +264,9 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     private int _rotatorNetworkPort = RotatorSettings.DefaultNetworkPort;
 
     [ObservableProperty]
+    private int _rotatorAzimuthEndStopDeg;
+
+    [ObservableProperty]
     private double _rotatorTrackStartElevationDeg = -3;
 
     [ObservableProperty]
@@ -335,10 +339,31 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     private RotatorElevationOption? _selectedElevationRangeChoice;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RotatorSmartAzimuth450Active))]
     private bool _rotatorSmartAzimuth450 = true;
 
-    public bool IsRotatorSmartAzimuth450Enabled =>
-        SelectedAzimuthRangeChoice?.Value == RotatorAzimuthRange.Deg450;
+    public bool IsRotatorSmartAzimuth450Enabled => RotatorSettings.SupportsNorthOverlap(
+        SelectedRotatorTypeChoice?.Value ?? RotatorType.YaesuGs232,
+        SelectedAzimuthRangeChoice?.Value ?? RotatorAzimuthRange.Deg450,
+        RotatorAzimuthEndStopDeg);
+
+    public bool RotatorSmartAzimuth450Active
+    {
+        get => IsRotatorSmartAzimuth450Enabled && RotatorSmartAzimuth450;
+        set
+        {
+            if (IsRotatorSmartAzimuth450Enabled)
+                RotatorSmartAzimuth450 = value;
+        }
+    }
+
+    public bool ShowRotatorAzimuthEndStop => SelectedRotatorTypeChoice?.Value != RotatorType.AntRunner;
+    public double RotatorParkAzimuthMaximum => ShowRotatorAzimuthEndStop && !IsRotatorSmartAzimuth450Enabled ? 360 : 450;
+
+    private double ToSupportedParkAzimuth(double azimuth) =>
+        RotatorAzimuthEndStopDeg != 0 && RotatorParkAzimuthMaximum == 360 && azimuth > 360
+            ? RotatorAzimuthPlanner.Normalize360(azimuth)
+            : Math.Min(azimuth, RotatorParkAzimuthMaximum);
 
     public double RotatorParkElevationMinimum =>
         RotatorSettings.MinParkElevationDeg(SelectedRotatorTypeChoice?.Value ?? RotatorType.YaesuGs232);
@@ -1467,9 +1492,10 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
                 SelectedRotatorTypeChoice?.Value ?? RotatorType.YaesuGs232,
                 RotatorNetworkPort),
             AzimuthRange = SelectedAzimuthRangeChoice?.Value ?? RotatorAzimuthRange.Deg450,
+            AzimuthEndStopDeg = RotatorAzimuthEndStopDeg,
             ElevationRange = SelectedElevationRangeChoice?.Value ?? RotatorElevationRange.Deg180,
             TrackStartElevationDeg = Math.Clamp(RotatorTrackStartElevationDeg, -90, 90),
-            ParkAzimuthDeg = RotatorParkAzimuthDeg,
+            ParkAzimuthDeg = ToSupportedParkAzimuth(RotatorParkAzimuthDeg),
             ParkElevationDeg = RotatorSettings.ClampParkElevationDeg(
                 SelectedRotatorTypeChoice?.Value ?? RotatorType.YaesuGs232,
                 SelectedElevationRangeChoice?.Value ?? RotatorElevationRange.Deg180,
@@ -1786,10 +1812,11 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
                 : RotatorSettings.DefaultNetworkPort;
             SelectedAzimuthRangeChoice = AzimuthRangeChoices.FirstOrDefault(o => o.Value == rotator.AzimuthRange)
                 ?? AzimuthRangeChoices[1];
+            RotatorAzimuthEndStopDeg = rotator.AzimuthEndStopDeg;
             SelectedElevationRangeChoice = ElevationRangeChoices.FirstOrDefault(o => o.Value == rotator.ElevationRange)
                 ?? ElevationRangeChoices[1];
             RotatorTrackStartElevationDeg = rotator.TrackStartElevationDeg;
-            RotatorParkAzimuthDeg = rotator.ParkAzimuthDeg;
+            RotatorParkAzimuthDeg = ToSupportedParkAzimuth(rotator.ParkAzimuthDeg);
             RotatorParkElevationDeg = rotator.ParkElevationDeg;
             ClampRotatorParkElevationToLimits();
             RotatorParkAfterPass = rotator.ParkAfterPass;
@@ -2553,6 +2580,8 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     partial void OnSelectedRotatorTypeChoiceChanged(RotatorTypeOption? value)
     {
         NotifyRotatorConnectionVisibility();
+        OnPropertyChanged(nameof(ShowRotatorAzimuthEndStop));
+        NotifyRotatorTravelChanged();
 
         if (_isSynchronizing || value is null)
             return;
@@ -2643,9 +2672,17 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             : RotatorSettings.DefaultNetworkPort;
     }
 
-    partial void OnSelectedAzimuthRangeChoiceChanged(RotatorAzimuthOption? value)
+    partial void OnRotatorAzimuthEndStopDegChanged(int value) => NotifyRotatorTravelChanged();
+
+    partial void OnSelectedAzimuthRangeChoiceChanged(RotatorAzimuthOption? value) => NotifyRotatorTravelChanged();
+
+    private void NotifyRotatorTravelChanged()
     {
+        if (!_isSynchronizing)
+            RotatorParkAzimuthDeg = ToSupportedParkAzimuth(RotatorParkAzimuthDeg);
         OnPropertyChanged(nameof(IsRotatorSmartAzimuth450Enabled));
+        OnPropertyChanged(nameof(RotatorSmartAzimuth450Active));
+        OnPropertyChanged(nameof(RotatorParkAzimuthMaximum));
     }
 
     partial void OnSelectedElevationRangeChoiceChanged(RotatorElevationOption? value)

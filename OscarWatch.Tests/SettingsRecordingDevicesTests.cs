@@ -88,7 +88,7 @@ public sealed class SettingsRecordingDevicesTests
 
     internal static SettingsViewModel CreateViewModel(
         IAudioRecordingService recording,
-        TestSettingsService? settings = null)
+        ISettingsService? settings = null)
     {
         settings ??= new TestSettingsService();
         return new SettingsViewModel(

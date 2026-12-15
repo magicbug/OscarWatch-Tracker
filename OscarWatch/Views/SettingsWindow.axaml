@@ -1464,8 +1464,18 @@
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
+            <StackPanel Spacing="4" IsVisible="{Binding ShowRotatorAzimuthEndStop}">
+              <TextBlock Text="{loc:Localize Key=Settings.Rotator.AzimuthEndStop}" />
+              <NumericUpDown Value="{Binding RotatorAzimuthEndStopDeg, Mode=TwoWay}"
+                             Minimum="0" Maximum="359" Increment="1" FormatString="F0"
+                             ParsingNumberStyle="Integer" Focusable="True"
+                             AutomationProperties.Name="{loc:Localize Key=Settings.Rotator.AzimuthEndStop}"
+                             AutomationProperties.HelpText="{loc:Localize Key=Settings.Rotator.AzimuthEndStopNote}" />
+              <TextBlock Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" FontSize="12"
+                         TextWrapping="Wrap" Text="{loc:Localize Key=Settings.Rotator.AzimuthEndStopNote}" />
+            </StackPanel>
             <CheckBox Content="{loc:Localize Key=Settings.Rotator.SmartAzimuth}"
-                      IsChecked="{Binding RotatorSmartAzimuth450, Mode=TwoWay}"
+                      IsChecked="{Binding RotatorSmartAzimuth450Active, Mode=TwoWay}"
                       IsEnabled="{Binding IsRotatorSmartAzimuth450Enabled}" />
             <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
                        FontSize="11"
@@ -1509,7 +1519,7 @@
               <StackPanel Grid.Column="0" Spacing="4">
                 <TextBlock Text="{loc:Localize Key=Settings.Rotator.ParkAzimuth}" />
                 <NumericUpDown Value="{Binding RotatorParkAzimuthDeg, Mode=TwoWay}"
-                               Minimum="0" Maximum="450"
+                               Minimum="0" Maximum="{Binding RotatorParkAzimuthMaximum}"
                                Increment="1" FormatString="F0" />
               </StackPanel>
               <StackPanel Grid.Column="1" Spacing="4"

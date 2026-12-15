@@ -75,6 +75,19 @@ public sealed class RotatorSettings
     }
 
     public RotatorAzimuthRange AzimuthRange { get; set; } = RotatorAzimuthRange.Deg450;
+
+    private int _azimuthEndStopDeg;
+    /// <summary>Compass heading at the physical anticlockwise travel limit, from 0° (north) to 359°.</summary>
+    public int AzimuthEndStopDeg
+    {
+        get => _azimuthEndStopDeg;
+        set
+        {
+            if (value is >= 0 and <= 359)
+                _azimuthEndStopDeg = value;
+        }
+    }
+
     public RotatorElevationRange ElevationRange { get; set; } = RotatorElevationRange.Deg180;
     /// <summary>Start slewing when satellite elevation reaches this value while approaching.</summary>
     public double TrackStartElevationDeg { get; set; } = -3;
@@ -137,6 +150,16 @@ public sealed class RotatorSettings
     }
 
     public double MaxAzimuthDeg => (double)AzimuthRange;
+
+    public static bool SupportsNorthOverlap(RotatorType type, RotatorAzimuthRange range, int stop) =>
+        type != RotatorType.AntRunner && range == RotatorAzimuthRange.Deg450 && stop == 0;
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool SupportsSmartAzimuth450 => SupportsNorthOverlap(Type, AzimuthRange, AzimuthEndStopDeg);
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool UsesAzimuthEndStopGuard => Type != RotatorType.AntRunner && !SupportsSmartAzimuth450;
+
     public double MaxElevationDeg => (double)ElevationRange;
 
     /// <summary>Lowest park elevation for this controller. SPID Rot2Prog can go below the horizon; other types stay at 0°.</summary>

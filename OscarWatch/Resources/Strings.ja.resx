@@ -2080,11 +2080,20 @@ LOS: {2} UTC
   <data name="Settings.Rotator.NetworkNoteSpidMd01">
     <value>OscarWatchはMD-01 / MD-02のEthernetポートへTCPクライアントとして接続します。コントローラでMOTOR CONFIGURATIONをETH、プロトコルをSPID ROT2に設定してください。既定のTCPポートは23です。同時に接続できるクライアントは1つだけです。ファームウェア1.2507以降を推奨します。</value>
   </data>
+  <data name="Rotator.EndStopHeld">
+    <value>方位軸の回転端を保護するため、移動を保留しています。アンテナの位置と回転端の設定を確認してください。</value>
+  </data>
+  <data name="Settings.Rotator.AzimuthEndStop">
+    <value>方位軸の回転端の方位角（°）</value>
+  </data>
+  <data name="Settings.Rotator.AzimuthEndStopNote">
+    <value>反時計回りに機械的な限界まで回したときのコンパス方位です（北は0°、南は180°）。校正用のオフセットではありません。</value>
+  </data>
   <data name="Settings.Rotator.SmartAzimuth">
-    <value>スマート450°方位（北経由の最短経路）</value>
+    <value>スマート450°方位</value>
   </data>
   <data name="Settings.Rotator.SmartAzimuthNote">
-    <value>450°ローテーター（例: Yaesu G-5500）では、パスが北（0°）を横切るときだけ 361–450° を使い、0° を大回りするのを避けます。北へ向かっても 0° より東で折り返すパスは主帯のままです。</value>
+    <value>回転端が北の場合、スマート450°方位は衛星が北を横切るときに追加の90°の可動域を使えます。回転端が北以外の場合、追跡、手動操作、パークには0°から360°の範囲だけを使います。</value>
   </data>
   <data name="Settings.Rotator.ElevationRange">
     <value>仰角範囲</value>
@@ -2135,7 +2144,7 @@ LOS: {2} UTC
     <value>パス終了後にローテーターをパーク</value>
   </data>
   <data name="Settings.Rotator.ParkNote">
-    <value>追跡しきい値以上の衛星がないときにパーク位置を使用。フォーカスパスまたはライブ衛星を自動追跡します。メイン画面の手動パークとスタンバイモードは影響を受けません。SPID Rot2Prog（シリアルまたは MD-01 / MD-02）は -10° までパークできます。その他のコントローラーは 0° 以上です。450°ローテーターでは、オーバーラップ（約360°から450°）にあるときにパークすると、先に通常の回転範囲を通って戻り、パーク方位でオーバーラップが解除された状態で停止します。</value>
+    <value>追跡しきい値以上の衛星がないときにパーク位置を使用。フォーカスパスまたはライブ衛星を自動追跡します。メイン画面の手動パークとスタンバイモードは影響を受けません。SPID Rot2Prog（シリアルまたは MD-01 / MD-02）は -10° までパークできます。その他のコントローラーは 0° 以上です。回転端が北の450°ローテーターでは、オーバーラップ（約360°から450°）にあるときにパークすると、先に通常の回転範囲を通って戻り、パーク方位でオーバーラップが解除された状態で停止します。</value>
   </data>
   <data name="Settings.Rotator.CalibrationOffsets">
     <value>キャリブレーションオフセット (°)</value>

@@ -3760,11 +3760,20 @@ Duración: {4}</value>
   <data name="Settings.Rotator.NetworkNoteSpidMd01">
     <value>OscarWatch se conecta como cliente TCP al puerto Ethernet del MD-01 / MD-02. En el controlador, ponga MOTOR CONFIGURATION en ETH y el protocolo en SPID ROT2. El puerto TCP predeterminado es 23. Solo puede conectarse un cliente a la vez. Se recomienda firmware 1.2507 o posterior.</value>
   </data>
+  <data name="Rotator.EndStopHeld">
+    <value>La protección del tope de acimut ha bloqueado el movimiento. Compruebe la posición de la antena y el ajuste del tope.</value>
+  </data>
+  <data name="Settings.Rotator.AzimuthEndStop">
+    <value>Rumbo del tope de acimut (°)</value>
+  </data>
+  <data name="Settings.Rotator.AzimuthEndStopNote">
+    <value>Rumbo de brújula en el tope físico de giro antihorario (0° norte, 180° sur). No es una corrección de calibración.</value>
+  </data>
   <data name="Settings.Rotator.SmartAzimuth">
-    <value>Acimut inteligente 450° (ruta más corta por el norte)</value>
+    <value>Acimut inteligente de 450°</value>
   </data>
   <data name="Settings.Rotator.SmartAzimuthNote">
-    <value>En rotores de 450° (p. ej. Yaesu G-5500), los comandos 361–450° evitan un giro largo de vuelta por 0° cuando el pase cruzará el norte. Los pases que van al norte pero se quedan al este de 0° permanecen en la banda primaria.</value>
+    <value>Con el tope al norte, el acimut inteligente de 450° puede usar los 90° adicionales cuando el satélite cruza el norte. Con el tope en otro rumbo, el seguimiento, los giros manuales y el estacionamiento solo usan de 0° a 360°.</value>
   </data>
   <data name="Settings.Rotator.ElevationRange">
     <value>Rango de elevación</value>
@@ -3815,7 +3824,7 @@ Duración: {4}</value>
     <value>Estacionar rotor tras el pase</value>
   </data>
   <data name="Settings.Rotator.ParkNote">
-    <value>La posición de estacionamiento se usa cuando ningún satélite supera el umbral de seguimiento. El pase enfocado o el satélite en vivo se siguen automáticamente. Estacionar manual en la ventana principal y el modo en espera no se ven afectados. SPID Rot2Prog (serie o MD-01 / MD-02) puede estacionar hasta -10°. Los demás controladores se quedan en 0° o por encima. En un rotor de 450°, si la antena está en el solapamiento (unos 360° a 450°) al estacionar, gira primero por el recorrido principal y queda en el acimut de estacionamiento con el solapamiento libre.</value>
+    <value>La posición de estacionamiento se usa cuando ningún satélite supera el umbral de seguimiento. El pase enfocado o el satélite en vivo se siguen automáticamente. Estacionar manual en la ventana principal y el modo en espera no se ven afectados. SPID Rot2Prog (serie o MD-01 / MD-02) puede estacionar hasta -10°. Los demás controladores se quedan en 0° o por encima. En un rotor de 450° con el tope al norte, si la antena está en el solapamiento (unos 360° a 450°) al estacionar, gira primero por el recorrido principal y queda en el acimut de estacionamiento con el solapamiento libre.</value>
   </data>
   <data name="Settings.Rotator.CalibrationOffsets">
     <value>Desplazamientos de calibración (°)</value>

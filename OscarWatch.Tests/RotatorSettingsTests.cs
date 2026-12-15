@@ -1,9 +1,102 @@
 using OscarWatch.Core.Models;
+using OscarWatch.Core.Services;
 
 namespace OscarWatch.Tests;
 
 public sealed class RotatorSettingsTests
 {
+    [Fact]
+    public void Missing_end_stop_defaults_to_north_without_changing_calibration()
+    {
+        Assert.Equal(0, new RotatorSettings().AzimuthEndStopDeg);
+        Assert.True(SettingsService.TryParse("""{"rotator":{"azimuthOffsetDeg":2.5}}""", out var parsed, out var error), error);
+        Assert.Equal(0, parsed.Rotator.AzimuthEndStopDeg);
+        Assert.Equal(2.5, parsed.Rotator.AzimuthOffsetDeg);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(360)]
+    public void Invalid_end_stop_does_not_replace_valid_heading(int invalid)
+    {
+        var settings = new RotatorSettings { AzimuthEndStopDeg = 180 };
+        settings.AzimuthEndStopDeg = invalid;
+        Assert.Equal(180, settings.AzimuthEndStopDeg);
+    }
+
+    [Theory]
+    [InlineData(180, 0)]
+    [InlineData(0, 180)]
+    [InlineData(359, 127)]
+    [InlineData(127, 359)]
+    public async Task Settings_editor_saves_end_stop_independently_of_calibration(int initial, int edited)
+    {
+        using var culture = TestUiCulture.Apply();
+        var folder = Directory.CreateTempSubdirectory("oscarwatch-end-stop-");
+        try
+        {
+            var path = Path.Combine(folder.FullName, "settings.json");
+            using var settings = new SettingsService(path);
+            settings.Current.Rotator.AzimuthEndStopDeg = initial;
+            settings.Current.Rotator.AzimuthOffsetDeg = -2.5;
+            using var vm = SettingsRecordingDevicesTests.CreateViewModel(new FakeAudioRecordingService(), settings);
+
+            Assert.Equal(initial, vm.RotatorAzimuthEndStopDeg);
+            vm.RotatorAzimuthEndStopDeg = edited;
+            Assert.Equal(initial, settings.Current.Rotator.AzimuthEndStopDeg);
+            await vm.SaveAsync();
+
+            using var reloaded = new SettingsService(path);
+            reloaded.Load();
+            Assert.Null(reloaded.LoadError);
+            Assert.Equal(edited, reloaded.Current.Rotator.AzimuthEndStopDeg);
+            Assert.Equal(-2.5, reloaded.Current.Rotator.AzimuthOffsetDeg);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Changing_end_stop_updates_smart_450_and_keeps_park_compass_bearing()
+    {
+        using var vm = SettingsRecordingDevicesTests.CreateViewModel(new FakeAudioRecordingService());
+        var changed = new HashSet<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        vm.RotatorParkAzimuthDeg = 405;
+        Assert.True(vm.RotatorSmartAzimuth450Active);
+
+        vm.RotatorAzimuthEndStopDeg = 180;
+        Assert.Contains(nameof(vm.IsRotatorSmartAzimuth450Enabled), changed);
+        Assert.False(vm.IsRotatorSmartAzimuth450Enabled);
+        Assert.False(vm.RotatorSmartAzimuth450Active);
+        Assert.Equal(360, vm.RotatorParkAzimuthMaximum);
+        Assert.Equal(45, vm.RotatorParkAzimuthDeg);
+
+        vm.RotatorAzimuthEndStopDeg = 0;
+        Assert.True(vm.IsRotatorSmartAzimuth450Enabled);
+        Assert.True(vm.RotatorSmartAzimuth450Active);
+        Assert.Equal(450, vm.RotatorParkAzimuthMaximum);
+
+        vm.SelectedAzimuthRangeChoice = vm.AzimuthRangeChoices.Single(c => c.Value == RotatorAzimuthRange.Deg360);
+        Assert.False(vm.IsRotatorSmartAzimuth450Enabled);
+    }
+
+    [Fact]
+    public void AntRunner_hides_end_stop_and_does_not_apply_its_limits()
+    {
+        using var vm = SettingsRecordingDevicesTests.CreateViewModel(new FakeAudioRecordingService());
+        vm.RotatorAzimuthEndStopDeg = 180;
+        Assert.True(vm.ShowRotatorAzimuthEndStop);
+        vm.SelectedRotatorTypeChoice = vm.RotatorTypeChoices.Single(c => c.Value == RotatorType.AntRunner);
+        Assert.False(vm.ShowRotatorAzimuthEndStop);
+        Assert.Equal(450, vm.RotatorParkAzimuthMaximum);
+        vm.SelectedAzimuthRangeChoice = vm.AzimuthRangeChoices.Single(c => c.Value == RotatorAzimuthRange.Deg450);
+        vm.RotatorAzimuthEndStopDeg = 0;
+        Assert.False(vm.IsRotatorSmartAzimuth450Enabled);
+    }
+
     [Fact]
     public void UsesNetworkEndpoint_true_for_urc()
     {

@@ -86,6 +86,8 @@ public sealed class RotatorController : IRotatorController, IDisposable
     private double _parkUnwindStartAz;
     private DateTime _parkUnwindCommandedUtc;
     private int _parkRetriesRemaining;
+    private readonly AzimuthEndStopGuard _endStopGuard = new();
+    private bool _endStopHeld;
     private (double? Azimuth, double? Elevation) _latestPoll;
     private double? _lastKnownAzimuth;
     private double? _lastKnownElevation;
@@ -456,18 +458,20 @@ public sealed class RotatorController : IRotatorController, IDisposable
                 // FlippedStart keeps the mirrored command for the whole pass, including
                 // from AOS, so the pre-position slew is not undone below the keyhole threshold.
                 var el = lookAngles.ElevationDeg;
-                if (!settings.IsAzimuthOnly && ShouldTrackFlipped())
+                var flipped = !settings.IsAzimuthOnly && ShouldTrackFlipped();
+                if (flipped)
                 {
                     az = RotatorAzimuthPlanner.Normalize360(az + 180.0);
                     el = FlippedElevationDeg(el, settings.MaxElevationDeg);
                     ahead = null; // ahead azimuth not meaningful when flipped
-                    _keyholeFlippedActive = true;
+                }
+
+                // A held flip never reached the hardware. Keep displaying the actual beam.
+                if (TryTrack(settings, az, el, ahead))
+                {
+                    _keyholeFlippedActive = flipped;
                     _isPrePositioning = false;
                 }
-                else
-                    _keyholeFlippedActive = false;
-
-                TryTrack(settings, az, el, ahead);
             }
             else
             {
@@ -522,6 +526,8 @@ public sealed class RotatorController : IRotatorController, IDisposable
             return;
 
         _trackingHoldAfterStop = false;
+        if (settings.UsesAzimuthEndStopGuard)
+            PollPosition();
 
         if (_standbyActive)
         {
@@ -551,6 +557,8 @@ public sealed class RotatorController : IRotatorController, IDisposable
         if (!EnsureConnected(settings))
             return;
 
+        if (settings.UsesAzimuthEndStopGuard)
+            PollPosition();
         if (_rotator is null)
             return;
 
@@ -560,6 +568,13 @@ public sealed class RotatorController : IRotatorController, IDisposable
 
         _standbyManualActive = true;
         _parked = false;
+        CancelParkUnwind();
+        if (!AllowAzimuth(az))
+        {
+            _retryUntilArrived = false;
+            ClearTrackingAzimuthDisplay();
+            return;
+        }
         _displayCommandedAzimuth = (int)Math.Round(az);
         _displayCommandedElevation = settings.IsAzimuthOnly ? null : (int)Math.Round(el);
         _displayCompassAzimuth = (int)Math.Round(RotatorAzimuthPlanner.Normalize360(az));
@@ -569,6 +584,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
             if (RotatorTrace.IsActive)
                 RotatorTrace.Event($"Manual move to az {az:0} el {el:0} (asked for az {azimuthDeg:0} el {elevationDeg:0} before offsets)");
             _rotator.SetPosition(az, el, settings);
+            _endStopGuard.Sent(az, _latestPoll.Azimuth);
             RememberSlewTarget(az, el, settings);
         }
         catch (Exception ex)
@@ -596,9 +612,12 @@ public sealed class RotatorController : IRotatorController, IDisposable
         {
             RotatorTrace.Event("Stop");
             _rotator.Stop();
+            _endStopHeld = false;
             _retryUntilArrived = false;
             CancelParkUnwind();
-            if (!_standbyActive)
+            if (_standbyActive)
+                _standbyManualActive = true; // Stop also cancels a park waiting for a safe route.
+            else
                 _trackingHoldAfterStop = true;
         }
         catch (Exception ex)
@@ -615,6 +634,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
     {
         _cachedSettings = settings;
         _standbyActive = active;
+        _endStopHeld = false;
 
         if (!active)
         {
@@ -643,7 +663,11 @@ public sealed class RotatorController : IRotatorController, IDisposable
 
         _parked = false;
         if (settings.ParkAfterPass)
+        {
+            if (settings.UsesAzimuthEndStopGuard)
+                PollPosition();
             TryPark(settings);
+        }
         PollPosition();
     }
 
@@ -659,6 +683,8 @@ public sealed class RotatorController : IRotatorController, IDisposable
         _connectedUsesNetworkEndpoint = false;
         _connectedType = default;
         _connectedAzimuthOnly = false;
+        _endStopGuard.Reset();
+        _endStopHeld = false;
         _latestPoll = default;
         _lastKnownAzimuth = null;
         _lastKnownElevation = null;
@@ -702,7 +728,8 @@ public sealed class RotatorController : IRotatorController, IDisposable
                 IsKeyholeAvoidanceActive: _keyholeFlippedActive,
                 IsPrePositioning: _isPrePositioning,
                 IsTrackingHeld: _trackingHoldAfterStop,
-                CommandedElevationDeg: _displayCommandedElevation);
+                CommandedElevationDeg: _displayCommandedElevation,
+                IsEndStopHeld: _endStopHeld);
     }
 
     private void ClearTrackingAzimuthDisplay()
@@ -829,10 +856,9 @@ public sealed class RotatorController : IRotatorController, IDisposable
 
         // Slew to the flipped beam: azimuth + 180°, elevation mirrored about 90°
         // so the antenna is already looking at the AOS azimuth.
-        _isPrePositioning = true;
         var skyFloor = KeyholePrePositionElevationDeg(settings);
         CancelParkUnwind();
-        TryTrack(
+        _isPrePositioning = TryTrack(
             settings,
             _keyholePlan.FlippedStartAzimuthDeg.Value,
             FlippedElevationDeg(skyFloor, settings.MaxElevationDeg),
@@ -942,14 +968,14 @@ public sealed class RotatorController : IRotatorController, IDisposable
         return settings.Port;
     }
 
-    private void TryTrack(
+    private bool TryTrack(
         RotatorSettings settings,
         double azimuthDeg,
         double elevationDeg,
         double? aheadAzimuthDeg = null)
     {
         if (_rotator is null)
-            return;
+            return false;
 
         var commandAzInput = RotatorCalibration.ApplyAzimuthOffset(azimuthDeg, settings)
             ?? RotatorAzimuthPlanner.Normalize360(azimuthDeg);
@@ -970,7 +996,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
                     commandAzInput, losAz, aheadForPlanner);
         }
 
-        var useSmartAzimuth = settings.SmartAzimuth450 && settings.MaxAzimuthDeg > 360;
+        var useSmartAzimuth = settings.SmartAzimuth450 && settings.SupportsSmartAzimuth450;
         var effectiveLastAzimuth = _lastAzimuth ?? _lastKnownAzimuth;
         var commandAz = useSmartAzimuth
             ? RotatorAzimuthPlanner.ResolveCommandAz(
@@ -980,6 +1006,9 @@ public sealed class RotatorController : IRotatorController, IDisposable
                 aheadForPlanner,
                 remainingPathCrossesNorth)
             : commandAzInput;
+
+        if (!AllowAzimuth(commandAz))
+            return false;
 
         _displayCommandedAzimuth = (int)Math.Round(commandAz);
         _displayCommandedElevation = settings.IsAzimuthOnly ? null : (int)Math.Round(commandEl);
@@ -992,7 +1021,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
         var send = first || moved || HasOutstandingArrivalError(settings, commandAz, commandEl);
 
         if (!send)
-            return;
+            return true;
 
         try
         {
@@ -1003,17 +1032,20 @@ public sealed class RotatorController : IRotatorController, IDisposable
             }
 
             _rotator.SetPosition(commandAz, commandEl, settings);
+            _endStopGuard.Sent(commandAz, _latestPoll.Azimuth);
             RememberSlewTarget(commandAz, commandEl, settings);
             _parked = false;
             // Poll before the worker signals command completion so GetPositionStatus
             // reflects commanded az/el without waiting for the next loop iteration.
             PollPosition();
+            return true;
         }
         catch (Exception ex)
         {
             RotatorTrace.Event($"Track failed: {ex.GetType().Name}: {ex.Message}");
             Log.Warning(ex, "Rotator track failed at Az={Az} El={El}", commandAz, commandEl);
             TearDownRotator();
+            return false;
         }
     }
 
@@ -1034,6 +1066,8 @@ public sealed class RotatorController : IRotatorController, IDisposable
         if (_rotator is null)
             return;
 
+        if (!settings.SupportsSmartAzimuth450)
+            CancelParkUnwind();
         if (_parkUnwindPending)
         {
             if (force)
@@ -1048,8 +1082,15 @@ public sealed class RotatorController : IRotatorController, IDisposable
         var plan = RotatorAzimuthPlanner.ResolveParkAzimuth(
             MechanicalAzimuthForPark(),
             settings.ParkAzimuthDeg,
-            settings.MaxAzimuthDeg);
+            settings.SupportsSmartAzimuth450 ? settings.MaxAzimuthDeg : 360);
+        var parkAim = settings.AzimuthEndStopDeg == 0 ? plan.FinalAzimuthDeg : settings.ParkAzimuthDeg;
         if (_parked && !force && !HasOutstandingArrivalError(settings, plan.FinalAzimuthDeg, el))
+        {
+            if (_endStopHeld)
+                AllowAzimuth(parkAim);
+            return;
+        }
+        if (settings.UsesAzimuthEndStopGuard && !AllowAzimuth(parkAim))
             return;
 
         if (force || !_parked || _lastAzimuth != plan.FinalAzimuthDeg || _lastElevation != el)
@@ -1086,6 +1127,8 @@ public sealed class RotatorController : IRotatorController, IDisposable
     /// </summary>
     private bool AdvanceParkUnwind(RotatorSettings settings)
     {
+        if (!settings.SupportsSmartAzimuth450)
+            CancelParkUnwind();
         if (!_parkUnwindPending || _rotator is null)
             return false;
 
@@ -1161,6 +1204,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
         try
         {
             _rotator.SetPosition(azimuthDeg, elevationDeg, settings);
+            _endStopGuard.Sent(azimuthDeg, _latestPoll.Azimuth);
             _lastAzimuth = azimuthDeg;
             _lastElevation = elevationDeg;
             _retryUntilArrived = true;
@@ -1206,6 +1250,12 @@ public sealed class RotatorController : IRotatorController, IDisposable
         if (_lastAzimuth is not { } az || _lastElevation is not { } el)
             return;
         if (!HasOutstandingArrivalError(settings, az, el))
+        {
+            if (_endStopHeld)
+                AllowAzimuth(az);
+            return;
+        }
+        if (!AllowAzimuth(az))
             return;
 
         try
@@ -1213,6 +1263,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
             if (RotatorTrace.IsActive)
                 RotatorTrace.Event($"Not arrived and not moving: polled az {Show(_latestPoll.Azimuth)} el {Show(_latestPoll.Elevation)}, target az {az:0.#} el {el:0.#}. Sending the target again.");
             _rotator.SetPosition(az, el, settings);
+            _endStopGuard.Sent(az, _latestPoll.Azimuth);
             PollPosition();
         }
         catch (Exception ex)
@@ -1260,6 +1311,9 @@ public sealed class RotatorController : IRotatorController, IDisposable
                 || (_latestPoll.Elevation is { } previousEl && el is { } currentEl
                     && Math.Abs(previousEl - currentEl) >= StillSlewingThresholdDeg);
             _latestPoll = (az, el);
+            _endStopGuard.Observe(_cachedSettings, az);
+            if (!_cachedSettings.UsesAzimuthEndStopGuard)
+                _endStopHeld = false;
             _lastKnownAzimuth = az ?? _lastKnownAzimuth;
             _lastKnownElevation = el ?? _lastKnownElevation;
 
@@ -1272,6 +1326,16 @@ public sealed class RotatorController : IRotatorController, IDisposable
             Log.Debug(ex, "Rotator position poll failed");
             TearDownRotator();
         }
+    }
+
+    private bool AllowAzimuth(double target)
+    {
+        var held = _cachedSettings.UsesAzimuthEndStopGuard
+            && !_endStopGuard.Allows(target, _latestPoll.Azimuth, _lastKnownAzimuth);
+        if (held && !_endStopHeld && RotatorTrace.IsActive)
+            RotatorTrace.Event($"Azimuth end-stop hold: target {Show(target)}, polled {Show(_latestPoll.Azimuth)}, stop {_cachedSettings.AzimuthEndStopDeg}.");
+        _endStopHeld = held;
+        return !held;
     }
 
     private static string Show(double? degrees) => degrees?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "none";

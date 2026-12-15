@@ -3760,11 +3760,20 @@ Continuare?</value>
   <data name="Settings.Rotator.NetworkNoteSpidMd01">
     <value>OscarWatch si connette come client TCP alla porta Ethernet dell'MD-01 / MD-02. Sul controller, imposta MOTOR CONFIGURATION su ETH e il protocollo su SPID ROT2. La porta TCP predefinita è 23. È possibile collegare un solo client alla volta. Si consiglia il firmware 1.2507 o successivo.</value>
   </data>
+  <data name="Rotator.EndStopHeld">
+    <value>La protezione del finecorsa azimutale ha bloccato il movimento. Verificare la posizione dell'antenna e l'impostazione del finecorsa.</value>
+  </data>
+  <data name="Settings.Rotator.AzimuthEndStop">
+    <value>Direzione del finecorsa azimutale (°)</value>
+  </data>
+  <data name="Settings.Rotator.AzimuthEndStopNote">
+    <value>Direzione della bussola al limite meccanico della rotazione antioraria (0° nord, 180° sud). Non è un offset di calibrazione.</value>
+  </data>
   <data name="Settings.Rotator.SmartAzimuth">
-    <value>Azimut intelligente a 450° (percorso più breve passando da nord)</value>
+    <value>Azimut intelligente a 450°</value>
   </data>
   <data name="Settings.Rotator.SmartAzimuthNote">
-    <value>Sui rotori a 450° (ad esempio Yaesu G-5500), i comandi da 361° a 450° evitano una lunga rotazione di ritorno attraverso 0° quando il passaggio attraversa nord. I passaggi diretti a nord ma che restano a est di 0° continuano a usare la banda principale.</value>
+    <value>Con il finecorsa a nord, l'azimut intelligente a 450° può usare i 90° aggiuntivi quando il satellite attraversa il nord. Con il finecorsa in qualsiasi altra direzione, l'inseguimento, i movimenti manuali e il parcheggio usano solo l'intervallo da 0° a 360°.</value>
   </data>
   <data name="Settings.Rotator.ElevationRange">
     <value>Intervallo di elevazione</value>
@@ -3815,7 +3824,7 @@ Continuare?</value>
     <value>Parcheggia il rotore dopo il passaggio</value>
   </data>
   <data name="Settings.Rotator.ParkNote">
-    <value>La posizione di parcheggio viene usata quando nessun satellite supera la soglia di inseguimento. Il passaggio selezionato o il satellite attivo viene seguito automaticamente. Il comando Parcheggia nella finestra principale e la modalità standby non sono interessati. SPID Rot2Prog (seriale o MD-01 / MD-02) può parcheggiare fino a -10°. Gli altri controller restano a 0° o oltre. Su un rotore a 450°, se l'antenna è nell'overlap (circa 360° a 450°) al momento del parcheggio, viene prima riportata attraverso la corsa principale, così si ferma sull'azimut di parcheggio con l'overlap libero.</value>
+    <value>La posizione di parcheggio viene usata quando nessun satellite supera la soglia di inseguimento. Il passaggio selezionato o il satellite attivo viene seguito automaticamente. Il comando Parcheggia nella finestra principale e la modalità standby non sono interessati. SPID Rot2Prog (seriale o MD-01 / MD-02) può parcheggiare fino a -10°. Gli altri controller restano a 0° o oltre. Su un rotore a 450° con il finecorsa a nord, se l'antenna è nell'overlap (circa 360° a 450°) al momento del parcheggio, viene prima riportata attraverso la corsa principale, così si ferma sull'azimut di parcheggio con l'overlap libero.</value>
   </data>
   <data name="Settings.Rotator.CalibrationOffsets">
     <value>Offset di calibrazione (°)</value>

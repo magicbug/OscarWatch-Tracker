@@ -1,10 +1,62 @@
 using OscarWatch.Core.Models;
+using OscarWatch.Core.Services;
+using OscarWatch.Localization;
 using OscarWatch.ViewModels;
 
 namespace OscarWatch.Tests;
 
 public sealed class RotatorAzimuthDisplayTests
 {
+    [Theory]
+    [InlineData(RotatorType.GreenHeronRt21, 180, 360, 45)]
+    [InlineData(RotatorType.GreenHeronRt21, 0, 450, 405)]
+    [InlineData(RotatorType.AntRunner, 180, 450, 405)]
+    public void Manual_editor_limits_extended_targets_without_changing_position_readout(
+        RotatorType type, int endStop, int maximum, int initial)
+    {
+        var settings = new SettingsRecordingDevicesTests.TestSettingsService();
+        settings.Current.Rotator = new RotatorSettings { Type = type, AzimuthEndStopDeg = endStop };
+        var vm = new RotatorManualViewModel(new StatusOnlyRotator(new(true, 405, 20)), settings, LocalizationService.Instance);
+        vm.Initialize(() => { });
+        Assert.Equal((decimal)maximum, vm.MaxAzimuthDeg);
+        Assert.Equal((decimal)initial, vm.AzimuthDeg);
+        Assert.Contains("405°", vm.CurrentPositionText);
+        vm.AzimuthDeg = 405;
+        Assert.Equal(maximum >= 405, vm.RotateCommand.CanExecute(null));
+        if (maximum < 405)
+            vm.RotateCommand.Execute(null); // The status-only controller rejects any movement call.
+    }
+
+    [Fact]
+    public void Manual_dialogue_updates_the_guard_without_overwriting_an_edited_target()
+    {
+        var settings = new SettingsRecordingDevicesTests.TestSettingsService();
+        var status = new RotatorPositionStatus(true, null, null) { IsEndStopHeld = true };
+        var vm = new RotatorManualViewModel(new StatusOnlyRotator(status), settings, LocalizationService.Instance);
+        vm.Initialize(() => { });
+        Assert.True(vm.IsRotatorEndStopHeld);
+
+        vm.AzimuthDeg = 191;
+        vm.ApplyStatus(status with { AzimuthDeg = 178, IsEndStopHeld = false });
+        Assert.False(vm.IsRotatorEndStopHeld);
+        Assert.Contains("178°", vm.CurrentPositionText);
+        Assert.Equal(191m, vm.AzimuthDeg);
+    }
+
+    private sealed class StatusOnlyRotator(RotatorPositionStatus status) : IRotatorController
+    {
+        public RotatorPositionStatus GetPositionStatus() => status;
+        public void Update(RotatorSettings settings, SatelliteTrackState? target) => throw new NotSupportedException();
+        public void Park(RotatorSettings settings) => throw new NotSupportedException();
+        public void MoveTo(double azimuthDeg, double elevationDeg, RotatorSettings settings) => throw new NotSupportedException();
+        public void Stop(RotatorSettings settings) => throw new NotSupportedException();
+        public void ResumeTracking(RotatorSettings settings) => throw new NotSupportedException();
+        public void SetStandby(bool active, RotatorSettings settings) => throw new NotSupportedException();
+        public void Disconnect() => throw new NotSupportedException();
+        public void DisconnectAndWait() => throw new NotSupportedException();
+        public void SetActivePass(PassInfo? pass) => throw new NotSupportedException();
+    }
+
     [Fact]
     public void FormatRotatorAzimuthText_shows_commanded_and_compass_when_differ()
     {

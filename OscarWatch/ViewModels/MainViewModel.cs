@@ -152,6 +152,9 @@ public partial class MainViewModel : ViewModelBase
     private bool _showRotatorLinkStatus;
 
     [ObservableProperty]
+    private bool _isRotatorEndStopHeld;
+
+    [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ParkRotatorCommand))]
     [NotifyPropertyChangedFor(nameof(RotatorParkButtonText))]
     private bool _isRotatorParked;
@@ -297,6 +300,7 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>Last pass identity pushed to the rotator (<c>NoradId|AosUtc</c> ticks).</summary>
     private string? _rotatorActivePassKey;
+    private RotatorManualViewModel? _openManualRotator;
 
     public ObservableCollection<IPassListItem> Passes { get; } = [];
 
@@ -1975,6 +1979,8 @@ public partial class MainViewModel : ViewModelBase
         ShowRotatorStatus = true;
         ShowRotatorElevation = !_settings.Current.Rotator.IsAzimuthOnly;
         var status = _rotator.GetPositionStatus();
+        IsRotatorEndStopHeld = status.IsEndStopHeld;
+        _openManualRotator?.ApplyStatus(status);
         RotatorAzimuthText = FormatRotatorAzimuthText(status);
         RotatorElevationText = FormatRotatorElevationText(status);
         var rotatorIdentityMismatch = status.ConnectionKind == RotatorConnectionKind.IdentityMismatch;
@@ -2176,8 +2182,16 @@ public partial class MainViewModel : ViewModelBase
         if (App.MainWindow is null)
             return;
 
-        await window.ShowDialog(App.MainWindow);
-        UpdateRotatorDisplay();
+        _openManualRotator = vm;
+        try
+        {
+            await window.ShowDialog(App.MainWindow);
+        }
+        finally
+        {
+            _openManualRotator = null;
+            UpdateRotatorDisplay();
+        }
     }
 
     [RelayCommand(CanExecute = nameof(CanToggleRigCatPause))]
@@ -2415,7 +2429,7 @@ public partial class MainViewModel : ViewModelBase
             return state;
 
         var rotator = _settings.Current.Rotator;
-        if (!rotator.Enabled || !rotator.SmartAzimuth450 || rotator.MaxAzimuthDeg <= 360)
+        if (!rotator.Enabled || !rotator.SmartAzimuth450 || !rotator.SupportsSmartAzimuth450)
             return state;
 
         var ahead = _tracking.TryGetAheadAzimuthDeg(state.NoradId);

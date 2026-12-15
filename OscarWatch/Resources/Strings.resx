@@ -3808,11 +3808,20 @@ Continue?</value>
   <data name="Settings.Rotator.NetworkNoteSpidMd01">
     <value>OscarWatch connects as a TCP client to the MD-01 / MD-02 Ethernet port. On the controller, set MOTOR CONFIGURATION to ETH and protocol to SPID ROT2. Default TCP port is 23. Only one client can connect at a time. Firmware 1.2507 or later is recommended.</value>
   </data>
+  <data name="Rotator.EndStopHeld">
+    <value>Azimuth end-stop protection is holding the move. Check the antenna position and end-stop setting.</value>
+  </data>
+  <data name="Settings.Rotator.AzimuthEndStop">
+    <value>Azimuth end-stop heading (°)</value>
+  </data>
+  <data name="Settings.Rotator.AzimuthEndStopNote">
+    <value>Compass heading at the physical anticlockwise travel limit (0° north, 180° south). This is not a calibration offset.</value>
+  </data>
   <data name="Settings.Rotator.SmartAzimuth">
-    <value>Smart 450° azimuth (shortest path over north)</value>
+    <value>Smart 450° azimuth</value>
   </data>
   <data name="Settings.Rotator.SmartAzimuthNote">
-    <value>On 450° rotators (e.g. Yaesu G-5500), commands 361–450° avoid a long slew back through 0° when the pass will cross north. Passes that head north but stay east of 0° remain in the primary band.</value>
+    <value>With a north end stop, Smart 450° can use the extra 90° when a pass crosses north. With any other end-stop heading, tracking, manual moves and parking use only 0° to 360°.</value>
   </data>
   <data name="Settings.Rotator.ElevationRange">
     <value>Elevation range</value>
@@ -3863,7 +3872,7 @@ Continue?</value>
     <value>Park rotator after pass</value>
   </data>
   <data name="Settings.Rotator.ParkNote">
-    <value>Park position is used when no satellite is above the tracking threshold. The focused pass or live satellite is tracked automatically. Manual Park on the main window and standby mode are not affected. SPID Rot2Prog (serial or MD-01 / MD-02) can park down to -10°. Other controllers stay at 0° or above. On a 450° rotator, parking while the antenna is in the overlap (about 360° to 450°) turns it back through the main travel first, so it rests on the park heading with the overlap clear.</value>
+    <value>Park position is used when no satellite is above the tracking threshold. The focused pass or live satellite is tracked automatically. Manual Park on the main window and standby mode are not affected. SPID Rot2Prog (serial or MD-01 / MD-02) can park down to -10°. Other controllers stay at 0° or above. On a 450° rotator with a north end stop, parking while the antenna is in the overlap (about 360° to 450°) turns it back through the main travel first, so it rests on the park heading with the overlap clear.</value>
   </data>
   <data name="Settings.Rotator.CalibrationOffsets">
     <value>Calibration offsets (°)</value>

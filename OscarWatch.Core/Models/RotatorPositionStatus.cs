@@ -12,4 +12,5 @@ public sealed record RotatorPositionStatus(
     bool IsKeyholeAvoidanceActive = false,
     bool IsPrePositioning = false,
     bool IsTrackingHeld = false,
-    int? CommandedElevationDeg = null);
+    int? CommandedElevationDeg = null,
+    bool IsEndStopHeld = false);

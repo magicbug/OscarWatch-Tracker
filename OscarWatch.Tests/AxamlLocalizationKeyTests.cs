@@ -12,6 +12,44 @@ public sealed class AxamlLocalizationKeyTests
         new(@"loc:Localize\s+Key=([^\s}""'\]]+)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     [Fact]
+    public void Rotator_end_stop_editor_exposes_visible_label_and_hint_to_assistive_technology()
+    {
+        var view = XDocument.Load(Path.Combine(FindRepoRoot(), "OscarWatch", "Views", "SettingsWindow.axaml"));
+        var ns = view.Root!.Name.Namespace;
+        var rotator = Assert.Single(view.Descendants(ns + "TabItem"),
+            t => (string?)t.Attribute("Header") == "{loc:Localize Key=Settings.Tab.Rotator}");
+        var editor = Assert.Single(rotator.Descendants(ns + "NumericUpDown"),
+            n => ((string?)n.Attribute("Value"))?.Contains("RotatorAzimuthEndStopDeg", StringComparison.Ordinal) == true);
+
+        Assert.Equal("0", (string?)editor.Attribute("Minimum"));
+        Assert.Equal("359", (string?)editor.Attribute("Maximum"));
+        Assert.Equal("Integer", (string?)editor.Attribute("ParsingNumberStyle"));
+        Assert.Contains(editor.Ancestors(), a => (string?)a.Attribute("IsVisible") == "{Binding ShowRotatorAzimuthEndStop}");
+        var visibleText = rotator.Descendants(ns + "TextBlock").Select(b => (string?)b.Attribute("Text")).OfType<string>();
+        foreach (var attribute in new[] { "AutomationProperties.Name", "AutomationProperties.HelpText" })
+        {
+            var text = (string?)editor.Attribute(attribute);
+            Assert.NotNull(text);
+            Assert.Matches(LocalizeKey, text);
+            Assert.Contains(text, visibleText);
+        }
+    }
+
+    [Fact]
+    public void Rotator_guard_reason_is_announced_in_main_and_manual_views()
+    {
+        var app = Path.Combine(FindRepoRoot(), "OscarWatch");
+        foreach (var path in new[] { "MainWindow.axaml", Path.Combine("Views", "RotatorManualWindow.axaml") })
+        {
+            var view = XDocument.Load(Path.Combine(app, path));
+            var warning = Assert.Single(view.Descendants(view.Root!.Name.Namespace + "TextBlock"),
+                t => (string?)t.Attribute("IsVisible") == "{Binding IsRotatorEndStopHeld}");
+            Assert.Equal("{loc:Localize Key=Rotator.EndStopHeld}", (string?)warning.Attribute("Text"));
+            Assert.Equal("Polite", (string?)warning.Attribute("AutomationProperties.LiveSetting"));
+        }
+    }
+
+    [Fact]
     public void Every_axaml_localize_key_exists_in_strings_resx()
     {
         var repoRoot = FindRepoRoot();

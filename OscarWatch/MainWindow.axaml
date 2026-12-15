@@ -671,6 +671,9 @@
                                TextWrapping="Wrap"
                                IsVisible="{Binding ShowRotatorLinkStatus}"
                                Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                    <TextBlock Text="{loc:Localize Key=Rotator.EndStopHeld}"
+                               IsVisible="{Binding IsRotatorEndStopHeld}" TextWrapping="Wrap" FontSize="12"
+                               AutomationProperties.LiveSetting="Polite" />
                     <Grid ColumnDefinitions="*,*">
                       <StackPanel Grid.Column="0" Spacing="2" HorizontalAlignment="Center">
                         <TextBlock Text="{Binding RotatorAzimuthText}"

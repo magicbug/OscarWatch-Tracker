@@ -3760,11 +3760,20 @@ Lanjutkan?</value>
   <data name="Settings.Rotator.NetworkNoteSpidMd01">
     <value>OscarWatch terhubung sebagai klien TCP ke port Ethernet MD-01 / MD-02. Pada pengontrol, setel MOTOR CONFIGURATION ke ETH dan protokol ke SPID ROT2. Port TCP bawaan adalah 23. Hanya satu klien yang dapat terhubung pada satu waktu. Firmware 1.2507 atau lebih baru disarankan.</value>
   </data>
+  <data name="Rotator.EndStopHeld">
+    <value>Gerakan ditahan oleh pelindung batas putaran azimut. Periksa posisi antena dan pengaturan batas putaran.</value>
+  </data>
+  <data name="Settings.Rotator.AzimuthEndStop">
+    <value>Arah batas putaran azimut (°)</value>
+  </data>
+  <data name="Settings.Rotator.AzimuthEndStopNote">
+    <value>Arah kompas pada batas fisik putaran berlawanan arah jarum jam (0° utara, 180° selatan). Nilai ini bukan koreksi kalibrasi.</value>
+  </data>
   <data name="Settings.Rotator.SmartAzimuth">
-    <value>Azimut Smart 450° (jalur terpendek melewati utara)</value>
+    <value>Azimut cerdas 450°</value>
   </data>
   <data name="Settings.Rotator.SmartAzimuthNote">
-    <value>Pada rotator 450° (mis. Yaesu G-5500), perintah 361–450° menghindari slew panjang kembali lewat 0° saat lintasan akan melewati utara. Lintasan yang menuju utara tetapi tetap di timur 0° tetap di pita utama.</value>
+    <value>Jika batas putaran berada di utara, azimut cerdas 450° dapat menggunakan tambahan 90° saat satelit melintasi utara. Untuk arah batas lainnya, pelacakan, putaran manual, dan parkir hanya menggunakan 0° hingga 360°.</value>
   </data>
   <data name="Settings.Rotator.ElevationRange">
     <value>Rentang elevasi</value>
@@ -3815,7 +3824,7 @@ Lanjutkan?</value>
     <value>Parkir rotator setelah lintasan</value>
   </data>
   <data name="Settings.Rotator.ParkNote">
-    <value>Posisi parkir dipakai saat tidak ada satelit di atas ambang pelacakan. Lintasan terfokus atau satelit langsung dilacak otomatis. Parkir manual di jendela utama dan mode siaga tidak terpengaruh. SPID Rot2Prog (serial atau MD-01 / MD-02) dapat parkir hingga -10°. Pengendali lain tetap di 0° atau lebih. Pada rotator 450°, parkir saat antena berada di overlap (sekitar 360° sampai 450°) memutar kembali melalui lintasan utama dahulu, sehingga antena berhenti di arah parkir dengan overlap kosong.</value>
+    <value>Posisi parkir dipakai saat tidak ada satelit di atas ambang pelacakan. Lintasan terfokus atau satelit langsung dilacak otomatis. Parkir manual di jendela utama dan mode siaga tidak terpengaruh. SPID Rot2Prog (serial atau MD-01 / MD-02) dapat parkir hingga -10°. Pengendali lain tetap di 0° atau lebih. Pada rotator 450° dengan batas putaran di utara, parkir saat antena berada di overlap (sekitar 360° sampai 450°) memutar kembali melalui lintasan utama dahulu, sehingga antena berhenti di arah parkir dengan overlap kosong.</value>
   </data>
   <data name="Settings.Rotator.CalibrationOffsets">
     <value>Offset kalibrasi (°)</value>
