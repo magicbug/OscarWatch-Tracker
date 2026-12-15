@@ -1072,6 +1072,7 @@ public partial class MainViewModel : ViewModelBase
     private void RefreshRigUi(SatelliteTrackState? focused)
     {
         var rigStatus = _rig.GetStatus();
+        _cwKeyer?.NotifyRigConnection(rigStatus.IsConnected);
         TryAbsorbMoonPassbandTrim(rigStatus);
         SyncOverlayPassbandFromRig();
         UpdateRigDisplay(rigStatus);

@@ -49,7 +49,7 @@ public sealed class CwKeyerServiceTests
     }
 
     [Fact]
-    public void Kenwood_sends_speed_then_text()
+    public void Kenwood_macro_sends_text_without_rewriting_speed()
     {
         var rig = new RecordingRigController();
         var settings = Settings(RigType.KenwoodTs590sg, cw => cw.Wpm = 60);
@@ -60,9 +60,58 @@ public sealed class CwKeyerServiceTests
         Assert.Equal(CwKeyerStartResult.Started, keyer.Send(0, CwMessage.FromText("E")));
         Assert.True(finished.Wait(TimeSpan.FromSeconds(5)));
 
-        Assert.Equal(
-            ["cwspeed:60", "cwtext:E"],
-            rig.Calls);
+        Assert.Equal(["cwtext:E"], rig.Calls);
+        Assert.DoesNotContain(rig.Calls, c => c.StartsWith("cwspeed:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void SetWpm_pushes_speed_when_keyer_enabled()
+    {
+        var rig = new RecordingRigController();
+        var settings = Settings(RigType.KenwoodTs590sg, cw => cw.Wpm = 20);
+        using var keyer = new CwKeyerService(rig, settings);
+
+        keyer.SetWpm(25);
+        Assert.True(SpinWait.SpinUntil(
+            () => rig.Calls.Contains("cwspeed:25"),
+            TimeSpan.FromSeconds(2)));
+        Assert.Equal(25, keyer.Wpm);
+    }
+
+    [Fact]
+    public void SetWpm_does_not_push_when_keyer_disabled()
+    {
+        var rig = new RecordingRigController();
+        var settings = Settings(RigType.IcomIc9700, cw =>
+        {
+            cw.Enabled = false;
+            cw.Wpm = 20;
+        });
+        using var keyer = new CwKeyerService(rig, settings);
+
+        keyer.SetWpm(25);
+        Thread.Sleep(100);
+
+        Assert.Equal(25, keyer.Wpm);
+        Assert.Empty(rig.Calls);
+    }
+
+    [Fact]
+    public void NotifyRigConnection_pushes_speed_once_on_connect()
+    {
+        var rig = new RecordingRigController();
+        var settings = Settings(RigType.IcomIc9700, cw => cw.Wpm = 22);
+        using var keyer = new CwKeyerService(rig, settings);
+
+        keyer.NotifyRigConnection(false);
+        keyer.NotifyRigConnection(true);
+        Assert.True(SpinWait.SpinUntil(
+            () => rig.Calls.Contains("cwspeed:22"),
+            TimeSpan.FromSeconds(2)));
+
+        keyer.NotifyRigConnection(true);
+        Thread.Sleep(50);
+        Assert.Equal(1, rig.Calls.Count(c => c == "cwspeed:22"));
     }
 
     [Fact]
@@ -330,7 +379,7 @@ public sealed class CwKeyerServiceTests
         keyer.Stop();
         Assert.True(finished.Wait(TimeSpan.FromSeconds(5)));
 
-        Assert.Contains("cwspeed:60", rig.Calls);
+        Assert.DoesNotContain(rig.Calls, c => c.StartsWith("cwspeed:", StringComparison.Ordinal));
         Assert.Contains("cwtext:CQ", rig.Calls);
         Assert.DoesNotContain("cwtext:C", rig.Calls);
         Assert.DoesNotContain("cwtext:Q", rig.Calls);

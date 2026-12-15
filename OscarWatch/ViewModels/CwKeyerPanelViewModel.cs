@@ -141,8 +141,11 @@ public sealed partial class CwKeyerPanelViewModel : ObservableObject
             _cwKeyer.ReleasePort();
     }
 
-    /// <summary>Re-read the CW keyer settings (after the Logbook settings dialogue closes).</summary>
-    public void Reload()
+    /// <summary>
+    /// Re-read the CW keyer settings (after the Logbook settings dialogue closes).
+    /// When <paramref name="pushSpeedToRadio"/> is true, text radios get the saved WPM if the keyer is enabled.
+    /// </summary>
+    public void Reload(bool pushSpeedToRadio = false)
     {
         var cw = _settings.Current.QsoLogbook.CwKeyer;
         cw.Normalise();
@@ -153,7 +156,11 @@ public sealed partial class CwKeyerPanelViewModel : ObservableObject
         _suppressCwWpmSave = true;
         CwWpm = cw.Wpm;
         _suppressCwWpmSave = false;
-        _cwKeyer.SetWpm(cw.Wpm);
+        // Keep local WPM in sync; push to the radio only when the operator asked for a reload
+        // after settings (or changed the WPM box). Opening a window must not rewrite the keyer.
+        _cwKeyer.SetWpm(cw.Wpm, pushToRadio: false);
+        if (pushSpeedToRadio)
+            _cwKeyer.PushSpeedToRadio();
         _cwKeyer.ReleaseUnusedPort();
         Refresh(_tracker.GetCurrent());
     }

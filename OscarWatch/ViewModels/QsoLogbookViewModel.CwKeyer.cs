@@ -25,7 +25,8 @@ public partial class QsoLogbookViewModel
     }
 
     /// <summary>Re-read the CW keyer settings (after the Logbook settings dialogue closes).</summary>
-    public void ReloadCwKeyer() => _cwKeyer?.Reload();
+    public void ReloadCwKeyer(bool pushSpeedToRadio = false) =>
+        _cwKeyer?.Reload(pushSpeedToRadio);
 
     /// <summary>F1 to F12 from the window. Returns true when the key was used.</summary>
     public bool TryHandleCwFunctionKey(int slot) =>

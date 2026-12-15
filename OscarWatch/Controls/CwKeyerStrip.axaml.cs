@@ -83,7 +83,7 @@ public partial class CwKeyerStrip : UserControl
             dialog.SelectCwKeyerTab();
             var result = await dialog.ShowDialog<QsoLogbookCloudlogSettingsRequest?>(owner).ConfigureAwait(true);
 
-            panel.Reload();
+            panel.Reload(pushSpeedToRadio: true);
             logbook.ReloadCwKeyer();
             logbook.ReloadAwardFields();
             if (result is not null)

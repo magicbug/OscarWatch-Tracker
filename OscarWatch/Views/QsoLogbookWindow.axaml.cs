@@ -299,7 +299,7 @@ public partial class QsoLogbookWindow : Window
             .ShowDialog<QsoLogbookCloudlogSettingsRequest?>(this)
             .ConfigureAwait(true);
 
-        vm.ReloadCwKeyer();
+        vm.ReloadCwKeyer(pushSpeedToRadio: true);
         vm.ReloadAwardFields();
         if (result is null)
             return;

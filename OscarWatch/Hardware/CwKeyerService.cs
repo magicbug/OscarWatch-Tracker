@@ -76,6 +76,7 @@ public sealed class CwKeyerService : IDisposable
     private volatile int _wpm;
     private int _activeSlot = IdleSlot;
     private bool _keyboardLastIsGap = true;
+    private bool _rigWasConnected;
 
     public CwKeyerService(IRigController rig, ISettingsService settings, HandshakePortPool? portPool = null)
     {
@@ -111,11 +112,36 @@ public sealed class CwKeyerService : IDisposable
         CwKeyingRoute.Resolve(_settings.Current.QsoLogbook.CwKeyer, _settings.Current.Rig);
 
     /// <summary>
-    /// Change speed now. Line keying uses it from the next element; text radios get a speed command.
+    /// Change speed now. Line keying uses it from the next element. When
+    /// <paramref name="pushToRadio"/> is true and the OscarWatch CW keyer is enabled,
+    /// text radios also get a speed command (Kenwood <c>KS</c>, Icom CI-V).
     /// </summary>
-    public void SetWpm(int wpm)
+    public void SetWpm(int wpm, bool pushToRadio = true)
     {
         _wpm = CwKeyerSettings.ClampWpm(wpm);
+        if (pushToRadio)
+            PushSpeedToRadio();
+    }
+
+    /// <summary>
+    /// Rising edge of rig connection: send WPM once when the OscarWatch CW keyer is enabled
+    /// and the uplink uses text keying. Falls through while disconnected or already connected.
+    /// </summary>
+    public void NotifyRigConnection(bool isConnected)
+    {
+        if (isConnected && !_rigWasConnected)
+            PushSpeedToRadio();
+        _rigWasConnected = isConnected;
+    }
+
+    /// <summary>
+    /// Send the current WPM to a text-keying radio when the OscarWatch CW keyer is enabled.
+    /// Does nothing for COM key-line routes, or when the keyer is turned off.
+    /// </summary>
+    public void PushSpeedToRadio()
+    {
+        if (!_settings.Current.QsoLogbook.CwKeyer.Enabled)
+            return;
         if (!CwKeyingRoute.IsTextMethod(CurrentMethod))
             return;
 
@@ -536,8 +562,7 @@ public sealed class CwKeyerService : IDisposable
     private CwKeyerFinish RunText(CwMessage message, CwKeyingMethod method, CancellationToken token)
     {
         // F1–F12 macros leave Doppler running. Ctrl+K holds it; that path is RunKeyboardText.
-        _rig.TrySetCwSpeed(_wpm);
-
+        // Speed is set on connect and when the operator changes WPM, not before each macro.
         var pieces = method == CwKeyingMethod.KenwoodText
             ? KenwoodCwCodec.BuildSendCommands(message).Select(p => p.Piece).ToList()
             : IcomCwCodec.BuildSendCommands(message).Select(p => p.Piece).ToList();
@@ -567,11 +592,8 @@ public sealed class CwKeyerService : IDisposable
 
     private CwKeyerFinish RunKeyboardText(CwKeyingMethod method, CancellationToken token)
     {
-        _rig.SetCwTextDopplerHold(true);
-        _rig.TrySetCwSpeed(_wpm);
-        // Idle until the first keystroke so Doppler can keep up while the operator thinks.
-        _rig.SetCwTextDopplerHold(false);
-
+        // Speed is set on connect and when the operator changes WPM, not at each Ctrl+K session.
+        // Doppler stays free until the first keystroke so tracking can keep up while the operator thinks.
         var dopplerHeld = false;
 
         while (!token.IsCancellationRequested)
