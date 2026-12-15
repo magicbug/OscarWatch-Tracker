@@ -129,6 +129,8 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
 
     private IDisposable? _keepAwakeLease;
     private long _uiClearEpoch;
+    private bool _lastHasLiveInputConfigured;
+    private bool _lastCanStart;
 
     public SsdvViewModel(
         SsdvReceiverService receiver,
@@ -175,11 +177,14 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
 
         RefreshInputDevices();
         UpdateReceiverStatus(_receiver.GetStatus());
+        _lastHasLiveInputConfigured = HasLiveInputConfigured;
+        _lastCanStart = CanStart;
 
         _meterTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
         _meterTimer.Tick += (_, _) =>
         {
             InputLevelPercent = _receiver.Audio.IsCapturing ? _receiver.Audio.InputPeak * 100.0 : 0.0;
+            RefreshLiveInputAvailability();
         };
 
         lock (InstancesGate)
@@ -216,6 +221,7 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
     [NotifyCanExecuteChangedFor(nameof(StopCommand))]
     [NotifyPropertyChangedFor(nameof(CanEditNetworkSettings))]
     [NotifyPropertyChangedFor(nameof(CanEditUdpPort))]
+    [NotifyPropertyChangedFor(nameof(CanStart))]
     private bool _isRunning;
 
     public bool CanEditNetworkSettings => !IsRunning;
@@ -240,6 +246,8 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
     private bool _showInputLevel;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLiveInputConfigured))]
+    [NotifyPropertyChangedFor(nameof(CanStart))]
     [NotifyCanExecuteChangedFor(nameof(StartCommand))]
     private SsdvProfileOption _selectedProfileOption;
 
@@ -257,6 +265,8 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanEditUdpPort))]
+    [NotifyPropertyChangedFor(nameof(HasLiveInputConfigured))]
+    [NotifyPropertyChangedFor(nameof(CanStart))]
     [NotifyCanExecuteChangedFor(nameof(StartCommand))]
     private bool _udpListenEnabled;
 
@@ -286,6 +296,30 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
         UdpListenEnabled || ResolveActiveProfile(SelectedProfileOption.Id) != SsdvProfileId.PacketStreamOnly;
 
     public bool CanStart => !IsRunning && HasLiveInputConfigured;
+
+    /// <summary>
+    /// Re-evaluates live-input availability when tracker focus changes while Auto profile is selected.
+    /// </summary>
+    public void RefreshLiveInputAvailability()
+    {
+        var hasLiveInput = HasLiveInputConfigured;
+        var canStart = CanStart;
+        if (hasLiveInput == _lastHasLiveInputConfigured && canStart == _lastCanStart)
+            return;
+
+        _lastHasLiveInputConfigured = hasLiveInput;
+        _lastCanStart = canStart;
+        OnPropertyChanged(nameof(HasLiveInputConfigured));
+        OnPropertyChanged(nameof(CanStart));
+        StartCommand.NotifyCanExecuteChanged();
+
+        if (!IsRunning && string.IsNullOrWhiteSpace(_receiver.GetStatus().LastError))
+        {
+            StatusText = hasLiveInput
+                ? _l.Get("Ssdv.Status.Idle")
+                : _l.Get("Ssdv.Status.NoLiveInput");
+        }
+    }
 
     partial void OnSelectedProfileOptionChanged(SsdvProfileOption value)
     {
@@ -638,6 +672,7 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
         IsRunning = status.IsRunning;
         ShowInputLevel = status.IsAudioCapturing;
         UpdateKeepAwake();
+        RefreshLiveInputAvailability();
 
         if (!string.IsNullOrWhiteSpace(status.LastError))
         {

@@ -45,6 +45,7 @@ public sealed class SsdvReceiverService : IDisposable
     private static readonly TimeSpan PreviewThrottle = TimeSpan.FromMilliseconds(200);
 
     private readonly SsdvAudioService _audio;
+    private readonly ISsdvAudioCapture _audioCapture;
     private readonly Func<SsdvProfileId, ISsdvAudioPipeline?> _pipelineFactory;
     private readonly Action<string, byte[]> _fileWriter;
     private readonly object _gate = new();
@@ -78,9 +79,11 @@ public sealed class SsdvReceiverService : IDisposable
     public SsdvReceiverService(
         SsdvAudioService audio,
         Func<SsdvProfileId, ISsdvAudioPipeline?>? pipelineFactory = null,
-        Action<string, byte[]>? fileWriter = null)
+        Action<string, byte[]>? fileWriter = null,
+        ISsdvAudioCapture? audioCapture = null)
     {
         _audio = audio;
+        _audioCapture = audioCapture ?? audio;
         _pipelineFactory = pipelineFactory ?? SsdvPipelineFactory.Create;
         _fileWriter = fileWriter ?? File.WriteAllBytes;
         _flushTimer = new Timer(_ => FlushPendingUpdates(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
@@ -143,7 +146,7 @@ public sealed class SsdvReceiverService : IDisposable
             string? audioError = null;
             if (pipeline is not null)
             {
-                if (!_audio.IsAvailable)
+                if (!_audioCapture.IsAvailable)
                 {
                     audioError = "Audio input is not available.";
                 }
@@ -152,7 +155,7 @@ public sealed class SsdvReceiverService : IDisposable
                     try
                     {
                         var channels = settings.InputChannelMode == SsdvInputChannelMode.StereoIq ? 2 : 1;
-                        _audio.StartCapture(settings.InputDeviceId, settings.InputDeviceDisplayName, channels);
+                        _audioCapture.StartCapture(settings.InputDeviceId, settings.InputDeviceDisplayName, channels);
                         audioStarted = true;
                     }
                     catch (Exception ex)
@@ -197,11 +200,14 @@ public sealed class SsdvReceiverService : IDisposable
                 _activePipeline = audioStarted ? pipeline : null;
             }
 
+            // Do not pass cts.Token to Task.Run itself: rapid StopAsync must still let the worker
+            // delegates enter their try/finally blocks so bound UDP sockets and capture streams are
+            // always released.
             if (udpClient is not null)
-                _udpTask = Task.Run(() => RunUdpListenerAsync(udpClient, boundUdpPort, runId, cts.Token), cts.Token);
+                _udpTask = Task.Run(() => RunUdpListenerAsync(udpClient, boundUdpPort, runId, cts.Token));
 
             if (audioStarted && pipeline is not null)
-                _audioTask = Task.Run(() => RunAudioLoopAsync(pipeline, runId, cts.Token), cts.Token);
+                _audioTask = Task.Run(() => RunAudioLoopAsync(pipeline, runId, cts.Token));
 
             RaiseStatusChanged();
         }
@@ -249,7 +255,7 @@ public sealed class SsdvReceiverService : IDisposable
         if (cts is not null)
         {
             try { cts.Cancel(); } catch { /* ignore */ }
-            _audio.StopCapture();
+            _audioCapture.StopCapture();
             if (udpTask is not null)
             {
                 try { await udpTask.ConfigureAwait(false); } catch { /* ignore */ }
@@ -832,6 +838,11 @@ public sealed class SsdvReceiverService : IDisposable
                 }
             }
 
+            if (ownedRun)
+            {
+                try { _audioCapture.StopCapture(); } catch { /* ignore */ }
+            }
+
             try { ctsToCancel?.Cancel(); } catch { /* ignore */ }
             if (ownedRun)
                 RaiseStatusChanged();
@@ -845,7 +856,7 @@ public sealed class SsdvReceiverService : IDisposable
         {
             while (!ct.IsCancellationRequested)
             {
-                var read = _audio.ReadCaptureSamples(buffer);
+                var read = _audioCapture.ReadCaptureSamples(buffer);
                 if (read <= 0)
                 {
                     await Task.Delay(15, ct).ConfigureAwait(false);
@@ -862,15 +873,15 @@ public sealed class SsdvReceiverService : IDisposable
                         RaiseStatusChanged();
                 }
 
-                if (_audio.CaptureChannelCount == 2)
+                if (_audioCapture.CaptureChannelCount == 2)
                 {
                     var evenRead = read & ~1;
                     if (evenRead > 0)
-                        pipeline.ProcessComplexIq(buffer.AsSpan(0, evenRead), _audio.CaptureSampleRate, OnPacket);
+                        pipeline.ProcessComplexIq(buffer.AsSpan(0, evenRead), _audioCapture.CaptureSampleRate, OnPacket);
                 }
                 else
                 {
-                    pipeline.ProcessMono(buffer.AsSpan(0, read), _audio.CaptureSampleRate, OnPacket);
+                    pipeline.ProcessMono(buffer.AsSpan(0, read), _audioCapture.CaptureSampleRate, OnPacket);
                 }
             }
         }
@@ -905,6 +916,11 @@ public sealed class SsdvReceiverService : IDisposable
 
                     ownedRun = true;
                 }
+            }
+
+            if (ownedRun)
+            {
+                try { _audioCapture.StopCapture(); } catch { /* ignore */ }
             }
 
             try { ctsToCancel?.Cancel(); } catch { /* ignore */ }

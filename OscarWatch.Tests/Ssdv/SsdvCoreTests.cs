@@ -151,6 +151,30 @@ public sealed class SsdvCoreTests
     }
 
     [Fact]
+    public void PacketParser_extracts_rs_damaged_sync_and_type_packet_after_non_packet_sized_prefix()
+    {
+        // 1 noise byte + valid packet 0 (offset 1..256) + packet 1 (offset 257..512) with sync, type, and 2 payload bytes corrupted.
+        var damagedPacket1 = (byte[])ColorFecSsdv[256..512].Clone();
+        damagedPacket1[0] ^= 0xFF; // corrupt 0x55 sync byte
+        damagedPacket1[1] ^= 0xFF; // corrupt 0x66 type byte
+        damagedPacket1[40] ^= 0x5A;
+        damagedPacket1[120] ^= 0xA5;
+
+        var stream = new List<byte> { 0x99 };
+        stream.AddRange(ColorFecSsdv[..256]);
+        stream.AddRange(damagedPacket1);
+
+        var extracted = new List<SsdvPacket>();
+        var count = SsdvPacketParser.ExtractPackets(stream.ToArray(), extracted, out var consumed);
+
+        Assert.Equal(2, count);
+        Assert.Equal(1 + 512, consumed);
+        Assert.Equal([0, 1], extracted.Select(p => (int)p.Header.PacketId).ToArray());
+        Assert.Equal(2, extracted[1].CorrectedErrors);
+        Assert.Equal(ColorFecSsdv[256..512], extracted[1].RawBytes);
+    }
+
+    [Fact]
     public void JpegReconstructor_matches_fsphil_ssdv_reference_byte_for_byte()
     {
         AssertExactReferenceDecode(ColorFecSsdv, ColorFecRefJpeg, expectedCallsign: "G4DPZ", expectedImageId: 42, expectedPackets: 3);

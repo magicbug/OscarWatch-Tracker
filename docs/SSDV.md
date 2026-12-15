@@ -17,7 +17,7 @@ Offline file and WAV imports leave the satellite attribution blank rather than t
 
 | Profile | Framing / modulation | Off-air / fixture verification |
 | :--- | :--- | :--- |
-| **Raw Packet Stream / UDP** | 256-byte `0x66` / `0x67` SSDV packets over UDP (default port `52001`) or `.ssdv` / `.bin` files | Cross-verified byte-for-byte against `fsphil/ssdv` and `sstv.org.uk` reference JPEGs (`ssdv-normal`, `ssdv-nofec`). Use this profile for external demodulators (`gr-satellites`, SatDump, LoRa gateways), including 9k6 BPSK/GFSK/GMSK satellites. |
+| **Raw Packet Stream / UDP** | 256-byte `0x66` / `0x67` SSDV packets over UDP (default port `12345`) or `.ssdv` / `.bin` files | Cross-verified byte-for-byte against `fsphil/ssdv` and `sstv.org.uk` reference JPEGs (`ssdv-normal`, `ssdv-nofec`). Use this profile for external demodulators (`gr-satellites`, SatDump, LoRa gateways), including 9k6 BPSK/GFSK/GMSK satellites. |
 | **IO-86 / 1k2 AFSK (IL2P / AX.25)** | 1200-baud Bell 202 AFSK carrying IL2P frames or AX.25 UI frames | Verified on `sstv.org.uk` 1k2 AX.25/SSDV WAV fixtures (`ssdv-normal`, `ssdv-nofec`) and the `il2p-bell202` IL2P fixture, plus synthetic loopback tests. |
 | **HADES (FSK 0xBF35)** | 200 / 800 baud 2-FSK with `0xBF35` sync word (plain and Genesis-scrambled) | Verified on an on-orbit HADES-SA 50 kHz stereo I/Q recording (`N6RFM/HADESx-Decoder`) and on real-audio mono FSK loopback tests. |
 | **Auto (from satellite)** | Maps the focused satellite's database mode to `IO-86`, `HADES`, or `Raw Packet Stream / UDP` (9k6 modes resolve to UDP packet stream) | — |

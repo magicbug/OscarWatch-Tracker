@@ -199,9 +199,10 @@ public static class SsdvPacketParser
         consumedBytes = 0;
         while (offset + packetSize <= stream.Length)
         {
-            // Always attempt parsing on packet-aligned boundaries so RS(255,223) can repair packets
-            // whose sync and type bytes were both corrupted; apply fast-skip only on unaligned offsets.
-            if ((offset % packetSize) != 0
+            // Always attempt parsing on packet-aligned boundaries relative to the last validated
+            // packet (or buffer start before any packet) so RS(255,223) can repair packets whose
+            // sync and type bytes were both corrupted; apply fast-skip only on unaligned offsets.
+            if (((offset - consumedBytes) % packetSize) != 0
                 && stream[offset] != SsdvPacket.SyncByte
                 && stream[offset + 1] != SsdvPacket.WireTypeBase
                 && stream[offset + 1] != SsdvPacket.WireTypeBase + 1)

@@ -1,8 +1,13 @@
 using System.Net;
 using System.Net.Sockets;
+using OscarWatch.Core.Models;
+using OscarWatch.Core.Services;
 using OscarWatch.Core.Ssdv;
+using OscarWatch.Localization;
 using OscarWatch.Recording;
+using OscarWatch.Services;
 using OscarWatch.Ssdv;
+using OscarWatch.ViewModels;
 
 namespace OscarWatch.Tests.Ssdv;
 
@@ -775,6 +780,253 @@ public sealed class SsdvSessionAndServiceTests
         Assert.Equal(totalFrames, fmt.TotalFrames);
         Assert.True(blockCount > 1);
         Assert.Equal(fullRead.Samples, streamed.ToArray());
+    }
+
+    [Fact]
+    public async Task SsdvReceiverService_rapid_start_stop_cycles_never_leak_udp_socket()
+    {
+        var port = FindFreeUdpPort();
+        var settings = new SsdvSettings
+        {
+            UdpListenEnabled = true,
+            UdpListenPort = port,
+            AutoSaveImages = false,
+            SaveRawPackets = false
+        };
+
+        using var audio = new SsdvAudioService();
+        using var receiver = new SsdvReceiverService(audio);
+
+        for (var i = 0; i < 25; i++)
+        {
+            await receiver.StartAsync(settings, SsdvProfileId.PacketStreamOnly);
+            var started = receiver.GetStatus();
+            Assert.True(started.IsRunning, $"Iteration {i}: expected IsRunning=true (LastError={started.LastError})");
+            Assert.True(started.IsUdpListening, $"Iteration {i}: expected IsUdpListening=true (LastError={started.LastError})");
+            Assert.Null(started.LastError);
+
+            await receiver.StopAsync();
+            var stopped = receiver.GetStatus();
+            Assert.False(stopped.IsRunning);
+            Assert.False(stopped.IsUdpListening);
+        }
+    }
+
+    [Fact]
+    public async Task SsdvReceiverService_audio_worker_failure_stops_capture_stream_for_audio_only_and_hybrid_runs()
+    {
+        using var audio = new SsdvAudioService();
+
+        // 1) Audio-only run: demodulator failure must stop capture and transition IsRunning to false.
+        var fakeAudioOnly = new FakeAudioCapture();
+        using (var receiver = new SsdvReceiverService(
+            audio,
+            pipelineFactory: _ => new ThrowingAudioPipeline(),
+            audioCapture: fakeAudioOnly))
+        {
+            var stoppedSignal = new ManualResetEventSlim(false);
+            receiver.StatusChanged += s =>
+            {
+                if (!s.IsRunning && !s.IsAudioCapturing && !string.IsNullOrEmpty(s.LastError))
+                    stoppedSignal.Set();
+            };
+
+            var settings = new SsdvSettings { UdpListenEnabled = false, AutoSaveImages = false };
+            await receiver.StartAsync(settings, SsdvProfileId.HadesFsk);
+
+            Assert.True(stoppedSignal.Wait(TimeSpan.FromSeconds(5)), "Audio worker failure did not publish stopped status.");
+            var status = receiver.GetStatus();
+            Assert.False(status.IsRunning);
+            Assert.False(status.IsAudioCapturing);
+            Assert.Contains("Simulated demodulator failure", status.LastError, StringComparison.Ordinal);
+            Assert.False(fakeAudioOnly.IsCapturing);
+            Assert.True(fakeAudioOnly.StopCaptureCalls >= 1);
+        }
+
+        // 2) Hybrid audio + UDP run: demodulator failure must stop capture while keeping UDP listening alive.
+        var fakeAudioHybrid = new FakeAudioCapture();
+        var port = FindFreeUdpPort();
+        using (var receiver = new SsdvReceiverService(
+            audio,
+            pipelineFactory: _ => new ThrowingAudioPipeline(),
+            audioCapture: fakeAudioHybrid))
+        {
+            var audioStoppedSignal = new ManualResetEventSlim(false);
+            receiver.StatusChanged += s =>
+            {
+                if (!s.IsAudioCapturing && s.IsUdpListening && !string.IsNullOrEmpty(s.LastError))
+                    audioStoppedSignal.Set();
+            };
+
+            var settings = new SsdvSettings
+            {
+                UdpListenEnabled = true,
+                UdpListenPort = port,
+                AutoSaveImages = false
+            };
+            await receiver.StartAsync(settings, SsdvProfileId.HadesFsk);
+
+            Assert.True(audioStoppedSignal.Wait(TimeSpan.FromSeconds(5)), "Audio worker failure did not stop audio capture in hybrid mode.");
+            var status = receiver.GetStatus();
+            Assert.True(status.IsRunning);
+            Assert.True(status.IsUdpListening);
+            Assert.False(status.IsAudioCapturing);
+            Assert.False(fakeAudioHybrid.IsCapturing);
+            Assert.True(fakeAudioHybrid.StopCaptureCalls >= 1);
+
+            await receiver.StopAsync();
+        }
+    }
+
+    [Fact]
+    public void SsdvViewModel_refreshes_can_start_and_command_when_tracker_focus_changes()
+    {
+        var io86 = new SatelliteRadioEntry
+        {
+            Name = "IO-86",
+            NoradId = "40931",
+            Modes = [new SatelliteTransponderMode { Type = "SSDV 1k2 IL2P" }]
+        };
+        var fmSat = new SatelliteRadioEntry
+        {
+            Name = "SO-50",
+            NoradId = "27607",
+            Modes = [new SatelliteTransponderMode { Type = "FM Repeater" }]
+        };
+
+        var settingsService = new StubSettingsService();
+        settingsService.Current.Ssdv.Profile = SsdvProfileId.Auto;
+        settingsService.Current.Ssdv.UdpListenEnabled = false;
+
+        var satDb = new StubSatelliteDatabase([fmSat, io86]);
+        var snapshotProvider = new StubTrackerSnapshotProvider { FocusedNoradId = "27607" };
+
+        using var audio = new SsdvAudioService();
+        using var receiver = new SsdvReceiverService(audio);
+        using var vm = new SsdvViewModel(
+            receiver,
+            settingsService,
+            satDb,
+            snapshotProvider,
+            new StubKeepAwake(),
+            LocalizationService.Instance);
+
+        var canExecuteChanges = 0;
+        var propertyChanges = new List<string?>();
+        vm.StartCommand.CanExecuteChanged += (_, _) => canExecuteChanges++;
+        vm.PropertyChanged += (_, e) => propertyChanges.Add(e.PropertyName);
+
+        // Opened on a non-SSDV satellite with Auto + UDP disabled -> Start disabled.
+        Assert.False(vm.HasLiveInputConfigured);
+        Assert.False(vm.CanStart);
+        Assert.False(vm.StartCommand.CanExecute(null));
+
+        // Focus moves to IO-86 -> polling refresh enables Start and notifies both CanStart and StartCommand.
+        snapshotProvider.FocusedNoradId = "40931";
+        vm.RefreshLiveInputAvailability();
+
+        Assert.True(vm.HasLiveInputConfigured);
+        Assert.True(vm.CanStart);
+        Assert.True(vm.StartCommand.CanExecute(null));
+        Assert.True(canExecuteChanges >= 1);
+        Assert.Contains(nameof(SsdvViewModel.CanStart), propertyChanges);
+        Assert.Contains(nameof(SsdvViewModel.HasLiveInputConfigured), propertyChanges);
+
+        // Focus moves back to non-SSDV satellite -> Start disables again.
+        canExecuteChanges = 0;
+        propertyChanges.Clear();
+        snapshotProvider.FocusedNoradId = "27607";
+        vm.RefreshLiveInputAvailability();
+
+        Assert.False(vm.HasLiveInputConfigured);
+        Assert.False(vm.CanStart);
+        Assert.False(vm.StartCommand.CanExecute(null));
+        Assert.True(canExecuteChanges >= 1);
+        Assert.Contains(nameof(SsdvViewModel.CanStart), propertyChanges);
+    }
+
+    private sealed class FakeAudioCapture : ISsdvAudioCapture
+    {
+        private int _stopCalls;
+        public bool IsAvailable => true;
+        public bool IsCapturing { get; private set; }
+        public int CaptureSampleRate => 48000;
+        public int CaptureChannelCount => 1;
+        public int StopCaptureCalls => Volatile.Read(ref _stopCalls);
+
+        public void StartCapture(string? deviceId, string? deviceDisplayName, int channelCount = 1) =>
+            IsCapturing = true;
+
+        public void StopCapture()
+        {
+            IsCapturing = false;
+            Interlocked.Increment(ref _stopCalls);
+        }
+
+        public int ReadCaptureSamples(Span<float> destination)
+        {
+            if (!IsCapturing)
+                return 0;
+            var count = Math.Min(256, destination.Length);
+            destination[..count].Clear();
+            return count;
+        }
+    }
+
+    private sealed class ThrowingAudioPipeline : ISsdvAudioPipeline
+    {
+        public SsdvProfileId Profile => SsdvProfileId.HadesFsk;
+        public bool IsLocked => false;
+        public double CarrierOffsetHz => 0;
+        public void ProcessMono(ReadOnlySpan<float> samples, int sampleRate, Action<SsdvPacket> onPacket) =>
+            throw new InvalidOperationException("Simulated demodulator failure");
+        public void ProcessComplexIq(ReadOnlySpan<float> interleavedIq, int sampleRate, Action<SsdvPacket> onPacket) =>
+            throw new InvalidOperationException("Simulated demodulator failure");
+        public void Reset() { }
+    }
+
+    private sealed class StubSettingsService : ISettingsService
+    {
+        public AppSettings Current { get; } = new();
+        public string SettingsPath => "";
+        public string? LoadError => null;
+        public bool CanPersist => true;
+        public string SerializeCurrent() => "{}";
+        public Task ReplaceAndSaveAsync(AppSettings imported, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public void Load() { }
+        public Task LoadAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task SaveAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public void RequestSave() { }
+        public Task FlushAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public void SyncGridFromLatLon() { }
+        public void SyncLatLonFromGrid() { }
+        public void EnsureSavedStations() { }
+        public void ApplyActiveStation() { }
+        public void SyncActiveStationFromGroundStation() { }
+    }
+
+    private sealed class StubSatelliteDatabase(IReadOnlyList<SatelliteRadioEntry> entries) : ISatelliteDatabaseService
+    {
+        public IReadOnlyList<SatelliteRadioEntry> Entries { get; } = entries;
+        public string ActiveDatabasePath => "";
+        public bool IsUsingUserDatabase => false;
+        public SatelliteRadioEntry? TryGetEntry(string satelliteName, string? noradId = null) =>
+            Entries.FirstOrDefault(e =>
+                (!string.IsNullOrEmpty(noradId) && string.Equals(e.NoradId, noradId, StringComparison.Ordinal))
+                || (!string.IsNullOrEmpty(satelliteName) && string.Equals(e.Name, satelliteName, StringComparison.OrdinalIgnoreCase)));
+        public void Reload() { }
+    }
+
+    private sealed class StubTrackerSnapshotProvider : ILiveTrackerSnapshotProvider
+    {
+        public string? FocusedNoradId { get; set; }
+        public LiveTrackerSnapshot GetCurrent() => LiveTrackerSnapshot.Empty;
+    }
+
+    private sealed class StubKeepAwake : IKeepAwake
+    {
+        public IDisposable Acquire(string reason) => new NoOpDisposable();
+        private sealed class NoOpDisposable : IDisposable { public void Dispose() { } }
     }
 
     private static int FindFreeUdpPort()
