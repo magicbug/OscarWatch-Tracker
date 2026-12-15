@@ -18,13 +18,12 @@ public sealed class SsdvSessionAndServiceTests
         Assert.True(SsdvProfileResolver.IsSsdvModeType("9k6 GMSK Telemetry / SSDV"));
         Assert.False(SsdvProfileResolver.IsSsdvModeType("FM Repeater"));
 
-        Assert.Equal(SsdvProfileId.Ao123Bpsk9600, SsdvProfileResolver.ResolveForModeType("SSDV 9k6 BPSK"));
+        Assert.Equal(SsdvProfileId.PacketStreamOnly, SsdvProfileResolver.ResolveForModeType("SSDV 9k6 BPSK"));
         Assert.Equal(SsdvProfileId.Io86Il2p1200, SsdvProfileResolver.ResolveForModeType("SSDV 1k2 IL2P"));
-        Assert.Equal(SsdvProfileId.GeoscanGfsk9600, SsdvProfileResolver.ResolveForModeType("SSDV 9k6 GFSK"));
-        Assert.Equal(SsdvProfileId.HadesGmsk9600, SsdvProfileResolver.ResolveForModeType("9k6 GMSK Telemetry / SSDV"));
+        Assert.Equal(SsdvProfileId.Io86Il2p1200, SsdvProfileResolver.ResolveForModeType("SSDV 1k2 AFSK"));
+        Assert.Equal(SsdvProfileId.PacketStreamOnly, SsdvProfileResolver.ResolveForModeType("SSDV 9k6 GFSK"));
+        Assert.Equal(SsdvProfileId.PacketStreamOnly, SsdvProfileResolver.ResolveForModeType("9k6 GMSK Telemetry / SSDV"));
         Assert.Equal(SsdvProfileId.HadesFsk, SsdvProfileResolver.ResolveForModeType("SSDV"));
-        Assert.True(SsdvProfileResolver.RequiresComplexIq(SsdvProfileId.Ao123Bpsk9600));
-        Assert.False(SsdvProfileResolver.RequiresComplexIq(SsdvProfileId.Io86Il2p1200));
     }
 
     [Fact]
@@ -97,6 +96,7 @@ public sealed class SsdvSessionAndServiceTests
             Assert.NotNull(lastSnapshot);
             Assert.Equal("G4DPZ", lastSnapshot!.Key.Callsign);
             Assert.Equal(42, lastSnapshot.Key.ImageId);
+            Assert.Null(lastSnapshot.Satellite); // offline import must not adopt focused tracker satellite
             Assert.True(File.Exists(lastSnapshot.SavedImagePath));
             Assert.True(File.Exists(lastSnapshot.SavedPacketsPath));
 
@@ -398,38 +398,65 @@ public sealed class SsdvSessionAndServiceTests
     }
 
     [Fact]
-    public void SsdvReceiverService_raw_jpeg_autosave_failure_continues_and_publishes_unsaved_preview()
+    public void SsdvReceiverService_partial_write_failure_preserves_last_good_jpeg_and_archive_on_disk()
     {
-        var tempDir = Path.Combine(Path.GetTempPath(), $"ow-ssdv-raw-fail-{Guid.NewGuid():N}");
+        var tempDir = Path.Combine(Path.GetTempPath(), $"ow-ssdv-atomic-{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempDir);
         try
         {
-            var wavPath = Path.Combine(tempDir, "stub.wav");
-            WriteMinimalMonoWav(wavPath, 8000, new short[800]);
-
+            var failAfterSevenBytes = false;
             var settings = new SsdvSettings
             {
                 OutputFolder = tempDir,
-                AutoSaveImages = true
+                AutoSaveImages = true,
+                SaveRawPackets = true
             };
 
             using var audio = new SsdvAudioService();
             using var receiver = new SsdvReceiverService(
                 audio,
-                pipelineFactory: _ => new StubRawJpegPipeline(),
-                fileWriter: (_, _) => throw new IOException("Simulated raw disk full"));
+                fileWriter: (path, bytes) =>
+                {
+                    if (Volatile.Read(ref failAfterSevenBytes))
+                    {
+                        // Simulate a mid-write crash after writing 7 partial bytes to the temp file.
+                        using (var fs = File.Create(path))
+                            fs.Write(bytes, 0, Math.Min(7, bytes.Length));
+                        throw new IOException("Simulated write interrupted after 7 bytes");
+                    }
 
-            var snapshots = new List<SsdvSessionSnapshot>();
-            receiver.SessionUpdated += snap => snapshots.Add(snap);
+                    File.WriteAllBytes(path, bytes);
+                });
 
-            var count = receiver.DecodeWavFile(wavPath, SsdvProfileId.GeoscanGfsk9600, settings);
-            Assert.Equal(2, count);
-            Assert.NotEmpty(snapshots);
-            var last = snapshots[^1];
-            Assert.True(last.Stats.HasEoi);
-            Assert.Null(last.SavedImagePath);
-            Assert.Equal([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x02, 0xFF, 0xD9], last.JpegBytes);
-            Assert.Contains("Simulated raw disk full", receiver.GetStatus().LastError, StringComparison.Ordinal);
+            SsdvSessionSnapshot? lastSnap = null;
+            receiver.SessionUpdated += s => lastSnap = s;
+
+            // 1) Ingest packet 0 -> writes a valid JPEG and 256-byte .ssdv archive to disk.
+            Assert.Equal(1, receiver.IngestPacketBytes(ColorFecSsdv[..256], settings, forceEmit: true));
+            Assert.NotNull(lastSnap);
+            Assert.NotNull(lastSnap!.SavedImagePath);
+            Assert.NotNull(lastSnap.SavedPacketsPath);
+
+            var goodJpegPath = lastSnap.SavedImagePath!;
+            var goodSsdvPath = lastSnap.SavedPacketsPath!;
+            var goodJpegBytes = File.ReadAllBytes(goodJpegPath);
+            var goodSsdvBytes = File.ReadAllBytes(goodSsdvPath);
+            Assert.True(goodJpegBytes.Length > 100);
+            Assert.Equal(256, goodSsdvBytes.Length);
+
+            // 2) Fail mid-write after 7 bytes on packets 1 & 2 -> preview survives AND original files on disk remain intact.
+            Volatile.Write(ref failAfterSevenBytes, true);
+            Assert.Equal(1, receiver.IngestPacketBytes(ColorFecSsdv[256..768], settings, forceEmit: true));
+            Assert.NotNull(lastSnap);
+            Assert.Equal(3, lastSnap!.Stats.ReceivedPacketCount);
+            Assert.True(lastSnap.Stats.HasEoi);
+            Assert.Contains("7 bytes", receiver.GetStatus().LastError, StringComparison.Ordinal);
+
+            // Previously valid files on disk must be completely untouched (not truncated to 7 bytes!),
+            // and no stray .tmp files may remain.
+            Assert.Equal(goodJpegBytes, File.ReadAllBytes(goodJpegPath));
+            Assert.Equal(goodSsdvBytes, File.ReadAllBytes(goodSsdvPath));
+            Assert.Empty(Directory.GetFiles(tempDir, "*.tmp"));
         }
         finally
         {
@@ -437,59 +464,86 @@ public sealed class SsdvSessionAndServiceTests
         }
     }
 
-    private sealed class StubRawJpegPipeline : ISsdvAudioPipeline
+    [Fact]
+    public async Task SsdvReceiverService_stays_stopped_when_no_live_input_starts()
     {
-        private bool _emitted;
+        using var audio = new SsdvAudioService();
+        using var receiver = new SsdvReceiverService(audio);
 
-        public SsdvProfileId Profile => SsdvProfileId.GeoscanGfsk9600;
-        public bool RequiresComplexIq => false;
-        public bool IsLocked => true;
-        public double CarrierOffsetHz => 0;
+        // 1) PacketStreamOnly with UDP disabled -> zero live inputs configured; must remain stopped.
+        var noInputSettings = new SsdvSettings { UdpListenEnabled = false };
+        await receiver.StartAsync(noInputSettings, SsdvProfileId.PacketStreamOnly);
+        var noInputStatus = receiver.GetStatus();
+        Assert.False(noInputStatus.IsRunning);
+        Assert.False(noInputStatus.IsUdpListening);
+        Assert.False(noInputStatus.IsAudioCapturing);
+        Assert.Equal(SsdvReceiverService.NoLiveInputMessage, noInputStatus.LastError);
 
-        public void Reset() => _emitted = false;
-
-        public void ProcessMono(
-            ReadOnlySpan<float> samples,
-            int sampleRate,
-            Action<SsdvPacket> onPacket,
-            Action<SsdvRawJpegFrame>? onRawJpeg = null)
-        {
-            if (_emitted || onRawJpeg is null)
-                return;
-            _emitted = true;
-            onRawJpeg(new SsdvRawJpegFrame("GEOSCAN-2", 7, [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x02], HasEoi: false));
-            onRawJpeg(new SsdvRawJpegFrame("GEOSCAN-2", 7, [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x02, 0xFF, 0xD9], HasEoi: true));
-        }
-
-        public void ProcessComplexIq(
-            ReadOnlySpan<float> interleavedIq,
-            int sampleRate,
-            Action<SsdvPacket> onPacket,
-            Action<SsdvRawJpegFrame>? onRawJpeg = null)
-        {
-        }
+        // 2) PacketStreamOnly with UDP enabled on an already-occupied port -> bind fails, stays stopped.
+        using var blocker = new UdpClient(new IPEndPoint(IPAddress.Any, 0));
+        var occupiedPort = ((IPEndPoint)blocker.Client.LocalEndPoint!).Port;
+        var blockedSettings = new SsdvSettings { UdpListenEnabled = true, UdpListenPort = occupiedPort };
+        await receiver.StartAsync(blockedSettings, SsdvProfileId.PacketStreamOnly);
+        var blockedStatus = receiver.GetStatus();
+        Assert.False(blockedStatus.IsRunning);
+        Assert.False(blockedStatus.IsUdpListening);
+        Assert.Contains($"UDP port {occupiedPort}", blockedStatus.LastError, StringComparison.Ordinal);
     }
 
-    private static void WriteMinimalMonoWav(string path, int sampleRate, short[] samples)
+    [Fact]
+    public void SsdvReceiverService_pins_satellite_per_live_session_and_leaves_offline_imports_blank()
     {
-        using var fs = File.Create(path);
-        using var bw = new BinaryWriter(fs);
-        var dataBytes = samples.Length * 2;
-        bw.Write("RIFF"u8);
-        bw.Write(36 + dataBytes);
-        bw.Write("WAVE"u8);
-        bw.Write("fmt "u8);
-        bw.Write(16);
-        bw.Write((short)1);
-        bw.Write((short)1);
-        bw.Write(sampleRate);
-        bw.Write(sampleRate * 2);
-        bw.Write((short)2);
-        bw.Write((short)16);
-        bw.Write("data"u8);
-        bw.Write(dataBytes);
-        foreach (var s in samples)
-            bw.Write(s);
+        var tempDir = Path.Combine(Path.GetTempPath(), $"ow-ssdv-sat-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var focusedSatellite = "IO-86";
+            var settings = new SsdvSettings
+            {
+                OutputFolder = tempDir,
+                AutoSaveImages = true,
+                SaveRawPackets = false
+            };
+
+            using var audio = new SsdvAudioService();
+            using var receiver = new SsdvReceiverService(audio);
+            receiver.SatelliteNameProvider = () => focusedSatellite;
+
+            SsdvSessionSnapshot? lastSnap = null;
+            receiver.SessionUpdated += s => lastSnap = s;
+
+            // 1) Live packet received while IO-86 is focused -> pins IO-86 to this session.
+            Assert.Equal(1, receiver.IngestPacketBytes(ColorFecSsdv[..256], settings, forceEmit: true));
+            Assert.NotNull(lastSnap);
+            Assert.Equal("IO-86", lastSnap!.Satellite);
+            Assert.Contains("IO-86", Path.GetFileName(lastSnap.SavedImagePath!), StringComparison.Ordinal);
+            var key = lastSnap.Key;
+
+            // 2) Switch tracker focus to RS-44, receive remaining packets, and manually save -> must stay IO-86.
+            focusedSatellite = "RS-44";
+            Assert.Equal(1, receiver.IngestPacketBytes(ColorFecSsdv[256..768], settings, forceEmit: true));
+            Assert.Equal("IO-86", lastSnap!.Satellite);
+
+            var manualSaved = receiver.SaveSessionToFolder(key, settings);
+            Assert.NotNull(manualSaved);
+            Assert.Equal("IO-86", manualSaved!.Satellite);
+            Assert.Contains("IO-86", Path.GetFileName(manualSaved.SavedImagePath!), StringComparison.Ordinal);
+            Assert.DoesNotContain("RS-44", Path.GetFileName(manualSaved.SavedImagePath!), StringComparison.Ordinal);
+
+            // 3) Offline .ssdv file import while RS-44 is focused -> satellite attribution stays blank.
+            receiver.ClearSessions();
+            lastSnap = null;
+            var filePath = Path.Combine(tempDir, "offline.ssdv");
+            File.WriteAllBytes(filePath, ColorFecSsdv);
+            Assert.Equal(1, receiver.ImportPacketFile(filePath, settings));
+            Assert.NotNull(lastSnap);
+            Assert.Null(lastSnap!.Satellite);
+            Assert.DoesNotContain("RS-44", Path.GetFileName(lastSnap.SavedImagePath!), StringComparison.Ordinal);
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, recursive: true); } catch { /* ignore */ }
+        }
     }
 
     [Fact]

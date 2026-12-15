@@ -8570,19 +8570,10 @@ Latest: {1} ({2})</value>
     <value>Raw Packet Stream / UDP</value>
   </data>
   <data name="Ssdv.Profile.Io86Il2p" xml:space="preserve">
-    <value>IO-86 (1k2 AFSK IL2P)</value>
+    <value>IO-86 / 1k2 AFSK (IL2P / AX.25)</value>
   </data>
   <data name="Ssdv.Profile.HadesFsk" xml:space="preserve">
     <value>HADES (FSK 0xBF35)</value>
-  </data>
-  <data name="Ssdv.Profile.GeoscanGfsk" xml:space="preserve">
-    <value>Geoscan (9k6 GFSK)</value>
-  </data>
-  <data name="Ssdv.Profile.HadesGmsk" xml:space="preserve">
-    <value>AO-129/130 (9k6 GMSK)</value>
-  </data>
-  <data name="Ssdv.Profile.Ao123Bpsk" xml:space="preserve">
-    <value>AO-123 / BY70-4 (9k6 BPSK CCSDS)</value>
   </data>
   <data name="Ssdv.ChannelMode.Mono" xml:space="preserve">
     <value>Mono audio / discriminator</value>
@@ -8703,5 +8694,8 @@ Latest: {1} ({2})</value>
   </data>
   <data name="Ssdv.Status.DecodedWav" xml:space="preserve">
     <value>Decoded {0} ({1} packet(s)).</value>
+  </data>
+  <data name="Ssdv.Status.NoLiveInput" xml:space="preserve">
+    <value>No live input enabled — select an audio profile or enable UDP packet input.</value>
   </data>
 </root>

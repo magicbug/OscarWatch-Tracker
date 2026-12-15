@@ -155,9 +155,6 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
             new(SsdvProfileId.PacketStreamOnly, _l.Get("Ssdv.Profile.PacketStream")),
             new(SsdvProfileId.Io86Il2p1200, _l.Get("Ssdv.Profile.Io86Il2p")),
             new(SsdvProfileId.HadesFsk, _l.Get("Ssdv.Profile.HadesFsk")),
-            new(SsdvProfileId.GeoscanGfsk9600, _l.Get("Ssdv.Profile.GeoscanGfsk")),
-            new(SsdvProfileId.HadesGmsk9600, _l.Get("Ssdv.Profile.HadesGmsk")),
-            new(SsdvProfileId.Ao123Bpsk9600, _l.Get("Ssdv.Profile.Ao123Bpsk")),
         ];
 
         ChannelModeOptions =
@@ -243,6 +240,7 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
     private bool _showInputLevel;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(StartCommand))]
     private SsdvProfileOption _selectedProfileOption;
 
     [ObservableProperty]
@@ -259,6 +257,7 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanEditUdpPort))]
+    [NotifyCanExecuteChangedFor(nameof(StartCommand))]
     private bool _udpListenEnabled;
 
     [ObservableProperty]
@@ -283,12 +282,17 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
 
     public bool HasSelectedItem => SelectedGalleryItem is not null;
 
-    public bool CanStart => !IsRunning;
+    public bool HasLiveInputConfigured =>
+        UdpListenEnabled || ResolveActiveProfile(SelectedProfileOption.Id) != SsdvProfileId.PacketStreamOnly;
+
+    public bool CanStart => !IsRunning && HasLiveInputConfigured;
 
     partial void OnSelectedProfileOptionChanged(SsdvProfileOption value)
     {
         _settingsService.Current.Ssdv.Profile = value.Id;
         _settingsService.RequestSave();
+        if (!IsRunning)
+            UpdateReceiverStatus(_receiver.GetStatus());
     }
 
     partial void OnSelectedChannelModeOptionChanged(SsdvChannelModeOption value)
@@ -325,6 +329,7 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
             return;
         _settingsService.Current.Ssdv.UdpListenEnabled = value;
         _settingsService.RequestSave();
+        UpdateReceiverStatus(_receiver.GetStatus());
     }
 
     partial void OnUdpListenPortChanged(int value)
@@ -636,11 +641,15 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
 
         if (!string.IsNullOrWhiteSpace(status.LastError))
         {
-            StatusText = _l.Get("Ssdv.Status.Error", status.LastError);
+            StatusText = string.Equals(status.LastError, SsdvReceiverService.NoLiveInputMessage, StringComparison.Ordinal)
+                ? _l.Get("Ssdv.Status.NoLiveInput")
+                : _l.Get("Ssdv.Status.Error", status.LastError);
         }
         else if (!status.IsRunning)
         {
-            StatusText = _l.Get("Ssdv.Status.Idle");
+            StatusText = HasLiveInputConfigured
+                ? _l.Get("Ssdv.Status.Idle")
+                : _l.Get("Ssdv.Status.NoLiveInput");
         }
         else if (status.IsUdpListening && status.IsAudioCapturing)
         {
