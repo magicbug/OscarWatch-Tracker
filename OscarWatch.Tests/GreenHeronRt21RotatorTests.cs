@@ -59,6 +59,71 @@ public sealed class GreenHeronRt21RotatorTests
     }
 
     [Fact]
+    public void Tracking_and_parking_do_not_resend_for_sub_degree_errors_or_a_silent_board()
+    {
+        var az = new RecordingRotatorSerialTransport { NextReadLine = "188.3;" };
+        var el = new RecordingRotatorSerialTransport { NextReadLine = "0.9;" };
+        using var controller = new RotatorController(_ => new GreenHeronRt21Rotator(az, el));
+        var settings = new RotatorSettings
+        {
+            Type = RotatorType.GreenHeronRt21, Enabled = true, Port = "AZ", ElevationPort = "EL",
+            TrackStartElevationDeg = 0, ParkAfterPass = true
+        };
+        var target = new SatelliteTrackState
+        {
+            Name = "TEST", NoradId = "99999", Subpoint = new GeoCoordinate(0, 0),
+            LookAngles = new LookAngles(13, 0, 800, 0)
+        };
+
+        controller.UpdateSynchronously(settings, target);
+        az.NextReadLine = null;
+        controller.UpdateSynchronously(settings, target);
+        controller.UpdateSynchronously(settings, target);
+        Assert.Equal(188, controller.GetPositionStatus().AzimuthDeg);
+        Assert.Equal(1, controller.GetPositionStatus().ElevationDeg);
+
+        for (var i = 0; i < RotatorController.ParkAfterPassConfirmTicks + 2; i++)
+            controller.UpdateSynchronously(settings, null);
+        foreach (var reply in new[] { "359.5;", "359.5;", "0.5;", "0.5;" })
+        {
+            az.NextReadLine = reply;
+            controller.UpdateSynchronously(settings, null);
+        }
+
+        Assert.True(controller.GetPositionStatus().IsParked);
+        Assert.Equal(new[] { "AP1013.0\r;", "AP1000.0\r;" }, az.Written.Where(w => w.StartsWith("AP1")));
+        Assert.Equal(new[] { "AP1000.0\r;", "AP1000.0\r;" }, el.Written.Where(w => w.StartsWith("AP1")));
+    }
+
+    [Fact]
+    public void Tracking_at_a_fractional_heading_retries_only_for_a_real_miss()
+    {
+        var az = new RecordingRotatorSerialTransport { NextReadLine = "13.4;" };
+        var el = new RecordingRotatorSerialTransport { NextReadLine = "0.1;" };
+        using var controller = new RotatorController(_ => new GreenHeronRt21Rotator(az, el));
+        var settings = new RotatorSettings
+        {
+            Type = RotatorType.GreenHeronRt21, Enabled = true, Port = "AZ", ElevationPort = "EL",
+            MovementThresholdDeg = 0.2
+        };
+        var target = new SatelliteTrackState
+        {
+            Name = "TEST", NoradId = "99999", Subpoint = new GeoCoordinate(0, 0),
+            LookAngles = new LookAngles(13.4, 0, 800, 0)
+        };
+
+        controller.UpdateSynchronously(settings, target);
+        controller.UpdateSynchronously(settings, target);
+        Assert.Single(az.Written, w => w.StartsWith("AP1"));
+
+        // Both elevations display as 0°, but only the second is outside the configured window.
+        az.NextReadLine = null;
+        el.NextReadLine = "0.3;";
+        controller.UpdateSynchronously(settings, target);
+        Assert.Equal(2, el.Written.Count(w => w == "AP1000.0\r;"));
+    }
+
+    [Fact]
     public void Open_disposes_azimuth_when_elevation_fails()
     {
         var az = new RecordingRotatorSerialTransport();

@@ -90,6 +90,13 @@ public sealed class GreenHeronRt21Rotator : IRotatorDriver
 
     public (int? Azimuth, int? Elevation) GetPosition()
     {
+        var (az, el) = GetPositionDegrees();
+        return (az.HasValue ? GreenHeronRt21Codec.ToDisplayDegrees(az.Value) : null,
+            el.HasValue ? GreenHeronRt21Codec.ToDisplayDegrees(el.Value) : null);
+    }
+
+    public (double? Azimuth, double? Elevation) GetPositionDegrees()
+    {
         _gate.Wait();
         try
         {
@@ -135,7 +142,7 @@ public sealed class GreenHeronRt21Rotator : IRotatorDriver
         port.DiscardInBuffer();
     }
 
-    private static int? QueryHeading(IRotatorSerialTransport port)
+    private static double? QueryHeading(IRotatorSerialTransport port)
     {
         if (!port.IsOpen)
             return null;
@@ -143,10 +150,7 @@ public sealed class GreenHeronRt21Rotator : IRotatorDriver
         port.DiscardInBuffer();
         port.Write(GreenHeronRt21Codec.FormatQueryTenths());
         var line = ReadLineResponse(port);
-        if (!GreenHeronRt21Codec.TryParseHeading(line, out var heading))
-            return null;
-
-        return GreenHeronRt21Codec.ToDisplayDegrees(heading);
+        return GreenHeronRt21Codec.TryParseHeading(line, out var heading) ? heading : null;
     }
 
     private static string? ReadLineResponse(IRotatorSerialTransport port)

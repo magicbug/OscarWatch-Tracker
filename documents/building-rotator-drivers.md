@@ -32,6 +32,7 @@ public interface IRotatorDriver : IDisposable
     void SetPosition(double azimuthDeg, double elevationDeg, RotatorSettings settings);
     void Stop();
     (int? Azimuth, int? Elevation) GetPosition();
+    (double? Azimuth, double? Elevation) GetPositionDegrees() => GetPosition();
 }
 ```
 
@@ -40,7 +41,8 @@ public interface IRotatorDriver : IDisposable
 | `Open` | Open the serial port or TCP connection configured in the constructor. Throw or log on failure; controller will tear down and retry later. |
 | `SetPosition` | Send a move command. Use `RotatorSettings` limits for clamping. Called ~1 Hz when tracking, and again if feedback shows the beam has not arrived. |
 | `Stop` | Optional protocol stop (GS-232 `S`). No-op or GOTO-current is fine if the protocol has no stop. |
-| `GetPosition` | Poll hardware az/el for the sidebar and arrival retry. Return `(null, null)` on timeout, parse failure, or when the protocol must not query (SAEBRTrack). |
+| `GetPosition` | Return whole degrees, or null for each axis that did not answer. Return `(null, null)` when the protocol must not query (SAEBRTrack). |
+| `GetPositionDegrees` | The controller calls this once per poll. The default uses `GetPosition`; override it when the hardware can report fractional degrees so arrival checks do not use rounded readings. |
 | `Dispose` | Close the port/socket; call `Stop` if appropriate. |
 
 Reference implementations:

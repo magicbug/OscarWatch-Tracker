@@ -183,6 +183,52 @@ public sealed class RotatorArrivalRetryTests
     }
 
     [Fact]
+    public void Park_limits_automatic_retries_but_a_new_park_can_retry_again()
+    {
+        var rotator = new RecordingRotatorDriver { ForceReportedPosition = true, ForcedElevation = 5 };
+        using var controller = new RotatorController(_ => rotator);
+        var settings = EnabledSettings();
+
+        for (var i = 0; i < 12; i++)
+            controller.UpdateSynchronously(settings, null);
+        Assert.Equal(4, rotator.SetPositionCallCount);
+
+        controller.Park(settings);
+        for (var i = 0; i < 12; i++)
+            controller.UpdateSynchronously(settings, null);
+        Assert.Equal(8, rotator.SetPositionCallCount);
+
+        controller.UpdateSynchronously(settings, TrackTarget(40, 20));
+        Assert.Equal(40, rotator.LastAzimuthDeg);
+    }
+
+    [Fact]
+    public void Overlap_waypoint_and_final_heading_share_the_park_retry_limit()
+    {
+        var rotator = new RecordingRotatorDriver { ForceReportedPosition = true, ForcedAzimuth = 370 };
+        using var controller = new RotatorController(_ => rotator);
+        var settings = EnabledSettings(smart450: true);
+
+        for (var i = 0; i < 12; i++)
+            controller.UpdateSynchronously(settings, null);
+        Assert.Equal(new double[] { 135, 135, 135, 135 }, rotator.AzimuthHistory);
+        Assert.False(controller.GetPositionStatus().IsParked);
+
+        // A waypoint reading while still moving, followed by silence, cannot confirm arrival.
+        rotator.ForcedAzimuth = 135;
+        controller.UpdateSynchronously(settings, null);
+        rotator.ForcedAzimuth = null;
+        controller.UpdateSynchronously(settings, null);
+        Assert.False(controller.GetPositionStatus().IsParked);
+
+        rotator.ForcedAzimuth = 135;
+        for (var i = 0; i < 12; i++)
+            controller.UpdateSynchronously(settings, null);
+        Assert.True(controller.GetPositionStatus().IsParked);
+        Assert.Equal(new double[] { 135, 135, 135, 135, 0 }, rotator.AzimuthHistory);
+    }
+
+    [Fact]
     public void Tracking_reissues_when_elevation_has_not_arrived()
     {
         var rotator = new RecordingRotatorDriver();

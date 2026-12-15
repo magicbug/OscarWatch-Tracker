@@ -8,4 +8,7 @@ public interface IRotatorDriver : IDisposable
     void SetPosition(double azimuthDeg, double elevationDeg, RotatorSettings settings);
     void Stop();
     (int? Azimuth, int? Elevation) GetPosition();
+
+    /// <summary>Poll once at the driver's native precision. A missing axis stays null.</summary>
+    (double? Azimuth, double? Elevation) GetPositionDegrees() => GetPosition();
 }
