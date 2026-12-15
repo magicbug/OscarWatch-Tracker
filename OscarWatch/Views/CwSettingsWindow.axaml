@@ -6,9 +6,9 @@
         x:DataType="vm:CwViewModel"
         Title="{loc:Localize Key=Window.CwSettings.Title}"
         Width="560"
-        Height="580"
+        Height="640"
         MinWidth="460"
-        MinHeight="380"
+        MinHeight="400"
         WindowStartupLocation="CenterOwner"
         CanResize="True">
   <Window.Styles>
@@ -99,6 +99,28 @@
                          FormatString="0"
                          Width="140"
                          AutomationProperties.Name="{loc:Localize Key=Cw.AutoStart.Elevation}" />
+        </StackPanel>
+
+        <Separator Classes="cw-rule" />
+        <TextBlock Classes="cw-section" Text="{loc:Localize Key=Logbook.Settings.Cw.Section}" />
+        <TextBlock Classes="cw-note" Margin="0" Text="{loc:Localize Key=Cw.Settings.Keyer.Tip}" />
+        <CheckBox Content="{loc:Localize Key=Logbook.Settings.Cw.Enable}"
+                  IsChecked="{Binding KeyerEnabled, Mode=TwoWay}" />
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <TextBlock Text="{loc:Localize Key=Logbook.Cw.Wpm}" VerticalAlignment="Center" />
+          <NumericUpDown Value="{Binding KeyerWpm, Mode=TwoWay}"
+                         Minimum="{Binding KeyerMinWpm}"
+                         Maximum="{Binding KeyerMaxWpm}"
+                         Increment="1"
+                         FormatString="0"
+                         Width="140"
+                         AutomationProperties.Name="{loc:Localize Key=Logbook.Cw.WpmToolTip}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Button Content="{loc:Localize Key=Cw.Settings.Keyer.EditMessages}"
+                  Click="OnEditKeyerSettingsClick" />
+          <Button Content="{loc:Localize Key=Logbook.Settings.Cw.Help}"
+                  Command="{Binding OpenCwKeyerHelpCommand}" />
         </StackPanel>
 
         <Separator Classes="cw-rule" />

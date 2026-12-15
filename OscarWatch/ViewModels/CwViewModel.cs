@@ -51,7 +51,7 @@ public partial class CwViewModel : ViewModelBase, IDisposable
     private double _wpm = double.NaN;
     private DateTime _lastSpeedUtc = DateTime.MinValue;
     private bool _loadingDevices;
-    private bool _syncingAlignSettings;
+    private bool _syncingKeyerSettings;
     private bool _windowOpen;
     private bool _disposed;
     private string? _lastError;
@@ -90,6 +90,9 @@ public partial class CwViewModel : ViewModelBase, IDisposable
         _autoStartEnabled = s.AutoStartEnabled;
         _autoStartElevationDeg = SstvSettings.ClampAutoStartElevationDeg(s.AutoStartElevationDeg);
         var cwKeyerSettings = _settings.Current.QsoLogbook.CwKeyer;
+        cwKeyerSettings.Normalise();
+        _keyerEnabled = cwKeyerSettings.Enabled;
+        _keyerWpm = cwKeyerSettings.Wpm;
         _alignTargetPitchHz = CwKeyerSettings.ClampAlignTargetPitchHz(cwKeyerSettings.AlignTargetPitchHz);
         _alignMaxDurationSeconds = CwKeyerSettings.ClampAlignDurationSeconds(cwKeyerSettings.AlignMaxDurationSeconds);
         _alignMaxCorrectionHz = CwKeyerSettings.ClampAlignMaxCorrectionHz(cwKeyerSettings.AlignMaxCorrectionHz);
@@ -204,6 +207,14 @@ public partial class CwViewModel : ViewModelBase, IDisposable
     public double MinCopyFontSize => CwDecodeSettings.MinCopyFontSize;
     public double MaxCopyFontSize => CwDecodeSettings.MaxCopyFontSize;
 
+    /// <summary>Same enable flag as Logbook settings (show the shared keyer strip).</summary>
+    [ObservableProperty]
+    private bool _keyerEnabled;
+
+    /// <summary>Same WPM as Logbook settings and the keyer strip.</summary>
+    [ObservableProperty]
+    private decimal? _keyerWpm;
+
     [ObservableProperty]
     private decimal? _alignTargetPitchHz;
 
@@ -213,6 +224,8 @@ public partial class CwViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private decimal? _alignMaxCorrectionHz;
 
+    public int KeyerMinWpm => CwKeyerSettings.MinWpm;
+    public int KeyerMaxWpm => CwKeyerSettings.MaxWpm;
     public int MinAlignTargetPitchHz => CwKeyerSettings.MinAlignTargetPitchHz;
     public int MaxAlignTargetPitchHz => CwKeyerSettings.MaxAlignTargetPitchHz;
     public int MinAlignDurationSeconds => CwKeyerSettings.MinAlignDurationSeconds;
@@ -303,13 +316,23 @@ public partial class CwViewModel : ViewModelBase, IDisposable
         }
     }
 
+    /// <summary>Refresh shared keyer fields before the settings dialogue opens.</summary>
+    public void PrepareSettingsDialog() => SyncKeyerSettingsFromConfig();
+
+    /// <summary>Apply any keyer changes from Logbook settings opened while CW Settings was up.</summary>
+    public void AfterSettingsDialog()
+    {
+        SyncKeyerSettingsFromConfig();
+        _cwKeyer.Refresh(_tracker.GetCurrent());
+    }
+
     public void OnWindowOpened()
     {
         // Opening the window mid-pass should listen straight away if the satellite is already up.
         _windowOpen = true;
         _autoStart.ResetTracking();
         _lastAutoStartCheckUtc = DateTime.MinValue;
-        SyncAlignSettingsFromConfig();
+        SyncKeyerSettingsFromConfig();
         UpdateOwnStation();
         ShowStoppedStatus();
         if (!_watchingLogbook)
@@ -420,6 +443,9 @@ public partial class CwViewModel : ViewModelBase, IDisposable
 
     [RelayCommand]
     private void OpenHelp() => HelpLauncher.TryOpenHelp("cw");
+
+    [RelayCommand]
+    private void OpenCwKeyerHelp() => HelpLauncher.TryOpenHelp("cw-keyer");
 
     [RelayCommand]
     private void RefreshInputDevices()
@@ -546,9 +572,50 @@ public partial class CwViewModel : ViewModelBase, IDisposable
         _settings.RequestSave();
     }
 
+    partial void OnKeyerEnabledChanged(bool value)
+    {
+        if (_syncingKeyerSettings)
+            return;
+
+        var cw = _settings.Current.QsoLogbook.CwKeyer;
+        if (cw.Enabled == value)
+            return;
+
+        cw.Enabled = value;
+        _settings.RequestSave();
+        _cwKeyer.Reload(pushSpeedToRadio: value);
+    }
+
+    partial void OnKeyerWpmChanged(decimal? value)
+    {
+        if (_syncingKeyerSettings)
+            return;
+
+        var cw = _settings.Current.QsoLogbook.CwKeyer;
+        if (value is not { } typed)
+        {
+            KeyerWpm = cw.Wpm;
+            return;
+        }
+
+        var clamped = CwKeyerSettings.ClampWpm((int)Math.Round(typed));
+        if (clamped != typed)
+        {
+            KeyerWpm = clamped;
+            return;
+        }
+
+        if (cw.Wpm == clamped)
+            return;
+
+        cw.Wpm = clamped;
+        _settings.RequestSave();
+        _cwKeyer.Reload(pushSpeedToRadio: true);
+    }
+
     partial void OnAlignTargetPitchHzChanged(decimal? value)
     {
-        if (_syncingAlignSettings)
+        if (_syncingKeyerSettings)
             return;
 
         var cw = _settings.Current.QsoLogbook.CwKeyer;
@@ -574,7 +641,7 @@ public partial class CwViewModel : ViewModelBase, IDisposable
 
     partial void OnAlignMaxDurationSecondsChanged(decimal? value)
     {
-        if (_syncingAlignSettings)
+        if (_syncingKeyerSettings)
             return;
 
         var cw = _settings.Current.QsoLogbook.CwKeyer;
@@ -600,7 +667,7 @@ public partial class CwViewModel : ViewModelBase, IDisposable
 
     partial void OnAlignMaxCorrectionHzChanged(decimal? value)
     {
-        if (_syncingAlignSettings)
+        if (_syncingKeyerSettings)
             return;
 
         var cw = _settings.Current.QsoLogbook.CwKeyer;
@@ -624,19 +691,22 @@ public partial class CwViewModel : ViewModelBase, IDisposable
         _settings.RequestSave();
     }
 
-    private void SyncAlignSettingsFromConfig()
+    private void SyncKeyerSettingsFromConfig()
     {
         var cw = _settings.Current.QsoLogbook.CwKeyer;
-        _syncingAlignSettings = true;
+        cw.Normalise();
+        _syncingKeyerSettings = true;
         try
         {
+            KeyerEnabled = cw.Enabled;
+            KeyerWpm = cw.Wpm;
             AlignTargetPitchHz = CwKeyerSettings.ClampAlignTargetPitchHz(cw.AlignTargetPitchHz);
             AlignMaxDurationSeconds = CwKeyerSettings.ClampAlignDurationSeconds(cw.AlignMaxDurationSeconds);
             AlignMaxCorrectionHz = CwKeyerSettings.ClampAlignMaxCorrectionHz(cw.AlignMaxCorrectionHz);
         }
         finally
         {
-            _syncingAlignSettings = false;
+            _syncingKeyerSettings = false;
         }
     }
 

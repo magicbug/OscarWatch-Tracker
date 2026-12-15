@@ -7630,6 +7630,12 @@ Mais recente: {1} ({2})</value>
   <data name="Logbook.Cw.Align.Status.UndoUnavailable">
     <value>Não é possível desfazer porque o satélite ou transponder mudou.</value>
   </data>
+  <data name="Cw.Settings.Keyer.Tip">
+    <value>As mesmas definições do keyer CW do logbook. Ative a faixa aqui, ajuste as WPM ou abra as opções completas de mensagens e keying.</value>
+  </data>
+  <data name="Cw.Settings.Keyer.EditMessages">
+    <value>Mensagens e keying</value>
+  </data>
   <data name="Cw.Settings.Alignment">
     <value>Alinhamento de subida</value>
   </data>

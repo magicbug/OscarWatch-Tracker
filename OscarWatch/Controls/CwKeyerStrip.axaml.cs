@@ -3,11 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
-using Microsoft.Extensions.DependencyInjection;
-using OscarWatch.Core.Models;
-using OscarWatch.Localization;
 using OscarWatch.ViewModels;
-using OscarWatch.Views;
 
 namespace OscarWatch.Controls;
 
@@ -19,8 +15,6 @@ public partial class CwKeyerStrip : UserControl
 {
     public static readonly StyledProperty<bool> ShowStatusProperty =
         AvaloniaProperty.Register<CwKeyerStrip, bool>(nameof(ShowStatus));
-
-    private bool _editMessagesOpen;
 
     public CwKeyerStrip()
     {
@@ -57,41 +51,13 @@ public partial class CwKeyerStrip : UserControl
 
     private async Task OpenEditMessagesAsync()
     {
-        if (_editMessagesOpen || DataContext is not CwKeyerPanelViewModel panel)
-            return;
-
-        if (!panel.TryBeginEditMessages())
+        if (DataContext is not CwKeyerPanelViewModel panel)
             return;
 
         var owner = this.GetVisualRoot() as Window;
         if (owner is null)
             return;
 
-        var logbook = App.Services.GetRequiredService<OscarWatch.Services.QsoLogbookEntryBridge>().Attached;
-        if (logbook?.SelectedLogbook is null)
-        {
-            panel.StatusText = LocalizationService.Instance.Get("Logbook.Cw.Status.OpenLogbookToEdit");
-            return;
-        }
-
-        _editMessagesOpen = true;
-        try
-        {
-            var settingsVm = App.Services.GetRequiredService<LogbookSettingsViewModel>();
-            settingsVm.LoadForLogbook(logbook.SelectedLogbook);
-            var dialog = new LogbookSettingsWindow { DataContext = settingsVm };
-            dialog.SelectCwKeyerTab();
-            var result = await dialog.ShowDialog<QsoLogbookCloudlogSettingsRequest?>(owner).ConfigureAwait(true);
-
-            panel.Reload(pushSpeedToRadio: true);
-            logbook.ReloadCwKeyer();
-            logbook.ReloadAwardFields();
-            if (result is not null)
-                await logbook.ApplyCloudlogSettingsAsync(result).ConfigureAwait(true);
-        }
-        finally
-        {
-            _editMessagesOpen = false;
-        }
+        await panel.OpenKeyerSettingsAsync(owner).ConfigureAwait(true);
     }
 }

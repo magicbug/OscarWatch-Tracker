@@ -7630,6 +7630,12 @@ LOS: {2}
   <data name="Logbook.Cw.Align.Status.UndoUnavailable">
     <value>ไม่สามารถเลิกทำได้เนื่องจากดาวเทียมหรือทรานสปอนเดอร์เปลี่ยนไปแล้ว</value>
   </data>
+  <data name="Cw.Settings.Keyer.Tip">
+    <value>การตั้งค่า CW keyer เดียวกับสมุดบันทึก เปิดแถบที่นี่ ตั้ง WPM หรือเปิดตัวเลือกข้อความและการคีย์แบบเต็ม</value>
+  </data>
+  <data name="Cw.Settings.Keyer.EditMessages">
+    <value>ข้อความและการคีย์</value>
+  </data>
   <data name="Cw.Settings.Alignment">
     <value>การปรับเทียบขาขึ้น</value>
   </data>

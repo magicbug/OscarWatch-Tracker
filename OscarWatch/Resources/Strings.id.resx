@@ -7630,6 +7630,12 @@ Terbaru: {1} ({2})</value>
   <data name="Logbook.Cw.Align.Status.UndoUnavailable">
     <value>Tidak dapat mengurungkan karena satelit atau transponder telah berubah.</value>
   </data>
+  <data name="Cw.Settings.Keyer.Tip">
+    <value>Pengaturan keyer CW yang sama dengan logbook. Aktifkan strip di sini, atur WPM, atau buka opsi pesan dan keying lengkap.</value>
+  </data>
+  <data name="Cw.Settings.Keyer.EditMessages">
+    <value>Pesan dan keying</value>
+  </data>
   <data name="Cw.Settings.Alignment">
     <value>Penyelarasan uplink</value>
   </data>

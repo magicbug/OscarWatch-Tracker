@@ -7630,6 +7630,12 @@ Ultima versione: {1} ({2})</value>
   <data name="Logbook.Cw.Align.Status.UndoUnavailable">
     <value>Impossibile annullare perché il satellite o il transponder è cambiato.</value>
   </data>
+  <data name="Cw.Settings.Keyer.Tip">
+    <value>Le stesse impostazioni del keyer CW del logbook. Attiva la barra qui, imposta i WPM o apri le opzioni complete di messaggi e keying.</value>
+  </data>
+  <data name="Cw.Settings.Keyer.EditMessages">
+    <value>Messaggi e keying</value>
+  </data>
   <data name="Cw.Settings.Alignment">
     <value>Allineamento uplink</value>
   </data>

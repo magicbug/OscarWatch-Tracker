@@ -7630,6 +7630,12 @@ LOS: {2}
   <data name="Logbook.Cw.Align.Status.UndoUnavailable">
     <value>Отмена невозможна: спутник или транспондер изменился.</value>
   </data>
+  <data name="Cw.Settings.Keyer.Tip">
+    <value>Те же настройки CW-ключа, что и в журнале. Включите панель здесь, задайте WPM или откройте полные параметры сообщений и ключа.</value>
+  </data>
+  <data name="Cw.Settings.Keyer.EditMessages">
+    <value>Сообщения и ключ</value>
+  </data>
   <data name="Cw.Settings.Alignment">
     <value>Подстройка передачи</value>
   </data>

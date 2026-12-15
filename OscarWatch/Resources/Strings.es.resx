@@ -7630,6 +7630,12 @@ Está utilizando la versión {0}.
   <data name="Logbook.Cw.Align.Status.UndoUnavailable">
     <value>No se puede deshacer porque cambió el satélite o transpondedor.</value>
   </data>
+  <data name="Cw.Settings.Keyer.Tip">
+    <value>Los mismos ajustes del manipulador CW que en el libro de guardia. Active la franja aquí, ajuste las PPM o abra las opciones completas de mensajes y manipulación.</value>
+  </data>
+  <data name="Cw.Settings.Keyer.EditMessages">
+    <value>Mensajes y manipulación</value>
+  </data>
   <data name="Cw.Settings.Alignment">
     <value>Alineación de subida</value>
   </data>

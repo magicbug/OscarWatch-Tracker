@@ -7630,6 +7630,12 @@ Aktuell: {1} ({2})</value>
   <data name="Logbook.Cw.Align.Status.UndoUnavailable">
     <value>Rückgängig nicht möglich, da Satellit oder Transponder gewechselt wurden.</value>
   </data>
+  <data name="Cw.Settings.Keyer.Tip">
+    <value>Dieselben CW-Keyer-Einstellungen wie im Logbuch. Schalten Sie die Leiste hier ein, stellen Sie WpM ein oder öffnen Sie die vollständigen Nachrichten- und Tastungsoptionen.</value>
+  </data>
+  <data name="Cw.Settings.Keyer.EditMessages">
+    <value>Nachrichten und Tastung</value>
+  </data>
   <data name="Cw.Settings.Alignment">
     <value>Uplink-Abgleich</value>
   </data>

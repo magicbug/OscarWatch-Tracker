@@ -7630,6 +7630,12 @@
   <data name="Logbook.Cw.Align.Status.UndoUnavailable">
     <value>卫星或转发器已切换，无法撤销。</value>
   </data>
+  <data name="Cw.Settings.Keyer.Tip">
+    <value>与日志本相同的 CW 键控器设置。可在此开启键控条、设置 WPM，或打开完整的报文与键控选项。</value>
+  </data>
+  <data name="Cw.Settings.Keyer.EditMessages">
+    <value>报文与键控</value>
+  </data>
   <data name="Cw.Settings.Alignment">
     <value>上行校准</value>
   </data>

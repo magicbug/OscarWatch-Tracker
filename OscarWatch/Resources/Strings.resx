@@ -7678,6 +7678,12 @@ Latest: {1} ({2})</value>
   <data name="Logbook.Cw.Align.Status.UndoUnavailable">
     <value>Cannot undo alignment because the satellite or transponder has changed.</value>
   </data>
+  <data name="Cw.Settings.Keyer.Tip">
+    <value>The same CW keyer settings as the logbook. Turn the strip on here, set WPM, or open the full message and keying options.</value>
+  </data>
+  <data name="Cw.Settings.Keyer.EditMessages">
+    <value>Messages and keying</value>
+  </data>
   <data name="Cw.Settings.Alignment">
     <value>Uplink alignment</value>
   </data>

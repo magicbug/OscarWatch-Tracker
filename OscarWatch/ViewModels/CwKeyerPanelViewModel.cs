@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.DependencyInjection;
 using OscarWatch.Core.Cw;
 using OscarWatch.Core.Models;
 using OscarWatch.Core.Services;
@@ -35,6 +36,7 @@ public sealed partial class CwKeyerPanelViewModel : ObservableObject
     private readonly CwUplinkAlignService? _uplinkAlign;
     private readonly HashSet<CwKeyerHost> _hosts = [];
     private bool _suppressCwWpmSave;
+    private bool _editSettingsOpen;
     private CwKeyboardViewModel? _keyboard;
     private CwKeyboardWindow? _keyboardWindow;
     private CwAlignRefusalReason _alignRefusal = CwAlignRefusalReason.NotLinearTransponder;
@@ -314,6 +316,46 @@ public sealed partial class CwKeyerPanelViewModel : ObservableObject
         StatusText = _l.Get("Logbook.Cw.Status.OpenLogbookToEdit");
         _entryBridge.RequestOpen();
         return false;
+    }
+
+    /// <summary>
+    /// Opens Logbook settings on the CW keyer tab (enable, WPM, keying, messages).
+    /// Asks the operator to open the logbook first when none is attached.
+    /// </summary>
+    public async Task OpenKeyerSettingsAsync(Window owner)
+    {
+        if (_editSettingsOpen)
+            return;
+
+        if (!TryBeginEditMessages())
+            return;
+
+        var logbook = _entryBridge.Attached;
+        if (logbook?.SelectedLogbook is null)
+        {
+            StatusText = _l.Get("Logbook.Cw.Status.OpenLogbookToEdit");
+            return;
+        }
+
+        _editSettingsOpen = true;
+        try
+        {
+            var settingsVm = App.Services.GetRequiredService<LogbookSettingsViewModel>();
+            settingsVm.LoadForLogbook(logbook.SelectedLogbook);
+            var dialog = new LogbookSettingsWindow { DataContext = settingsVm };
+            dialog.SelectCwKeyerTab();
+            var result = await dialog.ShowDialog<QsoLogbookCloudlogSettingsRequest?>(owner).ConfigureAwait(true);
+
+            Reload(pushSpeedToRadio: true);
+            logbook.ReloadCwKeyer();
+            logbook.ReloadAwardFields();
+            if (result is not null)
+                await logbook.ApplyCloudlogSettingsAsync(result).ConfigureAwait(true);
+        }
+        finally
+        {
+            _editSettingsOpen = false;
+        }
     }
 
     /// <summary>Open or close the keyboard from the strip button.</summary>

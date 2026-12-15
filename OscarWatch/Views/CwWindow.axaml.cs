@@ -148,8 +148,10 @@ public partial class CwWindow : Window
         if (DataContext is not CwViewModel vm)
             return;
 
+        vm.PrepareSettingsDialog();
         var dialog = new CwSettingsWindow { DataContext = vm };
         await dialog.ShowDialog(this).ConfigureAwait(true);
+        vm.AfterSettingsDialog();
     }
 
     private async Task SaveCopyAsync()

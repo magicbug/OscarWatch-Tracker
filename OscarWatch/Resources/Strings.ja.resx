@@ -7630,6 +7630,12 @@ LOS: {2} UTC
   <data name="Logbook.Cw.Align.Status.UndoUnavailable">
     <value>衛星またはトランスポンダーが変更されたため元に戻せません。</value>
   </data>
+  <data name="Cw.Settings.Keyer.Tip">
+    <value>ログブックと同じCWキーヤー設定です。ここでストリップを表示し、WPMを設定するか、メッセージとキーイングの詳細を開きます。</value>
+  </data>
+  <data name="Cw.Settings.Keyer.EditMessages">
+    <value>メッセージとキーイング</value>
+  </data>
   <data name="Cw.Settings.Alignment">
     <value>アップリンク自動調整</value>
   </data>
