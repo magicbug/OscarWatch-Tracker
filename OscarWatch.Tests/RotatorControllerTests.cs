@@ -863,6 +863,7 @@ public sealed class RotatorControllerTests
             Enabled = true,
             Port = "COM3",
             AzimuthRange = RotatorAzimuthRange.Deg360,
+            AzimuthEndStopDeg = 0,
             SmartAzimuth450 = true,
             TrackStartElevationDeg = 5
         };
@@ -871,10 +872,11 @@ public sealed class RotatorControllerTests
         controller.UpdateSynchronously(settings, TrackTarget(norad, 350, 20));
         Assert.Equal(350, rotator.LastAzimuthDeg);
 
+        // North stop + 360° sends compass bearings (no 370° overlap, no end-stop hold).
         controller.UpdateSynchronously(settings, TrackTarget(norad, 10, 20));
-        Assert.True(controller.GetPositionStatus().IsEndStopHeld);
-        Assert.Equal(1, rotator.SetPositionCallCount);
-        Assert.Equal(350, rotator.LastAzimuthDeg);
+        Assert.False(controller.GetPositionStatus().IsEndStopHeld);
+        Assert.Equal(2, rotator.SetPositionCallCount);
+        Assert.Equal(10, rotator.LastAzimuthDeg);
     }
 
     [Fact]
