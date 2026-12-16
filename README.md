@@ -260,9 +260,9 @@ OscarWatch stores data under .NET `ApplicationData` (same paths **Help → Open 
 | -------- | ----------- |
 | **Windows** | `%AppData%/OscarWatch/` |
 | **macOS** | `~/Library/Application Support/OscarWatch/` |
-| **Linux** | `~/.local/share/OscarWatch/` |
+| **Linux** | `~/.config/OscarWatch/` |
 
-The operator guide at [oscarwatch.org/docs/settings](https://oscarwatch.org/docs/settings) summarises paths as `~/.config/OscarWatch/` on Linux and macOS; the running app uses the folders above (see `SettingsService` and the bug report template).
+On Linux this is the XDG config directory (`$XDG_CONFIG_HOME`, default `~/.config`). The operator guide at [oscarwatch.org/docs/settings](https://oscarwatch.org/docs/settings) and the bug report template give the same folders.
 
 | File                    | Path (under base folder)                                                                         |
 | ----------------------- | ------------------------------------------------------------------------------------------------ |
