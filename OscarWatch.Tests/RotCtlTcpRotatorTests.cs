@@ -681,11 +681,20 @@ public sealed class RotCtlTcpRotatorTests
         await serverTask.WaitAsync(TimeSpan.FromSeconds(3));
         listener.Stop();
 
-        // Give loopback FIN a moment to arrive, then probe: must report Failed and tear down dead session.
+        // Give loopback FIN a moment to arrive, then probe: must report Failed and tear down a
+        // dead session. The worker may already have torn down after EOF; a standalone probe
+        // against the stopped listener must still fail.
         await Task.Delay(30);
         var result = controller.TryProbeNetworkConnection(
             settings,
-            _ => throw new InvalidOperationException("Standalone probe must not run while active session existed"));
+            s => RotatorNetworkConnectionTester.Test(
+                s,
+                x => new SpidRotator(
+                    new TcpRotatorTransport(x.NetworkHost, x.NetworkPort, 300, 300, "\n"),
+                    expectSetPositionResponse: true,
+                    clockMs: () => 1000,
+                    stopOnOpen: false,
+                    stopOnDispose: false)));
 
         Assert.NotNull(result);
         Assert.Equal(RotatorConnectionTestOutcome.Failed, result.Value.Outcome);
@@ -751,11 +760,16 @@ public sealed class RotCtlTcpRotatorTests
                 closeActivePeer.Set();
                 await eofAccept.WaitAsync(TimeSpan.FromSeconds(3));
                 eofListener.Stop();
+                // FIN may already have caused the worker to tear down. Probe the active
+                // session when it is still installed; otherwise a standalone probe against
+                // the stopped listener must still report Failed.
                 await Task.Delay(30);
 
                 var active = controller.TryProbeNetworkConnection(
                     eofSettings,
-                    _ => throw new InvalidOperationException("Standalone probe must not run while active session existed"));
+                    s => RotatorNetworkConnectionTester.Test(
+                        s,
+                        x => new UrcTcpRotator(x.NetworkHost, x.NetworkPort, commandTimeoutMs: 250)));
                 Assert.NotNull(active);
                 Assert.Equal(RotatorConnectionTestOutcome.Failed, active.Value.Outcome);
                 Assert.False(controller.GetPositionStatus().IsConnected);
