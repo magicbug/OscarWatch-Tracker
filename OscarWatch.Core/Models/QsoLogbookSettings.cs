@@ -38,6 +38,11 @@ public sealed class QsoLogbookSettings
     /// in the active logbook. When false (default), every logbook counts.
     /// </summary>
     public bool WorkedLookupActiveLogbookOnly { get; set; }
+
+    /// <summary>
+    /// Last choice for <c>Remap satellite names for LoTW</c> on the ADIF export dialogue.
+    /// </summary>
+    public bool ExportAdifRemapSatelliteNamesForLotw { get; set; }
 }
 
 public static class QsoLogbookWindowDefaults

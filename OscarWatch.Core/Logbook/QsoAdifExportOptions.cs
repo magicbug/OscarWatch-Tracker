@@ -24,4 +24,5 @@ public sealed record QsoAdifExportDialogDefaults(
     DateTimeOffset FromUtcDate,
     DateTimeOffset ToUtcDate,
     int SelectedCount = 0,
-    QsoAdifExportScope InitialScope = QsoAdifExportScope.All);
+    QsoAdifExportScope InitialScope = QsoAdifExportScope.All,
+    bool ForLotw = false);

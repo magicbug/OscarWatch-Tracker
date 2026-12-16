@@ -462,6 +462,7 @@ public partial class QsoLogbookWindow : Window
             return;
 
         var options = dialogResult.Options;
+        vm.RememberExportAdifForLotw(options.ForLotw);
         var exportCount = await vm.CountQsosForExportAsync(options).ConfigureAwait(true);
         var adif = await vm.ExportAdifAsync(options).ConfigureAwait(true);
         if (string.IsNullOrWhiteSpace(adif))

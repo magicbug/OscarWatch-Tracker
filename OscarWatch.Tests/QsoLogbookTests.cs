@@ -1117,6 +1117,19 @@ public class QsoLogbookSelectedExportTests
     }
 
     [Fact]
+    public void RememberExportAdifForLotw_persists_the_remap_tick_for_the_next_export_dialogue()
+    {
+        using var vm = QsoLogbookCorrespondentLookupTests.CreateViewModel();
+        Assert.False(vm.GetExportDialogDefaults().ForLotw);
+
+        vm.RememberExportAdifForLotw(true);
+        Assert.True(vm.GetExportDialogDefaults().ForLotw);
+
+        vm.RememberExportAdifForLotw(false);
+        Assert.False(vm.GetExportDialogDefaults().ForLotw);
+    }
+
+    [Fact]
     public async Task BuildSuggestedExportFileName_and_FormatExportStatusText_cover_selected_scope()
     {
         using var _ = TestUiCulture.Apply(LocalizationCulture.DefaultLanguage);

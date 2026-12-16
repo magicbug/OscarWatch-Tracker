@@ -114,7 +114,7 @@ public static class ExportAdifDialog
         var forLotwCheckBox = new CheckBox
         {
             Content = l.Get("Logbook.ExportAdif.Dialog.ForLotw"),
-            IsChecked = false
+            IsChecked = defaults.ForLotw
         };
 
         var exportButton = new Button

@@ -829,7 +829,19 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
             new DateTimeOffset(from, TimeSpan.Zero),
             new DateTimeOffset(to, TimeSpan.Zero),
             SelectedQsoCount,
-            initialScope);
+            initialScope,
+            _settings.Current.QsoLogbook.ExportAdifRemapSatelliteNamesForLotw);
+    }
+
+    /// <summary>Remembers the ADIF export LoTW remap tick for the next session.</summary>
+    public void RememberExportAdifForLotw(bool forLotw)
+    {
+        var logbook = _settings.Current.QsoLogbook;
+        if (logbook.ExportAdifRemapSatelliteNamesForLotw == forLotw)
+            return;
+
+        logbook.ExportAdifRemapSatelliteNamesForLotw = forLotw;
+        _settings.RequestSave();
     }
 
     public async Task<string?> ExportAdifAsync(QsoAdifExportOptions options)
