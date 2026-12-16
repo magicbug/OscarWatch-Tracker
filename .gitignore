@@ -29,6 +29,8 @@ project.fragment.lock.json
 artifacts/
 .build-out/
 .test-out/
+# Also covers -o .test-out-urc and mangled siblings like .test-out-urcFoo.dll
+.test-out-*
 
 ## App data (local dev only)
 *.local.json
