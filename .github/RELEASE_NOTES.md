@@ -1,13 +1,21 @@
-# OscarWatch Tracker v1.1.12 Release Notes
+# OscarWatch Tracker v1.1.13 Release Notes
+
+## Rotator fix since 1.1.12
+
+If you stayed on a **360°** azimuth range with a **north** end-stop, 1.1.12 could hold the beam when a pass crossed north and leave the western sky frozen. That hold now applies only to **non-north** stops. With the stop at 0° (north), OscarWatch sends compass bearings again. A Yaesu G-5500 (or other 450° rotator) should still use **Azimuth range: 450°** with Smart 450° so a north-crossing pass can use the overlap. (#345)
+
+The rest of this build matches 1.1.12.
+
+---
 
 A big thank you to our newest supporter, **George M1GEO**. Your support keeps OscarWatch moving, and thank you as well to everyone who has already donated.
 
-Welcome to version 1.1.12. This build adds a Network rotator for Hamlib rotctld, an azimuth end-stop guard so the beam will not take the short way across a hard stop, and Audio Explorer so you can scrub a pass recording with QSO and AOS/LOS markers. The built-in 1200 baud Terminal modem is stronger again, with FX.25 Reed-Solomon receive (and optional transmit). There is also an on-screen passband tune for linear birds when you are away from the physical dial, CW keyer controls in OscarWatch CW Settings, and a pile of FT4, Terminal, SSTV and logbook fixes from the week on the air.
+Welcome to version 1.1.13. This build adds a Network rotator for Hamlib rotctld, an azimuth end-stop guard so the beam will not take the short way across a hard stop, and Audio Explorer so you can scrub a pass recording with QSO and AOS/LOS markers. The built-in 1200 baud Terminal modem is stronger again, with FX.25 Reed-Solomon receive (and optional transmit). There is also an on-screen passband tune for linear birds when you are away from the physical dial, CW keyer controls in OscarWatch CW Settings, and a pile of FT4, Terminal, SSTV and logbook fixes from the week on the air.
 
 ## Rotators
 
 * **Network rotator (Hamlib rotctld).** Settings now offer a Network rotator that talks TCP to a standard Hamlib `rotctld` server (default port 4533), including adaptors such as the G-5500 Hamlib Adaptor. Use **Test connection** for a read-only probe. When you disconnect, OscarWatch asks the controller to stop before it quits the session, so a G-5500-style adaptor does not keep slewing after you leave. Thanks to **Dave G4DPZ** for the driver and the connection test. (#340)
-* **Azimuth end-stop guard.** Each rotator can name the compass heading of its anticlockwise travel limit (default 0° north). Tracking, manual moves, parking and keyhole flips will not command a path that would cross that stop. AntRunner is left alone. Smart 450° travel and the park unwind only apply when the stop is north and the range is 450°. Otherwise targets stay in 0–360°. When a move is held, a short warning appears in the main window and the manual rotator dialogue.
+* **Azimuth end-stop guard.** Each rotator can name the compass heading of its anticlockwise travel limit (default 0° north). For **non-north** stops, tracking, manual moves, parking and keyhole flips will not command a path that would cross that stop. AntRunner is left alone. Smart 450° travel and the park unwind only apply when the stop is north and the range is 450°. When a move is held, a short warning appears in the main window and the manual rotator dialogue.
 * **RT-21 parking near north.** Automatic park no longer keeps retrying when the beam is already home. Arrival uses fresh per-axis feedback, automatic retries stop after three, and a new manual Park can try again. (#338)
 * **macOS Rotator menu.** The Rotator menu shows only while the rotator is in standby, so it does not sit in the way during a pass.
 
@@ -46,4 +54,4 @@ Welcome to version 1.1.12. This build adds a Network rotator for Hamlib rotctld,
 * **SO-131 notices.** Operating notices for SO-131 can follow a week-of-month schedule.
 * **Transponder Apply.** When a transponder update only carries notices, catalogue numbers or renames (nothing optional to tick), the button simply says Apply.
 
-**Full Changelog**: https://github.com/magicbug/OscarWatch-Tracker/compare/v1.1.11...v1.1.12
+**Full Changelog**: https://github.com/magicbug/OscarWatch-Tracker/compare/v1.1.11...v1.1.13

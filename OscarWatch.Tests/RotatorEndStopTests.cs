@@ -323,6 +323,26 @@ public sealed class RotatorEndStopTests
         Assert.Equal(190, driver.LastAzimuthDeg);
     }
 
+    [Theory]
+    [InlineData(10, 350)]
+    [InlineData(350, 10)]
+    public void North_stop_with_360_range_allows_a_compass_slew_across_north(int reported, int target)
+    {
+        // G-5500-class stations left on 360° must not freeze west of north (#345).
+        var driver = Reporting(reported);
+        using var controller = new RotatorController(_ => driver);
+        var settings = Settings(stop: 0);
+        settings.Type = RotatorType.YaesuGs232;
+        settings.Port = "COM3";
+        settings.ElevationPort = "";
+        settings.SmartAzimuth450 = true;
+
+        controller.UpdateSynchronously(settings, Target(target));
+
+        Assert.False(controller.GetPositionStatus().IsEndStopHeld);
+        Assert.Equal((double)target, driver.LastAzimuthDeg);
+    }
+
     private static void AssertHeld(RotatorController controller, RecordingRotatorDriver driver, int expectedCalls)
     {
         Assert.True(controller.GetPositionStatus().IsEndStopHeld);

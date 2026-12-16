@@ -160,8 +160,12 @@ public sealed class RotatorSettings
     [System.Text.Json.Serialization.JsonIgnore]
     public bool SupportsSmartAzimuth450 => SupportsNorthOverlap(Type, AzimuthRange, AzimuthEndStopDeg);
 
+    /// <summary>
+    /// Compass end-stop hold for non-north stops. North (0°) uses Smart 450° when the range is 450°,
+    /// and otherwise allows compass commands so a 360° north-stop station is not frozen west of north.
+    /// </summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool UsesAzimuthEndStopGuard => Type != RotatorType.AntRunner && !SupportsSmartAzimuth450;
+    public bool UsesAzimuthEndStopGuard => Type != RotatorType.AntRunner && AzimuthEndStopDeg != 0;
 
     public double MaxElevationDeg => (double)ElevationRange;
 
