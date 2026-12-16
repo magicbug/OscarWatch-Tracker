@@ -92,6 +92,55 @@ public class ActiveLogbookServiceTests : IDisposable
         Assert.Equal(3, count);
     }
 
+    [Fact]
+    public async Task SetActiveLogbook_caches_My_callsign_and_grid()
+    {
+        await _repository.InitializeAsync();
+        var home = await _repository.CreateLogbookAsync(Request("Home"));
+        var special = await _repository.CreateLogbookAsync(new QsoLogbookCreateRequest
+        {
+            Name = "Special",
+            MyCallsign = "GB4ABC",
+            MyGridSquare = "IO91"
+        });
+        var service = CreateService();
+
+        service.SetActiveLogbook(home);
+        Assert.Equal("MM9SQL", service.ActiveMyCallsign);
+        Assert.Equal("IO87IP", service.ActiveMyGridSquare);
+
+        service.SetActiveLogbook(special);
+        Assert.Equal(special.Id, service.ActiveLogbookId);
+        Assert.Equal("GB4ABC", service.ActiveMyCallsign);
+        Assert.Equal("IO91", service.ActiveMyGridSquare);
+    }
+
+    [Fact]
+    public async Task RememberIdentity_raises_Changed_when_My_fields_change()
+    {
+        await _repository.InitializeAsync();
+        var book = await _repository.CreateLogbookAsync(Request("Home"));
+        var service = CreateService();
+        service.SetActiveLogbook(book);
+        var count = 0;
+        service.Changed += () => count++;
+
+        service.RememberIdentity(book);
+        Assert.Equal(0, count);
+
+        var updated = await _repository.UpdateLogbookAsync(new QsoLogbookUpdateRequest
+        {
+            Id = book.Id,
+            Name = book.Name,
+            MyCallsign = "2E0TEST",
+            MyGridSquare = "JO01"
+        });
+        service.RememberIdentity(updated);
+        Assert.Equal(1, count);
+        Assert.Equal("2E0TEST", service.ActiveMyCallsign);
+        Assert.Equal("JO01", service.ActiveMyGridSquare);
+    }
+
     private ActiveLogbookService CreateService() => new(_repository, _settings);
 
     private static QsoLogbookCreateRequest Request(string name) => new()

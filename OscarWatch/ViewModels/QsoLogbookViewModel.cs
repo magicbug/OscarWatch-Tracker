@@ -462,6 +462,8 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
 
         await ReloadLogbooksAsync().ConfigureAwait(true);
         SelectedLogbook = Logbooks.FirstOrDefault(l => l.Id == updated.Id);
+        if (updated.Id == _activeLogbook.ActiveLogbookId)
+            _activeLogbook.RememberIdentity(updated);
         StatusText = _l.Get("Logbook.Status.LogbookUpdated", updated.Name);
     }
 
@@ -1057,7 +1059,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
 
     partial void OnSelectedLogbookChanged(QsoLogbook? value)
     {
-        _activeLogbook.SetActiveLogbookId(value?.Id);
+        _activeLogbook.SetActiveLogbook(value);
         _selectedQsos = [];
         NotifySelectionDependentState();
         _ = ApplySelectedLogbookChangeAsync();

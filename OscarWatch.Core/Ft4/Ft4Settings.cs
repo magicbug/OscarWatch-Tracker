@@ -90,6 +90,12 @@ public sealed class Ft4Settings
     public bool AutoReply { get; set; } = true;
 
     /// <summary>
+    /// When true, FT4 uses the selected logbook's My callsign and My grid (falling back to
+    /// Settings → Station for any empty field). When false (default), FT4 always uses Station.
+    /// </summary>
+    public bool UseActiveLogbookStationIdentity { get; set; }
+
+    /// <summary>
     /// When true, a short sound plays when a station calls this operator to start a contact.
     /// Off by default so the computer speakers stay quiet until the operator asks.
     /// </summary>

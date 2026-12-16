@@ -5290,6 +5290,12 @@
   <data name="Ft4.AutoReply.Note">
     <value>呼叫 CQ 时，应答第一个呼叫您的电台。取消后会继续呼叫 CQ，直到您点击某个电台。再次勾选后，将应答下一个呼叫，包括几秒前的呼叫。</value>
   </data>
+  <data name="Ft4.UseActiveLogbookStationIdentity">
+    <value>使用所选日志的呼号和网格</value>
+  </data>
+  <data name="Ft4.UseActiveLogbookStationIdentity.Note">
+    <value>勾选后，FT4 发送日志窗口中所选日志的本台呼号和网格。日志中的空字段仍回退到 设置 → 电台。切换日志会改变空中身份。</value>
+  </data>
   <data name="Ft4.CallAlertSound">
     <value>被呼叫时发声</value>
   </data>

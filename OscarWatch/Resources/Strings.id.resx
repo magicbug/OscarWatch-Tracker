@@ -5290,6 +5290,12 @@ Terbaru: {1} ({2})</value>
   <data name="Ft4.AutoReply.Note">
     <value>Saat memanggil CQ, jawab stasiun pertama yang memanggil Anda. Nonaktifkan untuk terus memanggil CQ sampai Anda mengklik stasiun. Aktifkan lagi untuk menjawab pemanggil berikutnya, termasuk yang memanggil beberapa detik lalu.</value>
   </data>
+  <data name="Ft4.UseActiveLogbookStationIdentity">
+    <value>Gunakan tanda panggil dan grid dari logbook yang dipilih</value>
+  </data>
+  <data name="Ft4.UseActiveLogbookStationIdentity.Note">
+    <value>Jika dicentang, FT4 mengirim tanda panggil dan grid Saya dari logbook yang dipilih di jendela Logbook. Bidang logbook kosong tetap memakai Pengaturan → Stasiun. Mengganti logbook mengubah identitas di udara.</value>
+  </data>
   <data name="Ft4.CallAlertSound">
     <value>Suara saat dipanggil</value>
   </data>

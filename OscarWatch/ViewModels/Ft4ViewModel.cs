@@ -126,6 +126,7 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
         _showSlotDividers = ft4.ShowSlotDividers;
         _newestDecodesAtBottom = ft4.NewestDecodesAtBottom;
         _workedLookupActiveLogbookOnly = _settings.Current.QsoLogbook.WorkedLookupActiveLogbookOnly;
+        _useActiveLogbookStationIdentity = ft4.UseActiveLogbookStationIdentity;
         _txWatchdogMinutes = Ft4TxWatchdog.ClampMinutes(ft4.TxWatchdogMinutes);
         _pskReporterEnabled = ft4.PskReporterEnabled;
         _oscarWatchSpotsTokenAvailable = Ft4OscarWatchSpots.HasApiToken(_settings.Current.SatelliteStatus.ApiToken);
@@ -248,13 +249,13 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
         _settings.RequestSave();
     }
 
-    public string StationCallsign =>
-        Ft4MessageCodec.NormalizeCall(_settings.Current.GroundStation.Callsign ?? "");
+    public string StationCallsign => OperatingIdentity().Callsign;
 
-    public string StationGrid =>
-        (_settings.Current.GroundStation.GridSquare ?? "").Trim().ToUpperInvariant();
+    public string StationGrid => OperatingIdentity().Grid;
 
-    /// <summary>Example CQ using Settings → Station (not the old CALL/GRID placeholders).</summary>
+    private (string Callsign, string Grid) OperatingIdentity() => _modem.OperatingIdentity();
+
+    /// <summary>Example CQ using the operating callsign and grid (not the old CALL/GRID placeholders).</summary>
     public string TxMessageWatermark => BuildStationCq() ?? _l.Get("Ft4.TxMessage.Watermark");
 
     /// <summary>The CQ that Call CQ sends next, or null until the station has a call and grid.</summary>
@@ -444,6 +445,8 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
     /// <summary>Shade new call / new grid against the active logbook only.</summary>
     [ObservableProperty] private bool _workedLookupActiveLogbookOnly;
 
+    [ObservableProperty] private bool _useActiveLogbookStationIdentity;
+
     [ObservableProperty] private int _txWatchdogMinutes = Ft4TxWatchdog.DefaultMinutes;
     [ObservableProperty] private bool _pskReporterEnabled;
 
@@ -519,6 +522,16 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
         // The sequencer must see this tick immediately. A settings read alone
         // left CQ running after the box was cleared and ticked again.
         _modem.SetAutoReply(value);
+    }
+
+    partial void OnUseActiveLogbookStationIdentityChanged(bool value)
+    {
+        if (_settings.Current.Ft4.UseActiveLogbookStationIdentity == value)
+            return;
+
+        _settings.Current.Ft4.UseActiveLogbookStationIdentity = value;
+        _settings.RequestSave();
+        NotifyOperatingIdentityChanged();
     }
 
     partial void OnCallAlertSoundEnabledChanged(bool value)
@@ -2099,7 +2112,18 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
     private void OnActiveLogbookChanged()
     {
         WorkedLookupActiveLogbookOnly = _settings.Current.QsoLogbook.WorkedLookupActiveLogbookOnly;
+        NotifyOperatingIdentityChanged();
         _ = RefreshWorkedSetsAsync();
+    }
+
+    private void NotifyOperatingIdentityChanged()
+    {
+        OnPropertyChanged(nameof(StationCallsign));
+        OnPropertyChanged(nameof(StationGrid));
+        RefreshCqModifierDisplay();
+        SyncCallsToMeRows();
+        _modem.NoteOperatingCallsign();
+        TryStartWhenStationReady();
     }
 
     private async Task RefreshWorkedSetsAsync()
@@ -2149,10 +2173,7 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
     /// <summary>Call after station details are saved so listening can start without reopening the window.</summary>
     public void OnStationDetailsSaved()
     {
-        OnPropertyChanged(nameof(StationCallsign));
-        OnPropertyChanged(nameof(StationGrid));
-        RefreshCqModifierDisplay();
-        SyncCallsToMeRows();
+        NotifyOperatingIdentityChanged();
         if (_windowOpen && !_modem.IsRunning)
             StartSession();
     }

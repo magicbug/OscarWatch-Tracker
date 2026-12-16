@@ -5290,6 +5290,12 @@ Aktuell: {1} ({2})</value>
   <data name="Ft4.AutoReply.Note">
     <value>Beim CQ-Rufen wird die erste Station beantwortet, die Sie ruft. Abwählen, um CQ weiterzurufen, bis Sie eine Station anklicken. Erneut auswählen, um den nächsten Anrufer zu beantworten, auch einen aus den letzten Sekunden.</value>
   </data>
+  <data name="Ft4.UseActiveLogbookStationIdentity">
+    <value>Rufzeichen und Grid aus dem gewählten Logbuch verwenden</value>
+  </data>
+  <data name="Ft4.UseActiveLogbookStationIdentity.Note">
+    <value>Wenn aktiviert, sendet FT4 das eigene Rufzeichen und Grid aus dem im Logbuch-Fenster gewählten Logbuch. Leere Logbuchfelder fallen auf Einstellungen → Station zurück. Ein Wechsel des Logbuchs ändert die Identität im Funk.</value>
+  </data>
   <data name="Ft4.CallAlertSound">
     <value>Ton bei Anruf</value>
   </data>

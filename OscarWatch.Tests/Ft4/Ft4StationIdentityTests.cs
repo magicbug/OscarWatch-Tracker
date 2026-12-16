@@ -5,6 +5,32 @@ namespace OscarWatch.Tests.Ft4;
 public sealed class Ft4StationIdentityTests
 {
     [Theory]
+    [InlineData(false, "MM9SQL", "IO87IP", "GB4ABC", "JO01", "MM9SQL", "IO87IP")]
+    [InlineData(true, "MM9SQL", "IO87IP", "GB4ABC", "JO01", "GB4ABC", "JO01")]
+    [InlineData(true, "MM9SQL", "IO87IP", "", "", "MM9SQL", "IO87IP")]
+    [InlineData(true, "MM9SQL", "IO87IP", "GB4ABC", "", "GB4ABC", "IO87IP")]
+    [InlineData(true, "MM9SQL", "IO87IP", "", "JO01", "MM9SQL", "JO01")]
+    public void Resolve_prefers_logbook_fields_when_enabled(
+        bool useLogbook,
+        string stationCall,
+        string stationGrid,
+        string logCall,
+        string logGrid,
+        string expectedCall,
+        string expectedGrid)
+    {
+        var (call, grid) = Ft4StationIdentity.Resolve(
+            stationCall,
+            stationGrid,
+            useLogbook,
+            logCall,
+            logGrid);
+
+        Assert.Equal(expectedCall, call);
+        Assert.Equal(expectedGrid, grid);
+    }
+
+    [Theory]
     [InlineData("", "", Ft4StationGap.Both)]
     [InlineData("   ", "  ", Ft4StationGap.Both)]
     [InlineData("MM9SQL", "", Ft4StationGap.Locator)]

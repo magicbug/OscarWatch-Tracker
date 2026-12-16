@@ -25,6 +25,7 @@ public sealed class Ft4ModemService : IDisposable
     private readonly ILiveTrackingService _tracking;
     private readonly FrequencyOverlayViewModel _frequencies;
     private readonly IQsoLogbookRepository _logbook;
+    private readonly IActiveLogbookService _activeLogbook;
     private readonly ILiveTrackerSnapshotProvider _snapshot;
     private readonly IOrbitPropagator _propagator;
     private readonly IRigController _rig;
@@ -93,6 +94,7 @@ public sealed class Ft4ModemService : IDisposable
         FrequencyOverlayViewModel frequencies,
         IRigController rig,
         IQsoLogbookRepository logbook,
+        IActiveLogbookService activeLogbook,
         ILiveTrackerSnapshotProvider snapshot,
         IOrbitPropagator propagator,
         ILocalizationService localization,
@@ -106,6 +108,7 @@ public sealed class Ft4ModemService : IDisposable
         _tracking = tracking;
         _frequencies = frequencies;
         _logbook = logbook;
+        _activeLogbook = activeLogbook;
         _snapshot = snapshot;
         _propagator = propagator;
         _rig = rig;
@@ -152,6 +155,27 @@ public sealed class Ft4ModemService : IDisposable
         _pskReporter.Configure(ft4.PskReporterEnabled, ft4.PskReporterHost, ft4.PskReporterPort);
     }
 
+    /// <summary>Callsign and grid FT4 transmits (Station, or selected logbook when that option is on).</summary>
+    public (string Callsign, string Grid) OperatingIdentity()
+    {
+        var station = _settings.Current.GroundStation;
+        var ft4 = _settings.Current.Ft4;
+        return Ft4StationIdentity.Resolve(
+            station.Callsign,
+            station.GridSquare,
+            ft4.UseActiveLogbookStationIdentity,
+            _activeLogbook.ActiveMyCallsign,
+            _activeLogbook.ActiveMyGridSquare);
+    }
+
+    /// <summary>Remember the operating callsign after the selected logbook or Station details change.</summary>
+    public void NoteOperatingCallsign()
+    {
+        var call = OperatingIdentity().Callsign;
+        if (call.Length > 0)
+            Ft8Native.RememberCallsign(call);
+    }
+
     private void ReportToPskReporter(Ft4DecodedMessage msg)
     {
         if (!_pskReporter.IsEnabled)
@@ -163,10 +187,10 @@ public sealed class Ft4ModemService : IDisposable
             if (!Ft4PskReporterSpots.TryCreateSpot(msg, snap, out var spot, _profile.Mode))
                 return;
 
-            var station = _settings.Current.GroundStation;
+            var (receiverCall, receiverGrid) = OperatingIdentity();
             if (!Ft4PskReporterSpots.TryCreateReceiver(
-                    station.Callsign,
-                    station.GridSquare,
+                    receiverCall,
+                    receiverGrid,
                     snap.SatelliteName,
                     $"{OscarWatchHttpClients.ProductName} {OscarWatchHttpClients.GetProductVersion()}",
                     out var receiver))
@@ -188,11 +212,17 @@ public sealed class Ft4ModemService : IDisposable
         try
         {
             var snap = _snapshot.GetCurrent();
-            var station = _settings.Current.GroundStation;
             var norad = !string.IsNullOrWhiteSpace(_snapshot.FocusedNoradId)
                 ? _snapshot.FocusedNoradId
                 : _tracking.FocusedNoradId;
-            if (!Ft4OscarWatchSpots.TryCreate(msg, snap, station.Callsign, _spotClientId, norad, out var spot, _profile.Mode))
+            if (!Ft4OscarWatchSpots.TryCreate(
+                    msg,
+                    snap,
+                    OperatingIdentity().Callsign,
+                    _spotClientId,
+                    norad,
+                    out var spot,
+                    _profile.Mode))
                 return;
 
             _spotReporter.TryEnqueue(spot);
@@ -302,8 +332,7 @@ public sealed class Ft4ModemService : IDisposable
             return;
         }
 
-        var call = Ft4MessageCodec.NormalizeCall(_settings.Current.GroundStation.Callsign ?? "");
-        var grid = _settings.Current.GroundStation.GridSquare?.Trim() ?? "";
+        var (call, grid) = OperatingIdentity();
         if (!Ft4StationIdentity.IsReady(call, grid))
         {
             Status = _l.Get("Ft4.Status.NeedStation");
@@ -313,10 +342,10 @@ public sealed class Ft4ModemService : IDisposable
 
         _profile = Ft4ProtocolProfile.For(_frequencies.SelectedMode);
         _sequencer = new Ft4QsoSequencer(
-            () => Ft4MessageCodec.NormalizeCall(_settings.Current.GroundStation.Callsign ?? ""),
+            () => OperatingIdentity().Callsign,
             () =>
             {
-                var g = _settings.Current.GroundStation.GridSquare ?? "";
+                var g = OperatingIdentity().Grid;
                 return g.Length >= 4 ? g[..4] : g;
             },
             () => _settings.Current.Ft4.SkipRrr,
@@ -627,7 +656,7 @@ public sealed class Ft4ModemService : IDisposable
         if (!wasCallingCq || seq is null || seq.Phase != Ft4QsoPhase.CallingCq || !seq.IsBlockedCall(callDe))
             return;
 
-        var my = Ft4MessageCodec.NormalizeCall(_settings.Current.GroundStation.Callsign ?? "");
+        var my = OperatingIdentity().Callsign;
         if (!Ft4TxWatchdog.IsReply(callTo, callDe, my))
             return;
 
@@ -2344,7 +2373,7 @@ public sealed class Ft4ModemService : IDisposable
         decodedCount = decoded.Length;
         if (!ownOnly && !txSlot && timeShiftSec == 0)
             RecordPass(slotStart, samples.Length, dopplerSlopeHzPerSec, deep, fMin, fMax, apHints, apHz, drift, decoded);
-        var my = Ft4MessageCodec.NormalizeCall(_settings.Current.GroundStation.Callsign ?? "");
+        var my = OperatingIdentity().Callsign;
         var any = false;
         var foundOwn = false;
 
@@ -2799,7 +2828,7 @@ public sealed class Ft4ModemService : IDisposable
         {
             var activity = Decodes.ToArray();
             (sent, received) = Ft4LoggedReports.Resolve(
-                _settings.Current.GroundStation.Callsign,
+                OperatingIdentity().Callsign,
                 seq.TheirCall,
                 seq.ReportSent,
                 seq.ReportReceived,

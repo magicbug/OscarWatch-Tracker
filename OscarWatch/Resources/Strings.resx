@@ -5338,6 +5338,12 @@ Latest: {1} ({2})</value>
   <data name="Ft4.AutoReply.Note">
     <value>While calling CQ, answer the first station that calls you. Clear this to keep calling CQ until you click a station. Tick it again to answer the next caller, including one from the last few seconds.</value>
   </data>
+  <data name="Ft4.UseActiveLogbookStationIdentity">
+    <value>Use selected logbook callsign and grid</value>
+  </data>
+  <data name="Ft4.UseActiveLogbookStationIdentity.Note">
+    <value>When ticked, FT4 transmits the My callsign and My grid from the logbook selected in the Logbook window. Empty logbook fields still fall back to Settings → Station. Switching logbook changes the on-air identity.</value>
+  </data>
   <data name="Ft4.CallAlertSound">
     <value>Sound when called</value>
   </data>

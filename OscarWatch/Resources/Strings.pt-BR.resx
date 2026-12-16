@@ -5290,6 +5290,12 @@ Mais recente: {1} ({2})</value>
   <data name="Ft4.AutoReply.Note">
     <value>Ao chamar CQ, responde à primeira estação que o chamar. Desmarque para continuar chamando CQ até clicar numa estação. Marque de novo para responder à próxima, inclusive uma dos últimos segundos.</value>
   </data>
+  <data name="Ft4.UseActiveLogbookStationIdentity">
+    <value>Usar indicativo e grid do logbook selecionado</value>
+  </data>
+  <data name="Ft4.UseActiveLogbookStationIdentity.Note">
+    <value>Quando marcado, o FT4 transmite o indicativo e o grid próprios do logbook selecionado na janela Logbook. Campos vazios do logbook ainda usam Configurações → Estação. Mudar de logbook muda a identidade no ar.</value>
+  </data>
   <data name="Ft4.CallAlertSound">
     <value>Som ao ser chamado</value>
   </data>

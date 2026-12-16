@@ -28,6 +28,29 @@ public enum Ft4StationIdentityError
 /// </summary>
 public static class Ft4StationIdentity
 {
+    /// <summary>
+    /// Callsign and grid FT4 transmits. When <paramref name="useActiveLogbook"/> is true,
+    /// non-empty logbook My fields win; empty ones fall back to Settings → Station.
+    /// </summary>
+    public static (string Callsign, string Grid) Resolve(
+        string? stationCallsign,
+        string? stationGrid,
+        bool useActiveLogbook,
+        string? logbookCallsign,
+        string? logbookGrid)
+    {
+        var stationCall = Ft4MessageCodec.NormalizeCall(stationCallsign ?? "");
+        var stationLoc = NormalizeGrid(stationGrid);
+        if (!useActiveLogbook)
+            return (stationCall, stationLoc);
+
+        var logCall = Ft4MessageCodec.NormalizeCall(logbookCallsign ?? "");
+        var logLoc = NormalizeGrid(logbookGrid);
+        return (
+            logCall.Length > 0 ? logCall : stationCall,
+            logLoc.Length > 0 ? logLoc : stationLoc);
+    }
+
     public static Ft4StationGap Gap(string? callsign, string? locator)
     {
         var needCall = Ft4MessageCodec.NormalizeCall(callsign ?? "").Length == 0;
@@ -43,6 +66,9 @@ public static class Ft4StationIdentity
 
     public static bool IsReady(string? callsign, string? locator) =>
         Gap(callsign, locator) == Ft4StationGap.None;
+
+    private static string NormalizeGrid(string? grid) =>
+        (grid ?? "").Trim().ToUpperInvariant();
 
     /// <summary>True when the locator can supply the four-character grid FT4 sends with CQ.</summary>
     public static bool HasLocator(string? locator)
