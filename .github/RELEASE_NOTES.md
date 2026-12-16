@@ -1,52 +1,49 @@
-# OscarWatch Tracker v1.1.11 Release Notes
+# OscarWatch Tracker v1.1.12 Release Notes
 
-A big thank you to our newest supporter, **Simon M0YKS**. Your support keeps OscarWatch moving, and thank you as well to everyone who has already donated.
+A big thank you to our newest supporter, **George M1GEO**. Your support keeps OscarWatch moving, and thank you as well to everyone who has already donated.
 
-Welcome to version 1.1.11. This build brings Earth-Moon-Earth, and it is a beta. The Moon window, the planner and Moon tracking are new, so please tell me how they behave on your station: what looks right, what looks wrong, and what you would actually use on the air. The 1200 baud terminal modem is stronger on weak ISS beacons. On an Intel Mac, the 1.1.10 disk image would not open. This one should. Please say if it still will not.
+Welcome to version 1.1.12. This build adds a Network rotator for Hamlib rotctld, an azimuth end-stop guard so the beam will not take the short way across a hard stop, and Audio Explorer so you can scrub a pass recording with QSO and AOS/LOS markers. The built-in 1200 baud Terminal modem is stronger again, with FX.25 Reed-Solomon receive (and optional transmit). There is also an on-screen passband tune for linear birds when you are away from the physical dial, CW keyer controls in OscarWatch CW Settings, and a pile of FT4, Terminal, SSTV and logbook fixes from the week on the air.
 
-## Moon and EME (beta)
+## Rotators
 
-Open it from **Window → Moon (EME)**. Feedback is wanted. Read the figures, try a sked, and send a note if a number, a window or a Doppler figure does not match what you expect.
+* **Network rotator (Hamlib rotctld).** Settings now offer a Network rotator that talks TCP to a standard Hamlib `rotctld` server (default port 4533), including adaptors such as the G-5500 Hamlib Adaptor. Use **Test connection** for a read-only probe. When you disconnect, OscarWatch asks the controller to stop before it quits the session, so a G-5500-style adaptor does not keep slewing after you leave. Thanks to **Dave G4DPZ** for the driver and the connection test. (#340)
+* **Azimuth end-stop guard.** Each rotator can name the compass heading of its anticlockwise travel limit (default 0° north). Tracking, manual moves, parking and keyhole flips will not command a path that would cross that stop. AntRunner is left alone. Smart 450° travel and the park unwind only apply when the stop is north and the range is 450°. Otherwise targets stay in 0–360°. When a move is held, a short warning appears in the main window and the manual rotator dialogue.
+* **RT-21 parking near north.** Automatic park no longer keeps retrying when the beam is already home. Arrival uses fresh per-axis feedback, automatic retries stop after three, and a new manual Park can try again. (#338)
+* **macOS Rotator menu.** The Rotator menu shows only while the rotator is in standby, so it does not sit in the way during a pass.
 
-The window on its own only shows figures. The rotator and the radio stay where they are until you turn **Track Moon** on, and that switch is off by default.
+## Audio Explorer and pass recordings
 
-* **Live Moon figures.** Azimuth, elevation, hour angle, declination and the sublunar point. Distance, range rate, echo delay, the shift of your own echo, and path loss at the frequency you are using, with a plain word beside the number: good, fair, poor or bad. Phase, apparent size, the next perigee and apogee, sky noise, libration, and how close the Moon is to the Sun (and, below 1 GHz, the Galactic Centre). With a DX locator you also get the mutual window, spatial polarisation offset, and when that station next sees the Moon. Large digits show azimuth and elevation to one decimal place, and Copy puts the figures on the clipboard.
-* **Your band.** Frequency, polarisation and beamwidth are remembered for the EME bands from 50 MHz to 76 GHz. Type a real frequency between 30 MHz and 100 GHz. Anything else shows a message, and Doppler and absolute path loss stay blank.
-* **On the map and in the pass list.** The Moon can be drawn on the map. Rise and set can appear in Upcoming Passes, using your Moon elevation limit (0° by default, the centre of the Moon, so the times differ a little from a printed almanac). Those rows are there so you can see when the Moon is up. They stay off reminders, the hams.at post and the pass visualiser.
-* **Track Moon.** With this on, the rotator points at the Moon's azimuth and apparent elevation, and the radio follows Moon Doppler on the real clock. Moving the map time leaves the hardware where it is. Below your elevation limit the rotator holds and CAT stops. The satellite you had selected is left alone. With no DX locator the radio uses your own-echo Doppler. Enter a Maidenhead locator and the receive dial uses the mutual Doppler. The transmit dial stays as you set it.
-* **EME Planner.** From the Plan tab, **Open planner**. A 14, 30 or 90 day outlook, with a daily heatmap, sky and elevation views, and the best mutual or home windows ranked. You can set a Moon alert and export a sked to a calendar file.
-* **OscarWatch.org.** Satellite Link status can carry the Moon figures and the current or next visibility window.
+* **Audio Explorer.** Open a pass recording, see the waveform, and jump on QSO, AOS, LOS and mode markers. New recordings write a small JSON sidecar so those markers line up. You can filter by satellite and UTC day. Older files without a sidecar still open, with a banner that the timing is approximate.
+* **Packet and APRS capture.** Packet and APRS leave satellite mode on many radios, so pass recording now follows the Terminal soundcard input instead of the sat-mode Recording device.
+* **CW and SSTV while recording.** On Linux, CW and SSTV can open a soundcard that pass recording already holds, by retrying with the host buffer the way FT4 does.
 
-## Terminal and the modems
+## Terminal and 1200 baud
 
-* **Weak 1200 baud.** Each tone offset now also runs a Direwolf-style mark and space correlator and a phase-rate discriminator, aimed at the ISS beacons that used to fall in the noise. On the WA8LMF TNC Test CD, Track 1 rose from 989 to 1005 frames with bit fixing off, and the weak-signal run at 10 dB rose from 84 to 96 of 100. A missed ISS beacon from WT0DX at 18:59 now decodes.
-* **Clearer delay names.** **Send wait (s)** is the pause after you press Send, so your frame does not land on the station you are answering. **Carrier TX delay (ms)**, on the satellite profile, is the carrier the other end needs before it will decode. ISS still uses 400 ms when that box is empty.
-* **Terminal window.** The map button sits clear of Disconnect, and the Settings button stays inside the window before you resize it.
+* **Stronger weak-signal decode.** More work on the built-in 1200 baud modem: sub-sample clock recovery, soft combining across decoder paths, flag recovery, energy DCD, and related receive and transmit clean-ups. Aimed at the ISS beacons and other soft packet that used to fall in the noise.
+* **FX.25 Reed-Solomon.** Terminal can receive FX.25 frames (and optionally transmit them), compatible with Direwolf and UZ7HO SoundModem style tags. Default is receive only; you can turn it off or enable transmit in Terminal settings.
+* **Half-duplex that does not stick busy.** Open-squelch hiss was latching Flag DCD across parallel decoder paths, so CSMA kept saying the channel was busy with nothing on air. Channel access now uses Energy DCD. Digipeat and turnaround time after your own transmit no longer eat the whole channel-busy limit, and a lost persistence roll does not time the next send out for no reason.
 
-## Mac disk image
+## Radio, CW and linear birds
 
-* **Intel Macs.** The 1.1.10 Intel disk image (`OscarWatch-1.1.10-osx-x64.dmg`) would not open. The app inside it was Intel, but the small launcher macOS runs first had been built for Apple Silicon, so the Mac refused it. This build compiles that launcher, and the Troubleshooter, for the disk image you download. Apple Silicon: `OscarWatch-1.1.11-osx-arm64.dmg`. Intel: `OscarWatch-1.1.11-osx-x64.dmg`. That should clear the permission problem. If an Intel Mac still will not open the new disk image, please say which Mac you have. (#314)
-* **Microphone.** Signed builds can now ask for the microphone. The first time you record a pass, or open CW, FT4, FT8 or SSTV, allow it when macOS asks. That is what gives those modes their audio.
+* **On-screen passband tune.** Settings → Radio can show −/+, marker drag, and Left/Right (Shift for 1 kHz) with the same NOR/REV trim as the Main dial, so you can hunt a linear passband without the physical knob. Absolute bar clicks and dial-lag guards keep the marker and CAT from fighting each other.
+* **CW keyer in OscarWatch CW Settings.** Turn the keyer strip on and set WPM from CW Settings, using the same values as the logbook, without digging through Logbook settings. (#343)
+* **WPM only when it should change.** OscarWatch pushes keyer speed on connect and when you change it, not before every macro or Ctrl+K session. If the OscarWatch keyer is disabled, the radio keyer is left alone. (#342)
+* **Doppler during CW macros.** Doppler keeps running while a CW macro is on the air.
+* **Windows speech.** A short silence lead-in stops the first word of spoken announcements being clipped.
 
-## FT4 and FT8
+## FT4, logbook and LoTW
 
-* **A call that looks like a grid.** A reply such as F4IOZ AO50RQ was taken as a CQ with locator AO50rq, so European stations were spotted in the North Pacific. A six-character token that fits both a locator and a callsign is now a station-to-station exchange, with no heard grid. Four-character grids are unchanged. (#316)
-* **A fresh decode list.** Starting an FT4 or FT8 listening session clears the lines left by the other mode.
-* **Steadier audio.** The FT4 input uses a bounded buffer, so a long pass is less likely to fall behind, and an uplink trim keeps the transponder you had selected.
+* **New Call against the selected logbook only.** You can shade new FT4, CW and Terminal calls against the logbook you have selected, so a special-event or second-call logbook can treat stations worked under the home call as new again. (#332)
+* **Free-text 73 is not a new call.** A decode such as `LY1R 73` is that station signing off, not a fresh callsign painted New Call.
+* **Compound call replies.** While working something like SM/R1CR, an addressed report from R1CR stays with that contact. The full compound call stays in the log, and a different prefix does not steal it. (#334)
+* **LoTW satellite names.** With Remap satellite names for LoTW, AO-07 exports as AO-7 and QMR-KWT-2 as RS95S, matching LoTW’s list. (#330)
 
-## Radios, Doppler and rotators
+## Passes, SSTV and the catalogue
 
-* **Hands-off Doppler on a busy IC-9700.** A missed Main CI-V read during CW used to drop hands-off tracking until the radio settled. When the last good read still matches the frequency OscarWatch wrote, tracking carries on. (#299)
-* **CW keyboard.** Ctrl+K sends the queued characters in radio-sized pieces, and a rejected command leaves the keyboard usable.
-* **450° parking.** Parking on 0° winds a 450° rotator back through the main travel, so the overlap clears and the beam still points north. The same unwind runs at the end of a pass.
-* **Arrows on the polar plot.** The pass plot shows which way the track runs, on the sunlit and eclipsed parts. (#301)
+* **Long mutual searches, with Cancel.** A custom mutual pass search longer than 30 days is allowed. The status line warns that TLE accuracy drops and the search may be slow. Find becomes Cancel while it runs.
+* **Selected satellites first.** The satellite picker groups Selected at the top and Not Selected below, so a long catalogue is easier to scan. Ticking a box leaves the row where it is until you reopen, search or change the Show filter.
+* **SSTV post-processing.** Non-destructive SSTV editing with previews, and protection for the noise bands you do not want to paint over.
+* **SO-131 notices.** Operating notices for SO-131 can follow a week-of-month schedule.
+* **Transponder Apply.** When a transponder update only carries notices, catalogue numbers or renames (nothing optional to tick), the button simply says Apply.
 
-## Logbook and the transponder list
-
-* **The logbook you chose.** FT4 and Terminal QSOs go to the logbook selected in the Logbook window. That choice comes back next time you start. If that logbook has been deleted, OscarWatch uses the newest one.
-* **LoTW names on the WSJT-X feed.** On the WSJT-X tab of Logbook Settings, tick **Remap satellite names for LoTW** when the logger wants the names Logbook of the World expects, such as ARISS for ISS. Leave it off for a logger that stores the common names. The logbook itself keeps the usual name.
-* **Mode order.** Move up and Move down in the transponder editor. The frequency panel follows that order, and the mode you were using stays selected.
-
-Thanks also to **Dave G4DPZ** for another round of work on pass prediction, the map and the waterfalls. A long session should feel a bit quicker.
-
-**Full Changelog**: https://github.com/magicbug/OscarWatch-Tracker/compare/v1.1.10...v1.1.11
+**Full Changelog**: https://github.com/magicbug/OscarWatch-Tracker/compare/v1.1.11...v1.1.12
