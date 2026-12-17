@@ -428,6 +428,8 @@ Copyright © 2026 **Peter Goodhall (MM9SQL)**.
 
 OscarWatch is free software: you can redistribute it and/or modify it under the terms of the [GNU Affero General Public License v3.0 or later](https://www.gnu.org/licenses/agpl-3.0.html) (AGPL-3.0-or-later). See [LICENSE.md](LICENSE.md) for the full license text.
 
+**Forks and modified distributions:** the AGPL covers the source code only. It does **not** allow use of the OscarWatch name or branding, or use of Magicbug hosted feeds and APIs. See **[BRAND_AND_SERVICES.md](BRAND_AND_SERVICES.md)** before you publish a derivative build.
+
 If you run a modified version as a network service, AGPL requires making the corresponding source available to users who interact with it over the network.
 
 Third-party components (OrbitTools, Avalonia, TLE sources, map imagery, etc.) have their own licences. See [CREDITS.md](CREDITS.md) and the Orbit propagation section above.
