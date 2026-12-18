@@ -4056,6 +4056,7 @@ public partial class MainViewModel : ViewModelBase
             RigCatPaused = _settings.Current.Rig.CatUpdatesPaused;
         }
         Frequencies.RefreshSatelliteStatusReportAvailability();
+        Frequencies.RefreshRxIsofrequencyFromSettings();
         _liveDisplayTimer?.Start();
         Tick();
         if (_settings.Current.Rig.Enabled && !ShowComPortConflict)

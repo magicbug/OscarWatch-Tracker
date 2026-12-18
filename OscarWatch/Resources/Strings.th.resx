@@ -2857,6 +2857,9 @@ LOS: {2}
   <data name="Freq.DopplerRx">
     <value>RX</value>
   </data>
+  <data name="Freq.DopplerRxIsofrequency">
+    <value>ISO</value>
+  </data>
   <data name="Freq.DopplerFullToolTip">
     <value>ชดเชยดอปเพลอร์ทั้งอัปลิงก์และดาวน์ลิงก์ ความถี่ที่ดาวเทียมคงที่</value>
   </data>
@@ -2865,6 +2868,9 @@ LOS: {2}
   </data>
   <data name="Freq.DopplerRxFixedToolTip">
     <value>RX คงที่: จอดดาวน์ลิงก์โดยไม่ชดเชยดอปเพลอร์ อัปลิงก์ยังติดตามอยู่</value>
+  </data>
+  <data name="Freq.DopplerRxIsofrequencyToolTip">
+    <value>RX ความถี่เดียวกัน: ตรึง downlink ไว้โดยไม่ชดเชยดอปเปลอร์ uplink ชดเชยดอปเปลอร์ของ downlink ด้วย สัญญาณของคุณจึงอยู่ที่ความถี่ RX</value>
   </data>
   <data name="Freq.Ctcss">
     <value>CTCSS</value>
@@ -2971,6 +2977,9 @@ LOS: {2}
   <data name="Freq.RxFixedOffsetHint">
     <value>RX คงที่ (ดอปเพลอร์อัปลิงก์เท่านั้น) {0}</value>
   </data>
+  <data name="Freq.RxIsofrequencyOffsetHint">
+    <value>RX ความถี่เดียวกัน (uplink ชดเชยดอปเปลอร์ทั้งสองขา) {0}</value>
+  </data>
   <data name="Freq.DopplerFullHint">
     <value>เต็ม: อัปลิงก์และดาวน์ลิงก์ติดตามดอปเพลอร์ทั้งคู่</value>
   </data>
@@ -2979,6 +2988,9 @@ LOS: {2}
   </data>
   <data name="Freq.DopplerRxFixedHint">
     <value>RX คงที่: ดาวน์ลิงก์อยู่กับที่; อัปลิงก์ติดตามดอปเพลอร์</value>
+  </data>
+  <data name="Freq.DopplerRxIsofrequencyHint">
+    <value>RX ความถี่เดียวกัน: downlink อยู่กับที่ uplink รักษาสัญญาณของคุณไว้บนนั้น</value>
   </data>
   <data name="Freq.OperatingCwSideband">
     <value>CW บนอัปลิงก์; รับยังเป็น USB/LSB กด Ctrl+W เพื่อสลับ</value>
@@ -3654,6 +3666,12 @@ LOS: {2}
   </data>
   <data name="Settings.Radio.PassbandOnScreenTuneNote">
     <value>แสดงปุ่มลบและบวกใต้แผนภาพพาสแบนด์ และลากตัวทำเครื่องหมายหรือใช้ซ้ายและขวาเมื่อแถบมีโฟกัส ใช้การชดเชยคู่แบบเดียวกับลูกบิดรับ ปิดเป็นค่าเริ่มต้น</value>
+  </data>
+  <data name="Settings.Radio.RxIsofrequencyDoppler">
+    <value>ปุ่มดอปเปลอร์ RX ความถี่เดียวกัน</value>
+  </data>
+  <data name="Settings.Radio.RxIsofrequencyDopplerNote">
+    <value>เพิ่มปุ่มดอปเปลอร์ปุ่มที่สี่ ISO สำหรับทรานสพอนเดอร์เชิงเส้นที่มี downlink แบบ USB, LSB หรือ CW เครื่องรับอยู่ที่ความถี่ที่คุณปรับไว้ และ uplink ปรับตาม สัญญาณของคุณจึงกลับมาที่ความถี่นั้นตลอดการผ่าน (เหมือน UP และ UP-DV ใน PstRotator) FT4, FT8 และโหมดข้อมูลอื่นยังใช้การควบคุมดอปเปลอร์มาตรฐาน ปิดอยู่โดยค่าเริ่มต้น</value>
   </data>
   <data name="Settings.Radio.UplinkResume">
     <value>รอ CAT อัปลิงก์หลังหมุนลูกบิด (ms)</value>

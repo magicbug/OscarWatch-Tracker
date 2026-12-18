@@ -1090,6 +1090,9 @@ LOS: {2} UTC
   <data name="Freq.DopplerRx">
     <value>RX</value>
   </data>
+  <data name="Freq.DopplerRxIsofrequency">
+    <value>ISO</value>
+  </data>
   <data name="Freq.DopplerFullToolTip">
     <value>アップリンクとダウンリンクの両方をドップラー補正します。衛星上の周波数は固定されます。</value>
   </data>
@@ -1098,6 +1101,9 @@ LOS: {2} UTC
   </data>
   <data name="Freq.DopplerRxFixedToolTip">
     <value>RX固定: ダウンリンクをドップラーなしで固定します。アップリンクは補正を続けます。</value>
+  </data>
+  <data name="Freq.DopplerRxIsofrequencyToolTip">
+    <value>RX等周波数: ダウンリンクをドップラーなしで固定します。アップリンクがダウンリンクのドップラーも補正するので、自局の信号はRX周波数にとどまります。</value>
   </data>
   <data name="Freq.Ctcss">
     <value>CTCSS</value>
@@ -1204,6 +1210,9 @@ LOS: {2} UTC
   <data name="Freq.RxFixedOffsetHint">
     <value>RX固定（アップリンクのみドップラー）。{0}</value>
   </data>
+  <data name="Freq.RxIsofrequencyOffsetHint">
+    <value>RX等周波数（アップリンクが両方のドップラーを補正）。{0}</value>
+  </data>
   <data name="Freq.DopplerFullHint">
     <value>フル: アップ/ダウンリンクともドップラー追従。</value>
   </data>
@@ -1212,6 +1221,9 @@ LOS: {2} UTC
   </data>
   <data name="Freq.DopplerRxFixedHint">
     <value>RX固定: ダウンリンク固定、アップリンクがドップラー追従。</value>
+  </data>
+  <data name="Freq.DopplerRxIsofrequencyHint">
+    <value>RX等周波数: ダウンリンクは固定、アップリンクが自局の信号をそこに保ちます。</value>
   </data>
   <data name="Freq.OperatingCwSideband">
     <value>アップリンクCW、受信はUSB/LSBのまま。Ctrl+Wで切替。</value>
@@ -1965,6 +1977,12 @@ LOS: {2} UTC
   </data>
   <data name="Settings.Radio.PassbandOnScreenTuneNote">
     <value>パスバンド図の下にマイナスとプラスを表示し、マーカーのドラッグやバーにフォーカスがあるときの左右キーで同調できます。受信ダイヤルと同じ連動トリムです。既定はオフです。</value>
+  </data>
+  <data name="Settings.Radio.RxIsofrequencyDoppler">
+    <value>RX等周波数ドップラーボタン</value>
+  </data>
+  <data name="Settings.Radio.RxIsofrequencyDopplerNote">
+    <value>USB、LSB、CWダウンリンクのリニアトランスポンダーに4つ目のドップラーボタン「ISO」を追加します。受信機は合わせた周波数のまま、アップリンクが追従するので、自局の信号はパス全体でその周波数に戻ります（PstRotatorのUP、UP-DVと同様）。FT4、FT8などのデータモードは標準のドップラー制御のままです。既定ではオフ。</value>
   </data>
   <data name="Settings.Radio.UplinkResume">
     <value>ダイヤル後のアップリンクCAT待ち（ms）</value>

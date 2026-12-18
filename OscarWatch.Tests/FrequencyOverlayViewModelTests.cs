@@ -133,6 +133,171 @@ public class FrequencyOverlayViewModelTests
     }
 
     [Fact]
+    public void Rx_isofrequency_button_appears_only_when_enabled_and_never_on_ft4()
+    {
+        var settings = new TestSettingsService();
+        var vm = CreateRs44ViewModel(settings);
+
+        Assert.False(vm.ShowRxIsofrequencyDopplerButton);
+        vm.SetDopplerStrategy(DopplerStrategy.RxIsofrequency);
+        Assert.True(vm.IsFullDopplerSelected);
+
+        settings.Current.Rig.RxIsofrequencyDopplerEnabled = true;
+        vm.RefreshRxIsofrequencyFromSettings();
+        Assert.True(vm.ShowRxIsofrequencyDopplerButton);
+
+        vm.SetDopplerStrategy(DopplerStrategy.RxIsofrequency);
+        Assert.True(vm.IsRxIsofrequencyDopplerSelected);
+        Assert.False(vm.IsRxFixedDopplerSelected);
+
+        vm.SelectedMode = vm.AvailableModes.First(m => m.Type == "FT4");
+        Assert.False(vm.ShowRxIsofrequencyDopplerButton);
+        Assert.True(vm.IsFullDopplerSelected);
+        vm.SetDopplerStrategy(DopplerStrategy.RxIsofrequency);
+        Assert.True(vm.IsFullDopplerSelected);
+
+        vm.SelectedMode = vm.AvailableModes.First(m => m.Type == "SSB Transponder");
+        Assert.True(vm.IsRxIsofrequencyDopplerSelected);
+
+        var stored = settings.Current.FrequencySelections["RS-44"];
+        Assert.Equal(DopplerStrategy.RxIsofrequency, stored.GetDopplerStrategyForMode("SSB Transponder"));
+        Assert.Equal(DopplerStrategy.Full, stored.GetDopplerStrategyForMode("FT4"));
+    }
+
+    [Fact]
+    public void Turning_rx_isofrequency_off_runs_rx_fixed_and_keeps_the_saved_choice()
+    {
+        var settings = new TestSettingsService();
+        settings.Current.Rig.RxIsofrequencyDopplerEnabled = true;
+        var vm = CreateRs44ViewModel(settings);
+        vm.SetDopplerStrategy(DopplerStrategy.RxIsofrequency);
+        Assert.True(vm.IsRxIsofrequencyDopplerSelected);
+
+        settings.Current.Rig.RxIsofrequencyDopplerEnabled = false;
+        vm.RefreshRxIsofrequencyFromSettings();
+
+        Assert.False(vm.ShowRxIsofrequencyDopplerButton);
+        Assert.True(vm.IsRxFixedDopplerSelected);
+        Assert.Equal(DopplerStrategy.UplinkOnly, vm.DopplerStrategy);
+        Assert.Equal(
+            DopplerStrategy.RxIsofrequency,
+            settings.Current.FrequencySelections["RS-44"].GetDopplerStrategyForMode("SSB Transponder"));
+
+        settings.Current.Rig.RxIsofrequencyDopplerEnabled = true;
+        vm.RefreshRxIsofrequencyFromSettings();
+
+        Assert.True(vm.ShowRxIsofrequencyDopplerButton);
+        Assert.True(vm.IsRxIsofrequencyDopplerSelected);
+        Assert.Equal(DopplerStrategy.RxIsofrequency, vm.DopplerStrategy);
+    }
+
+    [Fact]
+    public void Saved_rx_isofrequency_loads_as_rx_fixed_while_the_option_is_off()
+    {
+        var settings = new TestSettingsService();
+        var selection = new SatelliteFrequencySelection { ModeType = "SSB Transponder" };
+        selection.SetDopplerStrategyForMode("SSB Transponder", DopplerStrategy.RxIsofrequency);
+        settings.Current.FrequencySelections["RS-44"] = selection;
+
+        var vm = CreateRs44ViewModel(settings);
+
+        Assert.True(vm.IsRxFixedDopplerSelected);
+        Assert.Equal(
+            DopplerStrategy.RxIsofrequency,
+            settings.Current.FrequencySelections["RS-44"].GetDopplerStrategyForMode("SSB Transponder"));
+
+        settings.Current.Rig.RxIsofrequencyDopplerEnabled = true;
+        vm.RefreshRxIsofrequencyFromSettings();
+        Assert.True(vm.IsRxIsofrequencyDopplerSelected);
+    }
+
+    [Fact]
+    public void Unrelated_panel_saves_keep_a_saved_rx_isofrequency_while_the_option_is_off()
+    {
+        var settings = new TestSettingsService();
+        var selection = new SatelliteFrequencySelection { ModeType = "SSB Transponder" };
+        selection.SetDopplerStrategyForMode("SSB Transponder", DopplerStrategy.RxIsofrequency);
+        settings.Current.FrequencySelections["RS-44"] = selection;
+        var vm = CreateRs44ViewModel(settings);
+        Assert.True(vm.IsRxFixedDopplerSelected);
+
+        // Mode changes and the CW toggle both save the selection.
+        vm.SelectedMode = vm.AvailableModes.First(m => m.Type == "FT4");
+        vm.SelectedMode = vm.AvailableModes.First(m => m.Type == "SSB Transponder");
+        vm.SetCwUplink(!vm.IsCwUplink);
+        vm.SetCwUplink(!vm.IsCwUplink);
+
+        Assert.True(vm.IsRxFixedDopplerSelected);
+        Assert.Equal(
+            DopplerStrategy.RxIsofrequency,
+            settings.Current.FrequencySelections["RS-44"].GetDopplerStrategyForMode("SSB Transponder"));
+    }
+
+    [Theory]
+    [InlineData(DopplerStrategy.Full)]
+    [InlineData(DopplerStrategy.DownlinkOnly)]
+    [InlineData(DopplerStrategy.UplinkOnly)]
+    public void Toggling_the_option_leaves_standard_choices_untouched(DopplerStrategy choice)
+    {
+        var settings = new TestSettingsService();
+        var vm = CreateRs44ViewModel(settings);
+        vm.SetDopplerStrategy(choice);
+
+        settings.Current.Rig.RxIsofrequencyDopplerEnabled = true;
+        vm.RefreshRxIsofrequencyFromSettings();
+        Assert.Equal(choice, vm.DopplerStrategy);
+        settings.Current.Rig.RxIsofrequencyDopplerEnabled = false;
+        vm.RefreshRxIsofrequencyFromSettings();
+
+        Assert.Equal(choice, vm.DopplerStrategy);
+        Assert.Equal(
+            choice,
+            settings.Current.FrequencySelections["RS-44"].GetDopplerStrategyForMode("SSB Transponder"));
+    }
+
+    private static FrequencyOverlayViewModel CreateRs44ViewModel(TestSettingsService settings)
+    {
+        var database = new TestSatelliteDatabaseService(
+        [
+            new SatelliteRadioEntry
+            {
+                Name = "RS-44",
+                Modes =
+                [
+                    new SatelliteTransponderMode
+                    {
+                        Type = "SSB Transponder",
+                        DownlinkKHz = 435_667,
+                        UplinkKHz = 145_937.61,
+                        DownlinkMode = "USB",
+                        UplinkMode = "LSB",
+                        Doppler = "REV"
+                    },
+                    new SatelliteTransponderMode
+                    {
+                        Type = "FT4",
+                        DownlinkKHz = 435_611,
+                        UplinkKHz = 145_993.61,
+                        DownlinkMode = "DATA-USB",
+                        UplinkMode = "DATA-LSB",
+                        Doppler = "REV"
+                    }
+                ]
+            }
+        ]);
+
+        var vm = new FrequencyOverlayViewModel(settings, database, LocalizationService.Instance);
+        vm.Update(new SatelliteTrackState
+        {
+            Name = "RS-44",
+            NoradId = "99999",
+            Subpoint = new GeoCoordinate(57, 18),
+            LookAngles = new LookAngles(180, 25, 800, 2.5)
+        });
+        return vm;
+    }
+
+    [Fact]
     public void EnsureOverlayWithinHost_clamps_position_using_measured_overlay_size()
     {
         var settings = new TestSettingsService();

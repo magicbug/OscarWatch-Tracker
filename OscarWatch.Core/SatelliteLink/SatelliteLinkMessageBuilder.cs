@@ -125,6 +125,8 @@ public static class SatelliteLinkMessageBuilder
     {
         DopplerStrategy.DownlinkOnly => "downlinkOnly",
         DopplerStrategy.UplinkOnly => "uplinkOnly",
+        // RX parked and uplink corrected, as for RX fixed, so existing receivers read it correctly.
+        DopplerStrategy.RxIsofrequency => "uplinkOnly",
         _ => "full"
     };
 

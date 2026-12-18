@@ -2857,6 +2857,9 @@
   <data name="Freq.DopplerRx">
     <value>RX</value>
   </data>
+  <data name="Freq.DopplerRxIsofrequency">
+    <value>ISO</value>
+  </data>
   <data name="Freq.DopplerFullToolTip">
     <value>对上行和下行都做多普勒校正。卫星上的频率保持不变。</value>
   </data>
@@ -2865,6 +2868,9 @@
   </data>
   <data name="Freq.DopplerRxFixedToolTip">
     <value>RX 固定：停住下行且不做多普勒校正，上行继续跟踪。</value>
+  </data>
+  <data name="Freq.DopplerRxIsofrequencyToolTip">
+    <value>RX 同频：下行固定，不做多普勒校正。上行同时补偿下行多普勒，自己的信号保持在接收频率上。</value>
   </data>
   <data name="Freq.Ctcss">
     <value>CTCSS</value>
@@ -2971,6 +2977,9 @@
   <data name="Freq.RxFixedOffsetHint">
     <value>RX 固定（仅上行多普勒）。{0}</value>
   </data>
+  <data name="Freq.RxIsofrequencyOffsetHint">
+    <value>RX 同频（上行承担两路多普勒）。{0}</value>
+  </data>
   <data name="Freq.DopplerFullHint">
     <value>全双工：上行和下行都跟踪多普勒。</value>
   </data>
@@ -2979,6 +2988,9 @@
   </data>
   <data name="Freq.DopplerRxFixedHint">
     <value>RX 固定：下行锁定；上行跟踪多普勒。</value>
+  </data>
+  <data name="Freq.DopplerRxIsofrequencyHint">
+    <value>RX 同频：下行不动；上行让自己的信号保持在其上。</value>
   </data>
   <data name="Freq.OperatingCwSideband">
     <value>上行 CW：接收保持 USB/LSB。Ctrl+W 切换。</value>
@@ -3654,6 +3666,12 @@
   </data>
   <data name="Settings.Radio.PassbandOnScreenTuneNote">
     <value>在通带图下方显示减号和加号，并可拖动标记，或在条带获得焦点时用左右键调谐。与接收旋钮相同的成对微调。默认关闭。</value>
+  </data>
+  <data name="Settings.Radio.RxIsofrequencyDoppler">
+    <value>RX 同频多普勒按钮</value>
+  </data>
+  <data name="Settings.Radio.RxIsofrequencyDopplerNote">
+    <value>在下行为 USB、LSB 或 CW 的线性转发器上增加第四个多普勒按钮 ISO。接收机停在你调谐的频率，上行随之调整，自己的信号在整个过境期间都回到该频率（类似 PstRotator 的 UP 和 UP-DV）。FT4、FT8 和其他数据模式保持标准多普勒控制。默认关闭。</value>
   </data>
   <data name="Settings.Radio.UplinkResume">
     <value>旋钮停止后上行 CAT 等待（毫秒）</value>
