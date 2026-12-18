@@ -390,8 +390,12 @@ public class FrequencyOverlayRigContextTests
             }
         ]);
 
-        var propagator = new CountingPropagator();
-        var vm = new FrequencyOverlayViewModel(settings, database, LocalizationService.Instance, propagator);
+        var now = new DateTime(2026, 6, 15, 12, 0, 0, DateTimeKind.Utc);
+        var propagator = new CountingPropagator(() => now);
+        var vm = new FrequencyOverlayViewModel(settings, database, LocalizationService.Instance, propagator)
+        {
+            RangeRateClock = () => now
+        };
         var state = new SatelliteTrackState
         {
             Name = "JO-97",
@@ -404,21 +408,32 @@ public class FrequencyOverlayRigContextTests
         var callsAfterUpdate = propagator.LookAngleCalls;
         Assert.True(callsAfterUpdate >= 2, "Expected lead slope + lead probe calls on initial Update.");
 
-        // Same-tick RigTrackingContext and CloudlogUpdate reuse the cached ResolveRangeRates result.
+        // Same frozen clock: RigTrackingContext and CloudlogUpdate reuse the cached ResolveRangeRates result.
         var ctx = vm.TryBuildRigTrackingContext(state);
         var cloudlog = vm.TryBuildCloudlogUpdate(state);
         Assert.NotNull(ctx);
         Assert.NotNull(cloudlog);
         Assert.Equal(callsAfterUpdate, propagator.LookAngleCalls);
 
-        // Changing a lead setting invalidates the cache immediately.
+        // Still within 150 ms TTL -> cache hit.
+        now = now.AddMilliseconds(100);
+        Assert.NotNull(vm.TryBuildRigTrackingContext(state));
+        Assert.Equal(callsAfterUpdate, propagator.LookAngleCalls);
+
+        // Changing a lead setting on the exact same frozen instant invalidates the cache via key mismatch (not TTL).
         settings.Current.Rig.DopplerCatLeadMs = 900;
         var ctx2 = vm.TryBuildRigTrackingContext(state);
         Assert.NotNull(ctx2);
-        Assert.True(propagator.LookAngleCalls > callsAfterUpdate);
+        var callsAfterSettingChange = propagator.LookAngleCalls;
+        Assert.True(callsAfterSettingChange > callsAfterUpdate);
+
+        // Advancing past the 150 ms TTL expires the cache even with identical key.
+        now = now.AddMilliseconds(200);
+        Assert.NotNull(vm.TryBuildRigTrackingContext(state));
+        Assert.True(propagator.LookAngleCalls > callsAfterSettingChange);
     }
 
-    private sealed class CountingPropagator : IOrbitPropagator
+    private sealed class CountingPropagator(Func<DateTime> clock) : IOrbitPropagator
     {
         public int LookAngleCalls { get; private set; }
         public IReadOnlyCollection<string> LoadedNoradIds => ["22222"];
@@ -432,7 +447,7 @@ public class FrequencyOverlayRigContextTests
         {
             LookAngleCalls++;
             // Steep slope (~0.06 km/s^2) so DopplerCatLead engages blend > 0 and probes lead time.
-            var rate = 1.2 + 0.06 * (utc - DateTime.UtcNow).TotalSeconds;
+            var rate = 1.2 + 0.06 * (utc - clock()).TotalSeconds;
             return new LookAngles(180, 45, 700, rate);
         }
     }

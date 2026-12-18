@@ -52,14 +52,20 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         double SiteLonDeg,
         double SiteAltMeters);
 
+    private sealed record RangeRateCacheEntry(
+        RangeRateCacheKey Key,
+        DateTime AtUtc,
+        DopplerLeadRangeRates Rates);
+
     private SatelliteRadioEntry? _currentEntry;
     private SatelliteRadioEntry? _lastNoticeEntry;
     private DateTime _lastNoticeUtcDate = DateTime.MinValue;
     private string? _lastNoticeModeType;
-    private RangeRateCacheKey? _cachedRangeRateKey;
-    private DateTime _cachedRangeRateAtUtc = DateTime.MinValue;
-    private DopplerLeadRangeRates _cachedRangeRates;
+    private volatile RangeRateCacheEntry? _cachedRangeRate;
     private bool _isLoadingSelection;
+
+    /// <summary>Clock seam for deterministic range-rate cache lifetime testing.</summary>
+    internal Func<DateTime> RangeRateClock { get; set; } = static () => DateTime.UtcNow;
     private double _lastRangeRateKmPerSec;
     private SatelliteTrackState? _lastTrackState;
     private DateTime _displayUtc = DateTime.UtcNow;
@@ -789,7 +795,7 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         var site = _settings.Current.GroundStation;
         var downlinkMode = SelectedMode?.DownlinkMode;
         var uplinkMode = SelectedMode?.UplinkMode;
-        var now = DateTime.UtcNow;
+        var now = RangeRateClock();
 
         var key = new RangeRateCacheKey(
             state,
@@ -804,12 +810,13 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
             site.LongitudeDeg,
             site.AltitudeMetersAsl);
 
-        if (_cachedRangeRateKey is { } prevKey
-            && prevKey == key
-            && now >= _cachedRangeRateAtUtc
-            && (now - _cachedRangeRateAtUtc) < RangeRateCacheLifetime)
+        var cached = _cachedRangeRate;
+        if (cached is not null
+            && cached.Key == key
+            && now >= cached.AtUtc
+            && (now - cached.AtUtc) < RangeRateCacheLifetime)
         {
-            return _cachedRangeRates;
+            return cached.Rates;
         }
 
         var resolved = DopplerCatLead.ResolveRangeRates(
@@ -820,9 +827,7 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
             now,
             downlinkMode,
             uplinkMode);
-        _cachedRangeRateKey = key;
-        _cachedRangeRateAtUtc = now;
-        _cachedRangeRates = resolved;
+        _cachedRangeRate = new RangeRateCacheEntry(key, now, resolved);
         return resolved;
     }
 

@@ -12,8 +12,10 @@ public static class MoonSkyArcBuilder
     public static IReadOnlyList<SkyPlotPathPoint> Build(
         StationPosition station,
         MoonVisibilityRule rule,
-        DateTime utc)
+        DateTime utc,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (!double.IsFinite(station.LatitudeDeg)
             || !double.IsFinite(station.LongitudeDeg)
             || !double.IsFinite(station.HeightMetres))
@@ -22,7 +24,7 @@ public static class MoonSkyArcBuilder
         }
 
         var horizonRule = new MoonVisibilityRule(0.0, rule.MaximumElevationDeg, null);
-        var windows = MoonWindows.Find(horizonRule, station, utc.AddHours(-16), utc.AddHours(28));
+        var windows = MoonWindows.Find(horizonRule, station, utc.AddHours(-16), utc.AddHours(28), cancellationToken);
         PassInfo? activeOrNext = null;
         for (var i = 0; i < windows.Count; i++)
         {
@@ -38,10 +40,16 @@ public static class MoonSkyArcBuilder
 
         var points = new List<SkyPlotPathPoint>();
         for (var t = win.AosUtc; t <= win.LosUtc; t += SampleStep)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
             TryAdd(station, t, points);
+        }
 
         if (win.LosUtc > win.AosUtc)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
             TryAdd(station, win.LosUtc, points);
+        }
 
         return points;
     }
