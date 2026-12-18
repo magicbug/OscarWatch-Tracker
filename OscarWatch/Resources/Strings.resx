@@ -8624,13 +8624,13 @@ Latest: {1} ({2})</value>
     <value>Backward-compatible Reed-Solomon FEC for 1200 AFSK (compatible with Direwolf and UZ7HO). Keep on Receive only for congested shared satellite digipeaters such as ISS.</value>
   </data>
   <data name="Menu.Tools.Ssdv" xml:space="preserve">
-    <value>SSDV</value>
+    <value>_OscarWatch SSDV</value>
   </data>
   <data name="Window.Ssdv.Title" xml:space="preserve">
-    <value>SSDV Receiver</value>
+    <value>OscarWatch SSDV</value>
   </data>
   <data name="Window.SsdvSettings.Title" xml:space="preserve">
-    <value>SSDV Settings</value>
+    <value>OscarWatch SSDV settings</value>
   </data>
   <data name="Ssdv.OpenSettings" xml:space="preserve">
     <value>Settings</value>

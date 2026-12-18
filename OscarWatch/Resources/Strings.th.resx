@@ -8624,13 +8624,13 @@ LOS: {2}
     <value>Reed-Solomon FEC ที่เข้ากันได้ย้อนหลังสำหรับ 1200 AFSK (ใช้งานร่วมกับ Direwolf และ UZ7HO ได้) ควรตั้งเป็นรับอย่างเดียวสำหรับดิจิพีทเตอร์ดาวเทียมที่หนาแน่น เช่น ISS</value>
   </data>
   <data name="Menu.Tools.Ssdv" xml:space="preserve">
-    <value>SSDV</value>
+    <value>_OscarWatch SSDV</value>
   </data>
   <data name="Window.Ssdv.Title" xml:space="preserve">
-    <value>ตัวรับสัญญาณ SSDV</value>
+    <value>OscarWatch SSDV</value>
   </data>
   <data name="Window.SsdvSettings.Title" xml:space="preserve">
-    <value>การตั้งค่า SSDV</value>
+    <value>การตั้งค่า OscarWatch SSDV</value>
   </data>
   <data name="Ssdv.OpenSettings" xml:space="preserve">
     <value>การตั้งค่า</value>

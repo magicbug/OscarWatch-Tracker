@@ -8624,13 +8624,13 @@ LOS: {2}
     <value>Обратно совместимый код Рида-Соломона для 1200 AFSK (совместим с Direwolf и UZ7HO). Для загруженных спутниковых диджипитеров, таких как МКС, оставьте режим Только приём.</value>
   </data>
   <data name="Menu.Tools.Ssdv" xml:space="preserve">
-    <value>SSDV</value>
+    <value>_OscarWatch SSDV</value>
   </data>
   <data name="Window.Ssdv.Title" xml:space="preserve">
-    <value>Приёмник SSDV</value>
+    <value>OscarWatch SSDV</value>
   </data>
   <data name="Window.SsdvSettings.Title" xml:space="preserve">
-    <value>Настройки SSDV</value>
+    <value>Настройки OscarWatch SSDV</value>
   </data>
   <data name="Ssdv.OpenSettings" xml:space="preserve">
     <value>Настройки</value>

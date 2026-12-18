@@ -8624,13 +8624,13 @@ Aktuell: {1} ({2})</value>
     <value>Abwärtskompatible Reed-Solomon-FEC für 1200 AFSK (kompatibel mit Direwolf und UZ7HO). Für stark belegte Satelliten-Digipeater wie die ISS auf Nur Empfang lassen.</value>
   </data>
   <data name="Menu.Tools.Ssdv" xml:space="preserve">
-    <value>SSDV</value>
+    <value>_OscarWatch SSDV</value>
   </data>
   <data name="Window.Ssdv.Title" xml:space="preserve">
-    <value>SSDV-Empfänger</value>
+    <value>OscarWatch SSDV</value>
   </data>
   <data name="Window.SsdvSettings.Title" xml:space="preserve">
-    <value>SSDV-Einstellungen</value>
+    <value>OscarWatch SSDV-Einstellungen</value>
   </data>
   <data name="Ssdv.OpenSettings" xml:space="preserve">
     <value>Einstellungen</value>

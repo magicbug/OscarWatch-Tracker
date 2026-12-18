@@ -1,12 +1,12 @@
 # SSDV image reception
 
-OscarWatch includes a pure-C# SSDV (Slow Scan Digital Video) decoder under **Tools → SSDV**. It decodes standard 256-byte SSDV packets (`0x66` Normal FEC with CCSDS RS(255,223) and `0x67` No-FEC), supports `daniestevez/ssdv-fec` GF(2^16) erasure recovery, and reconstructs partial or complete JPEG images progressively.
+OscarWatch includes a pure-C# SSDV (Slow Scan Digital Video) decoder under **Tools → OscarWatch SSDV**. It decodes standard 256-byte SSDV packets (`0x66` Normal FEC with CCSDS RS(255,223) and `0x67` No-FEC), supports `daniestevez/ssdv-fec` GF(2^16) erasure recovery, and reconstructs partial or complete JPEG images progressively.
 
 ## 1. Try SSDV offline with sample files
 
 You do not need to wait for a satellite pass to verify your setup. Reference packet and audio fixtures are published at **https://sstv.org.uk/docs/samples/**:
 
-1. Open **Tools → SSDV**.
+1. Open **Tools → OscarWatch SSDV**.
 2. **Packet file import:** Click **Import .ssdv...** and open either `ssdv-normal/packets.ssdv` (63 Normal-FEC packets) or `ssdv-nofec/packets.ssdv` (54 No-FEC packets). The `320×256` test card appears immediately in the preview and gallery.
 3. **WAV demodulation:** Select the **IO-86 / 1k2 AFSK (IL2P / AX.25)** profile, click **Decode WAV...**, and open `ssdv-normal/sample.wav` or `ssdv-nofec/sample.wav` (48 kHz mono 1200-baud AX.25/SSDV).
 4. **On-orbit HADES-SA I/Q replay:** Select **HADES (FSK 0xBF35)**, click **Decode WAV...**, and open a 50 kHz stereo I/Q capture (for example from `N6RFM/HADESx-Decoder`).

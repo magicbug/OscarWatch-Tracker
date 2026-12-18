@@ -8624,13 +8624,13 @@
     <value>向后兼容的 1200 AFSK 里德-所罗门前向纠错（兼容 Direwolf 和 UZ7HO）。在 ISS 等繁忙卫星数字中继上建议保持仅接收。</value>
   </data>
   <data name="Menu.Tools.Ssdv" xml:space="preserve">
-    <value>SSDV</value>
+    <value>_OscarWatch SSDV</value>
   </data>
   <data name="Window.Ssdv.Title" xml:space="preserve">
-    <value>SSDV 接收器</value>
+    <value>OscarWatch SSDV</value>
   </data>
   <data name="Window.SsdvSettings.Title" xml:space="preserve">
-    <value>SSDV 设置</value>
+    <value>OscarWatch SSDV 设置</value>
   </data>
   <data name="Ssdv.OpenSettings" xml:space="preserve">
     <value>设置</value>

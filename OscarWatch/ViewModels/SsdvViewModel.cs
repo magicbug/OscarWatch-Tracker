@@ -712,7 +712,7 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
     {
         var shouldHold = KeepAwakeWhileListening && IsRunning;
         if (shouldHold && _keepAwakeLease is null)
-            _keepAwakeLease = _keepAwake.Acquire("SSDV live reception");
+            _keepAwakeLease = _keepAwake.Acquire("OscarWatch SSDV is listening for pictures");
         else if (!shouldHold && _keepAwakeLease is not null)
         {
             _keepAwakeLease.Dispose();

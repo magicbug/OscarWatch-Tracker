@@ -8624,13 +8624,13 @@ Está utilizando la versión {0}.
     <value>FEC Reed-Solomon retrocompatible para 1200 AFSK (compatible con Direwolf y UZ7HO). Mantenlo en Solo recepción para digipeaters satelitales congestionados como la ISS.</value>
   </data>
   <data name="Menu.Tools.Ssdv" xml:space="preserve">
-    <value>SSDV</value>
+    <value>_OscarWatch SSDV</value>
   </data>
   <data name="Window.Ssdv.Title" xml:space="preserve">
-    <value>Receptor SSDV</value>
+    <value>OscarWatch SSDV</value>
   </data>
   <data name="Window.SsdvSettings.Title" xml:space="preserve">
-    <value>Ajustes de SSDV</value>
+    <value>Ajustes de OscarWatch SSDV</value>
   </data>
   <data name="Ssdv.OpenSettings" xml:space="preserve">
     <value>Ajustes</value>

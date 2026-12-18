@@ -8624,13 +8624,13 @@ LOS: {2} UTC
     <value>1200 AFSK 用の後方互換リード・ソロモン FEC (Direwolf・UZ7HO 互換)。ISS などの混雑した衛星デジピータでは「受信のみ」を推奨します。</value>
   </data>
   <data name="Menu.Tools.Ssdv" xml:space="preserve">
-    <value>SSDV</value>
+    <value>_OscarWatch SSDV</value>
   </data>
   <data name="Window.Ssdv.Title" xml:space="preserve">
-    <value>SSDV 受信機</value>
+    <value>OscarWatch SSDV</value>
   </data>
   <data name="Window.SsdvSettings.Title" xml:space="preserve">
-    <value>SSDV 設定</value>
+    <value>OscarWatch SSDV 設定</value>
   </data>
   <data name="Ssdv.OpenSettings" xml:space="preserve">
     <value>設定</value>
