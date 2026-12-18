@@ -1,3 +1,4 @@
+using CosineKitty;
 using OscarWatch.Core.Models;
 
 namespace OscarWatch.Core.Eme;
@@ -73,7 +74,70 @@ public static class EmePlannerCompute
 
         var homeWin = FirstWindowOnDay(homeWindowsOnDay(home, effectiveHomeRule, dayStart, dayEnd));
         var dxWin = dx is null ? null : FirstWindowOnDay(homeWindowsOnDay(dx.Position, dxRule, dayStart, dayEnd));
+        return BuildSkyViewFromWindows(home, dx, homeWin, dxWin, dayStart, dayEnd, cursorUtc, mutualWindows);
 
+        static IReadOnlyList<PassInfo> homeWindowsOnDay(
+            StationPosition station, MoonVisibilityRule rule, DateTime start, DateTime end) =>
+            MoonWindows.Find(rule, station, start.AddHours(-12), end.AddHours(12))
+                .Where(w => w.LosUtc > start && w.AosUtc < end).ToList();
+    }
+
+    /// <summary>
+    /// Builds polar sky arcs from already-computed day windows (avoiding redundant 48-hour <see cref="MoonWindows.Find"/> scans).
+    /// </summary>
+    public static EmePlannerSkyViewData BuildSkyViewFromOutlook(
+        StationPosition home,
+        EmeDxStation? dx,
+        EmePlannerDayOutlook dayOutlook,
+        DateTime cursorUtc)
+    {
+        var dayStart = DateTime.SpecifyKind(dayOutlook.DateUtc.Date, DateTimeKind.Utc);
+        var dayEnd = dayStart.AddDays(1);
+        return BuildSkyViewFromWindows(
+            home,
+            dx,
+            FirstWindowOnDay(dayOutlook.HomeWindows),
+            dx is null ? null : FirstWindowOnDay(dayOutlook.DxWindows),
+            dayStart,
+            dayEnd,
+            cursorUtc,
+            dayOutlook.MutualWindows);
+    }
+
+    /// <summary>
+    /// Updates only the cursor azimuth/elevation markers on an existing sky view without rebuilding arcs or re-scanning windows.
+    /// </summary>
+    public static EmePlannerSkyViewData UpdateSkyViewCursor(
+        EmePlannerSkyViewData existing,
+        StationPosition home,
+        EmeDxStation? dx,
+        DateTime cursorUtc)
+    {
+        var homeSample = MoonEphemeris.HorizonAt(cursorUtc, home.LatitudeDeg, home.LongitudeDeg, home.HeightMetres);
+        MoonHorizonSample? dxSample = dx is null
+            ? null
+            : MoonEphemeris.HorizonAt(cursorUtc, dx.Position.LatitudeDeg, dx.Position.LongitudeDeg, dx.Position.HeightMetres);
+
+        return existing with
+        {
+            CursorUtc = cursorUtc,
+            CursorHomeAz = homeSample?.AzimuthDeg ?? 0,
+            CursorHomeEl = homeSample?.ElevationDeg ?? 0,
+            CursorDxAz = dxSample?.AzimuthDeg ?? 0,
+            CursorDxEl = dxSample?.ElevationDeg ?? 0
+        };
+    }
+
+    private static EmePlannerSkyViewData BuildSkyViewFromWindows(
+        StationPosition home,
+        EmeDxStation? dx,
+        PassInfo? homeWin,
+        PassInfo? dxWin,
+        DateTime dayStart,
+        DateTime dayEnd,
+        DateTime cursorUtc,
+        IReadOnlyList<(DateTime StartUtc, DateTime EndUtc)> mutualWindows)
+    {
         var homeArc = homeWin is null ? [] : ArcForWindow(home, homeWin);
         var dxArc = dxWin is null || dx is null ? [] : ArcForWindow(dx.Position, dxWin);
 
@@ -83,10 +147,10 @@ public static class EmePlannerCompute
             ? []
             : ArcForInterval(dx.Position, dayMutual[0].StartUtc, dayMutual[0].EndUtc);
 
-        var homeSample = MoonEphemeris.At(cursorUtc, home.LatitudeDeg, home.LongitudeDeg, home.HeightMetres);
-        MoonSample? dxSample = dx is null
+        var homeSample = MoonEphemeris.HorizonAt(cursorUtc, home.LatitudeDeg, home.LongitudeDeg, home.HeightMetres);
+        MoonHorizonSample? dxSample = dx is null
             ? null
-            : MoonEphemeris.At(cursorUtc, dx.Position.LatitudeDeg, dx.Position.LongitudeDeg, dx.Position.HeightMetres);
+            : MoonEphemeris.HorizonAt(cursorUtc, dx.Position.LatitudeDeg, dx.Position.LongitudeDeg, dx.Position.HeightMetres);
 
         return new EmePlannerSkyViewData(
             homeArc, dxArc, mutualHome, mutualDx,
@@ -95,11 +159,6 @@ public static class EmePlannerCompute
             homeSample?.ElevationDeg ?? 0,
             dxSample?.AzimuthDeg ?? 0,
             dxSample?.ElevationDeg ?? 0);
-
-        static IReadOnlyList<PassInfo> homeWindowsOnDay(
-            StationPosition station, MoonVisibilityRule rule, DateTime start, DateTime end) =>
-            MoonWindows.Find(rule, station, start.AddHours(-12), end.AddHours(12))
-                .Where(w => w.LosUtc > start && w.AosUtc < end).ToList();
     }
 
     public static IReadOnlyList<EmePlannerElevationSample> BuildElevationSeries(
@@ -112,9 +171,13 @@ public static class EmePlannerCompute
         IReadOnlyList<(DateTime StartUtc, DateTime EndUtc)> mutualWindows)
     {
         var dayStart = DateTime.SpecifyKind(dayUtc.Date, DateTimeKind.Utc);
-        var samples = new List<EmePlannerElevationSample>();
+        Observer? homeObserver = double.IsFinite(home.LatitudeDeg) && double.IsFinite(home.LongitudeDeg)
+            && double.IsFinite(home.HeightMetres) && Math.Abs(home.LatitudeDeg) <= 90
+            ? new Observer(home.LatitudeDeg, home.LongitudeDeg, home.HeightMetres)
+            : null;
+        var samples = new List<EmePlannerElevationSample>(288);
         for (var t = dayStart; t < dayStart.AddDays(1); t += ElevationStep)
-            samples.Add(SampleAt(t, home, dx, frequencyMHz, solarFluxSfu, circularPolarisation, mutualWindows));
+            samples.Add(SampleAt(t, home, homeObserver, dx, frequencyMHz, solarFluxSfu, circularPolarisation, mutualWindows));
         return samples;
     }
 
@@ -226,6 +289,7 @@ public static class EmePlannerCompute
     private static EmePlannerElevationSample SampleAt(
         DateTime utc,
         StationPosition home,
+        Observer? homeObserver,
         EmeDxStation? dx,
         double frequencyMHz,
         double solarFluxSfu,
@@ -237,11 +301,9 @@ public static class EmePlannerCompute
             ? null
             : MoonEphemeris.At(utc, dx.Position.LatitudeDeg, dx.Position.LongitudeDeg, dx.Position.HeightMetres);
 
-        var inMutual = mutualWindows.Any(m => utc >= m.StartUtc && utc <= m.EndUtc);
-        var sky = homeSample is null
-            ? null
-            : MoonSkyContext.At(utc, home, frequencyMHz, null, homeSample.DistanceKm);
-        var noise = GalacticSkyNoise.At(utc, home, frequencyMHz);
+        var (sunTooClose, galacticTooClose, noise) = homeSample is not null && homeObserver is { } obs
+            ? MoonSkyContext.ProximityAndNoiseAt(utc, obs, frequencyMHz, null)
+            : (false, false, null);
         double? polOffset = null;
         double? mutualDoppler = null;
         if (homeSample is not null && dxSample is not null && dx is not null
@@ -263,8 +325,8 @@ public static class EmePlannerCompute
             noise?.SkyTemperatureK,
             polOffset,
             mutualDoppler,
-            sky?.SunTooClose == true,
-            sky?.GalacticCentreTooClose == true,
+            sunTooClose,
+            galacticTooClose,
             polBand);
     }
 
@@ -303,8 +365,11 @@ public static class EmePlannerCompute
                 homeSample, home.LatitudeDeg, dxSample, dx.Position.LatitudeDeg);
         }
 
-        var noise = GalacticSkyNoise.At(utc, home, frequencyMHz);
-        var sky = MoonSkyContext.At(utc, home, frequencyMHz, beamwidthDeg, homeSample.DistanceKm);
+        var (sky, moonRaJ2000, moonDecJ2000) = MoonSkyContext.AtWithMoonEquatorial(
+            utc, home, frequencyMHz, beamwidthDeg, homeSample.DistanceKm);
+        var noise = sky is not null
+            ? GalacticSkyNoise.FromEquatorial(moonRaJ2000, moonDecJ2000, frequencyMHz)
+            : GalacticSkyNoise.At(utc, home, frequencyMHz);
         return new WindowMetrics(
             EmeLinkMath.ExtraPathLossDb(homeSample.DistanceKm),
             homeSample.DeclinationDeg,
@@ -348,11 +413,15 @@ public static class EmePlannerCompute
         StationPosition station, DateTime start, DateTime end)
     {
         var points = new List<SkyPlotPathPoint>();
+        if (!double.IsFinite(station.LatitudeDeg) || !double.IsFinite(station.LongitudeDeg)
+            || !double.IsFinite(station.HeightMetres) || Math.Abs(station.LatitudeDeg) > 90)
+            return points;
+        var observer = new Observer(station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
         var step = TimeSpan.FromMinutes(10);
         for (var t = start; t <= end; t += step)
         {
-            var s = MoonEphemeris.At(t, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
-            if (s is null || s.ElevationDeg < 0)
+            var sOpt = MoonEphemeris.HorizonAt(t, observer);
+            if (sOpt is not { } s || s.ElevationDeg < 0)
                 continue;
             var p = new SkyPlotPathPoint(s.AzimuthDeg, s.ElevationDeg);
             if (points.Count == 0 || points[^1] != p)

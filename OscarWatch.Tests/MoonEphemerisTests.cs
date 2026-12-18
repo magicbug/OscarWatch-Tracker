@@ -158,4 +158,28 @@ public sealed class MoonEphemerisTests(ITestOutputHelper output)
         Assert.Equal(a.ElevationDeg, b.ElevationDeg);
         Assert.Equal(DateTimeKind.Utc, a.TimeUtc.Kind);
     }
+
+    [Theory]
+    [MemberData(nameof(Indexes))]
+    public void HorizonAt_matches_At_azimuth_and_elevation_exactly(int index)
+    {
+        var r = References[index];
+        var full = MoonEphemeris.At(r.Utc, r.Lat, r.Lon, r.Height);
+        var horizon = MoonEphemeris.HorizonAt(r.Utc, r.Lat, r.Lon, r.Height);
+        Assert.NotNull(full);
+        Assert.NotNull(horizon);
+        Assert.Equal(full.TimeUtc, horizon.Value.TimeUtc);
+        Assert.Equal(full.AzimuthDeg, horizon.Value.AzimuthDeg);
+        Assert.Equal(full.ElevationDeg, horizon.Value.ElevationDeg);
+    }
+
+    [Theory]
+    [InlineData(double.NaN, 0, 0)]
+    [InlineData(0, double.PositiveInfinity, 0)]
+    [InlineData(0, 0, double.NaN)]
+    [InlineData(95, 0, 0)]
+    public void HorizonAt_returns_null_for_invalid_station(double lat, double lon, double height)
+    {
+        Assert.Null(MoonEphemeris.HorizonAt(new DateTime(2026, 11, 16, 0, 0, 0, DateTimeKind.Utc), lat, lon, height));
+    }
 }

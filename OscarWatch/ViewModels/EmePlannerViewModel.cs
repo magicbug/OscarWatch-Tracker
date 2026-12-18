@@ -22,6 +22,7 @@ public sealed partial class EmePlannerViewModel : ViewModelBase, IDisposable
 
     private CancellationTokenSource? _computeCts;
     private int _computeGeneration;
+    private int _dayDetailsGeneration;
     private readonly Dictionary<string, EmePlannerPlan> _planCache = new(StringComparer.Ordinal);
     private DispatcherTimer? _countdownTimer;
     private bool _disposed;
@@ -147,11 +148,14 @@ public sealed partial class EmePlannerViewModel : ViewModelBase, IDisposable
 
     public void OnElevationSampleHovered(EmePlannerElevationSample sample)
     {
+        if (CursorUtc == sample.Utc && SkyViewData is not null && FactRows.Count > 0)
+            return;
+
         CursorUtc = sample.Utc;
         MapDisplayUtc = sample.Utc;
         ChartTooltipText = BuildTooltip(sample);
-        UpdateFactsAt(sample.Utc);
-        UpdateSkyView();
+        UpdateFactsAt(sample.Utc, sample.SkyTempK);
+        UpdateSkyViewCursor();
     }
 
     private void LoadFromSettings()
@@ -253,6 +257,7 @@ public sealed partial class EmePlannerViewModel : ViewModelBase, IDisposable
 
     private void UpdateSelectedDayDetails()
     {
+        var dayGeneration = Interlocked.Increment(ref _dayDetailsGeneration);
         var gs = _settings.Current.GroundStation;
         var eme = _settings.Current.Eme;
         var home = new StationPosition(gs.LatitudeDeg, gs.LongitudeDeg, gs.AltitudeMetersAsl);
@@ -265,20 +270,27 @@ public sealed partial class EmePlannerViewModel : ViewModelBase, IDisposable
         var mask = eme.UseHorizonMask ? gs.HorizonMask : null;
         var mhz = eme.FrequencyMHzFor(SelectedBand.Id);
         var flux = eme.EffectiveSolarFlux().FluxSfu;
+        var cursorUtc = CursorUtc;
+        var mutual = SelectedDayMutual;
+        var circular = eme.IsCircular(SelectedBand.Id);
+        var useHorizonMask = eme.UseHorizonMask;
 
         _ = Task.Run(() =>
         {
-            var sky = EmePlannerCompute.BuildSkyView(
-                home, dx, homeRule, dxRule, mask, eme.UseHorizonMask, day, CursorUtc, SelectedDayMutual);
+            var sky = dayOutlook is not null
+                ? EmePlannerCompute.BuildSkyViewFromOutlook(home, dx, dayOutlook, cursorUtc)
+                : EmePlannerCompute.BuildSkyView(home, dx, homeRule, dxRule, mask, useHorizonMask, day, cursorUtc, mutual);
             var elev = EmePlannerCompute.BuildElevationSeries(
-                home, dx, mhz, flux, eme.IsCircular(SelectedBand.Id), day, SelectedDayMutual);
+                home, dx, mhz, flux, circular, day, mutual);
             return (sky, elev);
         }).ContinueWith(t =>
         {
-            if (!t.IsCompletedSuccessfully || t.Result == default)
+            if (_disposed || dayGeneration != Volatile.Read(ref _dayDetailsGeneration) || !t.IsCompletedSuccessfully || t.Result == default)
                 return;
             Dispatcher.UIThread.Post(() =>
             {
+                if (_disposed || dayGeneration != Volatile.Read(ref _dayDetailsGeneration))
+                    return;
                 SkyViewData = t.Result.sky;
                 ElevationSamples = t.Result.elev;
                 BuildStationTable(dayOutlook);
@@ -287,12 +299,26 @@ public sealed partial class EmePlannerViewModel : ViewModelBase, IDisposable
         });
     }
 
-    private void UpdateSkyView()
+    private void UpdateSkyViewCursor()
     {
         var gs = _settings.Current.GroundStation;
-        var eme = _settings.Current.Eme;
         var home = new StationPosition(gs.LatitudeDeg, gs.LongitudeDeg, gs.AltitudeMetersAsl);
         var dx = EmeDxStation.TryParse(DxLocatorText);
+
+        if (SkyViewData is { } existing)
+        {
+            SkyViewData = EmePlannerCompute.UpdateSkyViewCursor(existing, home, dx, CursorUtc);
+            return;
+        }
+
+        var dayOutlook = DayOutlooks.FirstOrDefault(d => d.DateUtc.Date == SelectedDayUtc.Date);
+        if (dayOutlook is not null)
+        {
+            SkyViewData = EmePlannerCompute.BuildSkyViewFromOutlook(home, dx, dayOutlook, CursorUtc);
+            return;
+        }
+
+        var eme = _settings.Current.Eme;
         var homeRule = new MoonVisibilityRule(eme.ElevationLimitDeg, eme.MaximumElevationDeg, null);
         SkyViewData = EmePlannerCompute.BuildSkyView(
             home, dx, homeRule, homeRule, gs.HorizonMask, eme.UseHorizonMask,
@@ -315,13 +341,12 @@ public sealed partial class EmePlannerViewModel : ViewModelBase, IDisposable
         StationTableRows = rows;
     }
 
-    private void UpdateFactsAt(DateTime utc)
+    private void UpdateFactsAt(DateTime utc, double? precomputedSkyTempK = null)
     {
         var gs = _settings.Current.GroundStation;
         var eme = _settings.Current.Eme;
         var home = new StationPosition(gs.LatitudeDeg, gs.LongitudeDeg, gs.AltitudeMetersAsl);
         var mhz = eme.FrequencyMHzFor(SelectedBand.Id);
-        var beam = eme.BeamwidthFor(SelectedBand.Id);
         var sample = MoonEphemeris.At(utc, home.LatitudeDeg, home.LongitudeDeg, home.HeightMetres);
         if (sample is null)
         {
@@ -329,8 +354,8 @@ public sealed partial class EmePlannerViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        var sky = MoonSkyContext.At(utc, home, mhz, beam, sample.DistanceKm);
-        var noise = GalacticSkyNoise.At(utc, home, mhz);
+        var phase = MoonSkyContext.PhaseAt(utc);
+        var skyTempK = precomputedSkyTempK ?? GalacticSkyNoise.At(utc, home, mhz)?.SkyTemperatureK;
         var extra = EmeLinkMath.ExtraPathLossDb(sample.DistanceKm);
         var delay = EmeLinkMath.EchoDelaySeconds(sample.DistanceKm);
         double? echo = EmeLinkMath.IsValidFrequency(mhz)
@@ -344,12 +369,12 @@ public sealed partial class EmePlannerViewModel : ViewModelBase, IDisposable
         var culture = CultureInfo.CurrentCulture;
         FactRows =
         [
-            new(_l.Get("EmePlanner.Facts.Phase"), sky?.Phase.ToString() ?? "-"),
+            new(_l.Get("EmePlanner.Facts.Phase"), phase?.ToString() ?? "-"),
             new(_l.Get("EmePlanner.Facts.Distance"), string.Format(culture, "{0:N0} km", sample.DistanceKm)),
             new(_l.Get("EmePlanner.Facts.Declination"), string.Format(culture, "{0:F1}°", sample.DeclinationDeg)),
             new(_l.Get("EmePlanner.Facts.Degradation"), string.Format(culture, "{0:F2} dB", extra)),
             new(_l.Get("EmePlanner.Facts.EchoDelay"), string.Format(culture, "{0:F3} s", delay)),
-            new(_l.Get("EmePlanner.Facts.SkyNoise"), noise is null ? "-" : string.Format(culture, "{0:F0} K", noise.SkyTemperatureK)),
+            new(_l.Get("EmePlanner.Facts.SkyNoise"), skyTempK is not { } temp ? "-" : string.Format(culture, "{0:F0} K", temp)),
             new(_l.Get("EmePlanner.Facts.Libration"), lib is null ? "-" : string.Format(culture, "{0:F0} Hz", lib)),
             new(_l.Get("EmePlanner.Facts.OwnEcho"), echo is null ? "-" : string.Format(culture, "{0:+#,##0;-#,##0;0} Hz", echo)),
             new(_l.Get("EmePlanner.Facts.Quality"), dayScore?.ToString(culture) ?? "-")
@@ -449,6 +474,8 @@ public sealed partial class EmePlannerViewModel : ViewModelBase, IDisposable
             return;
         _disposed = true;
         _computeCts?.Cancel();
+        _computeCts?.Dispose();
+        _computeCts = null;
         _countdownTimer?.Stop();
     }
 }

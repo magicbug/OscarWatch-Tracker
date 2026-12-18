@@ -154,4 +154,38 @@ public sealed class MoonSkyContextTests
         Assert.Equal(17.761, MoonSkyContext.GalacticCentreRaHours, 0.001);
         Assert.Equal(-29.008, MoonSkyContext.GalacticCentreDecDeg, 0.001);
     }
+
+    [Fact]
+    public void Apsis_bracket_cache_stays_accurate_across_crossings_and_reverse_queries()
+    {
+        // Query sequentially across 60 days (crossing ~4 apsides), then backwards and at exact crossing boundaries.
+        var start = Utc(2026, 11, 1);
+        var forward = Enumerable.Range(0, 60)
+            .Select(d => MoonSkyContext.At(start.AddDays(d), London, 144, null, 384_400)!)
+            .ToArray();
+
+        for (var d = 59; d >= 0; d--)
+        {
+            var t = start.AddDays(d);
+            var rev = MoonSkyContext.At(t, London, 144, null, 384_400)!;
+            Assert.True(Math.Abs((forward[d].NextPerigee.Utc - rev.NextPerigee.Utc).TotalSeconds) < 1.0);
+            Assert.Equal(forward[d].NextPerigee.DistanceKm, rev.NextPerigee.DistanceKm, 4);
+            Assert.True(Math.Abs((forward[d].NextApogee.Utc - rev.NextApogee.Utc).TotalSeconds) < 1.0);
+            Assert.Equal(forward[d].NextApogee.DistanceKm, rev.NextApogee.DistanceKm, 4);
+            Assert.Equal(forward[d].LastApsisWasPerigee, rev.LastApsisWasPerigee);
+            Assert.True(Math.Abs(forward[d].DaysSinceLastApsis - rev.DaysSinceLastApsis) < 1.0 / 86400.0);
+            Assert.Equal(forward[d].Phase, MoonSkyContext.PhaseAt(t));
+        }
+
+        // Exact crossing boundary: 1 second before vs 1 second after an apsis must advance cleanly.
+        var firstNext = forward[0].NextPerigee.Utc < forward[0].NextApogee.Utc
+            ? forward[0].NextPerigee.Utc
+            : forward[0].NextApogee.Utc;
+        var justBefore = MoonSkyContext.At(firstNext.AddSeconds(-1), London, 144, null, 384_400)!;
+        var justAfter = MoonSkyContext.At(firstNext.AddSeconds(1), London, 144, null, 384_400)!;
+        Assert.NotEqual(justBefore.LastApsisWasPerigee, justAfter.LastApsisWasPerigee);
+        Assert.True(justAfter.DaysSinceLastApsis < 0.001);
+        Assert.True(justAfter.NextPerigee.Utc > firstNext.AddSeconds(1));
+        Assert.True(justAfter.NextApogee.Utc > firstNext.AddSeconds(1));
+    }
 }
