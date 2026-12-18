@@ -23,6 +23,7 @@ public sealed partial class EmePlannerViewModel : ViewModelBase, IDisposable
     private CancellationTokenSource? _computeCts;
     private int _computeGeneration;
     private int _dayDetailsGeneration;
+    private (StationPosition Home, double FrequencyMHz)? _elevationSamplesSource;
     private readonly Dictionary<string, EmePlannerPlan> _planCache = new(StringComparer.Ordinal);
     private DispatcherTimer? _countdownTimer;
     private bool _disposed;
@@ -148,13 +149,20 @@ public sealed partial class EmePlannerViewModel : ViewModelBase, IDisposable
 
     public void OnElevationSampleHovered(EmePlannerElevationSample sample)
     {
-        if (CursorUtc == sample.Utc && SkyViewData is not null && FactRows.Count > 0)
-            return;
-
         CursorUtc = sample.Utc;
         MapDisplayUtc = sample.Utc;
         ChartTooltipText = BuildTooltip(sample);
-        UpdateFactsAt(sample.Utc, sample.SkyTempK);
+
+        var gs = _settings.Current.GroundStation;
+        var currentHome = new StationPosition(gs.LatitudeDeg, gs.LongitudeDeg, gs.AltitudeMetersAsl);
+        var currentMhz = _settings.Current.Eme.FrequencyMHzFor(SelectedBand.Id);
+        double? reusableSkyTempK = _elevationSamplesSource is { } src
+            && src.Home == currentHome
+            && src.FrequencyMHz == currentMhz
+            ? sample.SkyTempK
+            : null;
+
+        UpdateFactsAt(sample.Utc, reusableSkyTempK);
         UpdateSkyViewCursor();
     }
 
@@ -291,7 +299,11 @@ public sealed partial class EmePlannerViewModel : ViewModelBase, IDisposable
             {
                 if (_disposed || dayGeneration != Volatile.Read(ref _dayDetailsGeneration))
                     return;
-                SkyViewData = t.Result.sky;
+                var completedSky = t.Result.sky;
+                if (CursorUtc != cursorUtc)
+                    completedSky = EmePlannerCompute.UpdateSkyViewCursor(completedSky, home, dx, CursorUtc);
+                SkyViewData = completedSky;
+                _elevationSamplesSource = (home, mhz);
                 ElevationSamples = t.Result.elev;
                 BuildStationTable(dayOutlook);
                 UpdateFactsAt(CursorUtc);

@@ -1,6 +1,10 @@
+using System.Globalization;
 using OscarWatch.Core.Eme;
 using OscarWatch.Core.Export;
 using OscarWatch.Core.Models;
+using OscarWatch.Core.Services;
+using OscarWatch.Localization;
+using OscarWatch.ViewModels;
 using Xunit;
 
 namespace OscarWatch.Tests;
@@ -149,5 +153,67 @@ public sealed class EmePlannerComputeTests
             Assert.NotNull(s.SkyTempK);
             Assert.Equal(fullNoise.SkyTemperatureK, s.SkyTempK!.Value, 9);
         }
+    }
+
+    [Fact]
+    public void OnElevationSampleHovered_refreshes_tooltip_and_recomputes_sky_noise_after_band_change()
+    {
+        var settings = new StubSettingsService();
+        settings.Current.GroundStation.LatitudeDeg = Home.LatitudeDeg;
+        settings.Current.GroundStation.LongitudeDeg = Home.LongitudeDeg;
+        settings.Current.GroundStation.AltitudeMetersAsl = Home.HeightMetres;
+        settings.Current.Eme.SelectedBandId = "144";
+
+        var t = new DateTime(2026, 6, 15, 12, 0, 0, DateTimeKind.Utc);
+        using var vm = new EmePlannerViewModel(settings, LocalizationService.Instance, utcNow: () => t);
+
+        var twoMetreNoise = GalacticSkyNoise.At(t, Home, 144.0)!.SkyTemperatureK;
+        var twentyThreeCmNoise = GalacticSkyNoise.At(t, Home, 1296.0)!.SkyTemperatureK;
+        Assert.NotEqual(Math.Round(twoMetreNoise), Math.Round(twentyThreeCmNoise));
+
+        var stale2mSample = new EmePlannerElevationSample(
+            t, HomeElDeg: 25.0, DxElDeg: null, DegradationDb: 1.5, SkyTempK: twoMetreNoise,
+            SpatialPolOffsetDeg: null, MutualDopplerHz: null,
+            SunProximityWarning: false, GalacticPlaneWarning: false, PolLossBand: PathLossClass.Good);
+
+        // Hover on 2m -> tooltip and sky noise reflect 2m.
+        vm.OnElevationSampleHovered(stale2mSample);
+        var skyLabel = LocalizationService.Instance.Get("EmePlanner.Facts.SkyNoise");
+        Assert.Equal(
+            string.Format(CultureInfo.CurrentCulture, "{0:F0} K", twoMetreNoise),
+            vm.FactRows.Single(r => r.Label == skyLabel).Value);
+
+        // Switch band to 23cm and hover the exact same timestamp with a stale 2m sample (async refresh pending):
+        // facts must NOT reuse the stale 2m SkyTempK, and hovering a fresh 23cm sample at the same timestamp must refresh ChartTooltipText.
+        vm.SelectedBand = EmeBands.Find("1296")!;
+        vm.OnElevationSampleHovered(stale2mSample);
+        Assert.Equal(
+            string.Format(CultureInfo.CurrentCulture, "{0:F0} K", twentyThreeCmNoise),
+            vm.FactRows.Single(r => r.Label == skyLabel).Value);
+
+        var fresh23cmSample = stale2mSample with { SkyTempK = twentyThreeCmNoise, DxElDeg = 18.0 };
+        vm.OnElevationSampleHovered(fresh23cmSample);
+        Assert.Contains("18.0°", vm.ChartTooltipText, StringComparison.Ordinal);
+        Assert.Contains($"{twentyThreeCmNoise:F0} K", vm.ChartTooltipText, StringComparison.Ordinal);
+    }
+
+    private sealed class StubSettingsService : ISettingsService
+    {
+        public AppSettings Current { get; } = new();
+        public string SettingsPath => "";
+        public string? LoadError => null;
+        public bool CanPersist => true;
+        public string SerializeCurrent() => "{}";
+        public Task ReplaceAndSaveAsync(AppSettings imported, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public void Load() { }
+        public Task LoadAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task SaveAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public void RequestSave() { }
+        public Task FlushAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public void SyncGridFromLatLon() { }
+        public void SyncLatLonFromGrid() { }
+        public void EnsureSavedStations() { }
+        public void ApplyActiveStation() { }
+        public void SyncActiveStationFromGroundStation() { }
     }
 }
