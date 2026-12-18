@@ -6,7 +6,7 @@ namespace OscarWatch.Tests;
 
 /// <summary>
 /// RX isofrequency (issue #327): RX parked with no Doppler, uplink set so the operator's own signal
-/// returns on the parked RX frequency. Linear transponders with a USB, LSB or CW downlink only.
+/// returns on the parked RX frequency. Linear transponders with USB, LSB or CW on both legs only.
 /// </summary>
 public class RxIsofrequencyDopplerTests
 {
@@ -15,18 +15,27 @@ public class RxIsofrequencyDopplerTests
     /// <summary>
     /// The operator's signal, sent on the computed radio TX, crosses the transponder and returns on the
     /// radio RX dial within 2 Hz at any range rate, including a coupled +3.2 kHz passband trim.
+    /// The TX range rate may differ from the RX one (CAT lead with different RX and TX delays, or two
+    /// radios): the signal crosses the satellite at the instant the TX write takes effect, so both legs
+    /// of its path see the TX rate, and the return must still land on the parked dial.
     /// </summary>
     [Theory]
-    [InlineData("NOR", 145_900.0, 435_850.0, 6.5, "USB")]
-    [InlineData("NOR", 145_900.0, 435_850.0, -6.5, "USB")]
-    [InlineData("NOR", 435_150.0, 145_950.0, 4.0, "CW")]
-    [InlineData("REV", 435_250.0, 145_960.0, 6.5, "USB")]
-    [InlineData("REV", 435_250.0, 145_960.0, -6.5, "USB")]
-    [InlineData("REV", 145_937.0, 435_667.0, -3.0, "USB")]
-    [InlineData("REV", 435_250.0, 145_960.0, 0.0, "LSB")]
-    [InlineData("REV", 432_150.0, 145_950.0, 5.5, "CW")]
+    [InlineData("NOR", 145_900.0, 435_850.0, 6.5, 6.5, "USB")]
+    [InlineData("NOR", 145_900.0, 435_850.0, -6.5, -6.5, "USB")]
+    [InlineData("NOR", 435_150.0, 145_950.0, 4.0, 4.0, "CW")]
+    [InlineData("REV", 435_250.0, 145_960.0, 6.5, 6.5, "USB")]
+    [InlineData("REV", 435_250.0, 145_960.0, -6.5, -6.5, "USB")]
+    [InlineData("REV", 145_937.0, 435_667.0, -3.0, -3.0, "USB")]
+    [InlineData("REV", 435_250.0, 145_960.0, 0.0, 0.0, "LSB")]
+    [InlineData("REV", 432_150.0, 145_950.0, 5.5, 5.5, "CW")]
+    // Unequal RX and TX rates (TX lead further ahead, or a second radio with a longer CAT delay).
+    [InlineData("NOR", 145_900.0, 435_850.0, 6.5, 6.2, "USB")]
+    [InlineData("NOR", 145_900.0, 435_850.0, -1.0, 1.0, "USB")]
+    [InlineData("REV", 145_937.0, 435_667.0, -3.0, -3.4, "USB")]
+    [InlineData("REV", 435_250.0, 145_960.0, 0.5, -0.5, "LSB")]
+    [InlineData("REV", 432_150.0, 145_950.0, 5.5, 5.1, "CW")]
     public void Own_signal_returns_on_the_parked_rx_frequency(
-        string sense, double uplinkKHz, double downlinkKHz, double rangeRate, string downlinkMode)
+        string sense, double uplinkKHz, double downlinkKHz, double rangeRate, double txRangeRate, string downlinkMode)
     {
         var mode = Linear(sense, uplinkKHz, downlinkKHz, downlinkMode);
         Assert.True(DopplerFrequencyCalculator.SupportsRxIsofrequency(mode));
@@ -36,9 +45,10 @@ public class RxIsofrequencyDopplerTests
             mode, rangeRate, 0, 0,
             passbandDownlinkAdjustKHz: 3.2,
             passbandUplinkAdjustKHz: sense == "REV" ? -3.2 : 3.2,
-            strategy: DopplerStrategy.RxIsofrequency);
+            strategy: DopplerStrategy.RxIsofrequency,
+            transmitRangeRateKmPerSec: txRangeRate);
 
-        var k = -rangeRate / C;
+        var k = -txRangeRate / C;
         var atSatelliteUplink = r.RadioTransmitKHz * (1 + k);
         var satelliteDownlink = sense == "REV"
             ? downlinkKHz - (atSatelliteUplink - uplinkKHz)
@@ -47,6 +57,24 @@ public class RxIsofrequencyDopplerTests
 
         Assert.Equal(downlinkKHz + 3.2, r.RadioReceiveKHz, 6);
         Assert.InRange((heardOnGround - r.RadioReceiveKHz) * 1000.0, -2.0, 2.0);
+    }
+
+    [Fact]
+    public void Heard_frequency_uses_the_rx_rate_and_the_uplink_uses_the_tx_rate()
+    {
+        var mode = Linear("REV", 145_937.61, 435_667, "USB");
+
+        var equal = DopplerFrequencyCalculator.Compute(
+            mode, 5.0, 0, strategy: DopplerStrategy.RxIsofrequency, transmitRangeRateKmPerSec: 5.0);
+        var split = DopplerFrequencyCalculator.Compute(
+            mode, 5.0, 0, strategy: DopplerStrategy.RxIsofrequency, transmitRangeRateKmPerSec: 4.0);
+
+        // Display: the satellite frequency heard on the parked dial follows the RX rate only.
+        Assert.Equal(equal.SatelliteReceiveKHz, split.SatelliteReceiveKHz, 9);
+        Assert.Equal(mode.DownlinkKHz * (1 + 5.0 / C), split.SatelliteReceiveKHz, 6);
+        // The uplink follows the TX rate on both halves of its correction.
+        Assert.NotEqual(equal.RadioTransmitKHz, split.RadioTransmitKHz);
+        Assert.Equal(mode.DownlinkKHz, split.RadioReceiveKHz, 9);
     }
 
     [Fact]
@@ -96,19 +124,42 @@ public class RxIsofrequencyDopplerTests
         new SatelliteTransponderMode
         {
             Type = "Beacon", DownlinkKHz = 435_850, DownlinkMode = "CW", Doppler = "NOR"
+        },
+        // Cross-mode rows: a linear downlink with an FM or data uplink is not a linear transponder.
+        new SatelliteTransponderMode
+        {
+            Type = "Cross-mode", UplinkKHz = 145_880, DownlinkKHz = 435_880,
+            UplinkMode = "FM", DownlinkMode = "USB", Doppler = "NOR"
+        },
+        new SatelliteTransponderMode
+        {
+            Type = "Cross-mode data", UplinkKHz = 145_880, DownlinkKHz = 435_880,
+            UplinkMode = "DATA-USB", DownlinkMode = "USB", Doppler = "NOR"
+        },
+        new SatelliteTransponderMode
+        {
+            Type = "Cross-mode CW", UplinkKHz = 145_880, DownlinkKHz = 435_880,
+            UplinkMode = "DATA-LSB", DownlinkMode = "CW", Doppler = "REV"
         }
     };
 
     [Theory]
     [MemberData(nameof(StandardDopplerModes))]
-    public void Data_fm_beacon_and_digipeater_modes_keep_rx_fixed(SatelliteTransponderMode mode)
+    public void Data_fm_beacon_digipeater_and_cross_mode_rows_keep_rx_fixed(SatelliteTransponderMode mode)
     {
         Assert.False(DopplerFrequencyCalculator.SupportsRxIsofrequency(mode));
 
-        var rxFixed = DopplerFrequencyCalculator.Compute(mode, 5.0, 0.5, strategy: DopplerStrategy.UplinkOnly);
-        var iso = DopplerFrequencyCalculator.Compute(mode, 5.0, 0.5, strategy: DopplerStrategy.RxIsofrequency);
+        var rxFixed = DopplerFrequencyCalculator.Compute(
+            mode, 5.0, 0.5, strategy: DopplerStrategy.UplinkOnly, transmitRangeRateKmPerSec: 4.8);
+        var iso = DopplerFrequencyCalculator.Compute(
+            mode, 5.0, 0.5, strategy: DopplerStrategy.RxIsofrequency, transmitRangeRateKmPerSec: 4.8);
 
         Assert.Equal(rxFixed, iso);
+
+        // The pass log and the adaptive threshold see RX fixed on its nominal uplink.
+        Assert.Equal(
+            (mode.UplinkKHz, DopplerStrategy.UplinkOnly),
+            DopplerFrequencyCalculator.ResolveSlewInputs(mode, DopplerStrategy.RxIsofrequency));
     }
 
     [Fact]
@@ -121,15 +172,19 @@ public class RxIsofrequencyDopplerTests
         Assert.Equal(435_667 - 145_937.61, DopplerFrequencyCalculator.RxIsofrequencyUplinkSlewCentreKHz(rev), 6);
     }
 
-    [Theory]
-    [InlineData(DopplerStrategy.RxIsofrequency, true, DopplerStrategy.UplinkOnly)]
-    [InlineData(DopplerStrategy.RxIsofrequency, false, DopplerStrategy.RxIsofrequency)]
-    [InlineData(DopplerStrategy.Full, true, DopplerStrategy.Full)]
-    [InlineData(DopplerStrategy.UplinkOnly, true, DopplerStrategy.UplinkOnly)]
-    [InlineData(DopplerStrategy.DownlinkOnly, true, DopplerStrategy.DownlinkOnly)]
-    public void Ft4_slot_gated_doppler_keeps_the_standard_method(
-        DopplerStrategy selected, bool ft4SlotGated, DopplerStrategy expected) =>
-        Assert.Equal(expected, RigController.ResolveCalculatorStrategy(selected, ft4SlotGated));
+    [Fact]
+    public void Slew_inputs_are_shared_and_unchanged_for_the_standard_strategies()
+    {
+        var rev = Linear("REV", 145_937.61, 435_667, "USB");
+
+        // RX isofrequency: CAT writes the TX leg only (as RX fixed), slewing at the combined centre.
+        Assert.Equal(
+            (435_667 - 145_937.61, DopplerStrategy.UplinkOnly),
+            DopplerFrequencyCalculator.ResolveSlewInputs(rev, DopplerStrategy.RxIsofrequency));
+
+        foreach (var strategy in new[] { DopplerStrategy.Full, DopplerStrategy.DownlinkOnly, DopplerStrategy.UplinkOnly })
+            Assert.Equal((rev.UplinkKHz, strategy), DopplerFrequencyCalculator.ResolveSlewInputs(rev, strategy));
+    }
 
     [Fact]
     public void Cat_writes_treat_isofrequency_as_rx_fixed()
@@ -145,7 +200,7 @@ public class RxIsofrequencyDopplerTests
             Type = "SSB Transponder",
             UplinkKHz = uplinkKHz,
             DownlinkKHz = downlinkKHz,
-            UplinkMode = sense == "REV" ? "LSB" : "USB",
+            UplinkMode = downlinkMode == "CW" ? "CW" : sense == "REV" ? "LSB" : "USB",
             DownlinkMode = downlinkMode,
             Doppler = sense
         };

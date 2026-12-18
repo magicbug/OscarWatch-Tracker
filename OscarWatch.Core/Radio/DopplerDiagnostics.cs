@@ -41,6 +41,10 @@ public static class DopplerDiagnostics
         // A target with fixed range rates (the Moon) is not in the satellite propagator.
         if (propagator is not null && look is not null && context.FixedRangeRates is null)
         {
+            // Same inputs as the CAT adaptive threshold, so the pass log reports the slew CAT works to.
+            var (slewUplinkKHz, slewStrategy) = DopplerFrequencyCalculator.ResolveSlewInputs(
+                context.Mode,
+                context.DopplerStrategy);
             slope = DopplerCatLead.ComputeRangeRateSlopeKmPerSec2(
                 propagator,
                 context.TrackState.NoradId,
@@ -54,8 +58,8 @@ public static class DopplerDiagnostics
                 utc,
                 rangeRate,
                 context.Mode.DownlinkKHz,
-                context.Mode.UplinkKHz,
-                context.DopplerStrategy,
+                slewUplinkKHz,
+                slewStrategy,
                 context.Mode.IsBeaconOnly);
             lead = DopplerCatLead.ResolveRangeRates(
                 propagator,

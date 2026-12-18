@@ -1389,7 +1389,7 @@ public sealed class RigController : IRigController, IDisposable
             _cachedContext.TransmitOffsetKHz,
             passbandDownlinkAdjustKHz: 0,
             passbandUplinkAdjustKHz: 0,
-            CalculatorStrategy(_cachedContext),
+            _cachedContext.DopplerStrategy,
             txRangeRate);
         var neededDown = Math.Clamp(
             targetSatelliteDownlinkKHz - bare.SatelliteReceiveKHz,
@@ -1493,7 +1493,7 @@ public sealed class RigController : IRigController, IDisposable
             context.TransmitOffsetKHz,
             _passbandDownlinkAdjustKHz,
             _passbandUplinkAdjustKHz,
-            CalculatorStrategy(context),
+            context.DopplerStrategy,
             txRangeRate);
         var pureBaselineHz = ToHz(DopplerFrequencyCalculator.Compute(
             context.Mode,
@@ -1502,7 +1502,7 @@ public sealed class RigController : IRigController, IDisposable
             context.TransmitOffsetKHz,
             0,
             0,
-            CalculatorStrategy(context),
+            context.DopplerStrategy,
             txRangeRate).RadioReceiveKHz);
         var expectedMainHz = ToHz(baseline.RadioReceiveKHz);
         var deltaFromBaselineHz = dialHz - expectedMainHz;
@@ -3487,7 +3487,7 @@ public sealed class RigController : IRigController, IDisposable
             context.TransmitOffsetKHz,
             _passbandDownlinkAdjustKHz,
             _passbandUplinkAdjustKHz,
-            CalculatorStrategy(context),
+            context.DopplerStrategy,
             txRangeRate);
     }
 
@@ -3543,7 +3543,9 @@ public sealed class RigController : IRigController, IDisposable
             return 0;
 
         var site = _settingsService?.Current.GroundStation ?? new GroundStation();
-        var isofrequency = UsesRxIsofrequency(context);
+        var (slewUplinkKHz, slewStrategy) = DopplerFrequencyCalculator.ResolveSlewInputs(
+            context.Mode,
+            context.DopplerStrategy);
         return DopplerAdaptiveThreshold.EstimateMaxSlewHzPerSec(
             _propagator,
             context.TrackState.NoradId,
@@ -3551,31 +3553,13 @@ public sealed class RigController : IRigController, IDisposable
             DateTime.UtcNow,
             context.TrackState.LookAngles.RangeRateKmPerSec,
             context.Mode.DownlinkKHz,
-            isofrequency
-                ? DopplerFrequencyCalculator.RxIsofrequencyUplinkSlewCentreKHz(context.Mode)
-                : context.Mode.UplinkKHz,
-            WriteStrategy(context),
+            slewUplinkKHz,
+            slewStrategy,
             _isBeaconOnly);
     }
 
     /// <summary>
-    /// Strategy handed to <see cref="DopplerFrequencyCalculator"/>. FT4 slot-gated Doppler keeps the
-    /// standard method, so RX isofrequency falls back to RX fixed while FT4 holds the dial.
-    /// </summary>
-    private DopplerStrategy CalculatorStrategy(RigTrackingContext context) =>
-        ResolveCalculatorStrategy(context.DopplerStrategy, _ft4SlotGatedDoppler);
-
-    internal static DopplerStrategy ResolveCalculatorStrategy(DopplerStrategy selected, bool ft4SlotGatedDoppler) =>
-        selected == DopplerStrategy.RxIsofrequency && ft4SlotGatedDoppler
-            ? DopplerStrategy.UplinkOnly
-            : selected;
-
-    private bool UsesRxIsofrequency(RigTrackingContext context) =>
-        CalculatorStrategy(context) == DopplerStrategy.RxIsofrequency
-        && DopplerFrequencyCalculator.SupportsRxIsofrequency(context.Mode);
-
-    /// <summary>
-    /// Strategy for CAT write decisions and the adaptive threshold. RX isofrequency writes like RX fixed:
+    /// Strategy for CAT write decisions and the pass log. RX isofrequency writes like RX fixed:
     /// the RX leg is parked and only the TX leg follows Doppler.
     /// </summary>
     private static DopplerStrategy WriteStrategy(RigTrackingContext context) =>

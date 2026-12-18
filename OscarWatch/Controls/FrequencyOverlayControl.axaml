@@ -731,39 +731,42 @@
           <Grid Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3"
                 ColumnDefinitions="Auto,*"
                 VerticalAlignment="Center">
-            <Grid x:Name="DopplerStrategyRow"
-                  Grid.Column="0"
-                  ColumnDefinitions="48,48,48,Auto"
-                  ColumnSpacing="6"
-                  IsVisible="{Binding ShowDopplerStrategyRow}"
-                  HorizontalAlignment="Left">
-              <Button Grid.Column="0"
-                      Classes="doppler-strategy-header"
-                      Classes.operating-style-active="{Binding IsFullDopplerSelected}"
-                      Content="{loc:Localize Key=Freq.DopplerFull}"
-                      ToolTip.Tip="{loc:Localize Key=Freq.DopplerFullToolTip}"
-                      Command="{Binding SelectFullDopplerCommand}" />
-              <Button Grid.Column="1"
-                      Classes="doppler-strategy-header"
-                      Classes.operating-style-active="{Binding IsTxFixedDopplerSelected}"
-                      Content="{loc:Localize Key=Freq.DopplerTx}"
-                      ToolTip.Tip="{loc:Localize Key=Freq.DopplerTxFixedToolTip}"
-                      Command="{Binding SelectTxFixedDopplerCommand}" />
-              <Button Grid.Column="2"
-                      Classes="doppler-strategy-header"
-                      Classes.operating-style-active="{Binding IsRxFixedDopplerSelected}"
-                      Content="{loc:Localize Key=Freq.DopplerRx}"
-                      ToolTip.Tip="{loc:Localize Key=Freq.DopplerRxFixedToolTip}"
-                      Command="{Binding SelectRxFixedDopplerCommand}" />
-              <Button Grid.Column="3"
-                      Width="48"
+            <StackPanel x:Name="DopplerStrategyRow"
+                        Grid.Column="0"
+                        Orientation="Horizontal"
+                        Spacing="6"
+                        IsVisible="{Binding ShowDopplerStrategyRow}"
+                        HorizontalAlignment="Left">
+              <Grid ColumnDefinitions="*,*,*"
+                    ColumnSpacing="6"
+                    Width="156">
+                <Button Grid.Column="0"
+                        Classes="doppler-strategy-header"
+                        Classes.operating-style-active="{Binding IsFullDopplerSelected}"
+                        Content="{loc:Localize Key=Freq.DopplerFull}"
+                        ToolTip.Tip="{loc:Localize Key=Freq.DopplerFullToolTip}"
+                        Command="{Binding SelectFullDopplerCommand}" />
+                <Button Grid.Column="1"
+                        Classes="doppler-strategy-header"
+                        Classes.operating-style-active="{Binding IsTxFixedDopplerSelected}"
+                        Content="{loc:Localize Key=Freq.DopplerTx}"
+                        ToolTip.Tip="{loc:Localize Key=Freq.DopplerTxFixedToolTip}"
+                        Command="{Binding SelectTxFixedDopplerCommand}" />
+                <Button Grid.Column="2"
+                        Classes="doppler-strategy-header"
+                        Classes.operating-style-active="{Binding IsRxFixedDopplerSelected}"
+                        Content="{loc:Localize Key=Freq.DopplerRx}"
+                        ToolTip.Tip="{loc:Localize Key=Freq.DopplerRxFixedToolTip}"
+                        Command="{Binding SelectRxFixedDopplerCommand}" />
+              </Grid>
+              <Button Width="48"
                       Classes="doppler-strategy-header"
                       Classes.operating-style-active="{Binding IsRxIsofrequencyDopplerSelected}"
                       IsVisible="{Binding ShowRxIsofrequencyDopplerButton}"
                       Content="{loc:Localize Key=Freq.DopplerRxIsofrequency}"
                       ToolTip.Tip="{loc:Localize Key=Freq.DopplerRxIsofrequencyToolTip}"
                       Command="{Binding SelectRxIsofrequencyDopplerCommand}" />
-            </Grid>
+            </StackPanel>
             <StackPanel Grid.Column="1"
                         Orientation="Horizontal"
                         Spacing="6"

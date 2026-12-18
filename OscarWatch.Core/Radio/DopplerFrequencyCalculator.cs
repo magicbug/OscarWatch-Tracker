@@ -62,12 +62,15 @@ public static class DopplerFrequencyCalculator
 
     /// <summary>
     /// True when <see cref="DopplerStrategy.RxIsofrequency"/> applies to this mode: a translating linear
-    /// transponder with a USB, LSB or CW downlink. Data modes (FT4, FT8 and other DATA-USB/DATA-LSB
-    /// entries) stay on the standard Doppler methods, as do FM, beacons and fixed-frequency digipeaters.
+    /// transponder with USB, LSB or CW on both the downlink and the uplink. Data modes (FT4, FT8 and other
+    /// DATA-USB/DATA-LSB entries) stay on the standard Doppler methods, as do FM, beacons, fixed-frequency
+    /// digipeaters and cross-mode rows with an FM or data uplink.
     /// </summary>
     public static bool SupportsRxIsofrequency(SatelliteTransponderMode mode)
     {
-        if (mode.IsBeaconOnly || !SetupVfosPolicy.IsLinearMode(mode.DownlinkMode))
+        if (mode.IsBeaconOnly
+            || !SetupVfosPolicy.IsLinearMode(mode.DownlinkMode)
+            || !SetupVfosPolicy.IsLinearMode(mode.UplinkMode))
             return false;
 
         if (Math.Abs(mode.UplinkKHz - mode.DownlinkKHz) < 0.001)
@@ -89,10 +92,31 @@ public static class DopplerFrequencyCalculator
             : mode.UplinkKHz + mode.DownlinkKHz;
 
     /// <summary>
+    /// Inputs for <see cref="DopplerAdaptiveThreshold.EstimateMaxSlewHzPerSec"/> under the strategy actually
+    /// in effect. RX isofrequency writes like RX fixed (only the TX leg moves), but that leg slews at the
+    /// combined rate of <see cref="RxIsofrequencyUplinkSlewCentreKHz"/>. Shared by the CAT adaptive threshold
+    /// and the Doppler pass log, so both report the same slew.
+    /// </summary>
+    public static (double UplinkCentreKHz, DopplerStrategy Strategy) ResolveSlewInputs(
+        SatelliteTransponderMode mode,
+        DopplerStrategy strategy)
+    {
+        if (strategy != DopplerStrategy.RxIsofrequency)
+            return (mode.UplinkKHz, strategy);
+
+        return SupportsRxIsofrequency(mode)
+            ? (RxIsofrequencyUplinkSlewCentreKHz(mode), DopplerStrategy.UplinkOnly)
+            : (mode.UplinkKHz, DopplerStrategy.UplinkOnly);
+    }
+
+    /// <summary>
     /// The RX stays on the parked frequency (no downlink Doppler), so the satellite frequency heard there
     /// moves with Doppler. The uplink is set to the satellite frequency that the transponder translates
     /// onto that heard frequency (same direction on NOR, opposite on REV), then corrected for its own
     /// Doppler, so the operator's signal comes back on the RX dial.
+    /// Both halves of the uplink correction use the TX range rate, so they predict the same instant (the
+    /// one at which the TX VFO write takes effect) when CAT lead gives the RX and TX legs different rates.
+    /// The RX rate is used only for the heard frequency shown on the panel.
     /// </summary>
     private static CorrectedFrequencies ComputeRxIsofrequency(
         SatelliteTransponderMode mode,
@@ -102,7 +126,7 @@ public static class DopplerFrequencyCalculator
         double txRangeRate)
     {
         var heardDownlinkKHz = downlinkBase - ComputeShiftKHz(downlinkBase, rangeRateKmPerSec);
-        var heardDeltaKHz = heardDownlinkKHz - downlinkBase;
+        var heardDeltaKHz = -ComputeShiftKHz(downlinkBase, txRangeRate);
         var satelliteUplinkKHz = mode.DopplerCorrection == DopplerCorrection.Reverse
             ? uplinkBase - heardDeltaKHz
             : uplinkBase + heardDeltaKHz;
