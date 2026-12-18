@@ -8623,4 +8623,160 @@ LOS: {2}
   <data name="Terminal.Modem.Fx25.Help">
     <value>Обратно совместимый код Рида-Соломона для 1200 AFSK (совместим с Direwolf и UZ7HO). Для загруженных спутниковых диджипитеров, таких как МКС, оставьте режим Только приём.</value>
   </data>
+  <data name="Menu.Tools.Ssdv" xml:space="preserve">
+    <value>SSDV</value>
+  </data>
+  <data name="Window.Ssdv.Title" xml:space="preserve">
+    <value>Приёмник SSDV</value>
+  </data>
+  <data name="Window.SsdvSettings.Title" xml:space="preserve">
+    <value>Настройки SSDV</value>
+  </data>
+  <data name="Ssdv.OpenSettings" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="Ssdv.Start" xml:space="preserve">
+    <value>Старт</value>
+  </data>
+  <data name="Ssdv.Stop" xml:space="preserve">
+    <value>Стоп</value>
+  </data>
+  <data name="Ssdv.Profile" xml:space="preserve">
+    <value>Профиль</value>
+  </data>
+  <data name="Ssdv.Profile.Auto" xml:space="preserve">
+    <value>Авто (по спутнику)</value>
+  </data>
+  <data name="Ssdv.Profile.PacketStream" xml:space="preserve">
+    <value>Поток сырых пакетов / UDP</value>
+  </data>
+  <data name="Ssdv.Profile.Io86Il2p" xml:space="preserve">
+    <value>IO-86 / 1k2 AFSK (IL2P / AX.25)</value>
+  </data>
+  <data name="Ssdv.Profile.HadesFsk" xml:space="preserve">
+    <value>HADES (FSK 0xBF35)</value>
+  </data>
+  <data name="Ssdv.ChannelMode.Mono" xml:space="preserve">
+    <value>Моно аудио / дискриминатор</value>
+  </data>
+  <data name="Ssdv.ChannelMode.StereoIq" xml:space="preserve">
+    <value>Стерео I/Q (базовая полоса SDR)</value>
+  </data>
+  <data name="Ssdv.ImportPackets" xml:space="preserve">
+    <value>Импорт .ssdv...</value>
+  </data>
+  <data name="Ssdv.Clear" xml:space="preserve">
+    <value>Очистить</value>
+  </data>
+  <data name="Ssdv.OpenFolder" xml:space="preserve">
+    <value>Открыть папку</value>
+  </data>
+  <data name="Ssdv.Level" xml:space="preserve">
+    <value>Уровень</value>
+  </data>
+  <data name="Ssdv.Progress" xml:space="preserve">
+    <value>Прогресс пакетов</value>
+  </data>
+  <data name="Ssdv.Picture" xml:space="preserve">
+    <value>Декодированное изображение SSDV</value>
+  </data>
+  <data name="Ssdv.Gallery" xml:space="preserve">
+    <value>Декодированные изображения</value>
+  </data>
+  <data name="Ssdv.SaveImage" xml:space="preserve">
+    <value>Сохранить изображение</value>
+  </data>
+  <data name="Ssdv.EmptyCaption" xml:space="preserve">
+    <value>Ожидание пакетов SSDV...</value>
+  </data>
+  <data name="Ssdv.Input.Default" xml:space="preserve">
+    <value>Системный вход по умолчанию</value>
+  </data>
+  <data name="Ssdv.PacketProgress" xml:space="preserve">
+    <value>Пакеты: {0} / {1} (RS исправлено {2} Б)</value>
+  </data>
+  <data name="Ssdv.Telemetry" xml:space="preserve">
+    <value>Всего корректных пакетов: {0}  |  RS исправлено: {1} Б  |  Восстановлено стираний: {2}</value>
+  </data>
+  <data name="Ssdv.Status.Idle" xml:space="preserve">
+    <value>Остановлено — нажмите «Старт» или импортируйте файл пакетов .ssdv.</value>
+  </data>
+  <data name="Ssdv.Status.Ready" xml:space="preserve">
+    <value>Готово.</value>
+  </data>
+  <data name="Ssdv.Status.ListeningUdp" xml:space="preserve">
+    <value>Приём пакетов SSDV на порту UDP {0}.</value>
+  </data>
+  <data name="Ssdv.Status.ListeningAudio" xml:space="preserve">
+    <value>Приём аудио ({0}).</value>
+  </data>
+  <data name="Ssdv.Status.ListeningAudioAndUdp" xml:space="preserve">
+    <value>Приём аудио ({0}) и порта UDP {1}.</value>
+  </data>
+  <data name="Ssdv.Status.Saved" xml:space="preserve">
+    <value>Сохранено: {0}.</value>
+  </data>
+  <data name="Ssdv.Status.Imported" xml:space="preserve">
+    <value>Импортировано {0} (обновлено изображений: {1}).</value>
+  </data>
+  <data name="Ssdv.Status.NoPacketsFound" xml:space="preserve">
+    <value>В {0} не найдено корректных пакетов SSDV.</value>
+  </data>
+  <data name="Ssdv.Status.Error" xml:space="preserve">
+    <value>Ошибка SSDV: {0}</value>
+  </data>
+  <data name="Ssdv.Picker.Title" xml:space="preserve">
+    <value>Импорт файла пакетов SSDV</value>
+  </data>
+  <data name="Ssdv.Picker.Packets" xml:space="preserve">
+    <value>Файлы пакетов SSDV</value>
+  </data>
+  <data name="Ssdv.Settings.Audio" xml:space="preserve">
+    <value>Аудиовход</value>
+  </data>
+  <data name="Ssdv.Settings.InputDevice" xml:space="preserve">
+    <value>Устройство ввода</value>
+  </data>
+  <data name="Ssdv.Settings.Refresh" xml:space="preserve">
+    <value>Обновить</value>
+  </data>
+  <data name="Ssdv.Settings.ChannelMode" xml:space="preserve">
+    <value>Режим канала</value>
+  </data>
+  <data name="Ssdv.Settings.Network" xml:space="preserve">
+    <value>Вход пакетов UDP</value>
+  </data>
+  <data name="Ssdv.Settings.UdpEnabled" xml:space="preserve">
+    <value>Принимать сырые пакеты SSDV по UDP</value>
+  </data>
+  <data name="Ssdv.Settings.UdpPort" xml:space="preserve">
+    <value>Порт UDP</value>
+  </data>
+  <data name="Ssdv.Settings.Storage" xml:space="preserve">
+    <value>Сохранение и питание</value>
+  </data>
+  <data name="Ssdv.Settings.AutoSave" xml:space="preserve">
+    <value>Автоматически сохранять декодированные JPEG-изображения</value>
+  </data>
+  <data name="Ssdv.Settings.SaveRawPackets" xml:space="preserve">
+    <value>Сохранять сырой архив пакетов .ssdv рядом с JPEG</value>
+  </data>
+  <data name="Ssdv.Settings.KeepAwake" xml:space="preserve">
+    <value>Не переводить компьютер в спящий режим во время приёма</value>
+  </data>
+  <data name="Ssdv.DecodeWav" xml:space="preserve">
+    <value>Декодировать WAV...</value>
+  </data>
+  <data name="Ssdv.Picker.WavTitle" xml:space="preserve">
+    <value>Декодировать запись WAV / I/Q SSDV</value>
+  </data>
+  <data name="Ssdv.Picker.Wav" xml:space="preserve">
+    <value>Записи WAV аудио / I/Q</value>
+  </data>
+  <data name="Ssdv.Status.DecodedWav" xml:space="preserve">
+    <value>Декодировано {0} (пакетов: {1}).</value>
+  </data>
+  <data name="Ssdv.Status.NoLiveInput" xml:space="preserve">
+    <value>Не выбран источник приёма — выберите аудиопрофиль или включите приём пакетов по UDP.</value>
+  </data>
 </root>

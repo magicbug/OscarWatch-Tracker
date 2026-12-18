@@ -8623,4 +8623,160 @@
   <data name="Terminal.Modem.Fx25.Help">
     <value>向后兼容的 1200 AFSK 里德-所罗门前向纠错（兼容 Direwolf 和 UZ7HO）。在 ISS 等繁忙卫星数字中继上建议保持仅接收。</value>
   </data>
+  <data name="Menu.Tools.Ssdv" xml:space="preserve">
+    <value>SSDV</value>
+  </data>
+  <data name="Window.Ssdv.Title" xml:space="preserve">
+    <value>SSDV 接收器</value>
+  </data>
+  <data name="Window.SsdvSettings.Title" xml:space="preserve">
+    <value>SSDV 设置</value>
+  </data>
+  <data name="Ssdv.OpenSettings" xml:space="preserve">
+    <value>设置</value>
+  </data>
+  <data name="Ssdv.Start" xml:space="preserve">
+    <value>开始</value>
+  </data>
+  <data name="Ssdv.Stop" xml:space="preserve">
+    <value>停止</value>
+  </data>
+  <data name="Ssdv.Profile" xml:space="preserve">
+    <value>配置文件</value>
+  </data>
+  <data name="Ssdv.Profile.Auto" xml:space="preserve">
+    <value>自动（按卫星）</value>
+  </data>
+  <data name="Ssdv.Profile.PacketStream" xml:space="preserve">
+    <value>原始数据包流 / UDP</value>
+  </data>
+  <data name="Ssdv.Profile.Io86Il2p" xml:space="preserve">
+    <value>IO-86 / 1k2 AFSK (IL2P / AX.25)</value>
+  </data>
+  <data name="Ssdv.Profile.HadesFsk" xml:space="preserve">
+    <value>HADES (FSK 0xBF35)</value>
+  </data>
+  <data name="Ssdv.ChannelMode.Mono" xml:space="preserve">
+    <value>单声道音频 / 鉴频输出</value>
+  </data>
+  <data name="Ssdv.ChannelMode.StereoIq" xml:space="preserve">
+    <value>立体声 I/Q（SDR 基带）</value>
+  </data>
+  <data name="Ssdv.ImportPackets" xml:space="preserve">
+    <value>导入 .ssdv...</value>
+  </data>
+  <data name="Ssdv.Clear" xml:space="preserve">
+    <value>清除</value>
+  </data>
+  <data name="Ssdv.OpenFolder" xml:space="preserve">
+    <value>打开文件夹</value>
+  </data>
+  <data name="Ssdv.Level" xml:space="preserve">
+    <value>电平</value>
+  </data>
+  <data name="Ssdv.Progress" xml:space="preserve">
+    <value>数据包进度</value>
+  </data>
+  <data name="Ssdv.Picture" xml:space="preserve">
+    <value>已解码 SSDV 图像</value>
+  </data>
+  <data name="Ssdv.Gallery" xml:space="preserve">
+    <value>已解码图像</value>
+  </data>
+  <data name="Ssdv.SaveImage" xml:space="preserve">
+    <value>保存图像</value>
+  </data>
+  <data name="Ssdv.EmptyCaption" xml:space="preserve">
+    <value>正在等待 SSDV 数据包...</value>
+  </data>
+  <data name="Ssdv.Input.Default" xml:space="preserve">
+    <value>系统默认输入</value>
+  </data>
+  <data name="Ssdv.PacketProgress" xml:space="preserve">
+    <value>数据包：{0} / {1}（RS 纠错 {2} B）</value>
+  </data>
+  <data name="Ssdv.Telemetry" xml:space="preserve">
+    <value>有效数据包总数：{0}  |  RS 纠错：{1} B  |  擦除恢复：{2}</value>
+  </data>
+  <data name="Ssdv.Status.Idle" xml:space="preserve">
+    <value>已停止 — 点击“开始”或导入 .ssdv 数据包文件。</value>
+  </data>
+  <data name="Ssdv.Status.Ready" xml:space="preserve">
+    <value>就绪。</value>
+  </data>
+  <data name="Ssdv.Status.ListeningUdp" xml:space="preserve">
+    <value>正在 UDP 端口 {0} 监听 SSDV 数据包。</value>
+  </data>
+  <data name="Ssdv.Status.ListeningAudio" xml:space="preserve">
+    <value>正在监听音频（{0}）。</value>
+  </data>
+  <data name="Ssdv.Status.ListeningAudioAndUdp" xml:space="preserve">
+    <value>正在监听音频（{0}）和 UDP 端口 {1}。</value>
+  </data>
+  <data name="Ssdv.Status.Saved" xml:space="preserve">
+    <value>已保存 {0}。</value>
+  </data>
+  <data name="Ssdv.Status.Imported" xml:space="preserve">
+    <value>已导入 {0}（更新了 {1} 张图像）。</value>
+  </data>
+  <data name="Ssdv.Status.NoPacketsFound" xml:space="preserve">
+    <value>在 {0} 中未找到有效的 SSDV 数据包。</value>
+  </data>
+  <data name="Ssdv.Status.Error" xml:space="preserve">
+    <value>SSDV 错误：{0}</value>
+  </data>
+  <data name="Ssdv.Picker.Title" xml:space="preserve">
+    <value>导入 SSDV 数据包文件</value>
+  </data>
+  <data name="Ssdv.Picker.Packets" xml:space="preserve">
+    <value>SSDV 数据包文件</value>
+  </data>
+  <data name="Ssdv.Settings.Audio" xml:space="preserve">
+    <value>音频输入</value>
+  </data>
+  <data name="Ssdv.Settings.InputDevice" xml:space="preserve">
+    <value>输入设备</value>
+  </data>
+  <data name="Ssdv.Settings.Refresh" xml:space="preserve">
+    <value>刷新</value>
+  </data>
+  <data name="Ssdv.Settings.ChannelMode" xml:space="preserve">
+    <value>通道模式</value>
+  </data>
+  <data name="Ssdv.Settings.Network" xml:space="preserve">
+    <value>UDP 数据包输入</value>
+  </data>
+  <data name="Ssdv.Settings.UdpEnabled" xml:space="preserve">
+    <value>通过 UDP 监听原始 SSDV 数据包</value>
+  </data>
+  <data name="Ssdv.Settings.UdpPort" xml:space="preserve">
+    <value>UDP 端口</value>
+  </data>
+  <data name="Ssdv.Settings.Storage" xml:space="preserve">
+    <value>保存与电源</value>
+  </data>
+  <data name="Ssdv.Settings.AutoSave" xml:space="preserve">
+    <value>自动保存已解码的 JPEG 图像</value>
+  </data>
+  <data name="Ssdv.Settings.SaveRawPackets" xml:space="preserve">
+    <value>在保存 JPEG 时同时保存原始 .ssdv 数据包归档</value>
+  </data>
+  <data name="Ssdv.Settings.KeepAwake" xml:space="preserve">
+    <value>监听时保持计算机唤醒</value>
+  </data>
+  <data name="Ssdv.DecodeWav" xml:space="preserve">
+    <value>解码 WAV...</value>
+  </data>
+  <data name="Ssdv.Picker.WavTitle" xml:space="preserve">
+    <value>解码 SSDV WAV / I/Q 录音</value>
+  </data>
+  <data name="Ssdv.Picker.Wav" xml:space="preserve">
+    <value>WAV 音频 / I/Q 录音</value>
+  </data>
+  <data name="Ssdv.Status.DecodedWav" xml:space="preserve">
+    <value>已解码 {0}（{1} 个数据包）。</value>
+  </data>
+  <data name="Ssdv.Status.NoLiveInput" xml:space="preserve">
+    <value>未启用实时输入 — 请选择音频配置文件或启用 UDP 数据包输入。</value>
+  </data>
 </root>

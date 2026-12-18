@@ -8623,4 +8623,160 @@ Terbaru: {1} ({2})</value>
   <data name="Terminal.Modem.Fx25.Help">
     <value>FEC Reed-Solomon yang kompatibel mundur untuk 1200 AFSK (kompatibel dengan Direwolf dan UZ7HO). Gunakan Terima saja untuk digipeater satelit yang padat seperti ISS.</value>
   </data>
+  <data name="Menu.Tools.Ssdv" xml:space="preserve">
+    <value>SSDV</value>
+  </data>
+  <data name="Window.Ssdv.Title" xml:space="preserve">
+    <value>Penerima SSDV</value>
+  </data>
+  <data name="Window.SsdvSettings.Title" xml:space="preserve">
+    <value>Pengaturan SSDV</value>
+  </data>
+  <data name="Ssdv.OpenSettings" xml:space="preserve">
+    <value>Pengaturan</value>
+  </data>
+  <data name="Ssdv.Start" xml:space="preserve">
+    <value>Mulai</value>
+  </data>
+  <data name="Ssdv.Stop" xml:space="preserve">
+    <value>Hentikan</value>
+  </data>
+  <data name="Ssdv.Profile" xml:space="preserve">
+    <value>Profil</value>
+  </data>
+  <data name="Ssdv.Profile.Auto" xml:space="preserve">
+    <value>Otomatis (dari satelit)</value>
+  </data>
+  <data name="Ssdv.Profile.PacketStream" xml:space="preserve">
+    <value>Aliran Paket Mentah / UDP</value>
+  </data>
+  <data name="Ssdv.Profile.Io86Il2p" xml:space="preserve">
+    <value>IO-86 / 1k2 AFSK (IL2P / AX.25)</value>
+  </data>
+  <data name="Ssdv.Profile.HadesFsk" xml:space="preserve">
+    <value>HADES (FSK 0xBF35)</value>
+  </data>
+  <data name="Ssdv.ChannelMode.Mono" xml:space="preserve">
+    <value>Audio mono / diskriminator</value>
+  </data>
+  <data name="Ssdv.ChannelMode.StereoIq" xml:space="preserve">
+    <value>I/Q stereo (baseband SDR)</value>
+  </data>
+  <data name="Ssdv.ImportPackets" xml:space="preserve">
+    <value>Impor .ssdv...</value>
+  </data>
+  <data name="Ssdv.Clear" xml:space="preserve">
+    <value>Bersihkan</value>
+  </data>
+  <data name="Ssdv.OpenFolder" xml:space="preserve">
+    <value>Buka folder</value>
+  </data>
+  <data name="Ssdv.Level" xml:space="preserve">
+    <value>Level</value>
+  </data>
+  <data name="Ssdv.Progress" xml:space="preserve">
+    <value>Progres paket</value>
+  </data>
+  <data name="Ssdv.Picture" xml:space="preserve">
+    <value>Gambar SSDV terdekode</value>
+  </data>
+  <data name="Ssdv.Gallery" xml:space="preserve">
+    <value>Gambar terdekode</value>
+  </data>
+  <data name="Ssdv.SaveImage" xml:space="preserve">
+    <value>Simpan gambar</value>
+  </data>
+  <data name="Ssdv.EmptyCaption" xml:space="preserve">
+    <value>Menunggu paket SSDV...</value>
+  </data>
+  <data name="Ssdv.Input.Default" xml:space="preserve">
+    <value>Input default sistem</value>
+  </data>
+  <data name="Ssdv.PacketProgress" xml:space="preserve">
+    <value>Paket: {0} / {1} (RS diperbaiki {2} B)</value>
+  </data>
+  <data name="Ssdv.Telemetry" xml:space="preserve">
+    <value>Total paket valid: {0}  |  RS diperbaiki: {1} B  |  Pemulihan penghapusan: {2}</value>
+  </data>
+  <data name="Ssdv.Status.Idle" xml:space="preserve">
+    <value>Dihentikan — klik Mulai atau impor file paket .ssdv.</value>
+  </data>
+  <data name="Ssdv.Status.Ready" xml:space="preserve">
+    <value>Siap.</value>
+  </data>
+  <data name="Ssdv.Status.ListeningUdp" xml:space="preserve">
+    <value>Mendengarkan paket SSDV di port UDP {0}.</value>
+  </data>
+  <data name="Ssdv.Status.ListeningAudio" xml:space="preserve">
+    <value>Mendengarkan audio ({0}).</value>
+  </data>
+  <data name="Ssdv.Status.ListeningAudioAndUdp" xml:space="preserve">
+    <value>Mendengarkan audio ({0}) dan port UDP {1}.</value>
+  </data>
+  <data name="Ssdv.Status.Saved" xml:space="preserve">
+    <value>Tersimpan {0}.</value>
+  </data>
+  <data name="Ssdv.Status.Imported" xml:space="preserve">
+    <value>Diimpor {0} ({1} gambar diperbarui).</value>
+  </data>
+  <data name="Ssdv.Status.NoPacketsFound" xml:space="preserve">
+    <value>Tidak ada paket SSDV valid yang ditemukan di {0}.</value>
+  </data>
+  <data name="Ssdv.Status.Error" xml:space="preserve">
+    <value>Kesalahan SSDV: {0}</value>
+  </data>
+  <data name="Ssdv.Picker.Title" xml:space="preserve">
+    <value>Impor file paket SSDV</value>
+  </data>
+  <data name="Ssdv.Picker.Packets" xml:space="preserve">
+    <value>File paket SSDV</value>
+  </data>
+  <data name="Ssdv.Settings.Audio" xml:space="preserve">
+    <value>Input audio</value>
+  </data>
+  <data name="Ssdv.Settings.InputDevice" xml:space="preserve">
+    <value>Perangkat input</value>
+  </data>
+  <data name="Ssdv.Settings.Refresh" xml:space="preserve">
+    <value>Segarkan</value>
+  </data>
+  <data name="Ssdv.Settings.ChannelMode" xml:space="preserve">
+    <value>Mode kanal</value>
+  </data>
+  <data name="Ssdv.Settings.Network" xml:space="preserve">
+    <value>Input paket UDP</value>
+  </data>
+  <data name="Ssdv.Settings.UdpEnabled" xml:space="preserve">
+    <value>Dengarkan paket SSDV mentah melalui UDP</value>
+  </data>
+  <data name="Ssdv.Settings.UdpPort" xml:space="preserve">
+    <value>Port UDP</value>
+  </data>
+  <data name="Ssdv.Settings.Storage" xml:space="preserve">
+    <value>Penyimpanan dan daya</value>
+  </data>
+  <data name="Ssdv.Settings.AutoSave" xml:space="preserve">
+    <value>Simpan otomatis gambar JPEG yang didekode</value>
+  </data>
+  <data name="Ssdv.Settings.SaveRawPackets" xml:space="preserve">
+    <value>Simpan arsip paket .ssdv mentah bersama JPEG</value>
+  </data>
+  <data name="Ssdv.Settings.KeepAwake" xml:space="preserve">
+    <value>Jaga komputer tetap aktif saat mendengarkan</value>
+  </data>
+  <data name="Ssdv.DecodeWav" xml:space="preserve">
+    <value>Dekode WAV...</value>
+  </data>
+  <data name="Ssdv.Picker.WavTitle" xml:space="preserve">
+    <value>Dekode rekaman WAV / I/Q SSDV</value>
+  </data>
+  <data name="Ssdv.Picker.Wav" xml:space="preserve">
+    <value>Rekaman audio WAV / I/Q</value>
+  </data>
+  <data name="Ssdv.Status.DecodedWav" xml:space="preserve">
+    <value>Didekode {0} ({1} paket).</value>
+  </data>
+  <data name="Ssdv.Status.NoLiveInput" xml:space="preserve">
+    <value>Tidak ada input langsung yang aktif — pilih profil audio atau aktifkan input paket UDP.</value>
+  </data>
 </root>

@@ -8623,4 +8623,160 @@ LOS: {2} UTC
   <data name="Terminal.Modem.Fx25.Help">
     <value>1200 AFSK 用の後方互換リード・ソロモン FEC (Direwolf・UZ7HO 互換)。ISS などの混雑した衛星デジピータでは「受信のみ」を推奨します。</value>
   </data>
+  <data name="Menu.Tools.Ssdv" xml:space="preserve">
+    <value>SSDV</value>
+  </data>
+  <data name="Window.Ssdv.Title" xml:space="preserve">
+    <value>SSDV 受信機</value>
+  </data>
+  <data name="Window.SsdvSettings.Title" xml:space="preserve">
+    <value>SSDV 設定</value>
+  </data>
+  <data name="Ssdv.OpenSettings" xml:space="preserve">
+    <value>設定</value>
+  </data>
+  <data name="Ssdv.Start" xml:space="preserve">
+    <value>開始</value>
+  </data>
+  <data name="Ssdv.Stop" xml:space="preserve">
+    <value>停止</value>
+  </data>
+  <data name="Ssdv.Profile" xml:space="preserve">
+    <value>プロファイル</value>
+  </data>
+  <data name="Ssdv.Profile.Auto" xml:space="preserve">
+    <value>自動（衛星から判定）</value>
+  </data>
+  <data name="Ssdv.Profile.PacketStream" xml:space="preserve">
+    <value>生パケットストリーム / UDP</value>
+  </data>
+  <data name="Ssdv.Profile.Io86Il2p" xml:space="preserve">
+    <value>IO-86 / 1k2 AFSK (IL2P / AX.25)</value>
+  </data>
+  <data name="Ssdv.Profile.HadesFsk" xml:space="preserve">
+    <value>HADES (FSK 0xBF35)</value>
+  </data>
+  <data name="Ssdv.ChannelMode.Mono" xml:space="preserve">
+    <value>モノラル音声 / 検波出力</value>
+  </data>
+  <data name="Ssdv.ChannelMode.StereoIq" xml:space="preserve">
+    <value>ステレオ I/Q（SDR ベースバンド）</value>
+  </data>
+  <data name="Ssdv.ImportPackets" xml:space="preserve">
+    <value>.ssdv をインポート...</value>
+  </data>
+  <data name="Ssdv.Clear" xml:space="preserve">
+    <value>クリア</value>
+  </data>
+  <data name="Ssdv.OpenFolder" xml:space="preserve">
+    <value>フォルダーを開く</value>
+  </data>
+  <data name="Ssdv.Level" xml:space="preserve">
+    <value>レベル</value>
+  </data>
+  <data name="Ssdv.Progress" xml:space="preserve">
+    <value>パケット進行状況</value>
+  </data>
+  <data name="Ssdv.Picture" xml:space="preserve">
+    <value>デコード済み SSDV 画像</value>
+  </data>
+  <data name="Ssdv.Gallery" xml:space="preserve">
+    <value>デコード済み画像</value>
+  </data>
+  <data name="Ssdv.SaveImage" xml:space="preserve">
+    <value>画像を保存</value>
+  </data>
+  <data name="Ssdv.EmptyCaption" xml:space="preserve">
+    <value>SSDV パケットを待機中...</value>
+  </data>
+  <data name="Ssdv.Input.Default" xml:space="preserve">
+    <value>システム既定の入力</value>
+  </data>
+  <data name="Ssdv.PacketProgress" xml:space="preserve">
+    <value>パケット: {0} / {1}（RS 訂正 {2} B）</value>
+  </data>
+  <data name="Ssdv.Telemetry" xml:space="preserve">
+    <value>有効パケット合計: {0}  |  RS 訂正: {1} B  |  消失復元: {2}</value>
+  </data>
+  <data name="Ssdv.Status.Idle" xml:space="preserve">
+    <value>停止中 —「開始」をクリックするか .ssdv パケットファイルをインポートしてください。</value>
+  </data>
+  <data name="Ssdv.Status.Ready" xml:space="preserve">
+    <value>準備完了。</value>
+  </data>
+  <data name="Ssdv.Status.ListeningUdp" xml:space="preserve">
+    <value>UDP ポート {0} で SSDV パケットを待機中。</value>
+  </data>
+  <data name="Ssdv.Status.ListeningAudio" xml:space="preserve">
+    <value>音声入力を監視中（{0}）。</value>
+  </data>
+  <data name="Ssdv.Status.ListeningAudioAndUdp" xml:space="preserve">
+    <value>音声入力（{0}）と UDP ポート {1} を監視中。</value>
+  </data>
+  <data name="Ssdv.Status.Saved" xml:space="preserve">
+    <value>{0} を保存しました。</value>
+  </data>
+  <data name="Ssdv.Status.Imported" xml:space="preserve">
+    <value>{0} をインポートしました（{1} 枚の画像を更新）。</value>
+  </data>
+  <data name="Ssdv.Status.NoPacketsFound" xml:space="preserve">
+    <value>{0} に有効な SSDV パケットが見つかりませんでした。</value>
+  </data>
+  <data name="Ssdv.Status.Error" xml:space="preserve">
+    <value>SSDV エラー: {0}</value>
+  </data>
+  <data name="Ssdv.Picker.Title" xml:space="preserve">
+    <value>SSDV パケットファイルをインポート</value>
+  </data>
+  <data name="Ssdv.Picker.Packets" xml:space="preserve">
+    <value>SSDV パケットファイル</value>
+  </data>
+  <data name="Ssdv.Settings.Audio" xml:space="preserve">
+    <value>音声入力</value>
+  </data>
+  <data name="Ssdv.Settings.InputDevice" xml:space="preserve">
+    <value>入力デバイス</value>
+  </data>
+  <data name="Ssdv.Settings.Refresh" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="Ssdv.Settings.ChannelMode" xml:space="preserve">
+    <value>チャンネルモード</value>
+  </data>
+  <data name="Ssdv.Settings.Network" xml:space="preserve">
+    <value>UDP パケット入力</value>
+  </data>
+  <data name="Ssdv.Settings.UdpEnabled" xml:space="preserve">
+    <value>UDP 経由で生 SSDV パケットを受信する</value>
+  </data>
+  <data name="Ssdv.Settings.UdpPort" xml:space="preserve">
+    <value>UDP ポート</value>
+  </data>
+  <data name="Ssdv.Settings.Storage" xml:space="preserve">
+    <value>保存と電源</value>
+  </data>
+  <data name="Ssdv.Settings.AutoSave" xml:space="preserve">
+    <value>デコードした JPEG 画像を自動保存する</value>
+  </data>
+  <data name="Ssdv.Settings.SaveRawPackets" xml:space="preserve">
+    <value>JPEG と一緒に生の .ssdv パケットアーカイブを保存する</value>
+  </data>
+  <data name="Ssdv.Settings.KeepAwake" xml:space="preserve">
+    <value>受信中はコンピューターのスリープを防止する</value>
+  </data>
+  <data name="Ssdv.DecodeWav" xml:space="preserve">
+    <value>WAV をデコード...</value>
+  </data>
+  <data name="Ssdv.Picker.WavTitle" xml:space="preserve">
+    <value>SSDV WAV / I/Q 録音をデコード</value>
+  </data>
+  <data name="Ssdv.Picker.Wav" xml:space="preserve">
+    <value>WAV 音声 / I/Q 録音</value>
+  </data>
+  <data name="Ssdv.Status.DecodedWav" xml:space="preserve">
+    <value>{0} をデコードしました（{1} パケット）。</value>
+  </data>
+  <data name="Ssdv.Status.NoLiveInput" xml:space="preserve">
+    <value>ライブ入力が有効になっていません — 音声プロファイルを選択するか UDP パケット入力を有効にしてください。</value>
+  </data>
 </root>

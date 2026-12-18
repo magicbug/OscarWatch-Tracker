@@ -8623,4 +8623,160 @@ LOS: {2}
   <data name="Terminal.Modem.Fx25.Help">
     <value>Reed-Solomon FEC ที่เข้ากันได้ย้อนหลังสำหรับ 1200 AFSK (ใช้งานร่วมกับ Direwolf และ UZ7HO ได้) ควรตั้งเป็นรับอย่างเดียวสำหรับดิจิพีทเตอร์ดาวเทียมที่หนาแน่น เช่น ISS</value>
   </data>
+  <data name="Menu.Tools.Ssdv" xml:space="preserve">
+    <value>SSDV</value>
+  </data>
+  <data name="Window.Ssdv.Title" xml:space="preserve">
+    <value>ตัวรับสัญญาณ SSDV</value>
+  </data>
+  <data name="Window.SsdvSettings.Title" xml:space="preserve">
+    <value>การตั้งค่า SSDV</value>
+  </data>
+  <data name="Ssdv.OpenSettings" xml:space="preserve">
+    <value>การตั้งค่า</value>
+  </data>
+  <data name="Ssdv.Start" xml:space="preserve">
+    <value>เริ่ม</value>
+  </data>
+  <data name="Ssdv.Stop" xml:space="preserve">
+    <value>หยุด</value>
+  </data>
+  <data name="Ssdv.Profile" xml:space="preserve">
+    <value>โปรไฟล์</value>
+  </data>
+  <data name="Ssdv.Profile.Auto" xml:space="preserve">
+    <value>อัตโนมัติ (ตามดาวเทียม)</value>
+  </data>
+  <data name="Ssdv.Profile.PacketStream" xml:space="preserve">
+    <value>สตรีมแพ็กเก็ตดิบ / UDP</value>
+  </data>
+  <data name="Ssdv.Profile.Io86Il2p" xml:space="preserve">
+    <value>IO-86 / 1k2 AFSK (IL2P / AX.25)</value>
+  </data>
+  <data name="Ssdv.Profile.HadesFsk" xml:space="preserve">
+    <value>HADES (FSK 0xBF35)</value>
+  </data>
+  <data name="Ssdv.ChannelMode.Mono" xml:space="preserve">
+    <value>เสียงโมโน / ดิสคริมิเนเตอร์</value>
+  </data>
+  <data name="Ssdv.ChannelMode.StereoIq" xml:space="preserve">
+    <value>I/Q สเตอริโอ (SDR เบสแบนด์)</value>
+  </data>
+  <data name="Ssdv.ImportPackets" xml:space="preserve">
+    <value>นำเข้า .ssdv...</value>
+  </data>
+  <data name="Ssdv.Clear" xml:space="preserve">
+    <value>ล้าง</value>
+  </data>
+  <data name="Ssdv.OpenFolder" xml:space="preserve">
+    <value>เปิดโฟลเดอร์</value>
+  </data>
+  <data name="Ssdv.Level" xml:space="preserve">
+    <value>ระดับสัญญาณ</value>
+  </data>
+  <data name="Ssdv.Progress" xml:space="preserve">
+    <value>ความคืบหน้าแพ็กเก็ต</value>
+  </data>
+  <data name="Ssdv.Picture" xml:space="preserve">
+    <value>ภาพ SSDV ที่ถอดรหัสแล้ว</value>
+  </data>
+  <data name="Ssdv.Gallery" xml:space="preserve">
+    <value>ภาพที่ถอดรหัสแล้ว</value>
+  </data>
+  <data name="Ssdv.SaveImage" xml:space="preserve">
+    <value>บันทึกภาพ</value>
+  </data>
+  <data name="Ssdv.EmptyCaption" xml:space="preserve">
+    <value>กำลังรอแพ็กเก็ต SSDV...</value>
+  </data>
+  <data name="Ssdv.Input.Default" xml:space="preserve">
+    <value>อินพุตเริ่มต้นของระบบ</value>
+  </data>
+  <data name="Ssdv.PacketProgress" xml:space="preserve">
+    <value>แพ็กเก็ต: {0} / {1} (RS แก้ไขแล้ว {2} B)</value>
+  </data>
+  <data name="Ssdv.Telemetry" xml:space="preserve">
+    <value>แพ็กเก็ตที่ถูกต้องทั้งหมด: {0}  |  RS แก้ไขแล้ว: {1} B  |  กู้คืนข้อมูลสูญหาย: {2}</value>
+  </data>
+  <data name="Ssdv.Status.Idle" xml:space="preserve">
+    <value>หยุดอยู่ — คลิก เริ่ม หรือนำเข้าไฟล์แพ็กเก็ต .ssdv</value>
+  </data>
+  <data name="Ssdv.Status.Ready" xml:space="preserve">
+    <value>พร้อมใช้งาน</value>
+  </data>
+  <data name="Ssdv.Status.ListeningUdp" xml:space="preserve">
+    <value>กำลังรับฟังแพ็กเก็ต SSDV บนพอร์ต UDP {0}</value>
+  </data>
+  <data name="Ssdv.Status.ListeningAudio" xml:space="preserve">
+    <value>กำลังรับฟังเสียง ({0})</value>
+  </data>
+  <data name="Ssdv.Status.ListeningAudioAndUdp" xml:space="preserve">
+    <value>กำลังรับฟังเสียง ({0}) และพอร์ต UDP {1}</value>
+  </data>
+  <data name="Ssdv.Status.Saved" xml:space="preserve">
+    <value>บันทึก {0} แล้ว</value>
+  </data>
+  <data name="Ssdv.Status.Imported" xml:space="preserve">
+    <value>นำเข้า {0} แล้ว (อัปเดต {1} ภาพ)</value>
+  </data>
+  <data name="Ssdv.Status.NoPacketsFound" xml:space="preserve">
+    <value>ไม่พบแพ็กเก็ต SSDV ที่ถูกต้องใน {0}</value>
+  </data>
+  <data name="Ssdv.Status.Error" xml:space="preserve">
+    <value>ข้อผิดพลาด SSDV: {0}</value>
+  </data>
+  <data name="Ssdv.Picker.Title" xml:space="preserve">
+    <value>นำเข้าไฟล์แพ็กเก็ต SSDV</value>
+  </data>
+  <data name="Ssdv.Picker.Packets" xml:space="preserve">
+    <value>ไฟล์แพ็กเก็ต SSDV</value>
+  </data>
+  <data name="Ssdv.Settings.Audio" xml:space="preserve">
+    <value>อินพุตเสียง</value>
+  </data>
+  <data name="Ssdv.Settings.InputDevice" xml:space="preserve">
+    <value>อุปกรณ์อินพุต</value>
+  </data>
+  <data name="Ssdv.Settings.Refresh" xml:space="preserve">
+    <value>รีเฟรช</value>
+  </data>
+  <data name="Ssdv.Settings.ChannelMode" xml:space="preserve">
+    <value>โหมดช่องสัญญาณ</value>
+  </data>
+  <data name="Ssdv.Settings.Network" xml:space="preserve">
+    <value>อินพุตแพ็กเก็ต UDP</value>
+  </data>
+  <data name="Ssdv.Settings.UdpEnabled" xml:space="preserve">
+    <value>รับฟังแพ็กเก็ต SSDV ดิบผ่าน UDP</value>
+  </data>
+  <data name="Ssdv.Settings.UdpPort" xml:space="preserve">
+    <value>พอร์ต UDP</value>
+  </data>
+  <data name="Ssdv.Settings.Storage" xml:space="preserve">
+    <value>การบันทึกและพลังงาน</value>
+  </data>
+  <data name="Ssdv.Settings.AutoSave" xml:space="preserve">
+    <value>บันทึกภาพ JPEG ที่ถอดรหัสแล้วโดยอัตโนมัติ</value>
+  </data>
+  <data name="Ssdv.Settings.SaveRawPackets" xml:space="preserve">
+    <value>บันทึกไฟล์แพ็กเก็ตดิบ .ssdv ควบคู่กับ JPEG</value>
+  </data>
+  <data name="Ssdv.Settings.KeepAwake" xml:space="preserve">
+    <value>ป้องกันไม่ให้คอมพิวเตอร์พักเครื่องขณะรับฟัง</value>
+  </data>
+  <data name="Ssdv.DecodeWav" xml:space="preserve">
+    <value>ถอดรหัส WAV...</value>
+  </data>
+  <data name="Ssdv.Picker.WavTitle" xml:space="preserve">
+    <value>ถอดรหัสไฟล์บันทึก WAV / I/Q SSDV</value>
+  </data>
+  <data name="Ssdv.Picker.Wav" xml:space="preserve">
+    <value>ไฟล์บันทึกเสียง WAV / I/Q</value>
+  </data>
+  <data name="Ssdv.Status.DecodedWav" xml:space="preserve">
+    <value>ถอดรหัส {0} แล้ว ({1} แพ็กเก็ต)</value>
+  </data>
+  <data name="Ssdv.Status.NoLiveInput" xml:space="preserve">
+    <value>ยังไม่ได้เปิดใช้อินพุตสด — เลือกโปรไฟล์เสียงหรือเปิดใช้อินพุตแพ็กเก็ต UDP</value>
+  </data>
 </root>
