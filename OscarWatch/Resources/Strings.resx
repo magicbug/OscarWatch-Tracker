@@ -8656,6 +8656,15 @@ Latest: {1} ({2})</value>
   <data name="Ssdv.Profile.HadesFsk" xml:space="preserve">
     <value>HADES (FSK 0xBF35)</value>
   </data>
+  <data name="Ssdv.Profile.GeoscanGfsk" xml:space="preserve">
+    <value>Geoscan / 9k6 GFSK</value>
+  </data>
+  <data name="Ssdv.Profile.HadesGmsk" xml:space="preserve">
+    <value>Erminaz / 9k6 GMSK</value>
+  </data>
+  <data name="Ssdv.Profile.Ao123Bpsk" xml:space="preserve">
+    <value>AO-123 / 9k6 BPSK</value>
+  </data>
   <data name="Ssdv.ChannelMode.Mono" xml:space="preserve">
     <value>Mono audio / discriminator</value>
   </data>
@@ -8699,7 +8708,7 @@ Latest: {1} ({2})</value>
     <value>Total valid packets: {0}  |  RS corrected: {1} B  |  Erasure recovered: {2}</value>
   </data>
   <data name="Ssdv.Status.Idle" xml:space="preserve">
-    <value>Stopped — click Start or import an .ssdv packet file.</value>
+    <value>Stopped. Click Start or import an .ssdv packet file.</value>
   </data>
   <data name="Ssdv.Status.Ready" xml:space="preserve">
     <value>Ready.</value>
@@ -8777,6 +8786,6 @@ Latest: {1} ({2})</value>
     <value>Decoded {0} ({1} packet(s)).</value>
   </data>
   <data name="Ssdv.Status.NoLiveInput" xml:space="preserve">
-    <value>No live input enabled — select an audio profile or enable UDP packet input.</value>
+    <value>No live input enabled. Select an audio profile or enable UDP packet input.</value>
   </data>
 </root>

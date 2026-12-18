@@ -637,11 +637,19 @@
         "doppler": "NOR"
       },
       {
-        "type": "SSTV / SSDV",
+        "type": "SSTV",
         "downlink": 436320,
         "uplink": 0,
-        "downlink_mode": "FMN",
-        "uplink_mode": "FMN",
+        "downlink_mode": "FM",
+        "uplink_mode": "FM",
+        "doppler": "NOR"
+      },
+      {
+        "type": "SSDV 9k6 GFSK",
+        "downlink": 436320,
+        "uplink": 0,
+        "downlink_mode": "FM",
+        "uplink_mode": "FM",
         "doppler": "NOR"
       }
     ]
@@ -996,7 +1004,7 @@
         "doppler": "NOR"
       },
       {
-        "type": "9k6 BPSK Telemetry",
+        "type": "9k6 BPSK Telemetry / SSDV",
         "downlink": 435500,
         "uplink": 0,
         "downlink_mode": "USB",
@@ -1120,7 +1128,7 @@
     "norad_id": "69920",
     "modes": [
       {
-        "type": "SSDV",
+        "type": "SSDV (external)",
         "downlink": 436680,
         "uplink": 0,
         "downlink_mode": "FM",
@@ -1210,6 +1218,96 @@
       {
         "type": "SSDV 9k6 GFSK",
         "downlink": 436660,
+        "uplink": 0,
+        "downlink_mode": "FM",
+        "uplink_mode": "FM",
+        "doppler": "NOR"
+      }
+    ]
+  },
+  {
+    "name": "Geoscan-1",
+    "norad_id": "64880",
+    "alternative_names": ["RS92S1"],
+    "modes": [
+      {
+        "type": "SSDV 9k6 GFSK",
+        "downlink": 435970,
+        "uplink": 0,
+        "downlink_mode": "FM",
+        "uplink_mode": "FM",
+        "doppler": "NOR"
+      }
+    ]
+  },
+  {
+    "name": "Geoscan-3",
+    "norad_id": "64893",
+    "alternative_names": ["RS92S3"],
+    "modes": [
+      {
+        "type": "SSDV 9k6 GFSK",
+        "downlink": 435740,
+        "uplink": 0,
+        "downlink_mode": "FM",
+        "uplink_mode": "FM",
+        "doppler": "NOR"
+      }
+    ]
+  },
+  {
+    "name": "Geoscan-6",
+    "norad_id": "64879",
+    "alternative_names": ["RS92S6"],
+    "modes": [
+      {
+        "type": "SSDV 9k6 GFSK",
+        "downlink": 436940,
+        "uplink": 0,
+        "downlink_mode": "FM",
+        "uplink_mode": "FM",
+        "doppler": "NOR"
+      }
+    ]
+  },
+  {
+    "name": "Colibri-S",
+    "norad_id": "61746",
+    "alternative_names": ["RS67S"],
+    "modes": [
+      {
+        "type": "SSDV 9k6 GFSK",
+        "downlink": 436835,
+        "uplink": 0,
+        "downlink_mode": "FM",
+        "uplink_mode": "FM",
+        "doppler": "NOR"
+      }
+    ]
+  },
+  {
+    "name": "InnoSat-3",
+    "norad_id": "64894",
+    "alternative_names": ["RS92S0"],
+    "modes": [
+      {
+        "type": "SSDV 9k6 GFSK",
+        "downlink": 436436,
+        "uplink": 0,
+        "downlink_mode": "FM",
+        "uplink_mode": "FM",
+        "doppler": "NOR"
+      }
+    ]
+  },
+  {
+    "name": "InnoSat-16",
+    "norad_id": "64878",
+    "alternative_names": ["RS92S7"],
+    "modes": [
+      {
+        "type": "SSDV 9k6 GFSK",
+        "downlink": 435830,
         "uplink": 0,
         "downlink_mode": "FM",
         "uplink_mode": "FM",

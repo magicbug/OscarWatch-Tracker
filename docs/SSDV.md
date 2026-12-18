@@ -17,20 +17,25 @@ Offline file and WAV imports leave the satellite attribution blank rather than t
 
 | Profile | Framing / modulation | Off-air / fixture verification |
 | :--- | :--- | :--- |
-| **Raw Packet Stream / UDP** | 256-byte `0x66` / `0x67` SSDV packets over UDP (default port `12345`) or `.ssdv` / `.bin` files | Cross-verified byte-for-byte against `fsphil/ssdv` and `sstv.org.uk` reference JPEGs (`ssdv-normal`, `ssdv-nofec`). Use this profile for external demodulators (`gr-satellites`, SatDump, LoRa gateways), including 9k6 BPSK/GFSK/GMSK satellites. |
-| **IO-86 / 1k2 AFSK (IL2P / AX.25)** | 1200-baud Bell 202 AFSK carrying IL2P frames or AX.25 UI frames | Verified on `sstv.org.uk` 1k2 AX.25/SSDV WAV fixtures (`ssdv-normal`, `ssdv-nofec`) and the `il2p-bell202` IL2P fixture, plus synthetic loopback tests. |
-| **HADES (FSK 0xBF35)** | 200 / 800 baud 2-FSK with `0xBF35` sync word (plain and Genesis-scrambled) | Verified on an on-orbit HADES-SA 50 kHz stereo I/Q recording (`N6RFM/HADESx-Decoder`) and on real-audio mono FSK loopback tests. |
-| **Auto (from satellite)** | Maps the focused satellite's database mode to `IO-86`, `HADES`, or `Raw Packet Stream / UDP` (9k6 modes resolve to UDP packet stream) | — |
+| **Raw Packet Stream / UDP** | 256-byte `0x66` / `0x67` SSDV packets over UDP (default port `12345`) or `.ssdv` / `.bin` files | Cross-verified byte-for-byte against `fsphil/ssdv` and `sstv.org.uk` reference JPEGs (`ssdv-normal`, `ssdv-nofec`). Use this profile for external demodulators (`gr-satellites`, SatDump, LoRa gateways), and for modes OscarWatch does not demodulate (Sputnix USP at 2400 baud, and modes marked external). |
+| **IO-86 / 1k2 AFSK (IL2P / AX.25)** | 1200-baud Bell 202 AFSK carrying IL2P frames or AX.25 UI frames | The `sstv.org.uk` 1200 baud WAV fixtures (`ssdv-normal`, `ssdv-nofec`) decode to the published JPEGs. |
+| **HADES (FSK 0xBF35)** | 200 / 800 baud 2-FSK with `0xBF35` sync word (plain and Genesis-scrambled) | Mono FSK loopback and complex I/Q loopback. |
+| **Geoscan / 9k6 GFSK** | 9600 baud GFSK, PN9 whitening, raw JPEG fragments | Mono and stereo I/Q loopback. |
+| **Erminaz / 9k6 GMSK** | 9600 baud GMSK (AX.25, HADES, or raw SSDV) | Audio and I/Q loopback. |
+| **AO-123 / 9k6 BPSK** | 9600 baud BPSK with CCSDS concatenated FEC | Complex I/Q loopback, including Doppler and noise. Mono is accepted when the signal is real USB audio centred at a quarter of the sample rate. |
+| **Auto (from satellite)** | Maps the focused satellite's database mode to one of the audio profiles above, or to the packet stream when there is no built-in demodulator | Bundled satellite database. |
+
+The operator guide, including which active satellites Auto selects, is at **https://oscarwatch.org/docs/ssdv**.
 
 ## 3. Mono audio vs. Stereo I/Q
 
 Open **Settings** inside the SSDV window to choose the audio input device and channel mode. Live capture honours the selected mode directly:
 
-- **Mono audio / discriminator:** Use for normal FM/SSB receiver audio, virtual audio cables from an SDR receiver's demodulated audio output, or discriminator audio. Both the **IO-86 / 1k2 AFSK** and **HADES** profiles accept mono audio (HADES supports both baseband discriminator audio and SSB/audio-band FSK centred around 1500 Hz).
-- **Stereo I/Q (SDR baseband):** Use when feeding a two-channel quadrature I/Q stream from an SDR (for example a 48–50 kHz stereo I/Q capture for HADES-SA). WAV replay automatically follows the WAV file's channel count (1 channel → mono, 2 channels → complex I/Q).
+- **Mono audio / discriminator:** Use for normal FM/SSB receiver audio, virtual audio cables from an SDR receiver's demodulated audio output, or discriminator audio. IO-86, HADES, Geoscan, and Erminaz accept mono audio (HADES supports both baseband discriminator audio and SSB/audio-band FSK centred around 1500 Hz). AO-123 BPSK accepts mono when the signal is real USB audio centred at a quarter of the sample rate (12 kHz at 48 kHz).
+- **Stereo I/Q (SDR baseband):** Use when feeding a two-channel quadrature I/Q stream from an SDR. Prefer this for AO-123, BY70-4, and JAMX01. WAV replay automatically follows the WAV file's channel count (1 channel is mono, 2 channels are complex I/Q).
 
 ## 4. Live reception and saving
 
-- At least one live input must be active before **Start** is enabled: either select an audio profile (`IO-86` or `HADES`) or enable **Listen for raw SSDV packets over UDP** in **Settings**. File import and WAV decoding remain available even when live reception is stopped.
+- At least one live input must be active before **Start** is enabled: either select an audio profile or enable **Listen for raw SSDV packets over UDP** in **Settings**. File import and WAV decoding remain available even when live reception is stopped. **Decode WAV** uses the selected profile and does not demodulate a recording when that profile is **Raw Packet Stream / UDP**.
 - The focused satellite name is pinned once per live image session so switching tracker focus during or after a pass never relabels an existing gallery entry or saved file.
 - Decoded JPEGs (and optional `.ssdv` packet archives) are saved under `%APPDATA%\OscarWatch\ssdv\` (or your configured output folder) using atomic temp-file replacement so an interrupted write preserves the last good image on disk.
