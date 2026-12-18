@@ -733,11 +733,10 @@
                 VerticalAlignment="Center">
             <Grid x:Name="DopplerStrategyRow"
                   Grid.Column="0"
-                  ColumnDefinitions="*,*,*"
+                  ColumnDefinitions="48,48,48,Auto"
                   ColumnSpacing="6"
                   IsVisible="{Binding ShowDopplerStrategyRow}"
-                  HorizontalAlignment="Left"
-                  Width="156">
+                  HorizontalAlignment="Left">
               <Button Grid.Column="0"
                       Classes="doppler-strategy-header"
                       Classes.operating-style-active="{Binding IsFullDopplerSelected}"
@@ -756,6 +755,14 @@
                       Content="{loc:Localize Key=Freq.DopplerRx}"
                       ToolTip.Tip="{loc:Localize Key=Freq.DopplerRxFixedToolTip}"
                       Command="{Binding SelectRxFixedDopplerCommand}" />
+              <Button Grid.Column="3"
+                      Width="48"
+                      Classes="doppler-strategy-header"
+                      Classes.operating-style-active="{Binding IsRxIsofrequencyDopplerSelected}"
+                      IsVisible="{Binding ShowRxIsofrequencyDopplerButton}"
+                      Content="{loc:Localize Key=Freq.DopplerRxIsofrequency}"
+                      ToolTip.Tip="{loc:Localize Key=Freq.DopplerRxIsofrequencyToolTip}"
+                      Command="{Binding SelectRxIsofrequencyDopplerCommand}" />
             </Grid>
             <StackPanel Grid.Column="1"
                         Orientation="Horizontal"

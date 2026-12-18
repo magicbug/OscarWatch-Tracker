@@ -244,6 +244,13 @@ public sealed class RigSettings
     public bool PassbandOnScreenTuneEnabled { get; set; }
 
     /// <summary>
+    /// When true, the frequency panel offers a fourth Doppler button, RX isofrequency: the RX stays parked
+    /// and the uplink also absorbs the downlink Doppler, so the operator's own signal returns on the RX
+    /// frequency. Linear transponders with a USB, LSB or CW downlink only. Off by default.
+    /// </summary>
+    public bool RxIsofrequencyDopplerEnabled { get; set; }
+
+    /// <summary>
     /// Lead time in ms (0 = automatic: half CAT delay, capped internally).
     /// Does not change CAT pacing delay.
     /// </summary>

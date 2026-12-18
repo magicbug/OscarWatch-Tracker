@@ -2857,6 +2857,9 @@ Lanjutkan?</value>
   <data name="Freq.DopplerRx">
     <value>RX</value>
   </data>
+  <data name="Freq.DopplerRxIsofrequency">
+    <value>ISO</value>
+  </data>
   <data name="Freq.DopplerFullToolTip">
     <value>Koreksi uplink dan downlink untuk Doppler. Frekuensi di satelit tetap.</value>
   </data>
@@ -2865,6 +2868,9 @@ Lanjutkan?</value>
   </data>
   <data name="Freq.DopplerRxFixedToolTip">
     <value>RX tetap: parkir downlink tanpa Doppler. Uplink tetap mengikuti.</value>
+  </data>
+  <data name="Freq.DopplerRxIsofrequencyToolTip">
+    <value>RX isofrekuensi: downlink diam tanpa Doppler. Uplink juga menanggung Doppler downlink, sehingga sinyal Anda sendiri tetap di frekuensi RX.</value>
   </data>
   <data name="Freq.Ctcss">
     <value>CTCSS</value>
@@ -2971,6 +2977,9 @@ Lanjutkan?</value>
   <data name="Freq.RxFixedOffsetHint">
     <value>RX tetap (hanya Doppler uplink). {0}</value>
   </data>
+  <data name="Freq.RxIsofrequencyOffsetHint">
+    <value>RX isofrekuensi (uplink menanggung kedua Doppler). {0}</value>
+  </data>
   <data name="Freq.DopplerFullHint">
     <value>Penuh: uplink dan downlink sama-sama mengikuti Doppler.</value>
   </data>
@@ -2979,6 +2988,9 @@ Lanjutkan?</value>
   </data>
   <data name="Freq.DopplerRxFixedHint">
     <value>RX tetap: downlink diam; uplink mengikuti Doppler.</value>
+  </data>
+  <data name="Freq.DopplerRxIsofrequencyHint">
+    <value>RX isofrekuensi: downlink tetap; uplink menjaga sinyal Anda di sana.</value>
   </data>
   <data name="Freq.OperatingCwSideband">
     <value>CW di uplink; terima tetap USB/LSB. Ctrl+W untuk beralih.</value>
@@ -3654,6 +3666,12 @@ Lanjutkan?</value>
   </data>
   <data name="Settings.Radio.PassbandOnScreenTuneNote">
     <value>Menampilkan minus dan plus di bawah diagram passband, dan memungkinkan menyeret penanda atau memakai Kiri dan Kanan saat bilah fokus. Memakai trim berpasangan yang sama seperti dial penerima. Nonaktif secara bawaan.</value>
+  </data>
+  <data name="Settings.Radio.RxIsofrequencyDoppler">
+    <value>Tombol Doppler RX isofrekuensi</value>
+  </data>
+  <data name="Settings.Radio.RxIsofrequencyDopplerNote">
+    <value>Menambahkan tombol Doppler keempat, ISO, pada transponder linear dengan downlink USB, LSB, atau CW. Penerima tetap di tempat Anda menalanya dan uplink mengikuti, sehingga sinyal Anda sendiri kembali di frekuensi itu sepanjang lintasan (seperti UP dan UP-DV di PstRotator). FT4, FT8, dan mode data lain tetap memakai kontrol Doppler standar. Nonaktif secara bawaan.</value>
   </data>
   <data name="Settings.Radio.UplinkResume">
     <value>Tunggu CAT uplink setelah dial (ms)</value>

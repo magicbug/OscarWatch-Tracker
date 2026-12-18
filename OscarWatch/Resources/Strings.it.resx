@@ -2857,6 +2857,9 @@ Continuare?</value>
   <data name="Freq.DopplerRx">
     <value>RX</value>
   </data>
+  <data name="Freq.DopplerRxIsofrequency">
+    <value>ISO</value>
+  </data>
   <data name="Freq.DopplerFullToolTip">
     <value>Corregge uplink e downlink per il Doppler. Le frequenze al satellite restano ferme.</value>
   </data>
@@ -2865,6 +2868,9 @@ Continuare?</value>
   </data>
   <data name="Freq.DopplerRxFixedToolTip">
     <value>RX fisso: parcheggia il downlink senza Doppler. L'uplink continua a seguire.</value>
+  </data>
+  <data name="Freq.DopplerRxIsofrequencyToolTip">
+    <value>RX isofrequenza: downlink fermo senza Doppler. L'uplink compensa anche il Doppler del downlink, così il proprio segnale resta sulla frequenza RX.</value>
   </data>
   <data name="Freq.Ctcss">
     <value>CTCSS</value>
@@ -2971,6 +2977,9 @@ Continuare?</value>
   <data name="Freq.RxFixedOffsetHint">
     <value>RX fisso (solo Doppler dell'uplink). {0}</value>
   </data>
+  <data name="Freq.RxIsofrequencyOffsetHint">
+    <value>RX isofrequenza (l'uplink compensa entrambi i Doppler). {0}</value>
+  </data>
   <data name="Freq.DopplerFullHint">
     <value>Completo: uplink e downlink seguono entrambi il Doppler.</value>
   </data>
@@ -2979,6 +2988,9 @@ Continuare?</value>
   </data>
   <data name="Freq.DopplerRxFixedHint">
     <value>RX fisso: il downlink resta invariato; l'uplink segue il Doppler.</value>
+  </data>
+  <data name="Freq.DopplerRxIsofrequencyHint">
+    <value>RX isofrequenza: il downlink resta fermo; l'uplink ci tiene sopra il proprio segnale.</value>
   </data>
   <data name="Freq.OperatingCwSideband">
     <value>CW sull'uplink; la ricezione resta in USB/LSB. Ctrl+W per alternare.</value>
@@ -3654,6 +3666,12 @@ Continuare?</value>
   </data>
   <data name="Settings.Radio.PassbandOnScreenTuneNote">
     <value>Mostra meno e più sotto il diagramma di passband e consente di trascinare il cursore o usare Sinistra e Destra mentre la barra ha il focus. Usa la stessa trim accoppiata della manopola di ricezione. Disattivata di default.</value>
+  </data>
+  <data name="Settings.Radio.RxIsofrequencyDoppler">
+    <value>Tasto Doppler RX isofrequenza</value>
+  </data>
+  <data name="Settings.Radio.RxIsofrequencyDopplerNote">
+    <value>Aggiunge un quarto tasto Doppler, ISO, sui transponder lineari con downlink USB, LSB o CW. Il ricevitore resta dove lo sintonizzi e l'uplink lo segue, così il proprio segnale torna su quella frequenza per tutto il passaggio (come UP e UP-DV di PstRotator). FT4, FT8 e gli altri modi dati mantengono il controllo Doppler standard. Disattivato per impostazione predefinita.</value>
   </data>
   <data name="Settings.Radio.UplinkResume">
     <value>Attesa CAT uplink dopo la manopola (ms)</value>

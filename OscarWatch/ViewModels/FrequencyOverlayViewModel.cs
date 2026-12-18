@@ -283,6 +283,20 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
 
     public bool IsRxFixedDopplerSelected => DopplerStrategy == DopplerStrategy.UplinkOnly;
 
+    public bool IsRxIsofrequencyDopplerSelected => DopplerStrategy == DopplerStrategy.RxIsofrequency;
+
+    /// <summary>
+    /// RX isofrequency is opt-in under Settings, Radio, and is offered only on linear transponders
+    /// with a USB, LSB or CW downlink (never FT4, FT8 or other data modes).
+    /// </summary>
+    public bool IsRxIsofrequencyDopplerAvailable =>
+        _settings.Current.Rig.RxIsofrequencyDopplerEnabled
+        && SelectedMode is not null
+        && DopplerFrequencyCalculator.SupportsRxIsofrequency(SelectedMode);
+
+    /// <summary>The fourth Doppler button, shown only while RX isofrequency is available.</summary>
+    public bool ShowRxIsofrequencyDopplerButton => ShowDopplerStrategyRow && IsRxIsofrequencyDopplerAvailable;
+
     public bool ShowOffsetLegToggle => HasTransponderData && !IsBeaconOnly;
 
     public string OffsetLabelText => IsTransmitOffsetSelected
@@ -445,6 +459,9 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
     [RelayCommand]
     private void SelectRxFixedDoppler() => SetDopplerStrategy(DopplerStrategy.UplinkOnly);
 
+    [RelayCommand]
+    private void SelectRxIsofrequencyDoppler() => SetDopplerStrategy(DopplerStrategy.RxIsofrequency);
+
     [RelayCommand(CanExecute = nameof(CanExecuteReportSatelliteStatus))]
     private void ReportSatelliteStatus() => ReportSatelliteStatusRequested?.Invoke(this, EventArgs.Empty);
 
@@ -533,6 +550,9 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         if (!ShowDopplerStrategyRow || DopplerStrategy == strategy)
             return;
 
+        if (strategy == DopplerStrategy.RxIsofrequency && !IsRxIsofrequencyDopplerAvailable)
+            return;
+
         DopplerStrategy = strategy;
     }
 
@@ -592,7 +612,19 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         SetMoonMode(_settings.Current.Eme.TrackMoon);
         OnPropertyChanged(nameof(OverlayMargin));
         OnPropertyChanged(nameof(ShowPassbandTuneControls));
+        RefreshRxIsofrequencyFromSettings();
         RequestOverlayReclamp();
+    }
+
+    /// <summary>
+    /// Shows or hides the RX isofrequency button after Settings, Radio is saved. Turning the option off
+    /// returns a mode that was on RX isofrequency to RX fixed.
+    /// </summary>
+    public void RefreshRxIsofrequencyFromSettings()
+    {
+        if (IsRxIsofrequencyDopplerSelected && !IsRxIsofrequencyDopplerAvailable)
+            SetDopplerStrategy(DopplerStrategy.UplinkOnly);
+        NotifyDopplerStrategySelectionChanged();
     }
 
     public void ReloadFromDatabase()
@@ -1499,6 +1531,7 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         {
             DopplerStrategy.DownlinkOnly => _l.Get("Freq.TxFixedOffsetHint", offsetHint),
             DopplerStrategy.UplinkOnly => _l.Get("Freq.RxFixedOffsetHint", offsetHint),
+            DopplerStrategy.RxIsofrequency => _l.Get("Freq.RxIsofrequencyOffsetHint", offsetHint),
             _ => offsetHint
         };
     }
@@ -1742,7 +1775,11 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         _isLoadingSelection = true;
         try
         {
-            DopplerStrategy = GetOrCreateSelection().GetDopplerStrategyForMode(SelectedMode.Type);
+            var stored = GetOrCreateSelection().GetDopplerStrategyForMode(SelectedMode.Type);
+            // Kept in the saved selection, so the choice returns if the option is turned back on.
+            DopplerStrategy = stored == DopplerStrategy.RxIsofrequency && !IsRxIsofrequencyDopplerAvailable
+                ? DopplerStrategy.UplinkOnly
+                : stored;
         }
         finally
         {
@@ -1759,6 +1796,9 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsFullDopplerSelected));
         OnPropertyChanged(nameof(IsTxFixedDopplerSelected));
         OnPropertyChanged(nameof(IsRxFixedDopplerSelected));
+        OnPropertyChanged(nameof(IsRxIsofrequencyDopplerSelected));
+        OnPropertyChanged(nameof(IsRxIsofrequencyDopplerAvailable));
+        OnPropertyChanged(nameof(ShowRxIsofrequencyDopplerButton));
     }
 
     private void UpdateDopplerStrategyHint() =>
@@ -1766,6 +1806,7 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         {
             DopplerStrategy.DownlinkOnly => _l.Get("Freq.DopplerTxFixedHint"),
             DopplerStrategy.UplinkOnly => _l.Get("Freq.DopplerRxFixedHint"),
+            DopplerStrategy.RxIsofrequency => _l.Get("Freq.DopplerRxIsofrequencyHint"),
             _ => _l.Get("Freq.DopplerFullHint")
         };
 
