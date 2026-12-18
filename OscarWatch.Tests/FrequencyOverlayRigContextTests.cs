@@ -1,5 +1,6 @@
 using OscarWatch.Core.Geo;
 using OscarWatch.Core.Models;
+using OscarWatch.Core.Orbit;
 using OscarWatch.Core.Radio;
 using OscarWatch.Core.Services;
 using OscarWatch.Localization;
@@ -294,6 +295,146 @@ public class FrequencyOverlayRigContextTests
         var withCal = DopplerFrequencyCalculator.Compute(ctx.Mode, 0, receiveOffsetKHz: 0, transmitOffsetKHz: 0.15);
         Assert.Equal(withCal.RadioTransmitKHz, ctx.Corrected.RadioTransmitKHz, 3);
         Assert.NotEqual(withoutCal.RadioTransmitKHz, ctx.Corrected.RadioTransmitKHz, 3);
+    }
+
+    [Fact]
+    public void Update_does_not_fire_ReportSatelliteStatusCommand_CanExecuteChanged_when_unchanged()
+    {
+        var settings = new TestSettingsService();
+        settings.Current.SatelliteStatus.Enabled = true;
+        settings.Current.SatelliteStatus.ApiToken = "test-token";
+        var database = new TestSatelliteDatabaseService(
+        [
+            new SatelliteRadioEntry
+            {
+                Name = "JO-97",
+                Modes =
+                [
+                    new SatelliteTransponderMode
+                    {
+                        Type = "SSB Transponder",
+                        DownlinkKHz = 145_865,
+                        UplinkKHz = 435_110.1,
+                        DownlinkMode = "USB",
+                        UplinkMode = "LSB",
+                        Doppler = "REV"
+                    }
+                ]
+            }
+        ]);
+
+        var vm = new FrequencyOverlayViewModel(settings, database, LocalizationService.Instance);
+        var aboveHorizon = new SatelliteTrackState
+        {
+            Name = "JO-97",
+            NoradId = "22222",
+            Subpoint = new GeoCoordinate(52, 0),
+            LookAngles = new LookAngles(180, 25, 800, 1.0)
+        };
+        var belowHorizon = new SatelliteTrackState
+        {
+            Name = "JO-97",
+            NoradId = "22222",
+            Subpoint = new GeoCoordinate(52, 0),
+            LookAngles = new LookAngles(180, -15, 2800, 1.0)
+        };
+
+        var changes = 0;
+        vm.ReportSatelliteStatusCommand.CanExecuteChanged += (_, _) => changes++;
+
+        // First update transitions false -> true: fires once.
+        vm.Update(aboveHorizon);
+        Assert.True(vm.CanReportSatelliteStatus);
+        Assert.Equal(1, changes);
+
+        // Repeated 4 Hz ticks with unchanged eligibility must not fire CanExecuteChanged again.
+        for (var i = 0; i < 10; i++)
+            vm.Update(aboveHorizon);
+        Assert.Equal(1, changes);
+
+        // Transitioning below reportable elevation flips true -> false: fires once more.
+        vm.Update(belowHorizon);
+        Assert.False(vm.CanReportSatelliteStatus);
+        Assert.Equal(2, changes);
+
+        // Repeated ticks below horizon stay silent.
+        for (var i = 0; i < 5; i++)
+            vm.Update(belowHorizon);
+        Assert.Equal(2, changes);
+    }
+
+    [Fact]
+    public void ResolveRangeRates_reuses_same_tick_cache_across_Update_RigContext_and_CloudlogUpdate()
+    {
+        var settings = new TestSettingsService();
+        settings.Current.Rig.DopplerCatLeadEnabled = true;
+        settings.Current.Rig.DopplerCatLeadMs = 500;
+        settings.Current.Rig.DopplerCatLeadGainPercent = 100;
+        var database = new TestSatelliteDatabaseService(
+        [
+            new SatelliteRadioEntry
+            {
+                Name = "JO-97",
+                Modes =
+                [
+                    new SatelliteTransponderMode
+                    {
+                        Type = "SSB Transponder",
+                        DownlinkKHz = 145_865,
+                        UplinkKHz = 435_110.1,
+                        DownlinkMode = "USB",
+                        UplinkMode = "LSB",
+                        Doppler = "REV"
+                    }
+                ]
+            }
+        ]);
+
+        var propagator = new CountingPropagator();
+        var vm = new FrequencyOverlayViewModel(settings, database, LocalizationService.Instance, propagator);
+        var state = new SatelliteTrackState
+        {
+            Name = "JO-97",
+            NoradId = "22222",
+            Subpoint = new GeoCoordinate(52, 0),
+            LookAngles = new LookAngles(180, 45, 700, 1.2)
+        };
+
+        vm.Update(state);
+        var callsAfterUpdate = propagator.LookAngleCalls;
+        Assert.True(callsAfterUpdate >= 2, "Expected lead slope + lead probe calls on initial Update.");
+
+        // Same-tick RigTrackingContext and CloudlogUpdate reuse the cached ResolveRangeRates result.
+        var ctx = vm.TryBuildRigTrackingContext(state);
+        var cloudlog = vm.TryBuildCloudlogUpdate(state);
+        Assert.NotNull(ctx);
+        Assert.NotNull(cloudlog);
+        Assert.Equal(callsAfterUpdate, propagator.LookAngleCalls);
+
+        // Changing a lead setting invalidates the cache immediately.
+        settings.Current.Rig.DopplerCatLeadMs = 900;
+        var ctx2 = vm.TryBuildRigTrackingContext(state);
+        Assert.NotNull(ctx2);
+        Assert.True(propagator.LookAngleCalls > callsAfterUpdate);
+    }
+
+    private sealed class CountingPropagator : IOrbitPropagator
+    {
+        public int LookAngleCalls { get; private set; }
+        public IReadOnlyCollection<string> LoadedNoradIds => ["22222"];
+        public void Clear() { }
+        public void LoadSatellite(SatelliteCatalogEntry entry) { }
+        public void RemoveSatellite(string noradId) { }
+        public bool HasSatellite(string noradId) => noradId == "22222";
+        public GeoCoordinate GetSubpoint(string noradId, DateTime utc) => new(52, 0, 600);
+        public EciPosition GetEciPosition(string noradId, DateTime utc) => new(7000, 0, 0);
+        public LookAngles GetLookAngles(string noradId, GroundStation site, DateTime utc)
+        {
+            LookAngleCalls++;
+            // Steep slope (~0.06 km/s^2) so DopplerCatLead engages blend > 0 and probes lead time.
+            var rate = 1.2 + 0.06 * (utc - DateTime.UtcNow).TotalSeconds;
+            return new LookAngles(180, 45, 700, rate);
+        }
     }
 
     private sealed class TestSettingsService : ISettingsService

@@ -37,7 +37,28 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
     private string? _currentSatelliteName;
     private string? _currentStorageKey;
     private string? _currentNoradId;
+    private static readonly TimeSpan RangeRateCacheLifetime = TimeSpan.FromMilliseconds(150);
+
+    private readonly record struct RangeRateCacheKey(
+        SatelliteTrackState State,
+        string? DownlinkMode,
+        string? UplinkMode,
+        bool LeadEnabled,
+        double LeadMs,
+        double LeadGainPercent,
+        double RxCatDelayMs,
+        double TxCatDelayMs,
+        double SiteLatDeg,
+        double SiteLonDeg,
+        double SiteAltMeters);
+
     private SatelliteRadioEntry? _currentEntry;
+    private SatelliteRadioEntry? _lastNoticeEntry;
+    private DateTime _lastNoticeUtcDate = DateTime.MinValue;
+    private string? _lastNoticeModeType;
+    private RangeRateCacheKey? _cachedRangeRateKey;
+    private DateTime _cachedRangeRateAtUtc = DateTime.MinValue;
+    private DopplerLeadRangeRates _cachedRangeRates;
     private bool _isLoadingSelection;
     private double _lastRangeRateKmPerSec;
     private SatelliteTrackState? _lastTrackState;
@@ -501,10 +522,23 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         }
 
         var entry = _database.TryGetEntry(_currentSatelliteName ?? "", _currentNoradId);
+        var utcDate = _displayUtc.Date;
+        var modeType = SelectedMode?.Type;
+        if (ReferenceEquals(entry, _lastNoticeEntry)
+            && utcDate == _lastNoticeUtcDate
+            && string.Equals(modeType, _lastNoticeModeType, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _lastNoticeEntry = entry;
+        _lastNoticeUtcDate = utcDate;
+        _lastNoticeModeType = modeType;
+
         var text = SatelliteNoticeEvaluator.FormatActiveNoticeText(
             entry,
             _displayUtc,
-            SelectedMode?.Type);
+            modeType);
         var show = !string.IsNullOrWhiteSpace(text);
         var previousShow = ShowSatelliteNotice;
 
@@ -517,6 +551,9 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
 
     private void ClearSatelliteNotice()
     {
+        _lastNoticeEntry = null;
+        _lastNoticeUtcDate = DateTime.MinValue;
+        _lastNoticeModeType = null;
         var previousShow = ShowSatelliteNotice;
         ShowSatelliteNotice = false;
         SatelliteNoticeText = "";
@@ -536,10 +573,7 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
                   && SatelliteStatusReportFormatting.IsElevationReportable(elevationDeg);
 
         if (CanReportSatelliteStatus == can)
-        {
-            ReportSatelliteStatusCommand.NotifyCanExecuteChanged();
             return;
-        }
 
         CanReportSatelliteStatus = can;
     }
@@ -749,15 +783,48 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
             DopplerStrategy,
             txRangeRateKmPerSec);
 
-    private DopplerLeadRangeRates ResolveRangeRates(SatelliteTrackState state) =>
-        DopplerCatLead.ResolveRangeRates(
-            _propagator,
-            _settings.Current.Rig,
-            _settings.Current.GroundStation,
+    private DopplerLeadRangeRates ResolveRangeRates(SatelliteTrackState state)
+    {
+        var rig = _settings.Current.Rig;
+        var site = _settings.Current.GroundStation;
+        var downlinkMode = SelectedMode?.DownlinkMode;
+        var uplinkMode = SelectedMode?.UplinkMode;
+        var now = DateTime.UtcNow;
+
+        var key = new RangeRateCacheKey(
             state,
-            DateTime.UtcNow,
-            SelectedMode?.DownlinkMode,
-            SelectedMode?.UplinkMode);
+            downlinkMode,
+            uplinkMode,
+            rig.DopplerCatLeadEnabled,
+            rig.DopplerCatLeadMs,
+            rig.DopplerCatLeadGainPercent,
+            rig.ReceiveCatDelayMs(),
+            rig.TransmitCatDelayMs(),
+            site.LatitudeDeg,
+            site.LongitudeDeg,
+            site.AltitudeMetersAsl);
+
+        if (_cachedRangeRateKey is { } prevKey
+            && prevKey == key
+            && now >= _cachedRangeRateAtUtc
+            && (now - _cachedRangeRateAtUtc) < RangeRateCacheLifetime)
+        {
+            return _cachedRangeRates;
+        }
+
+        var resolved = DopplerCatLead.ResolveRangeRates(
+            _propagator,
+            rig,
+            site,
+            state,
+            now,
+            downlinkMode,
+            uplinkMode);
+        _cachedRangeRateKey = key;
+        _cachedRangeRateAtUtc = now;
+        _cachedRangeRates = resolved;
+        return resolved;
+    }
 
     private void ApplyFrequencyDisplay(SatelliteTrackState state)
     {

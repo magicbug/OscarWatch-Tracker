@@ -363,4 +363,22 @@ public sealed class MoonWindowsTests(ITestOutputHelper output)
         Assert.Throws<OperationCanceledException>(() =>
             MoonWindows.Find(new MoonVisibilityRule(0, 89.999, null), London, Utc(2026, 11, 16), Utc(2026, 11, 19), cts.Token));
     }
+
+    [Fact]
+    public void MoonNextEvent_FromWindows_matches_Find_for_up_down_and_empty_windows()
+    {
+        var downUtc = Utc(2026, 11, 16, 6);
+        var upUtc = Utc(2026, 11, 16, 18);
+
+        foreach (var t in new[] { downUtc, upUtc })
+        {
+            var horizon = t.AddDays(3);
+            var windows = MoonWindows.Find(Plain, London, t, horizon);
+            var viaFind = MoonNextEvent.Find(Plain, London, t);
+            var viaWindows = MoonNextEvent.FromWindows(windows, t, horizon);
+            Assert.Equal(viaFind, viaWindows);
+        }
+
+        Assert.Null(MoonNextEvent.FromWindows([], downUtc, downUtc.AddDays(3)));
+    }
 }
