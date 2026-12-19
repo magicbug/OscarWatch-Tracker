@@ -1,3 +1,5 @@
+using OscarWatch.Core.Models;
+
 namespace OscarWatch.Core.Eme;
 
 /// <summary>The next time the Moon rises or sets under a <see cref="MoonVisibilityRule"/>.</summary>
@@ -14,6 +16,18 @@ public sealed record MoonNextEvent(bool IsSet, DateTime TimeUtc)
     {
         var horizonUtc = nowUtc.AddDays(3);
         var windows = MoonWindows.Find(rule, station, nowUtc, horizonUtc, cancellationToken);
+        return FromWindows(windows, nowUtc, horizonUtc);
+    }
+
+    /// <summary>
+    /// Derives the next rise or set within [<paramref name="nowUtc"/>, <paramref name="horizonUtc"/>] from an
+    /// already-computed list of Moon visibility windows (avoiding a second <see cref="MoonWindows.Find"/> scan).
+    /// </summary>
+    public static MoonNextEvent? FromWindows(
+        IReadOnlyList<PassInfo> windows,
+        DateTime nowUtc,
+        DateTime horizonUtc)
+    {
         foreach (var w in windows)
         {
             if (w.AosUtc <= nowUtc && w.LosUtc > nowUtc)
