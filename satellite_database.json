@@ -1328,5 +1328,57 @@
         "doppler": "NOR"
       }
     ]
+  },
+  {
+    "name": "CO-128",
+    "norad_id": "69912",
+    "alternative_names": ["MARMOTSat", "VA7UVS"],
+    "notices": [
+      {
+        "message": "Amateur experiments share 145.875 MHz or 29.410 MHz and are not run at the same time. The VHF CW beacon is the mode usually on, typically when the satellite is in sunlight."
+      }
+    ],
+    "modes": [
+      {
+        "type": "CW",
+        "downlink": 145875,
+        "uplink": 0,
+        "downlink_mode": "CW",
+        "uplink_mode": "CW",
+        "doppler": "NOR"
+      },
+      {
+        "type": "Digipeater",
+        "downlink": 145875,
+        "uplink": 145875,
+        "downlink_mode": "DATA-USB",
+        "uplink_mode": "DATA-USB",
+        "doppler": "NOR"
+      },
+      {
+        "type": "CW (10 m)",
+        "downlink": 29410,
+        "uplink": 0,
+        "downlink_mode": "CW",
+        "uplink_mode": "CW",
+        "doppler": "NOR"
+      },
+      {
+        "type": "DVB-S2",
+        "downlink": 29410,
+        "uplink": 0,
+        "downlink_mode": "DATA-USB",
+        "uplink_mode": "DATA-USB",
+        "doppler": "NOR"
+      },
+      {
+        "type": "LFM sounder",
+        "downlink": 29410,
+        "uplink": 0,
+        "downlink_mode": "USB",
+        "uplink_mode": "USB",
+        "doppler": "NOR"
+      }
+    ]
   }
 ]
