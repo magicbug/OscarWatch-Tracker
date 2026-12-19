@@ -13,7 +13,7 @@ public sealed class TleSourceResolverTests
     }
 
     [Fact]
-    public void TryGetNetworkUrl_returns_amsat_nasabare()
+    public void TryGetNetworkUrl_returns_amsat_gp_json()
     {
         var url = TleSourceResolver.TryGetNetworkUrl(new TleSourceSettings
         {
@@ -53,6 +53,19 @@ public sealed class TleSourceResolverTests
         {
             Mode = TleSourceMode.CustomUrl,
             CustomUrl = TleSourceResolver.LegacyAmsatNasabareUrl
+        });
+
+        Assert.Equal(TleSourceMode.AmsatOrg, normalized.Mode);
+        Assert.Equal("", normalized.CustomUrl);
+    }
+
+    [Fact]
+    public void NormalizeLegacyCustomUrl_maps_newark192_json_url_to_mode()
+    {
+        var normalized = TleSourceResolver.NormalizeLegacyCustomUrl(new TleSourceSettings
+        {
+            Mode = TleSourceMode.CustomUrl,
+            CustomUrl = TleSourceResolver.LegacyAmsatGpJsonUrl
         });
 
         Assert.Equal(TleSourceMode.AmsatOrg, normalized.Mode);
