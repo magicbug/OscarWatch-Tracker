@@ -525,6 +525,85 @@ public sealed class EmeViewModelTests
         Assert.Equal(1.0, h.Settings.Current.Eme.ReceiveOffsetKHzFor("144"), 1e-6);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Default_finder_sliced_72h_scan_matches_independent_48h_home_dx_and_shared_windows(bool useMask)
+    {
+        var h = new Harness();
+        var gs = h.Settings.Current.GroundStation;
+        var home = new StationPosition(gs.LatitudeDeg, gs.LongitudeDeg, gs.AltitudeMetersAsl);
+        var dx = EmeDxStation.TryParse("FN31pr")!;
+        h.Settings.Current.Eme.DxLocator = "FN31pr";
+        h.Vm.DxLocatorText = "FN31pr";
+
+        HorizonMask? mask = null;
+        if (useMask)
+        {
+            mask = new HorizonMask
+            {
+                Points =
+                [
+                    new HorizonMaskPoint(0, 4),
+                    new HorizonMaskPoint(130, 10),
+                    new HorizonMaskPoint(230, 12),
+                    new HorizonMaskPoint(359, 4)
+                ]
+            };
+            gs.HorizonMask = mask;
+            h.Settings.Current.Eme.UseHorizonMask = true;
+        }
+
+        // Choose a start time where a home Moon window actively crosses the +48 h cutoff.
+        var probeStart = new DateTime(2026, 11, 16, 0, 0, 0, DateTimeKind.Utc);
+        var homeRule = new MoonVisibilityRule(
+            h.Settings.Current.Eme.ElevationLimitDeg,
+            h.Settings.Current.Eme.MaximumElevationDeg,
+            mask);
+        var dxRule = new MoonVisibilityRule(
+            h.Settings.Current.Eme.ElevationLimitDeg,
+            h.Settings.Current.Eme.MaximumElevationDeg,
+            null);
+        var probeWindows = MoonWindows.Find(homeRule, home, probeStart, probeStart.AddDays(4));
+        var crossingTarget = probeWindows.First(w => w.AosUtc > probeStart.AddHours(48));
+        var displayUtc = crossingTarget.AosUtc + (crossingTarget.LosUtc - crossingTarget.AosUtc) / 2 - TimeSpan.FromHours(48);
+
+        h.Tracking.SnapshotUtcOverride = displayUtc;
+        h.Vm.Refresh();
+        await h.Vm.WaitForNextEventAsync();
+
+        var expectedEnd = displayUtc.AddHours(48);
+        var expectedHome = MoonWindows.Find(homeRule, home, displayUtc, expectedEnd);
+        var expectedDx = MoonWindows.Find(dxRule, dx.Position, displayUtc, expectedEnd);
+        var expectedShared = MoonWindows.Intersect(expectedHome, expectedDx);
+
+        // Sanity check that the chosen timestamp really has a window straddling the 48-hour cutoff.
+        Assert.Contains(expectedHome, w => w.AosUtc < expectedEnd && w.LosUtc > expectedEnd);
+
+        AssertWindowsMatch(expectedHome, h.Vm.HomeWindows);
+        AssertWindowsMatch(expectedDx, h.Vm.DxWindows);
+        Assert.Equal(expectedShared.Count, h.Vm.SharedWindows.Count);
+        for (var i = 0; i < expectedShared.Count; i++)
+        {
+            Assert.True(Math.Abs((expectedShared[i].StartUtc - h.Vm.SharedWindows[i].StartUtc).TotalSeconds) <= 1.0);
+            Assert.True(Math.Abs((expectedShared[i].EndUtc - h.Vm.SharedWindows[i].EndUtc).TotalSeconds) <= 1.0);
+        }
+
+        Assert.Equal(MoonNextEvent.Find(homeRule, home, displayUtc), h.Vm.Frame!.Next);
+        Assert.Equal(MoonNextEvent.Find(dxRule, dx.Position, displayUtc), h.Vm.Frame!.Dx!.Next);
+
+        static void AssertWindowsMatch(IReadOnlyList<PassInfo> expected, IReadOnlyList<PassInfo> actual)
+        {
+            Assert.Equal(expected.Count, actual.Count);
+            for (var i = 0; i < expected.Count; i++)
+            {
+                Assert.True(Math.Abs((expected[i].AosUtc - actual[i].AosUtc).TotalSeconds) <= 1.0);
+                Assert.True(Math.Abs((expected[i].LosUtc - actual[i].LosUtc).TotalSeconds) <= 1.0);
+                Assert.Equal(expected[i].MaxElevationDeg, actual[i].MaxElevationDeg, 2);
+            }
+        }
+    }
+
     private sealed class EchoLocalizer : ILocalizationService
     {
         public string Get(string key) => key;

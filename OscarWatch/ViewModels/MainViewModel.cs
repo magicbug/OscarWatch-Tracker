@@ -366,7 +366,11 @@ public partial class MainViewModel : ViewModelBase
 
     private DateTime _moonSkyArcComputedUtc = DateTime.MinValue;
     private string _moonSkyArcKey = "";
+    private int _moonSkyArcGeneration;
+    private CancellationTokenSource? _moonSkyArcCts;
     private bool _suppressMoonFocusExit;
+    private SatelliteRadioEntry? _lastMainNoticeEntry;
+    private DateTime _lastMainNoticeUtcDate = DateTime.MinValue;
 
     public string LiveTargetCardLabel => IsMoonMode ? _l.Get("Body.Moon") : _l.Get("Main.Satellite");
 
@@ -1430,10 +1434,18 @@ public partial class MainViewModel : ViewModelBase
         }
 
         var entry = _satelliteDatabase.TryGetEntry(satelliteName ?? "", noradId);
+        var utcDate = MapDisplayUtc.Date;
+        if (ReferenceEquals(entry, _lastMainNoticeEntry) && utcDate == _lastMainNoticeUtcDate)
+            return;
+
+        _lastMainNoticeEntry = entry;
+        _lastMainNoticeUtcDate = utcDate;
+
         var text = SatelliteNoticeEvaluator.FormatActiveNoticeText(entry, MapDisplayUtc);
         if (string.IsNullOrWhiteSpace(text))
         {
-            ClearSatelliteNotice();
+            ShowSatelliteNotice = false;
+            SatelliteNoticeText = "";
             return;
         }
 
@@ -1443,6 +1455,8 @@ public partial class MainViewModel : ViewModelBase
 
     private void ClearSatelliteNotice()
     {
+        _lastMainNoticeEntry = null;
+        _lastMainNoticeUtcDate = DateTime.MinValue;
         ShowSatelliteNotice = false;
         SatelliteNoticeText = "";
     }
@@ -1623,13 +1637,24 @@ public partial class MainViewModel : ViewModelBase
 
     private void PushCloudlogRadio(SatelliteTrackState? focused)
     {
+        var cloudlog = _settings.Current.Cloudlog;
+        if (!cloudlog.Enabled
+            || string.IsNullOrWhiteSpace(cloudlog.BaseUrl)
+            || string.IsNullOrWhiteSpace(cloudlog.ApiKey))
+        {
+            return;
+        }
+
         // The radio is on the Moon while Track Moon is on, so the satellite's frequencies would be wrong.
         var update = Frequencies.TryBuildCloudlogUpdate(IsTrackingMoon ? null : focused);
-        _cloudlog.Publish(_settings.Current.Cloudlog, update);
+        _cloudlog.Publish(cloudlog, update);
     }
 
     private void PushSatelliteLink(SatelliteTrackState? focused, bool force = false)
     {
+        if (_settings.Current.SatelliteLink is not { Enabled: true } || !_satelliteLink.IsListening)
+            return;
+
         if (IsTrackingMoon)
         {
             var moon = GetMoonTrackingSolution();
@@ -1911,6 +1936,7 @@ public partial class MainViewModel : ViewModelBase
         if (Interlocked.Exchange(ref _hardwareShutdownStarted, 1) != 0)
             return;
 
+        CancelMoonSkyArcSearch();
         AppShutdownWatchdog.Start();
 
         // Stop UI ticks first so they cannot re-publish Update and reopen ports after Disconnect.
@@ -3011,6 +3037,16 @@ public partial class MainViewModel : ViewModelBase
         EnsureMoonSkyArc(frame.TimeUtc);
     }
 
+    private void CancelMoonSkyArcSearch()
+    {
+        Interlocked.Increment(ref _moonSkyArcGeneration);
+        var previous = Interlocked.Exchange(ref _moonSkyArcCts, null);
+        if (previous is not null)
+        {
+            try { previous.Cancel(); } catch (ObjectDisposedException) { /* ignore */ }
+        }
+    }
+
     private void EnsureMoonSkyArc(DateTime utc)
     {
         var site = _settings.Current.GroundStation;
@@ -3021,12 +3057,46 @@ public partial class MainViewModel : ViewModelBase
 
         _moonSkyArcKey = key;
         _moonSkyArcComputedUtc = utc;
+        CancelMoonSkyArcSearch();
+        var generation = Volatile.Read(ref _moonSkyArcGeneration);
+        var cts = new CancellationTokenSource();
+        var token = cts.Token;
+        var superseded = Interlocked.Exchange(ref _moonSkyArcCts, cts);
+        if (superseded is not null)
+        {
+            try { superseded.Cancel(); } catch (ObjectDisposedException) { /* ignore */ }
+        }
+
         var station = new StationPosition(site.LatitudeDeg, site.LongitudeDeg, site.AltitudeMetersAsl);
         var rule = new MoonVisibilityRule(
             eme.ElevationLimitDeg,
             eme.MaximumElevationDeg,
-            eme.UseHorizonMask ? site.HorizonMask : null);
-        MoonSkyArcPoints = MoonSkyArcBuilder.Build(station, rule, utc);
+            null);
+
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var points = MoonSkyArcBuilder.Build(station, rule, utc, token);
+                if (token.IsCancellationRequested)
+                    return;
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (generation != Volatile.Read(ref _moonSkyArcGeneration) || !IsMoonMode)
+                        return;
+                    MoonSkyArcPoints = points;
+                });
+            }
+            catch (OperationCanceledException)
+            {
+                // Superseded by a newer request, Moon mode exit, or shutdown.
+            }
+            finally
+            {
+                Interlocked.CompareExchange(ref _moonSkyArcCts, null, cts);
+                cts.Dispose();
+            }
+        });
     }
 
     private void UpdateMoonDxMarker()
@@ -3426,6 +3496,7 @@ public partial class MainViewModel : ViewModelBase
         MoonSkyElevationDeg = null;
         MoonSkyArcPoints = [];
         _moonSkyArcKey = "";
+        CancelMoonSkyArcSearch();
         _settings.RequestSave();
 
         Frequencies.SetMoonMode(false);
@@ -3456,6 +3527,7 @@ public partial class MainViewModel : ViewModelBase
         MoonSkyElevationDeg = null;
         MoonSkyArcPoints = [];
         _moonSkyArcKey = "";
+        CancelMoonSkyArcSearch();
         _settings.RequestSave();
         Frequencies.SetMoonMode(false);
         OpenFt4Command.NotifyCanExecuteChanged();
@@ -4063,6 +4135,7 @@ public partial class MainViewModel : ViewModelBase
         ShowMoonOnMap = _settings.Current.Eme.ShowMoonOnMap;
         IsMoonMode = _settings.Current.Eme.TrackMoon;
         _moonSkyArcKey = "";
+        CancelMoonSkyArcSearch();
         UpdateMoonDxMarker();
         Frequencies.SetMoonMode(IsMoonMode);
         ShowMultiTrackOverlay = _settings.Current.ShowMultiTrackOverlay;
