@@ -363,4 +363,52 @@ public sealed class MoonWindowsTests(ITestOutputHelper output)
         Assert.Throws<OperationCanceledException>(() =>
             MoonWindows.Find(new MoonVisibilityRule(0, 89.999, null), London, Utc(2026, 11, 16), Utc(2026, 11, 19), cts.Token));
     }
+
+    [Fact]
+    public void Unmasked_90_day_search_covers_full_range_without_truncating_at_64_windows()
+    {
+        var start = Utc(2026, 3, 1);
+        var end = start.AddDays(90);
+        var passes = MoonWindows.Find(Plain, London, start, end);
+
+        // ~86-88 moonrises occur over 90 days; previously the guard < 64 loop truncated around day 66.
+        Assert.True(passes.Count >= 80, $"Expected >= 80 windows over 90 days, got {passes.Count}.");
+        Assert.True(passes[^1].AosUtc >= end.AddDays(-2),
+            $"Last window started at {passes[^1].AosUtc:yyyy-MM-dd}, expected coverage through {end:yyyy-MM-dd}.");
+    }
+
+    [Fact]
+    public void Masked_scan_inline_peak_matches_direct_sampled_elevation()
+    {
+        var mask = new HorizonMask
+        {
+            Points =
+            [
+                new HorizonMaskPoint(0, 5),
+                new HorizonMaskPoint(120, 12),
+                new HorizonMaskPoint(180, 8),
+                new HorizonMaskPoint(240, 15),
+                new HorizonMaskPoint(359, 5)
+            ]
+        };
+        var rule = new MoonVisibilityRule(0.0, 85.0, mask);
+        var start = Utc(2026, 11, 10, 12);
+        var end = start.AddDays(10);
+        var passes = MoonWindows.Find(rule, London, start, end);
+
+        Assert.NotEmpty(passes);
+        foreach (var pass in passes)
+        {
+            var sampledMax = double.NegativeInfinity;
+            for (var t = pass.AosUtc; t <= pass.LosUtc; t = t.AddMinutes(1))
+            {
+                var h = MoonEphemeris.HorizonAt(t, London.LatitudeDeg, London.LongitudeDeg, London.HeightMetres)!.Value;
+                if (rule.IsUp(h.AzimuthDeg, h.ElevationDeg) && h.ElevationDeg > sampledMax)
+                    sampledMax = h.ElevationDeg;
+            }
+
+            Assert.True(pass.MaxElevationUtc >= pass.AosUtc && pass.MaxElevationUtc <= pass.LosUtc);
+            Assert.Equal(sampledMax, pass.MaxElevationDeg, 0.05);
+        }
+    }
 }
