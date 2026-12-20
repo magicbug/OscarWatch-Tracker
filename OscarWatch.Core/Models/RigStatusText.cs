@@ -19,6 +19,8 @@ public static class RigStatusText
                 return "Tracking";
             case RigStatusKind.Ts2000SatlUnconfirmed:
                 return "Tracking (TS-2000 SATL not confirmed; using FA/FB)";
+            case RigStatusKind.Ts790SameBandDownlinkOnly:
+                return "Tracking (TS-790 same-band: downlink only, no TX Doppler)";
             case RigStatusKind.NoComPort:
                 return "No COM port selected";
             case RigStatusKind.SelectDualComPorts:

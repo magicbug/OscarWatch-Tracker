@@ -8,6 +8,7 @@ namespace OscarWatch.Rig;
 /// <summary>
 /// Kenwood TS-790A/E CAT driver for cross-band full-duplex Doppler.
 /// OscarWatch Main (downlink) maps to radio SUB; Sub (uplink) maps to radio MAIN.
+/// Same-band passes cannot use MAIN and SUB together, so those track the downlink on MAIN only.
 /// </summary>
 public sealed class KenwoodTs790Driver : IRigDriver
 {
@@ -164,6 +165,23 @@ public sealed class KenwoodTs790Driver : IRigDriver
         var ok = WriteSide(sub: true, downlinkHz);
         _currentVfo = RigVfo.Main;
         EnsureDestination(sub: true);
+        return ok;
+    }
+
+    /// <summary>
+    /// Same-band: MAIN and SUB cannot share a band, and CAT cannot turn SPLIT on.
+    /// Track the Doppler downlink on MAIN only and leave SUB alone.
+    /// </summary>
+    public bool ApplySameBandDownlinkFrequency(long downlinkHz)
+    {
+        if (!_transport.IsOpen || downlinkHz <= 0)
+            return false;
+
+        _lastSubHz = downlinkHz;
+        _satelliteTracking = false;
+        var ok = WriteSide(sub: false, downlinkHz);
+        _currentVfo = RigVfo.Sub;
+        EnsureDestination(sub: false);
         return ok;
     }
 

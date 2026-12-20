@@ -1483,6 +1483,9 @@ LOS: {2}
   <data name="Rig.Ts2000SatlUnconfirmed">
     <value>กำลังติดตาม (ยังไม่ยืนยัน SATL ของ TS-2000; ใช้ FA/FB)</value>
   </data>
+  <data name="Rig.Ts790SameBandDownlinkOnly">
+    <value>กำลังติดตาม (TS-790 ย่านเดียวกัน: ดาวน์ลิงก์อย่างเดียว ไม่มีดอปเพลอร์ขาขึ้น)</value>
+  </data>
   <data name="Rig.Ts2000SatlWarningTitle">
     <value>ยังไม่ยืนยันโหมดดาวเทียมของ TS-2000</value>
   </data>
@@ -3353,7 +3356,7 @@ LOS: {2}
     <value>เปิดไว้สำหรับการติดตามความถี่ในตัวของวิทยุ ปิดเมื่อ OscarWatch จัดการดอปเพลอร์ (แนะนำสำหรับการติดตาม CAT จากพีซี); ลองทั้งสองแบบหากไม่แน่ใจ</value>
   </data>
   <data name="Settings.Radio.Ts790Hint">
-    <value>TS-790: CAT 4800 8N2 ผ่าน IF-232C (หรือ USB ที่เข้ากันได้) ออกจากหน่วยความจำไปใช้ VFO วางดาวน์ลิงก์ที่หน้าต่าง SUB ด้านขวา และใช้เฉพาะโหมดข้ามย่าน (MAIN ส่ง SUB รับ)</value>
+    <value>TS-790: CAT 4800 8N2 ผ่าน IF-232C (หรือ USB ที่เข้ากันได้) ออกจากหน่วยความจำไปใช้ VFO โหมดข้ามย่าน: ดาวน์ลิงก์ที่หน้าต่าง SUB ด้านขวา อัปลิงก์ที่ MAIN ย่านเดียวกัน: OscarWatch ติดตามเฉพาะดาวน์ลิงก์ที่ MAIN เพราะวิทยุทำสปลิตไม่ได้</value>
   </data>
   <data name="Settings.Radio.Region">
     <value>ภูมิภาค</value>

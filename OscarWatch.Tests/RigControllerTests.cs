@@ -349,6 +349,101 @@ public class RigControllerTests
         controller.Dispose();
     }
 
+    [Fact]
+    public void Ts790_same_band_pass_tracks_main_downlink_only()
+    {
+        var transport = new RecordingKenwoodCatTransport
+        {
+            FaHz = 435_750_000,
+            SubFaHz = 145_900_000
+        };
+        var driver = new KenwoodTs790Driver(transport, catDelayMs: 0);
+        var controller = new RigController(_ => driver);
+        var settings = new RigSettings
+        {
+            Enabled = true,
+            Type = RigType.KenwoodTs790,
+            Port = "COM1",
+            DopplerThresholdFmHz = 50,
+            CatDelayMs = 0
+        };
+
+        var mode = new SatelliteTransponderMode
+        {
+            Type = "Packet",
+            DownlinkKHz = 437_825,
+            UplinkKHz = 437_825,
+            DownlinkMode = "FM",
+            UplinkMode = "FM",
+            Doppler = "NOR"
+        };
+        var state = new SatelliteTrackState
+        {
+            Name = "ISS",
+            NoradId = "25544",
+            Subpoint = new GeoCoordinate(0, 0),
+            LookAngles = new LookAngles(180, 20, 800, 0)
+        };
+
+        controller.Update(settings, new RigTrackingContext
+        {
+            TrackState = state,
+            Mode = mode,
+            Corrected = DopplerFrequencyCalculator.Compute(mode, 0, 0)
+        });
+        controller.DrainCommandQueueForTests();
+
+        Assert.Equal(437_825_000, transport.FaHz);
+        Assert.Equal(145_900_000, transport.SubFaHz);
+        Assert.DoesNotContain(transport.SentCommands, c => c.StartsWith("SP", StringComparison.Ordinal));
+        Assert.Equal(RigStatusKind.Ts790SameBandDownlinkOnly, controller.GetStatus().StatusKind);
+
+        Thread.Sleep(650);
+        transport.SentCommands.Clear();
+        controller.Update(settings, new RigTrackingContext
+        {
+            TrackState = state,
+            Mode = mode,
+            Corrected = DopplerFrequencyCalculator.Compute(mode, 0, 5.0),
+            ReceiveOffsetKHz = 5.0
+        });
+        Thread.Sleep(650);
+
+        Assert.Equal(437_830_000, transport.FaHz);
+        Assert.Equal(145_900_000, transport.SubFaHz);
+        Assert.DoesNotContain("DC1;", transport.SentCommands);
+        controller.Dispose();
+    }
+
+    [Fact]
+    public void Ts790_cross_band_pass_still_writes_main_and_sub()
+    {
+        var transport = new RecordingKenwoodCatTransport
+        {
+            FaHz = 145_850_000,
+            SubFaHz = 435_750_000
+        };
+        var driver = new KenwoodTs790Driver(transport, catDelayMs: 0);
+        var controller = new RigController(_ => driver);
+        var settings = new RigSettings
+        {
+            Enabled = true,
+            Type = RigType.KenwoodTs790,
+            Port = "COM1",
+            DopplerThresholdFmHz = 200,
+            CatDelayMs = 0
+        };
+
+        controller.Update(settings, CrossBandFmContext());
+        controller.DrainCommandQueueForTests();
+
+        Assert.Contains("DC0;", transport.SentCommands);
+        Assert.Contains("DC1;", transport.SentCommands);
+        Assert.Equal(RigStatusKind.Tracking, controller.GetStatus().StatusKind);
+        Assert.True(driver.IsSatelliteModeActive);
+        controller.Dispose();
+    }
+
     private static RigSettings CrossBandSettings(RigType type) => new()
     {
         Enabled = true,

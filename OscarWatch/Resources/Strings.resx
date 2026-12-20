@@ -1483,6 +1483,9 @@ Continue?</value>
   <data name="Rig.Ts2000SatlUnconfirmed">
     <value>Tracking (TS-2000 SATL not confirmed; using FA/FB)</value>
   </data>
+  <data name="Rig.Ts790SameBandDownlinkOnly">
+    <value>Tracking (TS-790 same-band: downlink only, no TX Doppler)</value>
+  </data>
   <data name="Rig.Ts2000SatlWarningTitle">
     <value>TS-2000 satellite mode not confirmed</value>
   </data>
@@ -3401,7 +3404,7 @@ Continue?</value>
     <value>Leave on for the radio's built-in frequency tracking. Turn off when OscarWatch manages Doppler (recommended for PC CAT tracking); try both if unsure.</value>
   </data>
   <data name="Settings.Radio.Ts790Hint">
-    <value>TS-790: CAT 4800 8N2 via IF-232C (or compatible USB interface). Leave memory mode for VFO, put the downlink in the right-hand SUB window, and use cross-band modes only (MAIN transmits, SUB receives).</value>
+    <value>TS-790: CAT 4800 8N2 via IF-232C (or compatible USB interface). Leave memory mode for VFO. Cross-band: downlink in the right-hand SUB window, uplink on MAIN. Same-band: OscarWatch tracks the downlink on MAIN only, because the radio cannot split.</value>
   </data>
   <data name="Settings.Radio.Region">
     <value>Region</value>

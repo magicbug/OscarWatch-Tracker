@@ -96,6 +96,10 @@ public sealed class RigController : IRigController, IDisposable
     private bool _useMainSub;
     private bool _isBeaconOnly;
     /// <summary>
+    /// TS-790 same-band pass: CAT cannot split, so Doppler tracks the downlink on MAIN only.
+    /// </summary>
+    private bool _ts790SameBandDownlinkOnly;
+    /// <summary>
     /// IC-910/9100/9700 same-band pass left split on. Satellite mode is refused while split is on,
     /// and a band exchange is ignored until split is off.
     /// </summary>
@@ -942,7 +946,9 @@ public sealed class RigController : IRigController, IDisposable
     private RigStatusKind ResolveTrackingStatusKind(RigSettings settings) =>
         IsKenwoodSatlUnconfirmed(settings)
             ? RigStatusKind.Ts2000SatlUnconfirmed
-            : RigStatusKind.Tracking;
+            : _ts790SameBandDownlinkOnly
+                ? RigStatusKind.Ts790SameBandDownlinkOnly
+                : RigStatusKind.Tracking;
 
     private bool IsKenwoodSatlUnconfirmed(RigSettings settings) =>
         settings.Type == RigType.KenwoodTs2000
@@ -1063,6 +1069,7 @@ public sealed class RigController : IRigController, IDisposable
         _lastDualUplinkCenterKHz = 0;
         _lastPassSatelliteKey = null;
         _receiveVfo = RigVfo.VfoA;
+        _ts790SameBandDownlinkOnly = false;
         _suspendDopplerUntilUtc = DateTime.MinValue;
         _kenwoodFaFbBackoffUntilUtc = DateTime.MinValue;
         _kenwoodFaFbFailCount = 0;
@@ -1820,6 +1827,9 @@ public sealed class RigController : IRigController, IDisposable
             || writeTxFixedRetune
             || (correctTx && (forceApply || txDelta > thresholdHz || thresholdHz == 0));
 
+        if (_ts790SameBandDownlinkOnly)
+            writeTx = false;
+
         if (holdDownlinkCatWrites)
             writeRx = false;
 
@@ -2260,6 +2270,7 @@ public sealed class RigController : IRigController, IDisposable
             return;
 
         _useMainSub = !_isBeaconOnly && ShouldUseMainSubLayout(settings, context);
+        _ts790SameBandDownlinkOnly = IsTs790SameBandDownlinkOnly(settings, context);
         if (settings.Type == RigType.FlexSmartSdr)
         {
             Log.Information(
@@ -2307,6 +2318,14 @@ public sealed class RigController : IRigController, IDisposable
                 ClearCtcssLeavingSatelliteMode(settings, context);
                 EnsureBeaconDownlinkOnMain(context);
             }
+        }
+        else if (_ts790SameBandDownlinkOnly)
+        {
+            // Same-band MAIN/SUB is refused by the radio, and CAT cannot enable SPLIT.
+            _driver.SetSatelliteMode(false);
+            _satelliteModeEngaged = false;
+            _driver.SetSplitOn(false);
+            ClearCtcssLeavingSatelliteMode(settings, context);
         }
         else if (!_useMainSub)
         {
@@ -2386,7 +2405,7 @@ public sealed class RigController : IRigController, IDisposable
         var isKenwoodSat = settings.Type == RigType.KenwoodTs2000 && _useMainSub;
         var isTs790Sat = settings.Type == RigType.KenwoodTs790 && _useMainSub;
         var isFlexSatPass = settings.Type == RigType.FlexSmartSdr && _useMainSub && !_isBeaconOnly;
-        if (!deferModeSetup && !isKenwoodSat)
+        if (!deferModeSetup && !isKenwoodSat && !_ts790SameBandDownlinkOnly)
             ConfigureVfoModes(context);
 
         var corrected = ComputeDoppler(context);
@@ -2420,7 +2439,9 @@ public sealed class RigController : IRigController, IDisposable
             ? InitializeKenwoodSatellitePass(settings, kenwoodInit, context, rxHz, txHz)
             : isTs790Sat && _driver is KenwoodTs790Driver ts790Init
                 ? InitializeTs790SatellitePass(ts790Init, rxHz, txHz)
-                : WriteInitialFrequenciesWithBandRecovery(settings, context, rxHz, txHz, deferModeSetup);
+                : _ts790SameBandDownlinkOnly && _driver is KenwoodTs790Driver ts790SameBand
+                    ? InitializeTs790SameBandDownlink(ts790SameBand, context, rxHz)
+                    : WriteInitialFrequenciesWithBandRecovery(settings, context, rxHz, txHz, deferModeSetup);
 
         if (!isFlexSatPass)
             ApplyCtcss(settings, context, force: true);
@@ -2917,6 +2938,14 @@ public sealed class RigController : IRigController, IDisposable
               && (RigSatModeHelper.UseMainSubLayout(context.Mode.DownlinkKHz, context.Mode.UplinkKHz)
                   || UsesIcomSatelliteOnlyLayout(settings.Type));
 
+    private bool IsTs790SameBandDownlinkOnly(RigSettings settings, RigTrackingContext context) =>
+        settings.Type == RigType.KenwoodTs790
+        && !settings.DualRadioEnabled
+        && !_isBeaconOnly
+        && context.Mode.DownlinkKHz > 0
+        && context.Mode.UplinkKHz > 0
+        && !RigSatModeHelper.UseMainSubLayout(context.Mode.DownlinkKHz, context.Mode.UplinkKHz);
+
     private static bool UsesIcomSplitAbLayout(RigSettings settings, RigTrackingContext context) =>
         IsIcomSatelliteLayoutRig(settings.Type)
         && !UsesIcomSatelliteOnlyLayout(settings.Type)
@@ -2929,6 +2958,8 @@ public sealed class RigController : IRigController, IDisposable
             _receiveVfo = RigVfo.Main;
         else if (_isBeaconOnly && IsIcomSatelliteLayoutRig(settings.Type))
             _receiveVfo = RigVfo.Main;
+        else if (_ts790SameBandDownlinkOnly)
+            _receiveVfo = RigVfo.Sub;
         else
             _receiveVfo = RigVfo.VfoA;
     }
@@ -3070,6 +3101,17 @@ public sealed class RigController : IRigController, IDisposable
 
         var ok = ts790.ApplySatellitePassFrequencies(downlinkHz, uplinkHz);
         return new InitialFrequencyWriteResult(ok, ok);
+    }
+
+    private InitialFrequencyWriteResult InitializeTs790SameBandDownlink(
+        KenwoodTs790Driver ts790,
+        RigTrackingContext context,
+        long downlinkHz)
+    {
+        ts790.SelectVfo(RigVfo.Sub, force: true);
+        ts790.SetMode(context.EffectiveDownlinkMode);
+        var ok = ts790.ApplySameBandDownlinkFrequency(downlinkHz);
+        return new InitialFrequencyWriteResult(ok, TxWritten: true);
     }
 
     private void NoteKenwoodFrequencyWriteSuccess() => _kenwoodFaFbFailCount = 0;

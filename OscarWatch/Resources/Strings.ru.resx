@@ -1483,6 +1483,9 @@ LOS: {2}
   <data name="Rig.Ts2000SatlUnconfirmed">
     <value>Сопровождение (SATL на TS-2000 не подтверждён; используются FA/FB)</value>
   </data>
+  <data name="Rig.Ts790SameBandDownlinkOnly">
+    <value>Сопровождение (TS-790 один диапазон: только даунлинк, без TX Doppler)</value>
+  </data>
   <data name="Rig.Ts2000SatlWarningTitle">
     <value>Спутниковый режим TS-2000 не подтверждён</value>
   </data>
@@ -3353,7 +3356,7 @@ LOS: {2}
     <value>Оставьте включённым для встроенного слежения рации за частотой. Выключите, когда Доплером управляет OscarWatch (рекомендуется для CAT с ПК); если не уверены, попробуйте оба варианта.</value>
   </data>
   <data name="Settings.Radio.Ts790Hint">
-    <value>TS-790: CAT 4800 8N2 через IF-232C (или совместимый USB). Выйдите из памяти в VFO, поставьте даунлинк в правое окно SUB и используйте только кросс-бэнд (MAIN передаёт, SUB принимает).</value>
+    <value>TS-790: CAT 4800 8N2 через IF-232C (или совместимый USB). Выйдите из памяти в VFO. Кросс-бэнд: даунлинк в правом окне SUB, аплинк на MAIN. Один диапазон: OscarWatch ведёт только даунлинк на MAIN, потому что трансивер не умеет split.</value>
   </data>
   <data name="Settings.Radio.Region">
     <value>Регион</value>

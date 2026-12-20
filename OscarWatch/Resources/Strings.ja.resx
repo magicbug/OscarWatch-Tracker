@@ -979,6 +979,9 @@ LOS: {2} UTC
   <data name="Rig.Ts2000SatlUnconfirmed">
     <value>追跡中（TS-2000 の SATL 未確認。FA/FB を使用）</value>
   </data>
+  <data name="Rig.Ts790SameBandDownlinkOnly">
+    <value>追跡中（TS-790 同一バンド: ダウンリンクのみ、送信ドップラーなし）</value>
+  </data>
   <data name="Rig.Ts2000SatlWarningTitle">
     <value>TS-2000 の衛星モードが確認できません</value>
   </data>
@@ -1664,7 +1667,7 @@ LOS: {2} UTC
     <value>無線機側の周波数追従を使う場合はオン。OscarWatchがドップラーを管理する場合はオフ（PC CAT追跡向け）。不明な場合は両方試してください。</value>
   </data>
   <data name="Settings.Radio.Ts790Hint">
-    <value>TS-790: CAT は IF-232C（または互換USB）で 4800 8N2。メモリを離れ VFO にし、ダウンリンクを右側の SUB 表示に置き、クロスバンドのみ使用（MAIN が送信、SUB が受信）。</value>
+    <value>TS-790: CAT は IF-232C（または互換USB）で 4800 8N2。メモリを離れ VFO にする。クロスバンドではダウンリンクを右側の SUB、アップリンクを MAIN に置く。同一バンドでは無線機がスプリットできないため、OscarWatch は MAIN のダウンリンクのみ追尾する。</value>
   </data>
   <data name="Settings.Radio.Region">
     <value>地域</value>

@@ -23,6 +23,8 @@ public static class RigStatusLocalizer
                 return localization.Get("Rig.Tracking");
             case RigStatusKind.Ts2000SatlUnconfirmed:
                 return localization.Get("Rig.Ts2000SatlUnconfirmed");
+            case RigStatusKind.Ts790SameBandDownlinkOnly:
+                return localization.Get("Rig.Ts790SameBandDownlinkOnly");
             case RigStatusKind.NoComPort:
                 return localization.Get("Rig.NoComPort");
             case RigStatusKind.SelectDualComPorts:

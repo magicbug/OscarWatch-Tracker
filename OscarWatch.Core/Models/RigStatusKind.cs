@@ -19,6 +19,8 @@ public enum RigStatusKind
     FlexControlFailed,
     /// <summary>TS-2000 cross-band tracking on FA/FB because SA; did not confirm SATL.</summary>
     Ts2000SatlUnconfirmed,
+    /// <summary>TS-790 same-band pass tracking the downlink on MAIN only (no TX Doppler split).</summary>
+    Ts790SameBandDownlinkOnly,
     /// <summary>The COM port opened, but the radio did not answer as the selected model.</summary>
     IdentityMismatch,
 }

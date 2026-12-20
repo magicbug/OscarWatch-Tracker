@@ -1483,6 +1483,9 @@ Fortfahren?</value>
   <data name="Rig.Ts2000SatlUnconfirmed">
     <value>Nachführung (TS-2000 SATL nicht bestätigt; FA/FB wird verwendet)</value>
   </data>
+  <data name="Rig.Ts790SameBandDownlinkOnly">
+    <value>Nachführung (TS-790 gleiches Band: nur Downlink, kein TX-Doppler)</value>
+  </data>
   <data name="Rig.Ts2000SatlWarningTitle">
     <value>TS-2000-Satellitenmodus nicht bestätigt</value>
   </data>
@@ -3353,7 +3356,7 @@ Fortfahren?</value>
     <value>Eingeschaltet lassen für die eingebaute Frequenznachführung des Funkgeräts. Ausschalten, wenn OscarWatch den Doppler steuert (empfohlen für PC-CAT-Nachführung); bei Unsicherheit beides versuchen.</value>
   </data>
   <data name="Settings.Radio.Ts790Hint">
-    <value>TS-790: CAT 4800 8N2 über IF-232C (oder kompatible USB-Schnittstelle). Speicher verlassen und VFO nutzen, Downlink im rechten SUB-Fenster, nur Crossband-Modi (MAIN sendet, SUB empfängt).</value>
+    <value>TS-790: CAT 4800 8N2 über IF-232C (oder kompatible USB-Schnittstelle). Speicher verlassen und VFO nutzen. Crossband: Downlink im rechten SUB-Fenster, Uplink auf MAIN. Gleiches Band: OscarWatch führt nur den Downlink auf MAIN nach, weil das Funkgerät kein Split kann.</value>
   </data>
   <data name="Settings.Radio.Region">
     <value>Region</value>

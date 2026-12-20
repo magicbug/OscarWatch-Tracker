@@ -7,6 +7,7 @@ public sealed class RigStatusTextTests
     [Theory]
     [InlineData(RigStatusKind.Tracking, null, null, "Tracking")]
     [InlineData(RigStatusKind.Ts2000SatlUnconfirmed, null, null, "Tracking (TS-2000 SATL not confirmed; using FA/FB)")]
+    [InlineData(RigStatusKind.Ts790SameBandDownlinkOnly, null, null, "Tracking (TS-790 same-band: downlink only, no TX Doppler)")]
     [InlineData(RigStatusKind.CatPaused, null, null, "CAT paused (manual tuning)")]
     [InlineData(RigStatusKind.NotConnected, "COM3", "Access denied", "Rig not connected (COM3): Access denied")]
     [InlineData(RigStatusKind.DualNotConnected, null, "downlink offline", "Dual radio not connected: downlink offline")]

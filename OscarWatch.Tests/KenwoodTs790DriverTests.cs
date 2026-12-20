@@ -98,6 +98,27 @@ public sealed class KenwoodTs790DriverTests
     }
 
     [Fact]
+    public void ApplySameBandDownlinkFrequency_writes_main_only()
+    {
+        var transport = new RecordingKenwoodCatTransport
+        {
+            FaHz = 435_750_000,
+            SubFaHz = 145_900_000
+        };
+        var driver = new KenwoodTs790Driver(transport);
+        driver.Open();
+        transport.SentCommands.Clear();
+
+        Assert.True(driver.ApplySameBandDownlinkFrequency(145_825_000));
+        Assert.Contains("DC0;", transport.SentCommands);
+        Assert.Contains("FA00145825000;", transport.SentCommands);
+        Assert.DoesNotContain("DC1;", transport.SentCommands);
+        Assert.Equal(145_825_000, transport.FaHz);
+        Assert.Equal(145_900_000, transport.SubFaHz);
+        Assert.False(driver.IsSatelliteModeActive);
+    }
+
+    [Fact]
     public void SetToneHz_on_sub_vfo_targets_main_transmit()
     {
         var transport = new RecordingKenwoodCatTransport();
