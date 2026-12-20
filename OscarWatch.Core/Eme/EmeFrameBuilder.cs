@@ -55,6 +55,12 @@ public static class EmeFrameBuilder
             dx?.Position.LatitudeDeg,
             dxFrame?.Faraday);
 
+        var (skyContext, moonRaJ2000, moonDecJ2000) = MoonSkyContext.AtWithMoonEquatorial(
+            utc, station, skyFrequency, beamwidth, sample.DistanceKm);
+        var skyNoise = skyContext is not null
+            ? GalacticSkyNoise.FromEquatorial(moonRaJ2000, moonDecJ2000, skyFrequency)
+            : GalacticSkyNoise.At(utc, station, skyFrequency);
+
         return new EmeFrame(
             sample.TimeUtc,
             sample,
@@ -69,14 +75,14 @@ public static class EmeFrameBuilder
             frequency is { } g ? EmeLinkMath.AbsolutePathLossDb(g * 1e6, sample.DistanceKm) : null,
             circular,
             beamwidth,
-            MoonSkyContext.At(utc, station, skyFrequency, beamwidth, sample.DistanceKm),
+            skyContext,
             next,
             visibilityStatus,
             eme.MaximumElevationDeg,
             effectiveFloor,
             isNextEventPending,
             AtmosphericRefraction.ApparentElevationDeg(sample.ElevationDeg),
-            GalacticSkyNoise.At(utc, station, skyFrequency),
+            skyNoise,
             librationSpread,
             dxFrame,
             polarisation);

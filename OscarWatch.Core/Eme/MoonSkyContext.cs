@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using CosineKitty;
 
 namespace OscarWatch.Core.Eme;
@@ -56,6 +57,16 @@ public sealed record MoonSkyContext(
     public const double GalacticCentreRaHours = 17.0 + 45.0 / 60.0 + 40.04 / 3600.0;
     public const double GalacticCentreDecDeg = -(29.0 + 0.0 / 60.0 + 28.1 / 3600.0);
 
+    private readonly record struct CachedApsis(double Ut, DateTime Utc, ApsisKind Kind, double DistanceKm);
+
+    private const int MinCachedApsisYear = 1800;
+    private const int MaxCachedApsisYear = 2200;
+    private const int MaxCachedYears = 16;
+    private const double ApsisRefineHalfWindowDays = 5.0 / 1440.0;
+    private const int ApsisRefineIterations = 28;
+
+    private static readonly ConcurrentDictionary<int, CachedApsis[]> YearlyApsisCache = new();
+
     public bool SunTooClose => SunSeparationDeg < SunFlagAngleDeg;
     public bool GalacticCentreTooClose => GalacticCentreSeparationDeg is { } g && g < GalacticFlagDeg;
 
@@ -65,11 +76,16 @@ public sealed record MoonSkyContext(
     /// below 1 GHz.
     /// </summary>
     public static MoonSkyContext? At(
+        DateTime utc, StationPosition station, double frequencyMHz, double? beamwidthDeg, double moonDistanceKm) =>
+        AtWithMoonEquatorial(utc, station, frequencyMHz, beamwidthDeg, moonDistanceKm).Context;
+
+    internal static (MoonSkyContext? Context, double MoonRaJ2000Hours, double MoonDecJ2000Deg) AtWithMoonEquatorial(
         DateTime utc, StationPosition station, double frequencyMHz, double? beamwidthDeg, double moonDistanceKm)
     {
         if (!double.IsFinite(station.LatitudeDeg) || !double.IsFinite(station.LongitudeDeg)
-            || !double.IsFinite(station.HeightMetres) || !double.IsFinite(moonDistanceKm) || moonDistanceKm <= 0)
-            return null;
+            || !double.IsFinite(station.HeightMetres) || Math.Abs(station.LatitudeDeg) > 90
+            || !double.IsFinite(moonDistanceKm) || moonDistanceKm <= 0)
+            return (null, double.NaN, double.NaN);
         try
         {
             var time = new AstroTime(utc.Kind == DateTimeKind.Utc ? utc : DateTime.SpecifyKind(utc, DateTimeKind.Utc));
@@ -89,9 +105,69 @@ public sealed record MoonSkyContext(
 
             var flag = beamwidthDeg is { } b && double.IsFinite(b) && b > DefaultSunFlagDeg ? b : DefaultSunFlagDeg;
             var (nextPerigee, nextApogee, lastWasPerigee, daysSince) = Apsides(time);
-            return new MoonSkyContext(
+            var context = new MoonSkyContext(
                 NameOf(phaseAngle), phaseAngle, illuminated, diameter, sunSeparation, flag, galactic,
                 nextPerigee, nextApogee, lastWasPerigee, daysSince);
+            return (context, moon.ra, moon.dec);
+        }
+        catch (ArgumentException)
+        {
+            return (null, double.NaN, double.NaN);
+        }
+        catch (InvalidOperationException)
+        {
+            return (null, double.NaN, double.NaN);
+        }
+    }
+
+    /// <summary>
+    /// Computes Sun proximity, Galactic Centre proximity, and Galactic sky noise in one J2000 Moon equator pass
+    /// without running phase, illumination, or lunar apsis searches.
+    /// </summary>
+    internal static (bool SunTooClose, bool GalacticCentreTooClose, SkyNoise? SkyNoise) ProximityAndNoiseAt(
+        DateTime utc, Observer observer, double frequencyMHz, double? beamwidthDeg)
+    {
+        if (utc.Year < 1800 || utc.Year > 2200)
+            return (false, false, null);
+        try
+        {
+            var time = new AstroTime(utc.Kind == DateTimeKind.Utc ? utc : DateTime.SpecifyKind(utc, DateTimeKind.Utc));
+            var moon = Astronomy.Equator(Body.Moon, time, observer, EquatorEpoch.J2000, Aberration.Corrected);
+            var sun = Astronomy.Equator(Body.Sun, time, observer, EquatorEpoch.J2000, Aberration.Corrected);
+            var sunSeparation = Separation(moon.ra, moon.dec, sun.ra, sun.dec);
+            var flag = beamwidthDeg is { } b && double.IsFinite(b) && b > DefaultSunFlagDeg ? b : DefaultSunFlagDeg;
+            var sunTooClose = sunSeparation < flag;
+            var galacticTooClose = frequencyMHz < GalacticCentreBelowMHz
+                && Separation(moon.ra, moon.dec, GalacticCentreRaHours, GalacticCentreDecDeg) < GalacticFlagDeg;
+            var noise = GalacticSkyNoise.FromEquatorial(moon.ra, moon.dec, frequencyMHz);
+            return (sunTooClose, galacticTooClose, noise);
+        }
+        catch (ArgumentException)
+        {
+            return (false, false, null);
+        }
+        catch (InvalidOperationException)
+        {
+            return (false, false, null);
+        }
+    }
+
+    public static MoonPhaseName NameOf(double phaseAngleDeg)
+    {
+        var a = ((phaseAngleDeg % 360.0) + 360.0) % 360.0;
+        var index = (int)Math.Floor((a + 22.5) / 45.0) % 8;
+        return (MoonPhaseName)index;
+    }
+
+    /// <summary>The Moon's phase name at <paramref name="utc"/> without computing illumination, separations, or apsides.</summary>
+    public static MoonPhaseName? PhaseAt(DateTime utc)
+    {
+        if (utc.Year < 1800 || utc.Year > 2200)
+            return null;
+        try
+        {
+            var time = new AstroTime(utc.Kind == DateTimeKind.Utc ? utc : DateTime.SpecifyKind(utc, DateTimeKind.Utc));
+            return NameOf(Astronomy.MoonPhase(time));
         }
         catch (ArgumentException)
         {
@@ -101,13 +177,6 @@ public sealed record MoonSkyContext(
         {
             return null;
         }
-    }
-
-    public static MoonPhaseName NameOf(double phaseAngleDeg)
-    {
-        var a = ((phaseAngleDeg % 360.0) + 360.0) % 360.0;
-        var index = (int)Math.Floor((a + 22.5) / 45.0) % 8;
-        return (MoonPhaseName)index;
     }
 
     /// <summary>Angle between two directions given as right ascension in hours and declination in degrees.</summary>
@@ -123,20 +192,113 @@ public sealed record MoonSkyContext(
 
     private static ((DateTime, double), (DateTime, double), bool, double) Apsides(AstroTime now)
     {
-        // Apsides come about 13.8 days apart, so starting 16 days back finds the last one before now.
-        var apsis = Astronomy.SearchLunarApsis(now.AddDays(-16.0));
-        ApsisInfo? last = null;
-        for (var i = 0; i < 6 && apsis.time.ut <= now.ut; i++)
+        var year = now.ToUtcDateTime().Year;
+        if (year is >= MinCachedApsisYear and <= MaxCachedApsisYear)
         {
-            last = apsis;
-            apsis = Astronomy.NextLunarApsis(apsis);
+            var apsides = GetOrBuildYearApsides(year);
+            // Upper bound: first index with Ut > now.ut, preserving <= now.ut as the last apsis.
+            int lo = 0, hi = apsides.Length;
+            while (lo < hi)
+            {
+                var mid = lo + ((hi - lo) >> 1);
+                if (apsides[mid].Ut <= now.ut)
+                    lo = mid + 1;
+                else
+                    hi = mid;
+            }
+
+            if (lo > 0 && lo + 1 < apsides.Length)
+                return FormatApsides(now, apsides[lo - 1], apsides[lo], apsides[lo + 1]);
         }
-        var firstAfter = apsis;
-        var secondAfter = Astronomy.NextLunarApsis(firstAfter);
-        var perigee = firstAfter.kind == ApsisKind.Pericenter ? firstAfter : secondAfter;
-        var apogee = firstAfter.kind == ApsisKind.Apocenter ? firstAfter : secondAfter;
-        var lastWasPerigee = last is { } l ? l.kind == ApsisKind.Pericenter : firstAfter.kind == ApsisKind.Apocenter;
-        var days = last is { } l2 ? now.ut - l2.time.ut : double.NaN;
-        return ((perigee.time.ToUtcDateTime(), perigee.dist_km), (apogee.time.ToUtcDateTime(), apogee.dist_km), lastWasPerigee, days);
+
+        // Fallback for extreme out-of-range years or unexpected boundary misses.
+        var raw = Astronomy.SearchLunarApsis(now.AddDays(-16.0));
+        var refined = RefineApsis(raw);
+        CachedApsis? last = null;
+        for (var i = 0; i < 6 && refined.Ut <= now.ut; i++)
+        {
+            last = refined;
+            raw = Astronomy.NextLunarApsis(raw);
+            refined = RefineApsis(raw);
+        }
+        var firstAfter = refined;
+        var secondAfter = RefineApsis(Astronomy.NextLunarApsis(raw));
+        return FormatApsides(now, last, firstAfter, secondAfter);
+    }
+
+    private static CachedApsis[] GetOrBuildYearApsides(int year)
+    {
+        if (YearlyApsisCache.TryGetValue(year, out var existing))
+            return existing;
+
+        var built = BuildYearApsides(year);
+        if (YearlyApsisCache.Count >= MaxCachedYears)
+            YearlyApsisCache.Clear();
+        return YearlyApsisCache.GetOrAdd(year, built);
+    }
+
+    private static CachedApsis[] BuildYearApsides(int year)
+    {
+        // Pad before Jan 1 and keep two apsides past next Jan 1 so every instant in [Jan 1, next Jan 1)
+        // is bracketed by (last, firstAfter, secondAfter) inside the immutable per-year table.
+        var yearStart = new AstroTime(year, 1, 1, 0, 0, 0);
+        var yearEnd = new AstroTime(year + 1, 1, 1, 0, 0, 0);
+        var raw = Astronomy.SearchLunarApsis(yearStart.AddDays(-25.0));
+        var list = new List<CachedApsis>(32);
+        var afterYearEnd = 0;
+        for (var i = 0; i < 40; i++)
+        {
+            var refined = RefineApsis(raw);
+            list.Add(refined);
+            if (refined.Ut > yearEnd.ut && ++afterYearEnd >= 2)
+                break;
+            raw = Astronomy.NextLunarApsis(raw);
+        }
+        return list.ToArray();
+    }
+
+    private static CachedApsis RefineApsis(ApsisInfo raw)
+    {
+        // Astronomy Engine's lunar apsis solver stops at ~1e-5 days (~0.9 s), so different starting seeds
+        // can land on opposite sides of the true extremum (~1.4 s apart). Bisect the geocentric radial
+        // velocity zero-crossing (r · v = 0) instead of a flat distance minimum so the extremum is
+        // determined to sub-millisecond accuracy independently of the search seed.
+        var sign = raw.kind == ApsisKind.Pericenter ? 1.0 : -1.0;
+        var lo = raw.time.ut - ApsisRefineHalfWindowDays;
+        var hi = raw.time.ut + ApsisRefineHalfWindowDays;
+        if (RadialDot(lo) * sign < 0.0 && RadialDot(hi) * sign > 0.0)
+        {
+            for (var i = 0; i < ApsisRefineIterations; i++)
+            {
+                var mid = 0.5 * (lo + hi);
+                if (RadialDot(mid) * sign < 0.0)
+                    lo = mid;
+                else
+                    hi = mid;
+            }
+
+            var ut = 0.5 * (lo + hi);
+            var refinedTime = new AstroTime(ut);
+            var distKm = Astronomy.GeoMoon(refinedTime).Length() * Astronomy.KM_PER_AU;
+            return new CachedApsis(ut, refinedTime.ToUtcDateTime(), raw.kind, distKm);
+        }
+
+        return new CachedApsis(raw.time.ut, raw.time.ToUtcDateTime(), raw.kind, raw.dist_km);
+    }
+
+    private static double RadialDot(double ut)
+    {
+        var s = Astronomy.GeoMoonState(new AstroTime(ut));
+        return s.x * s.vx + s.y * s.vy + s.z * s.vz;
+    }
+
+    private static ((DateTime, double), (DateTime, double), bool, double) FormatApsides(
+        AstroTime now, CachedApsis? last, CachedApsis firstAfter, CachedApsis secondAfter)
+    {
+        var perigee = firstAfter.Kind == ApsisKind.Pericenter ? firstAfter : secondAfter;
+        var apogee = firstAfter.Kind == ApsisKind.Apocenter ? firstAfter : secondAfter;
+        var lastWasPerigee = last is { } l ? l.Kind == ApsisKind.Pericenter : firstAfter.Kind == ApsisKind.Apocenter;
+        var days = last is { } l2 ? now.ut - l2.Ut : double.NaN;
+        return ((perigee.Utc, perigee.DistanceKm), (apogee.Utc, apogee.DistanceKm), lastWasPerigee, days);
     }
 }

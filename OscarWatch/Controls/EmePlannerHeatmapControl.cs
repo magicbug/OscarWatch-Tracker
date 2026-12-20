@@ -11,6 +11,12 @@ namespace OscarWatch.Controls;
 /// <summary>Daily outlook strip for the EME planner.</summary>
 public sealed class EmePlannerHeatmapControl : ThemeAwareControl
 {
+    private static readonly Color InkColor = Color.Parse("#14202b");
+    private static readonly Color GoodBandColor = Color.Parse("#3d9a5d");
+    private static readonly Color FairBandColor = Color.Parse("#c9a227");
+    private static readonly Color PoorBandColor = Color.Parse("#d97917");
+    private static readonly Color BadBandColor = Color.Parse("#c94c4c");
+
     private readonly RenderResourceCache _cache = new();
     private readonly FormattedTextCache _textCache = new();
 
@@ -60,7 +66,7 @@ public sealed class EmePlannerHeatmapControl : ThemeAwareControl
         var cellW = w / days.Count;
         var barTop = 4.0;
         var barH = Math.Max(24.0, h - 26.0);
-        var ink = Color.Parse("#14202b");
+        var ink = InkColor;
 
         for (var i = 0; i < days.Count; i++)
         {
@@ -140,10 +146,10 @@ public sealed class EmePlannerHeatmapControl : ThemeAwareControl
 
     private static Color BandColor(EmePlannerOutlookBand band, UiPalette palette) => band switch
     {
-        EmePlannerOutlookBand.Good => Color.Parse("#3d9a5d"),
-        EmePlannerOutlookBand.Fair => Color.Parse("#c9a227"),
-        EmePlannerOutlookBand.Poor => Color.Parse("#d97917"),
-        EmePlannerOutlookBand.Bad => Color.Parse("#c94c4c"),
+        EmePlannerOutlookBand.Good => GoodBandColor,
+        EmePlannerOutlookBand.Fair => FairBandColor,
+        EmePlannerOutlookBand.Poor => PoorBandColor,
+        EmePlannerOutlookBand.Bad => BadBandColor,
         _ => palette.SkyPlotRing30
     };
 }

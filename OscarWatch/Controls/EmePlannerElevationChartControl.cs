@@ -12,9 +12,16 @@ namespace OscarWatch.Controls;
 /// <summary>24-hour elevation chart for the EME planner selected day.</summary>
 public sealed class EmePlannerElevationChartControl : ThemeAwareControl
 {
+    private static readonly double[] GridFractions = [0.0, 0.5, 1.0];
+    private static readonly Color PolGoodColor = Color.Parse("#3d9a5d");
+    private static readonly Color PolFairColor = Color.Parse("#c9a227");
+    private static readonly Color PolPoorColor = Color.Parse("#d97917");
+    private static readonly Color PolBadColor = Color.Parse("#c94c4c");
+
     private readonly RenderResourceCache _cache = new();
     private readonly FormattedTextCache _textCache = new();
     private string? _tooltip;
+    private int _lastHoveredIndex = -1;
 
     public static readonly StyledProperty<IReadOnlyList<EmePlannerElevationSample>?> SamplesProperty =
         AvaloniaProperty.Register<EmePlannerElevationChartControl, IReadOnlyList<EmePlannerElevationSample>?>(nameof(Samples));
@@ -41,7 +48,14 @@ public sealed class EmePlannerElevationChartControl : ThemeAwareControl
         ClipToBounds = true;
         MinHeight = 160;
         PointerMoved += OnPointerMoved;
-        PointerExited += (_, _) => { _tooltip = null; ToolTip.SetTip(this, null); };
+        PointerExited += (_, _) => { _lastHoveredIndex = -1; _tooltip = null; ToolTip.SetTip(this, null); };
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == SamplesProperty)
+            _lastHoveredIndex = -1;
     }
 
     public IReadOnlyList<EmePlannerElevationSample>? Samples
@@ -97,7 +111,7 @@ public sealed class EmePlannerElevationChartControl : ThemeAwareControl
             DrawWarningBands(context, samples, left, top, chartW, chartH, span);
 
             var gridPen = _cache.GetPen(palette.SkyPlotRing30, 1);
-            foreach (var frac in new[] { 0.0, 0.5, 1.0 })
+            foreach (var frac in GridFractions)
             {
                 var y = top + chartH * (1.0 - frac);
                 context.DrawLine(gridPen, new Point(left, y), new Point(left + chartW, y));
@@ -112,7 +126,7 @@ public sealed class EmePlannerElevationChartControl : ThemeAwareControl
         }
 
         context.DrawRectangle(null, _cache.GetPen(palette.SkyPlotBorder, 1), plot, 4, 4);
-        foreach (var frac in new[] { 0.0, 0.5, 1.0 })
+        foreach (var frac in GridFractions)
         {
             var y = top + chartH * (1.0 - frac);
             var label = _textCache.Get($"{yMax * frac:0}°", 10, palette);
@@ -323,17 +337,29 @@ public sealed class EmePlannerElevationChartControl : ThemeAwareControl
         double stripH)
     {
         var cellW = chartW / samples.Count;
-        for (var i = 0; i < samples.Count; i++)
+        var runStart = 0;
+        var runBand = samples[0].PolLossBand;
+        for (var i = 1; i <= samples.Count; i++)
         {
-            var band = samples[i].PolLossBand;
-            var color = band switch
+            if (i < samples.Count && samples[i].PolLossBand == runBand)
+                continue;
+
+            var color = runBand switch
             {
-                PathLossClass.Good => Color.Parse("#3d9a5d"),
-                PathLossClass.Fair => Color.Parse("#c9a227"),
-                PathLossClass.Poor => Color.Parse("#d97917"),
-                _ => Color.Parse("#c94c4c")
+                PathLossClass.Good => PolGoodColor,
+                PathLossClass.Fair => PolFairColor,
+                PathLossClass.Poor => PolPoorColor,
+                _ => PolBadColor
             };
-            context.FillRectangle(_cache.GetBrush(color), new Rect(left + i * cellW, y, Math.Max(1, cellW + 0.5), stripH));
+            var x0 = left + runStart * cellW;
+            var width = Math.Max(1, (i - runStart) * cellW + 0.5);
+            context.FillRectangle(_cache.GetBrush(color), new Rect(x0, y, width, stripH));
+
+            if (i < samples.Count)
+            {
+                runStart = i;
+                runBand = samples[i].PolLossBand;
+            }
         }
     }
 
@@ -346,10 +372,13 @@ public sealed class EmePlannerElevationChartControl : ThemeAwareControl
         const double left = 40;
         const double right = 12;
         var chartW = Bounds.Width - left - right;
-        if (pos.X < left)
+        if (pos.X < left || chartW <= 0)
             return;
         var frac = (pos.X - left) / chartW;
         var index = (int)Math.Clamp(frac * samples.Count, 0, samples.Count - 1);
+        if (index == _lastHoveredIndex)
+            return;
+        _lastHoveredIndex = index;
         var sample = samples[index];
         SampleHovered?.Invoke(this, sample);
         _tooltip = $"{sample.Utc:HH:mm} UTC";

@@ -39,40 +39,43 @@ public static class MoonWindows
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!double.IsFinite(station.LatitudeDeg) || !double.IsFinite(station.LongitudeDeg)
-            || !double.IsFinite(station.HeightMetres) || endUtc <= startUtc)
+            || !double.IsFinite(station.HeightMetres) || Math.Abs(station.LatitudeDeg) > 90 || endUtc <= startUtc)
             return [];
-        if (MoonEphemeris.At(startUtc, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres) is null)
+        var observer = new Observer(station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
+        var atStart = MoonEphemeris.HorizonAt(startUtc, observer);
+        if (atStart is null)
             return [];
         return rule.IsPlainLimit
-            ? FindByAltitudeSearch(rule, station, startUtc, endUtc, cancellationToken)
-            : FindByScan(rule, station, startUtc, endUtc, cancellationToken);
+            ? FindByAltitudeSearch(rule, observer, atStart.Value, startUtc, endUtc, cancellationToken)
+            : FindByScan(rule, observer, atStart.Value, startUtc, endUtc, cancellationToken);
     }
 
     private static IReadOnlyList<PassInfo> FindByAltitudeSearch(
-        MoonVisibilityRule rule, StationPosition station, DateTime startUtc, DateTime endUtc, CancellationToken cancellationToken)
+        MoonVisibilityRule rule, Observer observer, MoonHorizonSample atStart, DateTime startUtc, DateTime endUtc, CancellationToken cancellationToken)
     {
-        var observer = new Observer(station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
         var start = ToAstroTime(startUtc);
         var end = ToAstroTime(endUtc);
         var limit = rule.MinimumElevationDeg;
         var passes = new List<PassInfo>();
         var cursor = start;
 
-        var atStart = MoonEphemeris.At(startUtc, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
-        if (atStart is not null && rule.IsUp(atStart))
+        if (rule.IsUp(atStart.AzimuthDeg, atStart.ElevationDeg))
         {
             cancellationToken.ThrowIfCancellationRequested();
             // Already up: find the real rise by stepping back, and the set by searching forward.
             var set = Astronomy.SearchAltitude(Body.Moon, observer, Direction.Set, start, MaxSpanDays, limit);
             if (set is null)
                 return passes;
-            var riseUtc = EarlierRise(rule, station, startUtc, cancellationToken);
-            passes.Add(BuildPass(station, riseUtc, set.ToUtcDateTime(),
-                PeakOf(rule, station, observer, riseUtc, set.ToUtcDateTime(), cancellationToken)));
+            var riseUtc = EarlierRise(rule, observer, atStart, cancellationToken);
+            passes.Add(BuildPass(observer, riseUtc, set.ToUtcDateTime(),
+                PeakOf(rule, observer, riseUtc, set.ToUtcDateTime(), cancellationToken)));
             cursor = set;
         }
 
-        for (var guard = 0; guard < 64 && cursor.ut < end.ut; guard++)
+        // The Moon rises roughly once per ~24.8 hours; scale the safety guard to the requested span so
+        // 90-day (and longer) searches are never truncated.
+        var maxIterations = Math.Max(64, (int)Math.Ceiling((end.ut - start.ut) * 2.0) + 16);
+        for (var guard = 0; guard < maxIterations && cursor.ut < end.ut; guard++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var rise = Astronomy.SearchAltitude(Body.Moon, observer, Direction.Rise, cursor, end.ut - cursor.ut, limit);
@@ -81,23 +84,24 @@ public static class MoonWindows
             var set = Astronomy.SearchAltitude(Body.Moon, observer, Direction.Set, rise, MaxSpanDays, limit);
             if (set is null)
                 break;
-            passes.Add(BuildPass(station, rise.ToUtcDateTime(), set.ToUtcDateTime(),
-                PeakOf(rule, station, observer, rise.ToUtcDateTime(), set.ToUtcDateTime(), cancellationToken)));
+            passes.Add(BuildPass(observer, rise.ToUtcDateTime(), set.ToUtcDateTime(),
+                PeakOf(rule, observer, rise.ToUtcDateTime(), set.ToUtcDateTime(), cancellationToken)));
             cursor = set;
         }
         return passes;
     }
 
     private static IReadOnlyList<PassInfo> FindByScan(
-        MoonVisibilityRule rule, StationPosition station, DateTime startUtc, DateTime endUtc, CancellationToken cancellationToken)
+        MoonVisibilityRule rule, Observer observer, MoonHorizonSample atStart, DateTime startUtc, DateTime endUtc, CancellationToken cancellationToken)
     {
         var step = TimeSpan.FromMinutes(ScanStepMinutes);
         var passes = new List<PassInfo>();
-        var previous = Sample(startUtc);
-        if (previous is null)
-            return [];
-        var previousUp = rule.IsUp(previous);
-        DateTime? riseUtc = previousUp ? EarlierRise(rule, station, startUtc, cancellationToken) : null;
+        var previous = atStart;
+        var previousUp = rule.IsUp(previous.AzimuthDeg, previous.ElevationDeg);
+        DateTime? riseUtc = previousUp ? EarlierRise(rule, observer, atStart, cancellationToken) : null;
+        var windowStartedInside = false;
+        var bestTime = previous.TimeUtc;
+        var bestElevation = double.NegativeInfinity;
 
         var t = startUtc;
         while (t < endUtc)
@@ -106,33 +110,54 @@ public static class MoonWindows
             t += step;
             if (t > endUtc)
                 t = endUtc;
-            var current = Sample(t);
-            if (current is null)
+            var currentOpt = MoonEphemeris.HorizonAt(t, observer);
+            if (currentOpt is not { } current)
                 break;
-            var up = rule.IsUp(current);
+            var up = rule.IsUp(current.AzimuthDeg, current.ElevationDeg);
             if (up && previousUp && riseUtc is { } activeRise)
             {
                 // Catch brief exclusions (e.g. grazing max-elevation cap or narrow mask notch) between adjacent up samples.
                 var excluded = FindExclusionInside(
-                    rule, station, previous, current, preferLatest: false, cancellationToken);
+                    rule, observer, previous, current, preferLatest: false, cancellationToken);
                 if (excluded is { } excludedUtc)
                 {
-                    var set = Bisect(rule, station, previous.TimeUtc, excludedUtc, wantUp: false, cancellationToken);
+                    var set = Bisect(rule, observer, previous.TimeUtc, excludedUtc, wantUp: false, cancellationToken);
                     if (set > startUtc)
-                        passes.Add(BuildSampled(rule, station, activeRise, set, cancellationToken));
-                    riseUtc = Bisect(rule, station, excludedUtc, current.TimeUtc, wantUp: true, cancellationToken);
+                    {
+                        passes.Add(windowStartedInside
+                            ? BuildFromTrackedPeak(rule, observer, activeRise, set, bestTime, bestElevation, step, cancellationToken)
+                            : BuildSampled(rule, observer, activeRise, set, cancellationToken));
+                    }
+                    riseUtc = Bisect(rule, observer, excludedUtc, current.TimeUtc, wantUp: true, cancellationToken);
+                    windowStartedInside = true;
+                    bestTime = current.TimeUtc;
+                    bestElevation = current.ElevationDeg;
+                }
+                else if (windowStartedInside && current.ElevationDeg > bestElevation)
+                {
+                    bestElevation = current.ElevationDeg;
+                    bestTime = current.TimeUtc;
                 }
             }
             else if (up && !previousUp)
             {
-                riseUtc = Bisect(rule, station, previous.TimeUtc, current.TimeUtc, wantUp: true, cancellationToken);
+                riseUtc = Bisect(rule, observer, previous.TimeUtc, current.TimeUtc, wantUp: true, cancellationToken);
+                windowStartedInside = true;
+                bestTime = current.TimeUtc;
+                bestElevation = current.ElevationDeg;
             }
             else if (!up && previousUp && riseUtc is { } rise)
             {
-                var set = Bisect(rule, station, previous.TimeUtc, current.TimeUtc, wantUp: false, cancellationToken);
+                var set = Bisect(rule, observer, previous.TimeUtc, current.TimeUtc, wantUp: false, cancellationToken);
                 if (set > startUtc)
-                    passes.Add(BuildSampled(rule, station, rise, set, cancellationToken));
+                {
+                    passes.Add(windowStartedInside
+                        ? BuildFromTrackedPeak(rule, observer, rise, set, bestTime, bestElevation, step, cancellationToken)
+                        : BuildSampled(rule, observer, rise, set, cancellationToken));
+                }
                 riseUtc = null;
+                windowStartedInside = false;
+                bestElevation = double.NegativeInfinity;
             }
             previous = current;
             previousUp = up;
@@ -141,14 +166,11 @@ public static class MoonWindows
         // Still up at the end of the range: find the real set, which may be days away near the poles.
         cancellationToken.ThrowIfCancellationRequested();
         if (previousUp && riseUtc is { } open
-            && LaterSet(rule, station, previous, cancellationToken) is { } openSet)
+            && LaterSet(rule, observer, previous, cancellationToken) is { } openSet)
         {
-            passes.Add(BuildSampled(rule, station, open, openSet, cancellationToken));
+            passes.Add(BuildSampled(rule, observer, open, openSet, cancellationToken));
         }
         return passes;
-
-        MoonSample? Sample(DateTime time) =>
-            MoonEphemeris.At(time, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
     }
 
     /// <summary>
@@ -156,31 +178,29 @@ public static class MoonWindows
     /// not up and then bisecting. If it was up for the whole of <see cref="MaxSpanDays"/> the earliest time
     /// searched is returned.
     /// </summary>
-    private static DateTime EarlierRise(MoonVisibilityRule rule, StationPosition station, DateTime from, CancellationToken cancellationToken)
+    private static DateTime EarlierRise(MoonVisibilityRule rule, Observer observer, MoonHorizonSample from, CancellationToken cancellationToken)
     {
         var step = TimeSpan.FromMinutes(CoarseStepMinutes);
-        var limit = from.AddDays(-MaxSpanDays);
-        var later = MoonEphemeris.At(from, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
-        if (later is null)
-            return from;
-        for (var t = from - step; t >= limit; t -= step)
+        var limit = from.TimeUtc.AddDays(-MaxSpanDays);
+        var later = from;
+        for (var t = from.TimeUtc - step; t >= limit; t -= step)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var s = MoonEphemeris.At(t, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
-            if (s is null)
+            var sOpt = MoonEphemeris.HorizonAt(t, observer);
+            if (sOpt is not { } s)
                 break;
-            if (!rule.IsUp(s))
-                return Bisect(rule, station, t, later.TimeUtc, wantUp: true, cancellationToken);
-            var excluded = FindExclusionInside(rule, station, s, later, preferLatest: true, cancellationToken);
+            if (!rule.IsUp(s.AzimuthDeg, s.ElevationDeg))
+                return Bisect(rule, observer, t, later.TimeUtc, wantUp: true, cancellationToken);
+            var excluded = FindExclusionInside(rule, observer, s, later, preferLatest: true, cancellationToken);
             if (excluded is { } excludedUtc)
-                return Bisect(rule, station, excludedUtc, later.TimeUtc, wantUp: true, cancellationToken);
+                return Bisect(rule, observer, excludedUtc, later.TimeUtc, wantUp: true, cancellationToken);
             later = s;
         }
         return later.TimeUtc;
     }
 
     /// <summary>The real set time of a Moon that is up at <paramref name="from"/>, or null if it stays up for the whole search.</summary>
-    private static DateTime? LaterSet(MoonVisibilityRule rule, StationPosition station, MoonSample from, CancellationToken cancellationToken)
+    private static DateTime? LaterSet(MoonVisibilityRule rule, Observer observer, MoonHorizonSample from, CancellationToken cancellationToken)
     {
         var step = TimeSpan.FromMinutes(CoarseStepMinutes);
         var limit = from.TimeUtc.AddDays(MaxSpanDays);
@@ -188,14 +208,14 @@ public static class MoonWindows
         for (var t = from.TimeUtc + step; t <= limit; t += step)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var s = MoonEphemeris.At(t, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
-            if (s is null)
+            var sOpt = MoonEphemeris.HorizonAt(t, observer);
+            if (sOpt is not { } s)
                 return null;
-            if (!rule.IsUp(s))
-                return Bisect(rule, station, earlier.TimeUtc, t, wantUp: false, cancellationToken);
-            var excluded = FindExclusionInside(rule, station, earlier, s, preferLatest: false, cancellationToken);
+            if (!rule.IsUp(s.AzimuthDeg, s.ElevationDeg))
+                return Bisect(rule, observer, earlier.TimeUtc, t, wantUp: false, cancellationToken);
+            var excluded = FindExclusionInside(rule, observer, earlier, s, preferLatest: false, cancellationToken);
             if (excluded is { } excludedUtc)
-                return Bisect(rule, station, earlier.TimeUtc, excludedUtc, wantUp: false, cancellationToken);
+                return Bisect(rule, observer, earlier.TimeUtc, excludedUtc, wantUp: false, cancellationToken);
             earlier = s;
         }
         return null;
@@ -207,9 +227,9 @@ public static class MoonWindows
     /// </summary>
     private static DateTime? FindExclusionInside(
         MoonVisibilityRule rule,
-        StationPosition station,
-        MoonSample earlier,
-        MoonSample later,
+        Observer observer,
+        MoonHorizonSample earlier,
+        MoonHorizonSample later,
         bool preferLatest,
         CancellationToken cancellationToken)
     {
@@ -229,17 +249,17 @@ public static class MoonWindows
         if (rule.MaximumElevationDeg < 90.0
             && Math.Max(earlier.ElevationDeg, later.ElevationDeg) >= rule.MaximumElevationDeg - SafetyMarginDeg)
         {
-            var peak = FindExtremumInside(station, earlier.TimeUtc, later.TimeUtc, findMax: true, cancellationToken);
-            if (peak is not null && !rule.IsUp(peak))
-                Record(peak.TimeUtc);
+            var peak = FindExtremumInside(observer, earlier.TimeUtc, later.TimeUtc, findMax: true, cancellationToken);
+            if (peak is { } p && !rule.IsUp(p.AzimuthDeg, p.ElevationDeg))
+                Record(p.TimeUtc);
         }
 
         // 2. Grazing lower culmination near minimum elevation.
         if (Math.Min(earlier.ElevationDeg, later.ElevationDeg) <= rule.MinimumElevationDeg + SafetyMarginDeg)
         {
-            var trough = FindExtremumInside(station, earlier.TimeUtc, later.TimeUtc, findMax: false, cancellationToken);
-            if (trough is not null && !rule.IsUp(trough))
-                Record(trough.TimeUtc);
+            var trough = FindExtremumInside(observer, earlier.TimeUtc, later.TimeUtc, findMax: false, cancellationToken);
+            if (trough is { } tr && !rule.IsUp(tr.AzimuthDeg, tr.ElevationDeg))
+                Record(tr.TimeUtc);
         }
 
         // 3. Horizon-mask obstruction: adaptively subdivide only when the Moon is within SafetyMarginDeg of
@@ -250,7 +270,7 @@ public static class MoonWindows
             if (Math.Min(earlier.ElevationDeg, later.ElevationDeg) <= maxMaskFloor + SafetyMarginDeg)
             {
                 var masked = FindMaskExclusionSubdivide(
-                    rule, mask, station, earlier, later, preferLatest, depth: 0, cancellationToken);
+                    rule, mask, observer, earlier, later, preferLatest, depth: 0, cancellationToken);
                 if (masked is { } maskedUtc)
                     Record(maskedUtc);
             }
@@ -259,8 +279,8 @@ public static class MoonWindows
         return best;
     }
 
-    private static MoonSample? FindExtremumInside(
-        StationPosition station,
+    private static MoonHorizonSample? FindExtremumInside(
+        Observer observer,
         DateTime start,
         DateTime end,
         bool findMax,
@@ -272,24 +292,24 @@ public static class MoonWindows
         {
             cancellationToken.ThrowIfCancellationRequested();
             var third = (hi - lo) / 3;
-            var a = MoonEphemeris.At(lo + third, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
-            var b = MoonEphemeris.At(hi - third, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
-            if (a is null || b is null)
+            var aOpt = MoonEphemeris.HorizonAt(lo + third, observer);
+            var bOpt = MoonEphemeris.HorizonAt(hi - third, observer);
+            if (aOpt is not { } a || bOpt is not { } b)
                 return null;
             if (findMax ? a.ElevationDeg < b.ElevationDeg : a.ElevationDeg > b.ElevationDeg)
                 lo = a.TimeUtc;
             else
                 hi = b.TimeUtc;
         }
-        return MoonEphemeris.At(lo + (hi - lo) / 2, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
+        return MoonEphemeris.HorizonAt(lo + (hi - lo) / 2, observer);
     }
 
     private static DateTime? FindMaskExclusionSubdivide(
         MoonVisibilityRule rule,
         HorizonMask mask,
-        StationPosition station,
-        MoonSample earlier,
-        MoonSample later,
+        Observer observer,
+        MoonHorizonSample earlier,
+        MoonHorizonSample later,
         bool preferLatest,
         int depth,
         CancellationToken cancellationToken)
@@ -300,16 +320,16 @@ public static class MoonWindows
             return null;
 
         var midUtc = earlier.TimeUtc + (later.TimeUtc - earlier.TimeUtc) / 2;
-        var mid = MoonEphemeris.At(midUtc, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
-        if (mid is null)
+        var midOpt = MoonEphemeris.HorizonAt(midUtc, observer);
+        if (midOpt is not { } mid)
             return null;
 
-        if (!rule.IsUp(mid))
+        if (!rule.IsUp(mid.AzimuthDeg, mid.ElevationDeg))
         {
             // Keep searching on the preferred side to find an even earlier (LaterSet) or later (EarlierRise) exclusion.
             var better = preferLatest
-                ? FindMaskExclusionSubdivide(rule, mask, station, mid, later, preferLatest: true, depth + 1, cancellationToken)
-                : FindMaskExclusionSubdivide(rule, mask, station, earlier, mid, preferLatest: false, depth + 1, cancellationToken);
+                ? FindMaskExclusionSubdivide(rule, mask, observer, mid, later, preferLatest: true, depth + 1, cancellationToken)
+                : FindMaskExclusionSubdivide(rule, mask, observer, earlier, mid, preferLatest: false, depth + 1, cancellationToken);
             return better ?? mid.TimeUtc;
         }
 
@@ -323,7 +343,7 @@ public static class MoonWindows
             <= MaxFloorInAzimuthSpan(mask, rule.MinimumElevationDeg, firstStart.AzimuthDeg, firstEnd.AzimuthDeg) + SafetyMarginDeg)
         {
             var found = FindMaskExclusionSubdivide(
-                rule, mask, station, firstStart, firstEnd, preferLatest, depth + 1, cancellationToken);
+                rule, mask, observer, firstStart, firstEnd, preferLatest, depth + 1, cancellationToken);
             if (found is not null)
                 return found;
         }
@@ -332,7 +352,7 @@ public static class MoonWindows
             <= MaxFloorInAzimuthSpan(mask, rule.MinimumElevationDeg, secondStart.AzimuthDeg, secondEnd.AzimuthDeg) + SafetyMarginDeg)
         {
             return FindMaskExclusionSubdivide(
-                rule, mask, station, secondStart, secondEnd, preferLatest, depth + 1, cancellationToken);
+                rule, mask, observer, secondStart, secondEnd, preferLatest, depth + 1, cancellationToken);
         }
 
         return null;
@@ -368,7 +388,7 @@ public static class MoonWindows
     /// <summary>Finds the moment between two samples when the rule changes, to about a second.</summary>
     private static DateTime Bisect(
         MoonVisibilityRule rule,
-        StationPosition station,
+        Observer observer,
         DateTime before,
         DateTime after,
         bool wantUp,
@@ -380,11 +400,11 @@ public static class MoonWindows
         {
             cancellationToken.ThrowIfCancellationRequested();
             var mid = lo + (hi - lo) / 2;
-            var s = MoonEphemeris.At(mid, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
-            if (s is null)
+            var sOpt = MoonEphemeris.HorizonAt(mid, observer);
+            if (sOpt is not { } s)
                 break;
             // The state at lo is the opposite of wantUp, and at hi equals wantUp.
-            if (rule.IsUp(s) == wantUp)
+            if (rule.IsUp(s.AzimuthDeg, s.ElevationDeg) == wantUp)
                 hi = mid;
             else
                 lo = mid;
@@ -398,7 +418,7 @@ public static class MoonWindows
     /// </summary>
     private static (DateTime Utc, double ElevationDeg) SampledPeak(
         MoonVisibilityRule rule,
-        StationPosition station,
+        Observer observer,
         DateTime rise,
         DateTime set,
         CancellationToken cancellationToken)
@@ -409,8 +429,8 @@ public static class MoonWindows
         for (var t = rise; t <= set; t += step)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var s = MoonEphemeris.At(t, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
-            if (s is null || !rule.IsUp(s))
+            var sOpt = MoonEphemeris.HorizonAt(t, observer);
+            if (sOpt is not { } s || !rule.IsUp(s.AzimuthDeg, s.ElevationDeg))
                 continue;
             if (s.ElevationDeg > bestElevation)
             {
@@ -421,15 +441,15 @@ public static class MoonWindows
         if (double.IsNegativeInfinity(bestElevation))
         {
             var mid = rise + (set - rise) / 2;
-            var m = MoonEphemeris.At(mid, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
+            var m = MoonEphemeris.HorizonAt(mid, observer);
             return (mid, m?.ElevationDeg ?? double.NaN);
         }
-        return RefinePeak(rule, station, bestTime, step, rise, set, cancellationToken);
+        return RefinePeak(rule, observer, bestTime, step, rise, set, cancellationToken);
     }
 
     private static (DateTime Utc, double ElevationDeg) RefinePeak(
         MoonVisibilityRule rule,
-        StationPosition station,
+        Observer observer,
         DateTime sampleTime,
         TimeSpan step,
         DateTime rise,
@@ -442,8 +462,8 @@ public static class MoonWindows
         if (hi > set) hi = set;
         double Up(DateTime t)
         {
-            var s = MoonEphemeris.At(t, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
-            return s is not null && rule.IsUp(s) ? s.ElevationDeg : double.NegativeInfinity;
+            var sOpt = MoonEphemeris.HorizonAt(t, observer);
+            return sOpt is { } s && rule.IsUp(s.AzimuthDeg, s.ElevationDeg) ? s.ElevationDeg : double.NegativeInfinity;
         }
         for (var i = 0; i < 30 && (hi - lo).TotalSeconds > 1; i++)
         {
@@ -458,7 +478,7 @@ public static class MoonWindows
         if (double.IsNegativeInfinity(e))
         {
             // The refinement left the up region (a maximum elevation cap): keep the sampled best.
-            var s = MoonEphemeris.At(sampleTime, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
+            var s = MoonEphemeris.HorizonAt(sampleTime, observer);
             return (sampleTime, s?.ElevationDeg ?? double.NaN);
         }
         return (best, e);
@@ -470,7 +490,6 @@ public static class MoonWindows
     /// </summary>
     private static (DateTime Utc, double ElevationDeg) PeakOf(
         MoonVisibilityRule rule,
-        StationPosition station,
         Observer observer,
         DateTime rise,
         DateTime set,
@@ -478,7 +497,7 @@ public static class MoonWindows
     {
         cancellationToken.ThrowIfCancellationRequested();
         if ((set - rise).TotalHours > 30)
-            return SampledPeak(rule, station, rise, set, cancellationToken);
+            return SampledPeak(rule, observer, rise, set, cancellationToken);
         var riseTime = ToAstroTime(rise);
         var setTime = ToAstroTime(set);
         var transit = Astronomy.SearchHourAngle(Body.Moon, observer, 0.0, riseTime).time;
@@ -489,19 +508,34 @@ public static class MoonWindows
         return (transit.ToUtcDateTime(), horizon.altitude);
     }
 
+    private static PassInfo BuildFromTrackedPeak(
+        MoonVisibilityRule rule,
+        Observer observer,
+        DateTime rise,
+        DateTime set,
+        DateTime bestTime,
+        double bestElevation,
+        TimeSpan step,
+        CancellationToken cancellationToken)
+    {
+        if (double.IsNegativeInfinity(bestElevation) || bestTime < rise || bestTime > set)
+            return BuildSampled(rule, observer, rise, set, cancellationToken);
+        return BuildPass(observer, rise, set, RefinePeak(rule, observer, bestTime, step, rise, set, cancellationToken));
+    }
+
     private static PassInfo BuildSampled(
         MoonVisibilityRule rule,
-        StationPosition station,
+        Observer observer,
         DateTime rise,
         DateTime set,
         CancellationToken cancellationToken) =>
-        BuildPass(station, rise, set, SampledPeak(rule, station, rise, set, cancellationToken));
+        BuildPass(observer, rise, set, SampledPeak(rule, observer, rise, set, cancellationToken));
 
     private static PassInfo BuildPass(
-        StationPosition station, DateTime riseUtc, DateTime setUtc, (DateTime Utc, double ElevationDeg) peak)
+        Observer observer, DateTime riseUtc, DateTime setUtc, (DateTime Utc, double ElevationDeg) peak)
     {
-        var aos = MoonEphemeris.At(riseUtc, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
-        var los = MoonEphemeris.At(setUtc, station.LatitudeDeg, station.LongitudeDeg, station.HeightMetres);
+        var aos = MoonEphemeris.HorizonAt(riseUtc, observer);
+        var los = MoonEphemeris.HorizonAt(setUtc, observer);
         return new PassInfo
         {
             SatelliteName = "Moon",
