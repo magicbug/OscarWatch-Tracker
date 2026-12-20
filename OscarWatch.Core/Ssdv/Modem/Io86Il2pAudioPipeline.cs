@@ -37,6 +37,7 @@ public sealed class Io86Il2pAudioPipeline : ISsdvAudioPipeline
     private int _recentAx25Hold;
 
     public SsdvProfileId Profile => SsdvProfileId.Io86Il2p1200;
+    public bool RequiresComplexIq => false;
     public bool IsLocked => _recentFrameHold > 0 || _recentAx25Hold > 0 || _ax25Receiver.Dcd;
     public double CarrierOffsetHz => 0;
 
@@ -59,8 +60,10 @@ public sealed class Io86Il2pAudioPipeline : ISsdvAudioPipeline
     public void ProcessMono(
         ReadOnlySpan<float> samples,
         int sampleRate,
-        Action<SsdvPacket> onPacket)
+        Action<SsdvPacket> onPacket,
+        Action<SsdvRawJpegFrame>? onRawJpeg = null)
     {
+        _ = onRawJpeg;
         if (samples.Length == 0 || sampleRate <= 0)
             return;
 
@@ -119,7 +122,8 @@ public sealed class Io86Il2pAudioPipeline : ISsdvAudioPipeline
     public void ProcessComplexIq(
         ReadOnlySpan<float> interleavedIq,
         int sampleRate,
-        Action<SsdvPacket> onPacket)
+        Action<SsdvPacket> onPacket,
+        Action<SsdvRawJpegFrame>? onRawJpeg = null)
     {
         var complexCount = interleavedIq.Length / 2;
         if (complexCount == 0 || sampleRate <= 0)
@@ -144,7 +148,7 @@ public sealed class Io86Il2pAudioPipeline : ISsdvAudioPipeline
 
         _prevI = pi;
         _prevQ = pq;
-        ProcessMono(_fmScratch.AsSpan(0, complexCount), sampleRate, onPacket);
+        ProcessMono(_fmScratch.AsSpan(0, complexCount), sampleRate, onPacket, onRawJpeg);
     }
 
     /// <summary>Generates clean 1200 baud Bell 202 NRZ AFSK audio from raw IL2P wire bytes (for tests).</summary>

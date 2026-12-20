@@ -23,12 +23,60 @@ public sealed class SsdvSessionAndServiceTests
         Assert.True(SsdvProfileResolver.IsSsdvModeType("9k6 GMSK Telemetry / SSDV"));
         Assert.False(SsdvProfileResolver.IsSsdvModeType("FM Repeater"));
 
-        Assert.Equal(SsdvProfileId.PacketStreamOnly, SsdvProfileResolver.ResolveForModeType("SSDV 9k6 BPSK"));
+        Assert.Equal(SsdvProfileId.Ao123Bpsk9600, SsdvProfileResolver.ResolveForModeType("SSDV 9k6 BPSK"));
         Assert.Equal(SsdvProfileId.Io86Il2p1200, SsdvProfileResolver.ResolveForModeType("SSDV 1k2 IL2P"));
         Assert.Equal(SsdvProfileId.Io86Il2p1200, SsdvProfileResolver.ResolveForModeType("SSDV 1k2 AFSK"));
-        Assert.Equal(SsdvProfileId.PacketStreamOnly, SsdvProfileResolver.ResolveForModeType("SSDV 9k6 GFSK"));
-        Assert.Equal(SsdvProfileId.PacketStreamOnly, SsdvProfileResolver.ResolveForModeType("9k6 GMSK Telemetry / SSDV"));
+        Assert.Equal(SsdvProfileId.GeoscanGfsk9600, SsdvProfileResolver.ResolveForModeType("SSDV 9k6 GFSK"));
+        Assert.Equal(SsdvProfileId.HadesGmsk9600, SsdvProfileResolver.ResolveForModeType("9k6 GMSK Telemetry / SSDV"));
         Assert.Equal(SsdvProfileId.HadesFsk, SsdvProfileResolver.ResolveForModeType("SSDV"));
+        Assert.Equal(SsdvProfileId.HadesFsk, SsdvProfileResolver.ResolveForModeType("200bps FSK Telemetry"));
+        Assert.Equal(SsdvProfileId.HadesFsk, SsdvProfileResolver.ResolveForModeType("800bps FSK Telemetry"));
+        Assert.Equal(SsdvProfileId.PacketStreamOnly, SsdvProfileResolver.ResolveForModeType("Telemetry 2k4 GMSK / SSDV"));
+        Assert.Equal(SsdvProfileId.PacketStreamOnly, SsdvProfileResolver.ResolveForModeType("SSTV / SSDV"));
+        Assert.Equal(SsdvProfileId.PacketStreamOnly, SsdvProfileResolver.ResolveForModeType("SSDV (external)"));
+    }
+
+    [Fact]
+    public void Bundled_database_active_ssdv_modes_have_a_demodulator()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Assets", "satellite_database.json");
+        Assert.True(File.Exists(path), $"Bundled database not found at {path}");
+
+        var entries = SatelliteDatabaseFile.Load(path);
+        var expected = new Dictionary<string, SsdvProfileId>(StringComparer.Ordinal)
+        {
+            ["IO-86"] = SsdvProfileId.Io86Il2p1200,
+            ["SO-127"] = SsdvProfileId.HadesFsk,
+            ["SO-131"] = SsdvProfileId.HadesFsk,
+            ["SO-132"] = SsdvProfileId.HadesFsk,
+            ["AO-123"] = SsdvProfileId.Ao123Bpsk9600,
+            ["BY70-4"] = SsdvProfileId.Ao123Bpsk9600,
+            ["JAMX01"] = SsdvProfileId.Ao123Bpsk9600,
+            ["AO-129"] = SsdvProfileId.HadesGmsk9600,
+            ["AO-130"] = SsdvProfileId.HadesGmsk9600,
+            ["Lobachevsky"] = SsdvProfileId.GeoscanGfsk9600,
+            ["239Alferov"] = SsdvProfileId.GeoscanGfsk9600,
+            ["Geoscan-1"] = SsdvProfileId.GeoscanGfsk9600,
+            ["Geoscan-2"] = SsdvProfileId.GeoscanGfsk9600,
+            ["Geoscan-3"] = SsdvProfileId.GeoscanGfsk9600,
+            ["Geoscan-4"] = SsdvProfileId.GeoscanGfsk9600,
+            ["Geoscan-5"] = SsdvProfileId.GeoscanGfsk9600,
+            ["Geoscan-6"] = SsdvProfileId.GeoscanGfsk9600,
+            ["Colibri-S"] = SsdvProfileId.GeoscanGfsk9600,
+            ["InnoSat-3"] = SsdvProfileId.GeoscanGfsk9600,
+            ["InnoSat-16"] = SsdvProfileId.GeoscanGfsk9600,
+            ["Marina"] = SsdvProfileId.PacketStreamOnly,
+        };
+
+        foreach (var (name, profile) in expected)
+        {
+            var sat = entries.Single(e => e.Name == name);
+            var mode = sat.Modes.First(m => SsdvProfileResolver.IsSsdvModeType(m.Type));
+            var resolved = SsdvProfileResolver.ResolveForModeType(mode.Type);
+            Assert.Equal(profile, resolved);
+            if (profile != SsdvProfileId.PacketStreamOnly)
+                Assert.NotNull(SsdvPipelineFactory.Create(resolved));
+        }
     }
 
     [Fact]
@@ -976,11 +1024,12 @@ public sealed class SsdvSessionAndServiceTests
     private sealed class ThrowingAudioPipeline : ISsdvAudioPipeline
     {
         public SsdvProfileId Profile => SsdvProfileId.HadesFsk;
+        public bool RequiresComplexIq => false;
         public bool IsLocked => false;
         public double CarrierOffsetHz => 0;
-        public void ProcessMono(ReadOnlySpan<float> samples, int sampleRate, Action<SsdvPacket> onPacket) =>
+        public void ProcessMono(ReadOnlySpan<float> samples, int sampleRate, Action<SsdvPacket> onPacket, Action<SsdvRawJpegFrame>? onRawJpeg = null) =>
             throw new InvalidOperationException("Simulated demodulator failure");
-        public void ProcessComplexIq(ReadOnlySpan<float> interleavedIq, int sampleRate, Action<SsdvPacket> onPacket) =>
+        public void ProcessComplexIq(ReadOnlySpan<float> interleavedIq, int sampleRate, Action<SsdvPacket> onPacket, Action<SsdvRawJpegFrame>? onRawJpeg = null) =>
             throw new InvalidOperationException("Simulated demodulator failure");
         public void Reset() { }
     }

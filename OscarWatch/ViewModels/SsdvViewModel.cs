@@ -157,6 +157,9 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
             new(SsdvProfileId.PacketStreamOnly, _l.Get("Ssdv.Profile.PacketStream")),
             new(SsdvProfileId.Io86Il2p1200, _l.Get("Ssdv.Profile.Io86Il2p")),
             new(SsdvProfileId.HadesFsk, _l.Get("Ssdv.Profile.HadesFsk")),
+            new(SsdvProfileId.GeoscanGfsk9600, _l.Get("Ssdv.Profile.GeoscanGfsk")),
+            new(SsdvProfileId.HadesGmsk9600, _l.Get("Ssdv.Profile.HadesGmsk")),
+            new(SsdvProfileId.Ao123Bpsk9600, _l.Get("Ssdv.Profile.Ao123Bpsk")),
         ];
 
         ChannelModeOptions =
@@ -517,9 +520,6 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
         {
             var settings = _settingsService.Current.Ssdv;
             var profile = ResolveActiveProfile(settings.Profile);
-            if (profile == SsdvProfileId.PacketStreamOnly)
-                profile = SsdvProfileId.HadesFsk;
-
             var packets = await Task.Run(() => _receiver.DecodeWavFile(path, profile, settings)).ConfigureAwait(true);
             StatusText = packets > 0
                 ? _l.Get("Ssdv.Status.DecodedWav", Path.GetFileName(path), packets)
@@ -712,7 +712,7 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
     {
         var shouldHold = KeepAwakeWhileListening && IsRunning;
         if (shouldHold && _keepAwakeLease is null)
-            _keepAwakeLease = _keepAwake.Acquire("SSDV live reception");
+            _keepAwakeLease = _keepAwake.Acquire("OscarWatch SSDV is listening for pictures");
         else if (!shouldHold && _keepAwakeLease is not null)
         {
             _keepAwakeLease.Dispose();

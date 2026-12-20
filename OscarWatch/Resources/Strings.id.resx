@@ -8624,13 +8624,13 @@ Terbaru: {1} ({2})</value>
     <value>FEC Reed-Solomon yang kompatibel mundur untuk 1200 AFSK (kompatibel dengan Direwolf dan UZ7HO). Gunakan Terima saja untuk digipeater satelit yang padat seperti ISS.</value>
   </data>
   <data name="Menu.Tools.Ssdv" xml:space="preserve">
-    <value>SSDV</value>
+    <value>_OscarWatch SSDV</value>
   </data>
   <data name="Window.Ssdv.Title" xml:space="preserve">
-    <value>Penerima SSDV</value>
+    <value>OscarWatch SSDV</value>
   </data>
   <data name="Window.SsdvSettings.Title" xml:space="preserve">
-    <value>Pengaturan SSDV</value>
+    <value>Pengaturan OscarWatch SSDV</value>
   </data>
   <data name="Ssdv.OpenSettings" xml:space="preserve">
     <value>Pengaturan</value>
@@ -8655,6 +8655,15 @@ Terbaru: {1} ({2})</value>
   </data>
   <data name="Ssdv.Profile.HadesFsk" xml:space="preserve">
     <value>HADES (FSK 0xBF35)</value>
+  </data>
+  <data name="Ssdv.Profile.GeoscanGfsk" xml:space="preserve">
+    <value>Geoscan / 9k6 GFSK</value>
+  </data>
+  <data name="Ssdv.Profile.HadesGmsk" xml:space="preserve">
+    <value>Erminaz / 9k6 GMSK</value>
+  </data>
+  <data name="Ssdv.Profile.Ao123Bpsk" xml:space="preserve">
+    <value>AO-123 / 9k6 BPSK</value>
   </data>
   <data name="Ssdv.ChannelMode.Mono" xml:space="preserve">
     <value>Audio mono / diskriminator</value>

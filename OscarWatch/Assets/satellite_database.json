@@ -637,11 +637,19 @@
         "doppler": "NOR"
       },
       {
-        "type": "SSTV / SSDV",
+        "type": "SSTV",
         "downlink": 436320,
         "uplink": 0,
-        "downlink_mode": "FMN",
-        "uplink_mode": "FMN",
+        "downlink_mode": "FM",
+        "uplink_mode": "FM",
+        "doppler": "NOR"
+      },
+      {
+        "type": "SSDV 9k6 GFSK",
+        "downlink": 436320,
+        "uplink": 0,
+        "downlink_mode": "FM",
+        "uplink_mode": "FM",
         "doppler": "NOR"
       }
     ]
@@ -996,7 +1004,7 @@
         "doppler": "NOR"
       },
       {
-        "type": "9k6 BPSK Telemetry",
+        "type": "9k6 BPSK Telemetry / SSDV",
         "downlink": 435500,
         "uplink": 0,
         "downlink_mode": "USB",
@@ -1120,7 +1128,7 @@
     "norad_id": "69920",
     "modes": [
       {
-        "type": "SSDV",
+        "type": "SSDV (external)",
         "downlink": 436680,
         "uplink": 0,
         "downlink_mode": "FM",
@@ -1218,12 +1226,154 @@
     ]
   },
   {
+    "name": "Geoscan-1",
+    "norad_id": "64880",
+    "alternative_names": ["RS92S1"],
+    "modes": [
+      {
+        "type": "SSDV 9k6 GFSK",
+        "downlink": 435970,
+        "uplink": 0,
+        "downlink_mode": "FM",
+        "uplink_mode": "FM",
+        "doppler": "NOR"
+      }
+    ]
+  },
+  {
+    "name": "Geoscan-3",
+    "norad_id": "64893",
+    "alternative_names": ["RS92S3"],
+    "modes": [
+      {
+        "type": "SSDV 9k6 GFSK",
+        "downlink": 435740,
+        "uplink": 0,
+        "downlink_mode": "FM",
+        "uplink_mode": "FM",
+        "doppler": "NOR"
+      }
+    ]
+  },
+  {
+    "name": "Geoscan-6",
+    "norad_id": "64879",
+    "alternative_names": ["RS92S6"],
+    "modes": [
+      {
+        "type": "SSDV 9k6 GFSK",
+        "downlink": 436940,
+        "uplink": 0,
+        "downlink_mode": "FM",
+        "uplink_mode": "FM",
+        "doppler": "NOR"
+      }
+    ]
+  },
+  {
+    "name": "Colibri-S",
+    "norad_id": "61746",
+    "alternative_names": ["RS67S"],
+    "modes": [
+      {
+        "type": "SSDV 9k6 GFSK",
+        "downlink": 436835,
+        "uplink": 0,
+        "downlink_mode": "FM",
+        "uplink_mode": "FM",
+        "doppler": "NOR"
+      }
+    ]
+  },
+  {
+    "name": "InnoSat-3",
+    "norad_id": "64894",
+    "alternative_names": ["RS92S0"],
+    "modes": [
+      {
+        "type": "SSDV 9k6 GFSK",
+        "downlink": 436436,
+        "uplink": 0,
+        "downlink_mode": "FM",
+        "uplink_mode": "FM",
+        "doppler": "NOR"
+      }
+    ]
+  },
+  {
+    "name": "InnoSat-16",
+    "norad_id": "64878",
+    "alternative_names": ["RS92S7"],
+    "modes": [
+      {
+        "type": "SSDV 9k6 GFSK",
+        "downlink": 435830,
+        "uplink": 0,
+        "downlink_mode": "FM",
+        "uplink_mode": "FM",
+        "doppler": "NOR"
+      }
+    ]
+  },
+  {
     "name": "SO-127",
     "norad_id": "68446",
     "modes": [
       {
         "type": "SSDV",
         "downlink": 436875,
+        "uplink": 0,
+        "downlink_mode": "USB",
+        "uplink_mode": "USB",
+        "doppler": "NOR"
+      }
+    ]
+  },
+  {
+    "name": "CO-128",
+    "norad_id": "69912",
+    "alternative_names": ["MARMOTSat", "VA7UVS"],
+    "notices": [
+      {
+        "message": "Amateur experiments share 145.875 MHz or 29.410 MHz and are not run at the same time. The VHF CW beacon is the mode usually on, typically when the satellite is in sunlight."
+      }
+    ],
+    "modes": [
+      {
+        "type": "CW",
+        "downlink": 145875,
+        "uplink": 0,
+        "downlink_mode": "CW",
+        "uplink_mode": "CW",
+        "doppler": "NOR"
+      },
+      {
+        "type": "Digipeater",
+        "downlink": 145875,
+        "uplink": 145875,
+        "downlink_mode": "DATA-USB",
+        "uplink_mode": "DATA-USB",
+        "doppler": "NOR"
+      },
+      {
+        "type": "CW (10 m)",
+        "downlink": 29410,
+        "uplink": 0,
+        "downlink_mode": "CW",
+        "uplink_mode": "CW",
+        "doppler": "NOR"
+      },
+      {
+        "type": "DVB-S2",
+        "downlink": 29410,
+        "uplink": 0,
+        "downlink_mode": "DATA-USB",
+        "uplink_mode": "DATA-USB",
+        "doppler": "NOR"
+      },
+      {
+        "type": "LFM sounder",
+        "downlink": 29410,
         "uplink": 0,
         "downlink_mode": "USB",
         "uplink_mode": "USB",

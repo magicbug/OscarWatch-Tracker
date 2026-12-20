@@ -26,6 +26,8 @@ public sealed partial class MoonPanelViewModel : ViewModelBase, IDisposable
     /// <summary>How long worked-out rise/set and 48-hour plan windows are reused.</summary>
     private static readonly TimeSpan NextEventLifetime = TimeSpan.FromMinutes(5);
     private const int PlanWindowHours = 48;
+    private static readonly Func<MoonVisibilityRule, StationPosition, DateTime, CancellationToken, MoonNextEvent?> DefaultNextEventFinder =
+        MoonNextEvent.Find;
 
     private readonly ISettingsService _settings;
     private readonly ILiveTrackingService? _tracking;
@@ -65,7 +67,7 @@ public sealed partial class MoonPanelViewModel : ViewModelBase, IDisposable
 
     /// <summary>Test seam for substituting or synchronizing background next-event searches.</summary>
     internal Func<MoonVisibilityRule, StationPosition, DateTime, CancellationToken, MoonNextEvent?> NextEventFinder { get; set; } =
-        MoonNextEvent.Find;
+        DefaultNextEventFinder;
 
     /// <summary>Test seam for marshaling background completions without depending on process-wide Avalonia state.</summary>
     internal Action<Action>? PostToUiOverride { get; set; }
@@ -675,16 +677,34 @@ public sealed partial class MoonPanelViewModel : ViewModelBase, IDisposable
             IReadOnlyList<(DateTime StartUtc, DateTime EndUtc)> sharedWin = [];
             try
             {
-                found = finder(rule, station, displayUtc, ct);
-                if (dx is not null)
-                    dxFound = finder(dxRule, dx.Position, displayUtc, ct);
-
                 var planEnd = displayUtc.AddHours(PlanWindowHours);
-                homeWin = MoonWindows.Find(rule, station, displayUtc, planEnd, ct);
-                if (dx is not null)
+                if (ReferenceEquals(finder, DefaultNextEventFinder))
                 {
-                    dxWin = MoonWindows.Find(dxRule, dx.Position, displayUtc, planEnd, ct);
-                    sharedWin = MoonWindows.Intersect(homeWin, dxWin);
+                    // Single 72-hour scan per station satisfies both MoonNextEvent (3 days) and the 48-hour plan strip.
+                    var horizonUtc = displayUtc.AddDays(3);
+                    var allHome = MoonWindows.Find(rule, station, displayUtc, horizonUtc, ct);
+                    found = MoonNextEvent.FromWindows(allHome, displayUtc, horizonUtc);
+                    homeWin = SliceOverlapping(allHome, displayUtc, planEnd);
+                    if (dx is not null)
+                    {
+                        var allDx = MoonWindows.Find(dxRule, dx.Position, displayUtc, horizonUtc, ct);
+                        dxFound = MoonNextEvent.FromWindows(allDx, displayUtc, horizonUtc);
+                        dxWin = SliceOverlapping(allDx, displayUtc, planEnd);
+                        sharedWin = MoonWindows.Intersect(homeWin, dxWin);
+                    }
+                }
+                else
+                {
+                    found = finder(rule, station, displayUtc, ct);
+                    if (dx is not null)
+                        dxFound = finder(dxRule, dx.Position, displayUtc, ct);
+
+                    homeWin = MoonWindows.Find(rule, station, displayUtc, planEnd, ct);
+                    if (dx is not null)
+                    {
+                        dxWin = MoonWindows.Find(dxRule, dx.Position, displayUtc, planEnd, ct);
+                        sharedWin = MoonWindows.Intersect(homeWin, dxWin);
+                    }
                 }
             }
             catch (OperationCanceledException)
@@ -702,6 +722,23 @@ public sealed partial class MoonPanelViewModel : ViewModelBase, IDisposable
 
             PostToUi(() => ApplyNextEventResult(requestId, key, displayUtc, found, dxFound, homeWin, dxWin, sharedWin));
         }, ct);
+    }
+
+    private static IReadOnlyList<PassInfo> SliceOverlapping(
+        IReadOnlyList<PassInfo> windows,
+        DateTime startUtc,
+        DateTime endUtc)
+    {
+        if (windows.Count == 0)
+            return [];
+        var sliced = new List<PassInfo>(windows.Count);
+        for (var i = 0; i < windows.Count; i++)
+        {
+            var w = windows[i];
+            if (w.LosUtc > startUtc && w.AosUtc < endUtc)
+                sliced.Add(w);
+        }
+        return sliced;
     }
 
     private void ApplyNextEventResult(

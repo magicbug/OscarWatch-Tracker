@@ -8,7 +8,9 @@ public static class TleSourceResolver
 
     public const string LegacyOscarWatchTleUrl = "https://tle.oscarwatch.org/";
 
-    public const string AmsatGpJsonUrl = "https://newark192.amsat.org/gpdata/current/daily-bulletin.json";
+    public const string AmsatGpJsonUrl = "https://orbdata.amsat.org/gpdata/current/daily-bulletin.json";
+
+    public const string LegacyAmsatGpJsonUrl = "https://newark192.amsat.org/gpdata/current/daily-bulletin.json";
 
     public const string LegacyAmsatNasabareUrl = "https://www.amsat.org/tle/current/nasabare.txt";
 
@@ -28,7 +30,7 @@ public static class TleSourceResolver
         TleSourceMode.LocalFile when !string.IsNullOrWhiteSpace(settings.LocalFilePath) =>
             Path.GetFileName(settings.LocalFilePath.Trim()),
         TleSourceMode.LocalFile => "local file",
-        TleSourceMode.AmsatOrg => "amsat.org",
+        TleSourceMode.AmsatOrg => "orbdata.amsat.org",
         _ => "tle.oscarwatch.org"
     };
 
@@ -59,7 +61,7 @@ public static class TleSourceResolver
 
         var trimmed = url.Trim().TrimEnd('/');
         return string.Equals(trimmed, LegacyOscarWatchTleUrl.TrimEnd('/'), StringComparison.OrdinalIgnoreCase)
-               || string.Equals(trimmed, LegacyAmsatNasabareUrl, StringComparison.OrdinalIgnoreCase);
+               || IsLegacyAmsatUrl(trimmed);
     }
 
     public static TleSourceSettings NormalizeLegacyCustomUrl(TleSourceSettings settings)
@@ -78,7 +80,7 @@ public static class TleSourceResolver
             };
         }
 
-        if (string.Equals(trimmed, LegacyAmsatNasabareUrl, StringComparison.OrdinalIgnoreCase))
+        if (IsLegacyAmsatUrl(trimmed.TrimEnd('/')))
         {
             return new TleSourceSettings
             {
@@ -90,6 +92,10 @@ public static class TleSourceResolver
 
         return settings;
     }
+
+    private static bool IsLegacyAmsatUrl(string trimmed) =>
+        string.Equals(trimmed, LegacyAmsatNasabareUrl, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(trimmed, LegacyAmsatGpJsonUrl, StringComparison.OrdinalIgnoreCase);
 
     public static string? TryGetLocalFilePath(TleSourceSettings settings) =>
         settings.Mode == TleSourceMode.LocalFile && !string.IsNullOrWhiteSpace(settings.LocalFilePath)

@@ -93,6 +93,53 @@ public sealed class SatelliteDatabaseBundledDataModeTests
     }
 
     [Fact]
+    public void Bundled_database_CO128_has_vhf_cw_beacon_and_aliases()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Assets", "satellite_database.json");
+        Assert.True(File.Exists(path), $"Bundled database not found at {path}");
+
+        var entries = SatelliteDatabaseFile.Load(path);
+        Assert.Null(SatelliteDatabaseFile.ValidateEntries(entries));
+
+        var co128 = entries.Single(e => e.Name == "CO-128");
+        Assert.Equal("69912", co128.NoradId);
+        Assert.NotNull(co128.AlternativeNames);
+        Assert.Contains("MARMOTSat", co128.AlternativeNames);
+        Assert.Contains("VA7UVS", co128.AlternativeNames);
+
+        Assert.Equal(
+            ["CW", "Digipeater", "CW (10 m)", "DVB-S2", "LFM sounder"],
+            co128.Modes.Select(m => m.Type).ToArray());
+
+        var cw = co128.Modes.Single(m => m.Type == "CW");
+        Assert.Equal(145_875, cw.DownlinkKHz);
+        Assert.Equal(0, cw.UplinkKHz);
+        Assert.Equal("CW", cw.DownlinkMode);
+        Assert.Equal("NOR", cw.Doppler);
+
+        var digi = co128.Modes.Single(m => m.Type == "Digipeater");
+        Assert.Equal(145_875, digi.DownlinkKHz);
+        Assert.Equal(145_875, digi.UplinkKHz);
+        Assert.Equal("DATA-USB", digi.DownlinkMode);
+        Assert.Equal("DATA-USB", digi.UplinkMode);
+
+        var hfCw = co128.Modes.Single(m => m.Type == "CW (10 m)");
+        Assert.Equal(29_410, hfCw.DownlinkKHz);
+        Assert.Equal(0, hfCw.UplinkKHz);
+        Assert.Equal("CW", hfCw.DownlinkMode);
+
+        var dvbs2 = co128.Modes.Single(m => m.Type == "DVB-S2");
+        Assert.Equal(29_410, dvbs2.DownlinkKHz);
+        Assert.Equal(0, dvbs2.UplinkKHz);
+        Assert.Equal("DATA-USB", dvbs2.DownlinkMode);
+
+        var lfm = co128.Modes.Single(m => m.Type == "LFM sounder");
+        Assert.Equal(29_410, lfm.DownlinkKHz);
+        Assert.Equal(0, lfm.UplinkKHz);
+        Assert.Equal("USB", lfm.DownlinkMode);
+    }
+
+    [Fact]
     public void Bundled_database_linear_passbands_match_published_edges()
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Assets", "satellite_database.json");
