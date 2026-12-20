@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using CosineKitty;
 
 namespace OscarWatch.Core.Eme;
@@ -56,9 +57,15 @@ public sealed record MoonSkyContext(
     public const double GalacticCentreRaHours = 17.0 + 45.0 / 60.0 + 40.04 / 3600.0;
     public const double GalacticCentreDecDeg = -(29.0 + 0.0 / 60.0 + 28.1 / 3600.0);
 
-    private sealed record ApsisBracket(ApsisInfo Last, ApsisInfo FirstAfter, ApsisInfo SecondAfter);
+    private readonly record struct CachedApsis(double Ut, DateTime Utc, ApsisKind Kind, double DistanceKm);
 
-    private static volatile ApsisBracket? _cachedApsisBracket;
+    private const int MinCachedApsisYear = 1800;
+    private const int MaxCachedApsisYear = 2200;
+    private const int MaxCachedYears = 16;
+    private const double ApsisRefineHalfWindowDays = 5.0 / 1440.0;
+    private const int ApsisRefineIterations = 28;
+
+    private static readonly ConcurrentDictionary<int, CachedApsis[]> YearlyApsisCache = new();
 
     public bool SunTooClose => SunSeparationDeg < SunFlagAngleDeg;
     public bool GalacticCentreTooClose => GalacticCentreSeparationDeg is { } g && g < GalacticFlagDeg;
@@ -185,46 +192,113 @@ public sealed record MoonSkyContext(
 
     private static ((DateTime, double), (DateTime, double), bool, double) Apsides(AstroTime now)
     {
-        // Fast path: lunar apsides are geocentric (~13.8 days apart), so any timestamp inside the
-        // cached [Last, FirstAfter) bracket shares the exact same bracketing apsides.
-        var cached = _cachedApsisBracket;
-        if (cached is not null)
+        var year = now.ToUtcDateTime().Year;
+        if (year is >= MinCachedApsisYear and <= MaxCachedApsisYear)
         {
-            if (now.ut >= cached.Last.time.ut && now.ut < cached.FirstAfter.time.ut)
-                return FormatApsides(now, cached.Last, cached.FirstAfter, cached.SecondAfter);
-
-            // Adjacent next bracket (common when advancing chronologically across multi-day plans).
-            if (now.ut >= cached.FirstAfter.time.ut && now.ut < cached.SecondAfter.time.ut)
+            var apsides = GetOrBuildYearApsides(year);
+            // Upper bound: first index with Ut > now.ut, preserving <= now.ut as the last apsis.
+            int lo = 0, hi = apsides.Length;
+            while (lo < hi)
             {
-                var nextSecond = Astronomy.NextLunarApsis(cached.SecondAfter);
-                var advanced = new ApsisBracket(cached.FirstAfter, cached.SecondAfter, nextSecond);
-                _cachedApsisBracket = advanced;
-                return FormatApsides(now, advanced.Last, advanced.FirstAfter, advanced.SecondAfter);
+                var mid = lo + ((hi - lo) >> 1);
+                if (apsides[mid].Ut <= now.ut)
+                    lo = mid + 1;
+                else
+                    hi = mid;
             }
+
+            if (lo > 0 && lo + 1 < apsides.Length)
+                return FormatApsides(now, apsides[lo - 1], apsides[lo], apsides[lo + 1]);
         }
 
-        // Apsides come about 13.8 days apart, so starting 16 days back finds the last one before now.
-        var apsis = Astronomy.SearchLunarApsis(now.AddDays(-16.0));
-        ApsisInfo? last = null;
-        for (var i = 0; i < 6 && apsis.time.ut <= now.ut; i++)
+        // Fallback for extreme out-of-range years or unexpected boundary misses.
+        var raw = Astronomy.SearchLunarApsis(now.AddDays(-16.0));
+        var refined = RefineApsis(raw);
+        CachedApsis? last = null;
+        for (var i = 0; i < 6 && refined.Ut <= now.ut; i++)
         {
-            last = apsis;
-            apsis = Astronomy.NextLunarApsis(apsis);
+            last = refined;
+            raw = Astronomy.NextLunarApsis(raw);
+            refined = RefineApsis(raw);
         }
-        var firstAfter = apsis;
-        var secondAfter = Astronomy.NextLunarApsis(firstAfter);
-        if (last is { } resolvedLast)
-            _cachedApsisBracket = new ApsisBracket(resolvedLast, firstAfter, secondAfter);
+        var firstAfter = refined;
+        var secondAfter = RefineApsis(Astronomy.NextLunarApsis(raw));
         return FormatApsides(now, last, firstAfter, secondAfter);
     }
 
-    private static ((DateTime, double), (DateTime, double), bool, double) FormatApsides(
-        AstroTime now, ApsisInfo? last, ApsisInfo firstAfter, ApsisInfo secondAfter)
+    private static CachedApsis[] GetOrBuildYearApsides(int year)
     {
-        var perigee = firstAfter.kind == ApsisKind.Pericenter ? firstAfter : secondAfter;
-        var apogee = firstAfter.kind == ApsisKind.Apocenter ? firstAfter : secondAfter;
-        var lastWasPerigee = last is { } l ? l.kind == ApsisKind.Pericenter : firstAfter.kind == ApsisKind.Apocenter;
-        var days = last is { } l2 ? now.ut - l2.time.ut : double.NaN;
-        return ((perigee.time.ToUtcDateTime(), perigee.dist_km), (apogee.time.ToUtcDateTime(), apogee.dist_km), lastWasPerigee, days);
+        if (YearlyApsisCache.TryGetValue(year, out var existing))
+            return existing;
+
+        var built = BuildYearApsides(year);
+        if (YearlyApsisCache.Count >= MaxCachedYears)
+            YearlyApsisCache.Clear();
+        return YearlyApsisCache.GetOrAdd(year, built);
+    }
+
+    private static CachedApsis[] BuildYearApsides(int year)
+    {
+        // Pad before Jan 1 and keep two apsides past next Jan 1 so every instant in [Jan 1, next Jan 1)
+        // is bracketed by (last, firstAfter, secondAfter) inside the immutable per-year table.
+        var yearStart = new AstroTime(year, 1, 1, 0, 0, 0);
+        var yearEnd = new AstroTime(year + 1, 1, 1, 0, 0, 0);
+        var raw = Astronomy.SearchLunarApsis(yearStart.AddDays(-25.0));
+        var list = new List<CachedApsis>(32);
+        var afterYearEnd = 0;
+        for (var i = 0; i < 40; i++)
+        {
+            var refined = RefineApsis(raw);
+            list.Add(refined);
+            if (refined.Ut > yearEnd.ut && ++afterYearEnd >= 2)
+                break;
+            raw = Astronomy.NextLunarApsis(raw);
+        }
+        return list.ToArray();
+    }
+
+    private static CachedApsis RefineApsis(ApsisInfo raw)
+    {
+        // Astronomy Engine's lunar apsis solver stops at ~1e-5 days (~0.9 s), so different starting seeds
+        // can land on opposite sides of the true extremum (~1.4 s apart). Bisect the geocentric radial
+        // velocity zero-crossing (r · v = 0) instead of a flat distance minimum so the extremum is
+        // determined to sub-millisecond accuracy independently of the search seed.
+        var sign = raw.kind == ApsisKind.Pericenter ? 1.0 : -1.0;
+        var lo = raw.time.ut - ApsisRefineHalfWindowDays;
+        var hi = raw.time.ut + ApsisRefineHalfWindowDays;
+        if (RadialDot(lo) * sign < 0.0 && RadialDot(hi) * sign > 0.0)
+        {
+            for (var i = 0; i < ApsisRefineIterations; i++)
+            {
+                var mid = 0.5 * (lo + hi);
+                if (RadialDot(mid) * sign < 0.0)
+                    lo = mid;
+                else
+                    hi = mid;
+            }
+
+            var ut = 0.5 * (lo + hi);
+            var refinedTime = new AstroTime(ut);
+            var distKm = Astronomy.GeoMoon(refinedTime).Length() * Astronomy.KM_PER_AU;
+            return new CachedApsis(ut, refinedTime.ToUtcDateTime(), raw.kind, distKm);
+        }
+
+        return new CachedApsis(raw.time.ut, raw.time.ToUtcDateTime(), raw.kind, raw.dist_km);
+    }
+
+    private static double RadialDot(double ut)
+    {
+        var s = Astronomy.GeoMoonState(new AstroTime(ut));
+        return s.x * s.vx + s.y * s.vy + s.z * s.vz;
+    }
+
+    private static ((DateTime, double), (DateTime, double), bool, double) FormatApsides(
+        AstroTime now, CachedApsis? last, CachedApsis firstAfter, CachedApsis secondAfter)
+    {
+        var perigee = firstAfter.Kind == ApsisKind.Pericenter ? firstAfter : secondAfter;
+        var apogee = firstAfter.Kind == ApsisKind.Apocenter ? firstAfter : secondAfter;
+        var lastWasPerigee = last is { } l ? l.Kind == ApsisKind.Pericenter : firstAfter.Kind == ApsisKind.Apocenter;
+        var days = last is { } l2 ? now.ut - l2.Ut : double.NaN;
+        return ((perigee.Utc, perigee.DistanceKm), (apogee.Utc, apogee.DistanceKm), lastWasPerigee, days);
     }
 }

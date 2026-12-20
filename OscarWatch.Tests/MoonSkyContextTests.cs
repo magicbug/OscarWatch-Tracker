@@ -168,12 +168,12 @@ public sealed class MoonSkyContextTests
         {
             var t = start.AddDays(d);
             var rev = MoonSkyContext.At(t, London, 144, null, 384_400)!;
-            Assert.True(Math.Abs((forward[d].NextPerigee.Utc - rev.NextPerigee.Utc).TotalSeconds) < 1.0);
-            Assert.Equal(forward[d].NextPerigee.DistanceKm, rev.NextPerigee.DistanceKm, 4);
-            Assert.True(Math.Abs((forward[d].NextApogee.Utc - rev.NextApogee.Utc).TotalSeconds) < 1.0);
-            Assert.Equal(forward[d].NextApogee.DistanceKm, rev.NextApogee.DistanceKm, 4);
+            Assert.Equal(forward[d].NextPerigee.Utc, rev.NextPerigee.Utc);
+            Assert.Equal(forward[d].NextPerigee.DistanceKm, rev.NextPerigee.DistanceKm, 9);
+            Assert.Equal(forward[d].NextApogee.Utc, rev.NextApogee.Utc);
+            Assert.Equal(forward[d].NextApogee.DistanceKm, rev.NextApogee.DistanceKm, 9);
             Assert.Equal(forward[d].LastApsisWasPerigee, rev.LastApsisWasPerigee);
-            Assert.True(Math.Abs(forward[d].DaysSinceLastApsis - rev.DaysSinceLastApsis) < 1.0 / 86400.0);
+            Assert.Equal(forward[d].DaysSinceLastApsis, rev.DaysSinceLastApsis, 12);
             Assert.Equal(forward[d].Phase, MoonSkyContext.PhaseAt(t));
         }
 
@@ -187,5 +187,75 @@ public sealed class MoonSkyContextTests
         Assert.True(justAfter.DaysSinceLastApsis < 0.001);
         Assert.True(justAfter.NextPerigee.Utc > firstNext.AddSeconds(1));
         Assert.True(justAfter.NextApogee.Utc > firstNext.AddSeconds(1));
+    }
+
+    [Fact]
+    public void Apsis_cache_is_consistent_under_parallel_interleaved_queries_and_year_boundaries()
+    {
+        // Regression for Peter's 2026-12-03 parallel cache-eviction finding: querying the same date before,
+        // during, and after concurrent multi-year lookups must return identical apsis times and distances.
+        var target = Utc(2026, 12, 3);
+        var baseline = MoonSkyContext.At(target, London, 144, null, 384_400)!;
+
+        Parallel.For(0, 120, i =>
+        {
+            var probe = Utc(2024, 1, 1).AddDays(i * 15);
+            var c = MoonSkyContext.At(probe, London, 144, null, 384_400)!;
+            Assert.True(c.NextPerigee.Utc > probe && c.NextApogee.Utc > probe);
+
+            if (i % 5 == 0)
+            {
+                var recheck = MoonSkyContext.At(target, London, 144, null, 384_400)!;
+                Assert.Equal(baseline.NextPerigee.Utc, recheck.NextPerigee.Utc);
+                Assert.Equal(baseline.NextPerigee.DistanceKm, recheck.NextPerigee.DistanceKm, 9);
+                Assert.Equal(baseline.NextApogee.Utc, recheck.NextApogee.Utc);
+                Assert.Equal(baseline.NextApogee.DistanceKm, recheck.NextApogee.DistanceKm, 9);
+                Assert.Equal(baseline.LastApsisWasPerigee, recheck.LastApsisWasPerigee);
+                Assert.Equal(baseline.DaysSinceLastApsis, recheck.DaysSinceLastApsis, 12);
+            }
+        });
+
+        // Year boundary continuity: 2026-12-31 23:59Z and 2027-01-01 00:01Z hit different yearly cache entries
+        // and must agree on the shared bracketing apsides to well under 10 ms.
+        var beforeNewYear = new DateTime(2026, 12, 31, 23, 59, 0, DateTimeKind.Utc);
+        var afterNewYear = new DateTime(2027, 1, 1, 0, 1, 0, DateTimeKind.Utc);
+        var ctxBefore = MoonSkyContext.At(beforeNewYear, London, 144, null, 384_400)!;
+        var ctxAfter = MoonSkyContext.At(afterNewYear, London, 144, null, 384_400)!;
+        Assert.Equal(ctxBefore.LastApsisWasPerigee, ctxAfter.LastApsisWasPerigee);
+        var perigeeDiffSec = Math.Abs((ctxBefore.NextPerigee.Utc - ctxAfter.NextPerigee.Utc).TotalSeconds);
+        var apogeeDiffSec = Math.Abs((ctxBefore.NextApogee.Utc - ctxAfter.NextApogee.Utc).TotalSeconds);
+        Assert.True(perigeeDiffSec < 0.01, $"Perigee diff was {perigeeDiffSec:F6}s ({ctxBefore.NextPerigee.Utc:O} vs {ctxAfter.NextPerigee.Utc:O})");
+        Assert.True(apogeeDiffSec < 0.01, $"Apogee diff was {apogeeDiffSec:F6}s ({ctxBefore.NextApogee.Utc:O} vs {ctxAfter.NextApogee.Utc:O})");
+        Assert.Equal(ctxBefore.NextPerigee.DistanceKm, ctxAfter.NextPerigee.DistanceKm, 6);
+        Assert.Equal(ctxBefore.NextApogee.DistanceKm, ctxAfter.NextApogee.DistanceKm, 6);
+        var expectedDayDelta = (afterNewYear - beforeNewYear).TotalDays;
+        Assert.True(Math.Abs((ctxAfter.DaysSinceLastApsis - ctxBefore.DaysSinceLastApsis) - expectedDayDelta) < 0.01 / 86400.0);
+
+        // Refined cached apsides must agree closely with fresh uncached SearchLunarApsis across the calendar.
+        DateTime[] sampleDates = [Utc(2026, 1, 1), Utc(2026, 6, 15), target, Utc(2026, 12, 31), Utc(2027, 1, 1)];
+        foreach (var t in sampleDates)
+        {
+            var cached = MoonSkyContext.At(t, London, 144, null, 384_400)!;
+            var now = new AstroTime(t);
+            var raw = Astronomy.SearchLunarApsis(now.AddDays(-16.0));
+            ApsisInfo? last = null;
+            for (var i = 0; i < 6 && raw.time.ut <= now.ut; i++)
+            {
+                last = raw;
+                raw = Astronomy.NextLunarApsis(raw);
+            }
+            var firstAfter = raw;
+            var secondAfter = Astronomy.NextLunarApsis(firstAfter);
+            var rawPerigee = firstAfter.kind == ApsisKind.Pericenter ? firstAfter : secondAfter;
+            var rawApogee = firstAfter.kind == ApsisKind.Apocenter ? firstAfter : secondAfter;
+
+            Assert.True(Math.Abs((cached.NextPerigee.Utc - rawPerigee.time.ToUtcDateTime()).TotalSeconds) < 1.5);
+            Assert.True(Math.Abs((cached.NextApogee.Utc - rawApogee.time.ToUtcDateTime()).TotalSeconds) < 1.5);
+            Assert.Equal(rawPerigee.dist_km, cached.NextPerigee.DistanceKm, 3);
+            Assert.Equal(rawApogee.dist_km, cached.NextApogee.DistanceKm, 3);
+            Assert.NotNull(last);
+            Assert.Equal(last!.Value.kind == ApsisKind.Pericenter, cached.LastApsisWasPerigee);
+            Assert.True(Math.Abs(cached.DaysSinceLastApsis - (now.ut - last.Value.time.ut)) < 1.5 / 86400.0);
+        }
     }
 }

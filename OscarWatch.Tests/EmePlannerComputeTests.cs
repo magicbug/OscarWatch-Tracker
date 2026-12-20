@@ -158,6 +158,7 @@ public sealed class EmePlannerComputeTests
     [Fact]
     public void OnElevationSampleHovered_refreshes_tooltip_and_recomputes_sky_noise_after_band_change()
     {
+        using var _ = TestUiCulture.Apply(LocalizationCulture.DefaultLanguage);
         var settings = new StubSettingsService();
         settings.Current.GroundStation.LatitudeDeg = Home.LatitudeDeg;
         settings.Current.GroundStation.LongitudeDeg = Home.LongitudeDeg;
@@ -194,7 +195,10 @@ public sealed class EmePlannerComputeTests
         var fresh23cmSample = stale2mSample with { SkyTempK = twentyThreeCmNoise, DxElDeg = 18.0 };
         vm.OnElevationSampleHovered(fresh23cmSample);
         Assert.Contains("18.0°", vm.ChartTooltipText, StringComparison.Ordinal);
-        Assert.Contains($"{twentyThreeCmNoise:F0} K", vm.ChartTooltipText, StringComparison.Ordinal);
+        Assert.Contains(
+            string.Format(CultureInfo.InvariantCulture, "{0:F0} K", twentyThreeCmNoise),
+            vm.ChartTooltipText,
+            StringComparison.Ordinal);
     }
 
     private sealed class StubSettingsService : ISettingsService
