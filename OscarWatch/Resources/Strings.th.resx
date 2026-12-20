@@ -37,6 +37,9 @@
   <data name="About.TleSource">
     <value>แคตตาล็อก TLE: tle.oscarwatch.org</value>
   </data>
+  <data name="App.TitleWithProfile">
+    <value>{0}: {1}</value>
+  </data>
   <data name="App.Title">
     <value>OscarWatch</value>
   </data>
@@ -4400,7 +4403,7 @@ LOS: {2}
     <value>สถานีและตัวกรอง</value>
   </data>
   <data name="Planner.UseActiveStation">
-    <value>ใช้เป็นสถานีที่ใช้งาน</value>
+    <value>ใช้เป็นโปรไฟล์ที่ใช้งาน</value>
   </data>
   <data name="Planner.DisplayNameWatermark">
     <value>ชื่อที่แสดง</value>
@@ -8845,6 +8848,9 @@ LOS: {2}
   <data name="Profiles.Manage.Switch">
     <value>สลับไปยังรายการที่เลือก</value>
   </data>
+  <data name="Profiles.Manage.OpenWindow">
+    <value>เปิดในหน้าต่างใหม่</value>
+  </data>
   <data name="Profiles.Manage.Active">
     <value>ปัจจุบัน</value>
   </data>
@@ -8925,6 +8931,12 @@ LOS: {2}
   </data>
   <data name="Profiles.Error.SettingsOpen">
     <value>ปิดการตั้งค่าก่อนสลับโปรไฟล์จากแถบสถานะ</value>
+  </data>
+  <data name="Profiles.Error.InUse">
+    <value>โปรไฟล์นั้นเปิดอยู่ในหน้าต่าง OscarWatch อื่นแล้ว</value>
+  </data>
+  <data name="Profiles.Error.LaunchNotFound">
+    <value>ไม่พบโปรไฟล์การตั้งค่าชื่อ {0}</value>
   </data>
   <data name="Profiles.Delete.Title">
     <value>ลบโปรไฟล์</value>

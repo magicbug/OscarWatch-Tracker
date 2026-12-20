@@ -923,7 +923,7 @@ public sealed class QsoLogbookRepository : IQsoLogbookRepository, IDisposable
         var connection = new SqliteConnection($"Data Source={DatabasePath}");
         connection.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "PRAGMA foreign_keys = ON;";
+        command.CommandText = "PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;";
         command.ExecuteNonQuery();
         return connection;
     }

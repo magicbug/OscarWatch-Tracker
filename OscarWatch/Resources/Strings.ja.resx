@@ -37,6 +37,9 @@
   <data name="About.TleSource">
     <value>TLE カタログ: tle.oscarwatch.org</value>
   </data>
+  <data name="App.TitleWithProfile">
+    <value>{0}: {1}</value>
+  </data>
   <data name="App.Title">
     <value>OscarWatch</value>
   </data>
@@ -4370,7 +4373,7 @@ LOS: {2} UTC
     <value>局とフィルター</value>
   </data>
   <data name="Planner.UseActiveStation">
-    <value>アクティブ局として使用</value>
+    <value>アクティブなプロファイルとして使用</value>
   </data>
   <data name="Planner.DisplayNameWatermark">
     <value>表示名</value>
@@ -8845,6 +8848,9 @@ LOS: {2} UTC
   <data name="Profiles.Manage.Switch">
     <value>選択項目に切り替え</value>
   </data>
+  <data name="Profiles.Manage.OpenWindow">
+    <value>新しいウィンドウで開く</value>
+  </data>
   <data name="Profiles.Manage.Active">
     <value>使用中</value>
   </data>
@@ -8925,6 +8931,12 @@ LOS: {2} UTC
   </data>
   <data name="Profiles.Error.SettingsOpen">
     <value>ステータスバーからプロファイルを切り替える前に、設定を閉じてください。</value>
+  </data>
+  <data name="Profiles.Error.InUse">
+    <value>そのプロファイルは別の OscarWatch ウィンドウで既に開かれています。</value>
+  </data>
+  <data name="Profiles.Error.LaunchNotFound">
+    <value>{0} という設定プロファイルは見つかりませんでした。</value>
   </data>
   <data name="Profiles.Delete.Title">
     <value>プロファイルの削除</value>

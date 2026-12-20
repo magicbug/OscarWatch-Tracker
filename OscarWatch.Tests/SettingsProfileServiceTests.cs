@@ -152,6 +152,65 @@ public sealed class SettingsProfileServiceTests
     }
 
     [Fact]
+    public async Task UpdateProfileStation_writes_an_inactive_profile_without_changing_live_settings()
+    {
+        using var folder = new TempSettingsFolder();
+        var settings = folder.CreateLoadedService();
+        settings.Current.GroundStation.Callsign = "MM9SQL";
+        settings.Current.GroundStation.GridSquare = "IO85wm";
+        settings.SyncActiveStationFromGroundStation();
+        await settings.SaveAsync();
+
+        var profiles = new SettingsProfileService(settings);
+        profiles.EnsureInitialized();
+        var portableId = profiles.CreateFresh("Portable");
+        profiles.UpdateProfileStation(portableId, new GroundStation
+        {
+            DisplayName = "Portable",
+            Callsign = "MM9SQL",
+            LatitudeDeg = 51.45,
+            LongitudeDeg = -2.58,
+            GridSquare = "IO81vk",
+            AltitudeMetersAsl = 40
+        });
+
+        Assert.Equal("IO85wm", settings.Current.GroundStation.GridSquare);
+        Assert.Equal("IO81vk", profiles.GetProfileSettings(portableId).GroundStation.GridSquare);
+        Assert.Equal("MM9SQL", profiles.GetProfileSettings(profiles.ActiveProfileId).GroundStation.Callsign);
+    }
+
+    [Fact]
+    public void Extra_planner_stations_become_named_profiles()
+    {
+        using var folder = new TempSettingsFolder();
+        var settings = folder.CreateLoadedService();
+        settings.EnsureSavedStations();
+        settings.Current.GroundStation.DisplayName = "Home shack";
+        settings.Current.GroundStation.Callsign = "MM9SQL";
+        settings.Current.GroundStation.GridSquare = "IO85wm";
+        settings.SyncActiveStationFromGroundStation();
+        settings.Current.SavedStations.Add(new StationProfile
+        {
+            DisplayName = "Portable",
+            Callsign = "MM9SQL",
+            LatitudeDeg = 51.45,
+            LongitudeDeg = -2.58,
+            GridSquare = "IO81vk",
+            AltitudeMetersAsl = 40
+        });
+
+        var profiles = new SettingsProfileService(settings);
+        profiles.EnsureInitialized();
+
+        Assert.Equal(2, profiles.Profiles.Count);
+        Assert.Equal("Home shack", profiles.ActiveProfileName);
+        var portable = profiles.Profiles.Single(p => p.Name == "Portable");
+        Assert.Equal("IO81vk", profiles.GetSummary(portable.Id).GridSquare);
+        Assert.Equal("IO85wm", settings.Current.GroundStation.GridSquare);
+        Assert.Single(settings.Current.SavedStations);
+    }
+
+    [Fact]
     public void Damaged_inactive_profile_does_not_block_startup()
     {
         using var folder = new TempSettingsFolder();

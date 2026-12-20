@@ -44,6 +44,9 @@ public static class AppRestart
         if (string.IsNullOrWhiteSpace(exe))
             return;
 
-        Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });
+        var start = new ProcessStartInfo(exe) { UseShellExecute = true };
+        foreach (var argument in AppLaunch.RestartArguments())
+            start.ArgumentList.Add(argument);
+        Process.Start(start);
     }
 }

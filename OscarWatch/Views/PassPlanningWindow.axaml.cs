@@ -41,6 +41,18 @@ public partial class PassPlanningWindow : Window
             PostHamsAtActivationMenuItem.IsVisible = vm.HasHamsAtApiKey;
     }
 
+    private async void OnAddStationClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is PassPlanningViewModel vm)
+            await vm.AddStationAsync(this);
+    }
+
+    private async void OnDeleteStationClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is PassPlanningViewModel vm)
+            await vm.DeleteStationAsync(this);
+    }
+
     private async void OnEditHorizonMaskClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not PassPlanningViewModel vm)

@@ -37,6 +37,9 @@
   <data name="About.TleSource">
     <value>Каталог TLE: tle.oscarwatch.org</value>
   </data>
+  <data name="App.TitleWithProfile">
+    <value>{0}: {1}</value>
+  </data>
   <data name="App.Title">
     <value>OscarWatch</value>
   </data>
@@ -4400,7 +4403,7 @@ LOS: {2}
     <value>Станция и фильтры</value>
   </data>
   <data name="Planner.UseActiveStation">
-    <value>Использовать как активную станцию</value>
+    <value>Использовать как активный профиль</value>
   </data>
   <data name="Planner.DisplayNameWatermark">
     <value>Отображаемое имя</value>
@@ -8845,6 +8848,9 @@ LOS: {2}
   <data name="Profiles.Manage.Switch">
     <value>Переключить на выбранный</value>
   </data>
+  <data name="Profiles.Manage.OpenWindow">
+    <value>Открыть в новом окне</value>
+  </data>
   <data name="Profiles.Manage.Active">
     <value>Текущий</value>
   </data>
@@ -8925,6 +8931,12 @@ LOS: {2}
   </data>
   <data name="Profiles.Error.SettingsOpen">
     <value>Закройте настройки перед переключением профиля из строки состояния.</value>
+  </data>
+  <data name="Profiles.Error.InUse">
+    <value>Этот профиль уже открыт в другом окне OscarWatch.</value>
+  </data>
+  <data name="Profiles.Error.LaunchNotFound">
+    <value>Профиль настроек с именем {0} не найден.</value>
   </data>
   <data name="Profiles.Delete.Title">
     <value>Удалить профиль</value>

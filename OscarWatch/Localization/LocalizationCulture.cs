@@ -87,7 +87,7 @@ public static class LocalizationCulture
     public static string ReadUiLanguageFromDisk() =>
         ReadUiLanguageFromFile(GetDefaultSettingsPath());
 
-    internal static string ReadUiLanguageFromFile(string settingsPath)
+    public static string ReadUiLanguageFromFile(string settingsPath)
     {
         try
         {

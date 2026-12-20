@@ -37,6 +37,9 @@
   <data name="About.TleSource">
     <value>Catálogo TLE: tle.oscarwatch.org</value>
   </data>
+  <data name="App.TitleWithProfile">
+    <value>{0}: {1}</value>
+  </data>
   <data name="App.Title">
     <value>OscarWatch</value>
   </data>
@@ -4400,7 +4403,7 @@ Duración: {4}</value>
     <value>Estación &amp; filtros</value>
   </data>
   <data name="Planner.UseActiveStation">
-    <value>Usar como estación activa</value>
+    <value>Usar como perfil activo</value>
   </data>
   <data name="Planner.DisplayNameWatermark">
     <value>Nombre para mostrar</value>
@@ -8845,6 +8848,9 @@ Está utilizando la versión {0}.
   <data name="Profiles.Manage.Switch">
     <value>Cambiar al seleccionado</value>
   </data>
+  <data name="Profiles.Manage.OpenWindow">
+    <value>Abrir en una ventana nueva</value>
+  </data>
   <data name="Profiles.Manage.Active">
     <value>Actual</value>
   </data>
@@ -8925,6 +8931,12 @@ Está utilizando la versión {0}.
   </data>
   <data name="Profiles.Error.SettingsOpen">
     <value>Cierre Ajustes antes de cambiar de perfil desde la barra de estado.</value>
+  </data>
+  <data name="Profiles.Error.InUse">
+    <value>Ese perfil ya está abierto en otra ventana de OscarWatch.</value>
+  </data>
+  <data name="Profiles.Error.LaunchNotFound">
+    <value>No se encontró ningún perfil de ajustes llamado {0}.</value>
   </data>
   <data name="Profiles.Delete.Title">
     <value>Eliminar perfil</value>

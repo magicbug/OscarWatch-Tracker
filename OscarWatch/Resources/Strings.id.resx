@@ -37,6 +37,9 @@
   <data name="About.TleSource">
     <value>Katalog TLE: tle.oscarwatch.org</value>
   </data>
+  <data name="App.TitleWithProfile">
+    <value>{0}: {1}</value>
+  </data>
   <data name="App.Title">
     <value>OscarWatch</value>
   </data>
@@ -4400,7 +4403,7 @@ Lanjutkan?</value>
     <value>Stasiun &amp; filter</value>
   </data>
   <data name="Planner.UseActiveStation">
-    <value>Pakai sebagai stasiun aktif</value>
+    <value>Pakai sebagai profil aktif</value>
   </data>
   <data name="Planner.DisplayNameWatermark">
     <value>Nama tampilan</value>
@@ -8845,6 +8848,9 @@ Terbaru: {1} ({2})</value>
   <data name="Profiles.Manage.Switch">
     <value>Beralih ke yang dipilih</value>
   </data>
+  <data name="Profiles.Manage.OpenWindow">
+    <value>Buka di jendela baru</value>
+  </data>
   <data name="Profiles.Manage.Active">
     <value>Saat ini</value>
   </data>
@@ -8925,6 +8931,12 @@ Terbaru: {1} ({2})</value>
   </data>
   <data name="Profiles.Error.SettingsOpen">
     <value>Tutup Pengaturan sebelum beralih profil dari bilah status.</value>
+  </data>
+  <data name="Profiles.Error.InUse">
+    <value>Profil itu sudah terbuka di jendela OscarWatch lain.</value>
+  </data>
+  <data name="Profiles.Error.LaunchNotFound">
+    <value>Tidak ada profil pengaturan bernama {0}.</value>
   </data>
   <data name="Profiles.Delete.Title">
     <value>Hapus profil</value>

@@ -1,11 +1,12 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="using:OscarWatch.Localization"
+        xmlns:views="using:OscarWatch.Views"
         x:Class="OscarWatch.Views.ManageSettingsProfilesWindow"
         Title="{loc:Localize Key=Profiles.Manage.Title}"
-        Width="640"
+        Width="760"
         Height="380"
-        MinWidth="560"
+        MinWidth="680"
         MinHeight="320"
         WindowStartupLocation="CenterOwner">
   <DockPanel Margin="16">
@@ -29,6 +30,7 @@
         <Button Content="{loc:Localize Key=Common.Rename}" Click="OnRenameClick" />
         <Button Content="{loc:Localize Key=Common.Delete}" Click="OnDeleteClick" />
         <Button Content="{loc:Localize Key=Profiles.Manage.Switch}" Click="OnSwitchClick" />
+        <Button Content="{loc:Localize Key=Profiles.Manage.OpenWindow}" Click="OnOpenWindowClick" />
       </StackPanel>
       <TextBlock DockPanel.Dock="Bottom"
                  x:Name="ErrorText"
@@ -37,11 +39,48 @@
                  Foreground="#FFC07070"
                  IsVisible="False" />
       <DockPanel>
-        <TextBlock DockPanel.Dock="Top"
-                   Margin="4,0,4,6"
-                   FontWeight="SemiBold"
-                   Text="{loc:Localize Key=Profiles.Manage.Header}" />
-        <ListBox x:Name="ProfileList" />
+        <Grid DockPanel.Dock="Top"
+              ColumnDefinitions="2*,90,80,*"
+              Margin="8,0,8,6">
+          <TextBlock Grid.Column="0"
+                     FontWeight="SemiBold"
+                     Text="{loc:Localize Key=Profiles.Manage.Name}" />
+          <TextBlock Grid.Column="1"
+                     FontWeight="SemiBold"
+                     Text="{loc:Localize Key=Profiles.Manage.Callsign}" />
+          <TextBlock Grid.Column="2"
+                     FontWeight="SemiBold"
+                     Text="{loc:Localize Key=Profiles.Manage.Grid}" />
+          <TextBlock Grid.Column="3"
+                     FontWeight="SemiBold"
+                     Text="{loc:Localize Key=Profiles.Manage.Radio}" />
+        </Grid>
+        <ListBox x:Name="ProfileList">
+          <ListBox.Styles>
+            <Style Selector="ListBoxItem">
+              <Setter Property="Padding" Value="8,4" />
+              <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            </Style>
+          </ListBox.Styles>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="views:ManageSettingsProfileRow">
+              <Grid ColumnDefinitions="2*,90,80,*">
+                <TextBlock Grid.Column="0"
+                           Text="{Binding Name}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1"
+                           Text="{Binding Callsign}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="2"
+                           Text="{Binding GridSquare}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="3"
+                           Text="{Binding Radio}"
+                           TextTrimming="CharacterEllipsis" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
       </DockPanel>
     </DockPanel>
   </DockPanel>

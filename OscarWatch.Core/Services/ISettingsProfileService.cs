@@ -13,6 +13,8 @@ public interface ISettingsProfileService
     void EnsureInitialized();
     SettingsProfileSummary GetSummary(string profileId);
     SettingsProfileSummary GetActiveSummary();
+    AppSettings GetProfileSettings(string profileId);
+    void UpdateProfileStation(string profileId, GroundStation station);
     string CreateFresh(string name);
     string Clone(string sourceProfileId, string name);
     void Rename(string profileId, string name);

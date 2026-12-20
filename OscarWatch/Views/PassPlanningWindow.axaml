@@ -2,7 +2,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:OscarWatch.ViewModels"
         xmlns:loc="using:OscarWatch.Localization"
-        xmlns:models="using:OscarWatch.Core.Models"
         x:Class="OscarWatch.Views.PassPlanningWindow"
         x:DataType="vm:PassPlanningViewModel"
         Title="{loc:Localize Key=Window.PassPlanner.Title}"
@@ -53,17 +52,17 @@
                       HorizontalAlignment="Stretch"
                       MinWidth="0"
                       ItemsSource="{Binding Stations}"
-                      SelectedItem="{Binding SelectedStation, Mode=TwoWay}">
+                      SelectedItem="{Binding SelectedPlannerStation, Mode=TwoWay}">
               <ComboBox.ItemTemplate>
-                <DataTemplate x:DataType="models:StationProfile">
-                  <TextBlock Text="{Binding DisplayName}" />
+                <DataTemplate x:DataType="vm:PlannerStationOption">
+                  <TextBlock Text="{Binding Name}" />
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
-            <Button Grid.Column="1" Content="{loc:Localize Key=Common.Add}" Command="{Binding AddStationCommand}" />
+            <Button Grid.Column="1" Content="{loc:Localize Key=Common.Add}" Click="OnAddStationClick" />
             <Button Grid.Column="2"
                     Content="{loc:Localize Key=Common.Delete}"
-                    Command="{Binding DeleteStationCommand}"
+                    Click="OnDeleteStationClick"
                     IsEnabled="{Binding CanDeleteStation}" />
             <TextBox Grid.Column="3"
                      HorizontalAlignment="Stretch"

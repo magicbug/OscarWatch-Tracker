@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Styling;
 using OscarWatch.Core.Models;
+using OscarWatch.Services;
 using System.Text.Json;
 
 namespace OscarWatch.Theme;
@@ -26,10 +27,7 @@ public static class AppThemeManager
     {
         try
         {
-            var path = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "OscarWatch",
-                "settings.json");
+            var path = AppLaunch.StartupSettingsPath;
 
             if (!File.Exists(path))
                 return AppThemePreference.System;

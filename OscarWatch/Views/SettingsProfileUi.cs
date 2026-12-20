@@ -16,6 +16,7 @@ internal static class SettingsProfileUi
             SettingsProfileError.Unreadable => l.Get("Profiles.Error.Unreadable"),
             SettingsProfileError.LastProfile => l.Get("Profiles.Error.LastProfile"),
             SettingsProfileError.PersistBlocked => l.Get("Profiles.Error.PersistBlocked"),
+            SettingsProfileError.InUse => l.Get("Profiles.Error.InUse"),
             _ => ex.Message
         };
 

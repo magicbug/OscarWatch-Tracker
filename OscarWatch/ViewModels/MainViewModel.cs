@@ -292,6 +292,9 @@ public partial class MainViewModel : ViewModelBase
     private bool _showProfileSwitcher;
 
     [ObservableProperty]
+    private string _windowTitle = "OscarWatch";
+
+    [ObservableProperty]
     private string _profileStatusText = "";
 
     public bool GpsTimeInactive => ShowGpsTimeStatus && !GpsTimeActive;
@@ -3273,8 +3276,16 @@ public partial class MainViewModel : ViewModelBase
             return;
 
         var appliedActive = await window.ShowDialog<bool?>(App.MainWindow) == true;
-        if (appliedActive)
+        if (!string.IsNullOrWhiteSpace(vm.ProfileIdToActivate)
+            && _profiles is not null
+            && vm.ProfileIdToActivate != _profiles.ActiveProfileId)
+        {
+            await SwitchToProfileAsync(vm.ProfileIdToActivate, discardUnsavedSettings: false).ConfigureAwait(true);
+        }
+        else if (appliedActive)
+        {
             RefreshGroundStationFromSettings();
+        }
 
         await RefreshPassesAsync();
         if (appliedActive)
@@ -3809,6 +3820,7 @@ public partial class MainViewModel : ViewModelBase
         try
         {
             await _profiles.SwitchAsync(profileId).ConfigureAwait(true);
+            AppLaunch.ClaimActiveProfile(_profiles.ActiveProfileId);
         }
         catch (SettingsProfileException ex)
         {
@@ -3836,11 +3848,15 @@ public partial class MainViewModel : ViewModelBase
         {
             ShowProfileSwitcher = false;
             ProfileStatusText = "";
+            WindowTitle = _l.Get("App.Title");
             return;
         }
 
         ShowProfileSwitcher = _profiles.HasMultipleProfiles;
         ProfileStatusText = _l.Get("Profiles.StatusBar", _profiles.ActiveProfileName);
+        WindowTitle = AppLaunch.IsSidecar || _profiles.HasMultipleProfiles
+            ? _l.Get("App.TitleWithProfile", _l.Get("App.Title"), _profiles.ActiveProfileName)
+            : _l.Get("App.Title");
     }
 
     private async Task OpenSatelliteStatusReportAsync()

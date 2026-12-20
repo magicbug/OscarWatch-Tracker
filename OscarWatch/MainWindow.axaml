@@ -5,7 +5,7 @@
         xmlns:ctrl="using:OscarWatch.Controls"
         x:Class="OscarWatch.MainWindow"
         x:DataType="vm:MainViewModel"
-        Title="{loc:Localize Key=App.Title}"
+        Title="{Binding WindowTitle}"
         Width="1280" Height="556"
         MinWidth="720" MinHeight="320">
   <!-- macOS draws this in the system menu bar. The in-window menu stays for Windows and Linux. -->

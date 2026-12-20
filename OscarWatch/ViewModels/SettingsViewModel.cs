@@ -14,6 +14,7 @@ using OscarWatch.Core.Rotator;
 using OscarWatch.Core.SatelliteLink;
 using OscarWatch.Core.Services;
 using OscarWatch.Localization;
+using OscarWatch.Services;
 using OscarWatch.Rig;
 using OscarWatch.Rotator;
 using OscarWatch.Theme;
@@ -1733,6 +1734,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         try
         {
             await _profiles.SwitchAsync(SelectedProfile.Id).ConfigureAwait(true);
+            AppLaunch.ClaimActiveProfile(_profiles.ActiveProfileId);
         }
         catch (SettingsProfileException ex)
         {

@@ -69,7 +69,7 @@ Plain-language help is on the website at [oscarwatch.org/docs/tracker](https://o
 - **TLE auto-update**: manual refresh via **Satellites → Refresh TLEs**, on startup (if stale), or every 6 hours while running (**Settings → TLE → TLE updates**)
 - **Satellite picker**: choose which spacecraft to track
 - **Pass predictions**: upcoming passes with TCA (time of closest approach / max elevation), min-elevation and min-duration filters; sidebar **View pass plot** for a single-station polar chart
-- **Pass planner**: multi-station profiles (home / portable), pass quality filters, satellite filter, **pass radar gallery** (polar plots for all upcoming passes of one satellite), `.ics` calendar export, and **Add this pass to Google Calendar**
+- **Pass planner**: choose a named settings profile (home / portable), pass quality filters, satellite filter, **pass radar gallery** (polar plots for all upcoming passes of one satellite), `.ics` calendar export, and **Add this pass to Google Calendar**
 - **Moon (EME)**: Earth-Moon-Earth path loss, sky noise, polarisation, and Doppler in Moon mode; 48-hour Plan tab in the frequency panel; **EME Planner** window (14/30/90 day outlook, mutual windows, sked export, pass alerts) from **Open planner** on the Plan tab ([docs](https://oscarwatch.org/docs/eme))
 - **Mutual pass finder**: find passes visible from two stations at once (Passes → Mutual pass finder)
 - **DX station monitor**: enter a remote Maidenhead grid on the map; see where that station is and live azimuth/elevation for the focused satellite from their QTH (compact draggable overlay)
@@ -171,7 +171,7 @@ Open **Settings** from the menu. Tabs:
 | **Integrations** | **GPS** (NMEA serial or gpsd — see [help](https://oscarwatch.org/docs/settings#gps)); **hams.at** roves; **OscarWatch** status reporting (API token); **Cloudlog** (URL, API key, logbook, Radio API); **QRZ** and **HamQTH** callbook lookup for Logbook; **Satellite link** WebSocket for third-party loggers ([help](https://oscarwatch.org/docs/satellite-link)) |
 
 
-Settings are stored in `settings.json` under your OscarWatch app data folder (see [Settings location](#settings-location)). Named [settings profiles](https://oscarwatch.org/docs/settings#profiles) keep full snapshots beside that file so you can switch radio, callsign, and QTH setups.
+Settings are stored in `settings.json` under your OscarWatch app data folder (see [Settings location](#settings-location)). Named [settings profiles](https://oscarwatch.org/docs/settings#profiles) keep full snapshots beside that file so you can switch radio, callsign, and QTH setups. To run a second window on another profile (for example LEO and GEO together), use **Manage profiles → Open in new window**, or start OscarWatch with `--profile GEO`.
 
 The pass elevation timeline also reads persisted keys in that file: `IsTimelineExpanded`, `IsTimelineDetached`, `TimelinePanelHeightPx`, `TimelineWindowMinutes` (lookahead 30–360 minutes, default 120), and `TimelineDetachedWindow*` bounds for the floating window. Panel show/hide, detach (via the docked panel control), redock on closing the floating window, height, and wheel-zoom window length are adjustable in the UI.
 

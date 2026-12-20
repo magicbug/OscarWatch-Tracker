@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -48,8 +49,11 @@ public partial class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         var services = new ServiceCollection();
-        services.AddSingleton<ISettingsService, SettingsService>();
-        services.AddSingleton<ISettingsProfileService, SettingsProfileService>();
+        services.AddSingleton<ISettingsService>(_ => new SettingsService(AppLaunch.LiveSettingsPath));
+        services.AddSingleton<ISettingsProfileService>(sp =>
+            new SettingsProfileService(
+                sp.GetRequiredService<ISettingsService>(),
+                AppLaunch.CreateHostOptions()));
         services.AddSingleton<ITleService>(sp =>
             new TleService(sp.GetRequiredService<ISettingsService>()));
         services.AddSingleton<ISpeechService, PlatformSpeechService>();
@@ -177,7 +181,26 @@ public partial class App : Application
 
         var settingsService = Services.GetRequiredService<ISettingsService>();
         settingsService.Load();
-        Services.GetRequiredService<ISettingsProfileService>().EnsureInitialized();
+        var profiles = Services.GetRequiredService<ISettingsProfileService>();
+        profiles.EnsureInitialized();
+        if (!string.IsNullOrWhiteSpace(AppLaunch.SwitchToProfileAfterStart))
+        {
+            var requested = AppLaunch.SwitchToProfileAfterStart;
+            var match = profiles.Profiles.FirstOrDefault(p =>
+                    string.Equals(p.Id, requested, StringComparison.OrdinalIgnoreCase))
+                ?? profiles.Profiles.FirstOrDefault(p =>
+                    string.Equals(p.Name, requested, StringComparison.OrdinalIgnoreCase));
+            if (match is not null && match.Id != profiles.ActiveProfileId)
+                Task.Run(() => profiles.SwitchAsync(match.Id)).GetAwaiter().GetResult();
+            else if (match is null)
+            {
+                SecondInstanceNotifier.Show(
+                    LocalizationService.Instance.Get("App.Title"),
+                    LocalizationService.Instance.Get("Profiles.Error.LaunchNotFound", requested));
+            }
+        }
+
+        AppLaunch.ClaimActiveProfile(profiles.ActiveProfileId);
 
         Services.GetRequiredService<SstvPictureUploader>().Start();
         Services.GetRequiredService<OscarWatch.Hardware.PttCrashRecovery>().Start();
@@ -202,7 +225,8 @@ public partial class App : Application
             desktop.ShutdownRequested += OnDesktopShutdownRequested;
             Log.Information("Main window created in {ElapsedMs} ms", startupStopwatch.ElapsedMilliseconds);
 
-            AppSingleInstance.StartActivationListener(ActivateMainWindow);
+            if (!AppLaunch.IsSidecar)
+                AppSingleInstance.StartActivationListener(ActivateMainWindow);
 
             desktop.Exit += OnDesktopExit;
         }
@@ -281,6 +305,8 @@ public partial class App : Application
             Log.Warning(ex, "Shutdown dispose failed");
         }
     }
+
+    internal static void ActivateMainWindowFromOtherInstance() => ActivateMainWindow();
 
     private static void ActivateMainWindow()
     {

@@ -68,6 +68,65 @@ public sealed class PassPlannerSettingsPersistenceTests
         Assert.Equal(3, vm.FilterMinDurationMinutes);
     }
 
+    [Fact]
+    public async Task Initialize_lists_settings_profiles_and_plans_from_the_selected_profile()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"ow-planner-profiles-{Guid.NewGuid():N}", "settings.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+
+        using var settings = new SettingsService(path);
+        settings.Load();
+        settings.Current.GroundStation.DisplayName = "Home shack";
+        settings.Current.GroundStation.Callsign = "MM9SQL";
+        settings.Current.GroundStation.LatitudeDeg = 56.1;
+        settings.Current.GroundStation.LongitudeDeg = -3.2;
+        settings.Current.GroundStation.GridSquare = "IO85wm";
+        settings.SyncActiveStationFromGroundStation();
+        await settings.SaveAsync();
+
+        var profiles = new SettingsProfileService(settings);
+        profiles.EnsureInitialized();
+        var portableId = profiles.CreateFresh("Portable");
+        profiles.UpdateProfileStation(portableId, new GroundStation
+        {
+            DisplayName = "Portable",
+            LatitudeDeg = 51.45,
+            LongitudeDeg = -2.58,
+            GridSquare = "IO81vk",
+            AltitudeMetersAsl = 40
+        });
+
+        var vm = new PassPlanningViewModel(
+            settings,
+            new StubTleService(),
+            null!,
+            null!,
+            LocalizationService.Instance,
+            profiles);
+        vm.Initialize();
+
+        Assert.Equal(2, vm.Stations.Count);
+        Assert.Equal("Home shack", vm.Stations.Single(s => s.Id == profiles.ActiveProfileId).Name);
+        Assert.Equal("Portable", vm.Stations.Single(s => s.Id == portableId).Name);
+
+        vm.SelectedPlannerStation = vm.Stations.Single(s => s.Id == portableId);
+        Assert.Equal("IO81vk", vm.StationGridSquare);
+        Assert.Equal(51.45, vm.StationLatitudeDeg);
+        Assert.Equal("MM9SQL", settings.Current.GroundStation.Callsign);
+
+        vm.StationLatitudeDeg = 52.1;
+        vm.StationLongitudeDeg = -2.4;
+        vm.StationGridSquare = "IO82ub";
+        await vm.SaveFiltersAndStationsAsync();
+
+        Assert.Equal("IO85wm", settings.Current.GroundStation.GridSquare);
+        Assert.Equal("IO82ub", profiles.GetProfileSettings(portableId).GroundStation.GridSquare);
+
+        await vm.ApplyAsActiveStationAsync();
+        Assert.Equal(portableId, vm.ProfileIdToActivate);
+        Assert.Equal(profiles.ActiveProfileId, vm.Stations.Single(s => s.Name == "Home shack").Id);
+    }
+
     private sealed class StubTleService : ITleService
     {
         public IReadOnlyList<SatelliteCatalogEntry> Catalog => [];

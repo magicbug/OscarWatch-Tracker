@@ -19,6 +19,7 @@ namespace OscarWatch.ViewModels;
 public partial class PassPlanningViewModel : ViewModelBase
 {
     private readonly ISettingsService _settings;
+    private readonly ISettingsProfileService? _profiles;
     private readonly ITleService _tleService;
     private readonly TrackingOrchestrator _tracking;
     private readonly IHamsAtRovesService _hamsAtRoves;
@@ -27,7 +28,7 @@ public partial class PassPlanningViewModel : ViewModelBase
 
     public IReadOnlyList<string> TimeDisplayLabels { get; }
 
-    public ObservableCollection<StationProfile> Stations { get; } = [];
+    public ObservableCollection<PlannerStationOption> Stations { get; } = [];
     public ObservableCollection<PassPlanningPassRow> Passes { get; } = [];
     public ObservableCollection<PassPlanningPassRow> DisplayedPasses { get; } = [];
     public ObservableCollection<SatelliteFilterOption> SatelliteFilters { get; } = [];
@@ -35,6 +36,9 @@ public partial class PassPlanningViewModel : ViewModelBase
 
     [ObservableProperty]
     private SatelliteFilterOption? _selectedSatelliteFilter;
+
+    [ObservableProperty]
+    private PlannerStationOption? _selectedPlannerStation;
 
     [ObservableProperty]
     private StationProfile? _selectedStation;
@@ -75,14 +79,18 @@ public partial class PassPlanningViewModel : ViewModelBase
     public bool HasHamsAtApiKey =>
         !string.IsNullOrWhiteSpace(_settings.Current.HamsAt.ApiKey);
 
+    public string? ProfileIdToActivate { get; private set; }
+
     public PassPlanningViewModel(
         ISettingsService settings,
         ITleService tleService,
         TrackingOrchestrator tracking,
         IHamsAtRovesService hamsAtRoves,
-        ILocalizationService localization)
+        ILocalizationService localization,
+        ISettingsProfileService? profiles = null)
     {
         _settings = settings;
+        _profiles = profiles;
         _tleService = tleService;
         _tracking = tracking;
         _hamsAtRoves = hamsAtRoves;
@@ -96,19 +104,49 @@ public partial class PassPlanningViewModel : ViewModelBase
 
     public void Initialize()
     {
-        _settings.EnsureSavedStations();
-        Stations.Clear();
-        foreach (var station in _settings.Current.SavedStations)
-            Stations.Add(station);
+        ProfileIdToActivate = null;
+        ReloadStations();
 
         FilterMinElevationDeg = _settings.Current.PassPlannerMinElevationDeg ?? _settings.Current.MinimumElevationDeg;
         FilterMinDurationMinutes = _settings.Current.PassFilterMinDurationMinutes;
         FilterPredictionHours = _settings.Current.PassPlannerPredictionHours;
         UseUtcTime = _settings.Current.PassPlannerUseUtcTime;
+    }
 
-        SelectedStation = Stations.FirstOrDefault(s => s.Id == _settings.Current.ActiveStationId)
-            ?? Stations.FirstOrDefault();
+    private void ReloadStations(string? preferredId = null)
+    {
+        Stations.Clear();
+        if (_profiles is not null)
+        {
+            _profiles.EnsureInitialized();
+            foreach (var entry in _profiles.Profiles)
+            {
+                var snapshot = _profiles.GetProfileSettings(entry.Id);
+                Stations.Add(new PlannerStationOption(
+                    entry.Id,
+                    entry.Name,
+                    StationProfile.FromGroundStation(snapshot.GroundStation, entry.Id)));
+            }
+
+            SelectedPlannerStation = Stations.FirstOrDefault(s => s.Id == (preferredId ?? _profiles.ActiveProfileId))
+                ?? Stations.FirstOrDefault();
+        }
+        else
+        {
+            _settings.EnsureSavedStations();
+            foreach (var station in _settings.Current.SavedStations)
+                Stations.Add(new PlannerStationOption(station.Id, station.DisplayName, station));
+
+            SelectedPlannerStation = Stations.FirstOrDefault(s => s.Id == (preferredId ?? _settings.Current.ActiveStationId))
+                ?? Stations.FirstOrDefault();
+        }
+
         UpdateCanDeleteStation();
+    }
+
+    partial void OnSelectedPlannerStationChanged(PlannerStationOption? value)
+    {
+        SelectedStation = value?.Station;
     }
 
     partial void OnSelectedStationChanged(StationProfile? value)
@@ -226,10 +264,25 @@ public partial class PassPlanningViewModel : ViewModelBase
         ApplyEditableFieldsToSelectedStation();
     }
 
-    [RelayCommand]
-    private void AddStation()
+    public async Task AddStationAsync(Window owner)
     {
-        var home = Stations.FirstOrDefault();
+        if (_profiles is not null)
+        {
+            await PersistStationsAsync();
+            var created = await new NewSettingsProfileWindow(
+                    _profiles,
+                    _l,
+                    SelectedPlannerStation?.Id ?? _profiles.ActiveProfileId,
+                    clonePreferred: true)
+                .ShowDialog<NewSettingsProfileResult?>(owner);
+            if (created is null)
+                return;
+
+            ReloadStations(created.ProfileId);
+            return;
+        }
+
+        var home = SelectedStation;
         var profile = new StationProfile
         {
             DisplayName = _l.Get("Planner.PortableName", Stations.Count + 1),
@@ -240,25 +293,59 @@ public partial class PassPlanningViewModel : ViewModelBase
             GridSquare = home?.GridSquare ?? "IO91wm"
         };
         _settings.Current.SavedStations.Add(profile);
-        Stations.Add(profile);
-        SelectedStation = profile;
+        Stations.Add(new PlannerStationOption(profile.Id, profile.DisplayName, profile));
+        SelectedPlannerStation = Stations[^1];
         UpdateCanDeleteStation();
     }
 
-    [RelayCommand]
-    private void DeleteStation()
+    public async Task DeleteStationAsync(Window owner)
     {
-        if (SelectedStation is null || Stations.Count <= 1)
+        if (SelectedPlannerStation is null || Stations.Count <= 1)
             return;
 
-        var removed = SelectedStation;
-        _settings.Current.SavedStations.Remove(removed);
+        if (_profiles is not null)
+        {
+            var id = SelectedPlannerStation.Id;
+            var name = SelectedPlannerStation.Name;
+            try
+            {
+                if (id == _profiles.ActiveProfileId)
+                {
+                    await SimpleConfirmDialog.ShowAsync(
+                        owner,
+                        _l.Get("Profiles.Delete.Title"),
+                        _l.Get("Profiles.Error.DeleteActive"));
+                    return;
+                }
+
+                if (!await SimpleConfirmDialog.ShowAsync(
+                        owner,
+                        _l.Get("Profiles.Delete.Title"),
+                        _l.Get("Profiles.Delete.Message", name)))
+                    return;
+
+                _profiles.Delete(id);
+                ReloadStations();
+            }
+            catch (SettingsProfileException ex)
+            {
+                await SimpleConfirmDialog.ShowAsync(
+                    owner,
+                    _l.Get("Profiles.Delete.Title"),
+                    SettingsProfileUi.LocalizeError(ex, _l));
+            }
+
+            return;
+        }
+
+        var removed = SelectedPlannerStation;
+        _settings.Current.SavedStations.Remove(removed.Station);
         Stations.Remove(removed);
 
         if (_settings.Current.ActiveStationId == removed.Id)
             _settings.Current.ActiveStationId = Stations[0].Id;
 
-        SelectedStation = Stations[0];
+        SelectedPlannerStation = Stations[0];
         UpdateCanDeleteStation();
     }
 
@@ -583,22 +670,42 @@ public partial class PassPlanningViewModel : ViewModelBase
 
     public async Task SaveFiltersAndStationsAsync()
     {
-        ApplyEditableFieldsToSelectedStation();
-        _settings.Current.PassPlannerMinElevationDeg = FilterMinElevationDeg;
-        _settings.Current.PassFilterMinDurationMinutes = FilterMinDurationMinutes;
-        _settings.Current.PassPlannerPredictionHours = FilterPredictionHours;
-        _settings.Current.PassPlannerUseUtcTime = UseUtcTime;
-        await _settings.SaveAsync();
+        await PersistStationsAsync();
+        await SavePlannerFiltersAsync();
     }
 
     public async Task ApplyAsActiveStationAsync()
     {
-        if (SelectedStation is null)
+        if (SelectedPlannerStation is null)
             return;
 
+        await PersistStationsAsync();
+        if (_profiles is not null)
+        {
+            if (SelectedPlannerStation.Id != _profiles.ActiveProfileId)
+                ProfileIdToActivate = SelectedPlannerStation.Id;
+        }
+        else
+        {
+            _settings.Current.ActiveStationId = SelectedPlannerStation.Id;
+            _settings.ApplyActiveStation();
+        }
+
+        await SavePlannerFiltersAsync();
+    }
+
+    private async Task PersistStationsAsync()
+    {
         ApplyEditableFieldsToSelectedStation();
-        _settings.Current.ActiveStationId = SelectedStation.Id;
-        _settings.ApplyActiveStation();
+        if (_profiles is null)
+            return;
+
+        foreach (var option in Stations)
+            _profiles.UpdateProfileStation(option.Id, option.Station.ToGroundStation());
+    }
+
+    private async Task SavePlannerFiltersAsync()
+    {
         _settings.Current.PassPlannerMinElevationDeg = FilterMinElevationDeg;
         _settings.Current.PassFilterMinDurationMinutes = FilterMinDurationMinutes;
         _settings.Current.PassPlannerPredictionHours = FilterPredictionHours;
@@ -700,6 +807,20 @@ public partial class PassPlanningViewModel : ViewModelBase
         _settings.Current.ScheduledPasses = rematched;
         _settings.RequestSave();
     }
+}
+
+public sealed class PlannerStationOption
+{
+    public PlannerStationOption(string id, string name, StationProfile station)
+    {
+        Id = id;
+        Name = name;
+        Station = station;
+    }
+
+    public string Id { get; }
+    public string Name { get; }
+    public StationProfile Station { get; }
 }
 
 public partial class PassPlanningPassRow : ObservableObject

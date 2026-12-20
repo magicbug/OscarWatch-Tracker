@@ -17,6 +17,26 @@ internal static class AppSingleInstance
     public static bool AllowsMultipleInstances(string[] args) =>
         args.Any(a => string.Equals(a, "--allow-multiple", StringComparison.OrdinalIgnoreCase));
 
+    public static bool IsPrimaryInstanceRunning()
+    {
+        try
+        {
+            if (!Mutex.TryOpenExisting(MutexName, out var mutex))
+                return false;
+
+            mutex.Dispose();
+            return true;
+        }
+        catch (WaitHandleCannotBeOpenedException)
+        {
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return true;
+        }
+    }
+
     public static bool TryBecomePrimaryInstance(out IDisposable? holder)
     {
         var createdNew = false;

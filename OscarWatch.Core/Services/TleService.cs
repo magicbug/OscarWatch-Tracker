@@ -184,7 +184,10 @@ public sealed class TleService : ITleService
         if (persistCache)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(CachePath)!);
-            await File.WriteAllTextAsync(CachePath, text, cancellationToken).ConfigureAwait(false);
+            var tempPath = CachePath + ".tmp";
+            await File.WriteAllTextAsync(tempPath, text, cancellationToken).ConfigureAwait(false);
+            File.Copy(tempPath, CachePath, overwrite: true);
+            File.Delete(tempPath);
             await WriteCacheMetaAsync(sourceKey, cancellationToken).ConfigureAwait(false);
         }
 

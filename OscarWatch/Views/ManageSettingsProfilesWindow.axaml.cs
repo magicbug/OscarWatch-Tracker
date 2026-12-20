@@ -2,16 +2,18 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using OscarWatch.Core.Services;
 using OscarWatch.Localization;
+using OscarWatch.Services;
 
 namespace OscarWatch.Views;
 
 public sealed record ManageSettingsProfilesResult(string? SwitchToProfileId, string? DeleteAfterSwitchId = null);
 
+public sealed record ManageSettingsProfileRow(string Id, string Name, string Callsign, string GridSquare, string Radio);
+
 public partial class ManageSettingsProfilesWindow : Window
 {
     private readonly ISettingsProfileService _profiles;
     private readonly ILocalizationService _l;
-    private readonly List<string> _ids = [];
 
     public ManageSettingsProfilesWindow()
         : this(null!, LocalizationService.Instance)
@@ -28,8 +30,7 @@ public partial class ManageSettingsProfilesWindow : Window
 
     private void Reload()
     {
-        _ids.Clear();
-        var rows = new List<string>();
+        var rows = new List<ManageSettingsProfileRow>();
         if (_profiles is null)
         {
             ProfileList.ItemsSource = rows;
@@ -42,21 +43,20 @@ public partial class ManageSettingsProfilesWindow : Window
             var radio = summary.RadioLabel == "none" ? _l.Get("Profiles.Radio.None") : summary.RadioLabel;
             var callsign = string.IsNullOrWhiteSpace(summary.Callsign) ? "-" : summary.Callsign;
             var grid = string.IsNullOrWhiteSpace(summary.GridSquare) ? "-" : summary.GridSquare;
-            var active = entry.Id == _profiles.ActiveProfileId ? "  (" + _l.Get("Profiles.Manage.Active") + ")" : "";
-            rows.Add($"{entry.Name}{active}    {callsign}    {grid}    {radio}");
-            _ids.Add(entry.Id);
+            var name = entry.Id == _profiles.ActiveProfileId
+                ? entry.Name + " (" + _l.Get("Profiles.Manage.Active") + ")"
+                : entry.Name;
+            rows.Add(new ManageSettingsProfileRow(entry.Id, name, callsign, grid, radio));
         }
 
         ProfileList.ItemsSource = rows;
-        var activeIndex = _ids.IndexOf(_profiles.ActiveProfileId);
-        ProfileList.SelectedIndex = activeIndex >= 0 ? activeIndex : 0;
+        ProfileList.SelectedItem = rows.FirstOrDefault(row => row.Id == _profiles.ActiveProfileId)
+            ?? rows.FirstOrDefault();
         ErrorText.IsVisible = false;
     }
 
     private string? SelectedId =>
-        ProfileList.SelectedIndex >= 0 && ProfileList.SelectedIndex < _ids.Count
-            ? _ids[ProfileList.SelectedIndex]
-            : null;
+        ProfileList.SelectedItem is ManageSettingsProfileRow row ? row.Id : null;
 
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close(new ManageSettingsProfilesResult(null));
 
@@ -142,6 +142,27 @@ public partial class ManageSettingsProfilesWindow : Window
         if (SelectedId is not { } id)
             return;
         Close(new ManageSettingsProfilesResult(id));
+    }
+
+    private void OnOpenWindowClick(object? sender, RoutedEventArgs e)
+    {
+        if (SelectedId is not { } id)
+            return;
+
+        if (id == _profiles.ActiveProfileId)
+        {
+            ShowError(_l.Get("Profiles.Error.InUse"));
+            return;
+        }
+
+        var name = _profiles.Profiles.First(p => p.Id == id).Name;
+        if (AppLaunch.IsProfileOpenElsewhere(id))
+        {
+            ShowError(_l.Get("Profiles.Error.InUse"));
+            return;
+        }
+
+        AppLaunch.OpenProfileWindow(name);
     }
 
     private void ShowError(string message)

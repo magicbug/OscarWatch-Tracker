@@ -37,6 +37,9 @@
   <data name="About.TleSource">
     <value>TLE 目录：tle.oscarwatch.org</value>
   </data>
+  <data name="App.TitleWithProfile">
+    <value>{0}: {1}</value>
+  </data>
   <data name="App.Title">
     <value>OscarWatch</value>
   </data>
@@ -4400,7 +4403,7 @@
     <value>电台和筛选器</value>
   </data>
   <data name="Planner.UseActiveStation">
-    <value>用作当前台站</value>
+    <value>用作当前配置档</value>
   </data>
   <data name="Planner.DisplayNameWatermark">
     <value>显示名称</value>
@@ -8845,6 +8848,9 @@
   <data name="Profiles.Manage.Switch">
     <value>切换到所选</value>
   </data>
+  <data name="Profiles.Manage.OpenWindow">
+    <value>在新窗口中打开</value>
+  </data>
   <data name="Profiles.Manage.Active">
     <value>当前</value>
   </data>
@@ -8925,6 +8931,12 @@
   </data>
   <data name="Profiles.Error.SettingsOpen">
     <value>从状态栏切换配置档前，请先关闭设置。</value>
+  </data>
+  <data name="Profiles.Error.InUse">
+    <value>该配置档已在另一个 OscarWatch 窗口中打开。</value>
+  </data>
+  <data name="Profiles.Error.LaunchNotFound">
+    <value>找不到名为 {0} 的设置配置档。</value>
   </data>
   <data name="Profiles.Delete.Title">
     <value>删除配置档</value>

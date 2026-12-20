@@ -7,7 +7,8 @@ public enum SettingsProfileError
     NotFound,
     Unreadable,
     LastProfile,
-    PersistBlocked
+    PersistBlocked,
+    InUse
 }
 
 public sealed class SettingsProfileException : InvalidOperationException
