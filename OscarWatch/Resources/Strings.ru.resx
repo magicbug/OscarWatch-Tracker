@@ -628,6 +628,9 @@ LOS: {2}
   <data name="Menu.Rotator">
     <value>_Ротатор</value>
   </data>
+  <data name="Menu.Rotator.Manual">
+    <value>Ручное управление ротатором</value>
+  </data>
   <data name="Menu.Tools">
     <value>_Инструменты</value>
   </data>

@@ -4304,6 +4304,8 @@ public partial class MainViewModel : ViewModelBase
         Tick();
         if (_settings.Current.Rig.Enabled && !ShowComPortConflict)
             RefreshRigFromOverlay(reinitializePass: true);
+        OnPropertyChanged(nameof(ShowRotatorMenuItem));
+        OpenRotatorManualCommand.NotifyCanExecuteChanged();
         RefreshProfileStatus();
     }
 

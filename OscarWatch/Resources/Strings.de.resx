@@ -628,6 +628,9 @@ Fortfahren?</value>
   <data name="Menu.Rotator">
     <value>_Rotor</value>
   </data>
+  <data name="Menu.Rotator.Manual">
+    <value>Manuelle Rotorsteuerung</value>
+  </data>
   <data name="Menu.Tools">
     <value>_Werkzeuge</value>
   </data>

@@ -628,6 +628,9 @@ Duración: {4}</value>
   <data name="Menu.Rotator">
     <value>_Rotor</value>
   </data>
+  <data name="Menu.Rotator.Manual">
+    <value>Control manual del rotor</value>
+  </data>
   <data name="Menu.Tools">
     <value>_Herramientas</value>
   </data>

@@ -628,6 +628,9 @@ Lanjutkan?</value>
   <data name="Menu.Rotator">
     <value>_Rotator</value>
   </data>
+  <data name="Menu.Rotator.Manual">
+    <value>Kontrol rotator manual</value>
+  </data>
   <data name="Menu.Tools">
     <value>_Alat</value>
   </data>

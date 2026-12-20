@@ -610,6 +610,9 @@ LOS: {2} UTC
   <data name="Menu.Rotator">
     <value>ローテーター(_R)</value>
   </data>
+  <data name="Menu.Rotator.Manual">
+    <value>手動ローテーター操作</value>
+  </data>
   <data name="Menu.Tools">
     <value>ツール(_T)</value>
   </data>

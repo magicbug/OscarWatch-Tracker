@@ -628,6 +628,9 @@
   <data name="Menu.Rotator">
     <value>_天线旋转器</value>
   </data>
+  <data name="Menu.Rotator.Manual">
+    <value>手动旋转器控制</value>
+  </data>
   <data name="Menu.Tools">
     <value>工具(_T)</value>
   </data>

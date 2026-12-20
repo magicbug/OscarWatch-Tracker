@@ -628,6 +628,9 @@ LOS: {2}
   <data name="Menu.Rotator">
     <value>โรเตอร์(_R)</value>
   </data>
+  <data name="Menu.Rotator.Manual">
+    <value>ควบคุมโรเตอร์ด้วยตนเอง</value>
+  </data>
   <data name="Menu.Tools">
     <value>เครื่องมือ(_T)</value>
   </data>
