@@ -2839,6 +2839,15 @@ Duración: {4}</value>
   <data name="Freq.DownlinkRx">
     <value>Bajada (RX)</value>
   </data>
+  <data name="Freq.SwapRadios">
+    <value>Intercambiar</value>
+  </data>
+  <data name="Freq.SwapRadiosToolTip">
+    <value>Intercambia las radios de bajada y subida en esta sesión. Los ajustes no cambian.</value>
+  </data>
+  <data name="Freq.SwapRadiosActiveToolTip">
+    <value>Las radios de bajada y subida están intercambiadas en esta sesión. Pulsa Intercambiar otra vez para restaurar la asignación de Ajustes.</value>
+  </data>
   <data name="Freq.Sat">
     <value>Satélite</value>
   </data>

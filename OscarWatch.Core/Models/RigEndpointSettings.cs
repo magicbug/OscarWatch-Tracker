@@ -97,4 +97,21 @@ public sealed class RigEndpointSettings
 
     private bool HasNetworkHostAndPort =>
         NetworkPort is > 0 and <= 65535 && !string.IsNullOrWhiteSpace(NetworkHost);
+
+    public RigEndpointSettings Clone() => new()
+    {
+        Type = Type,
+        Port = Port,
+        BaudRate = BaudRate,
+        Region = Region,
+        CatDelayMs = CatDelayMs,
+        CivAddress = CivAddress,
+        Connection = Connection,
+        NetworkHost = NetworkHost,
+        NetworkPort = NetworkPort,
+        NetworkUser = NetworkUser,
+        NetworkPassword = NetworkPassword,
+        NetworkUserIsAdministrator = NetworkUserIsAdministrator,
+        KenwoodHardwareRtsEnabled = KenwoodHardwareRtsEnabled
+    };
 }

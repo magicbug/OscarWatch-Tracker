@@ -35,6 +35,7 @@ public partial class MainViewModel : ViewModelBase
     private static readonly ILogger Log = Serilog.Log.ForContext<MainViewModel>();
     private readonly ISettingsService _settings;
     private readonly ISettingsProfileService? _profiles;
+    private readonly DualRadioLegSwapState _dualRadioLegSwap;
     private bool _settingsWindowOpen;
     private readonly ITleService _tleService;
     private readonly TrackingOrchestrator _tracking;
@@ -528,7 +529,8 @@ public partial class MainViewModel : ViewModelBase
         LiveTrackerSnapshotProvider trackerSnapshot,
         ISettingsProfileService? profiles = null,
         CwKeyerService? cwKeyer = null,
-        CwUplinkAlignService? cwUplinkAlign = null)
+        CwUplinkAlignService? cwUplinkAlign = null,
+        DualRadioLegSwapState? dualRadioLegSwap = null)
     {
         _l = localization;
         _trackerSnapshot = trackerSnapshot;
@@ -537,6 +539,7 @@ public partial class MainViewModel : ViewModelBase
         _statusText = _l.Get("Status.LoadingSettings");
         _settings = settings;
         _profiles = profiles;
+        _dualRadioLegSwap = dualRadioLegSwap ?? new DualRadioLegSwapState();
         if (_profiles is not null)
             _profiles.Changed += RefreshProfileStatus;
         _tleService = tleService;
@@ -594,6 +597,7 @@ public partial class MainViewModel : ViewModelBase
         };
         Frequencies.CtcssChanged += (_, _) => OnCtcssSelectorChanged();
         Frequencies.LeadTuningChanged += (_, _) => RefreshRigFromOverlay(reinitializePass: false);
+        Frequencies.DualRadioSwapRequested += (_, _) => ToggleDualRadioLegSwap();
         Frequencies.ReportSatelliteStatusRequested += (_, _) => _ = OpenSatelliteStatusReportAsync();
         Frequencies.MoonModeRequested += (_, enterMoon) =>
         {
@@ -1644,7 +1648,41 @@ public partial class MainViewModel : ViewModelBase
         return _moonSolution;
     }
 
-    private RigSettings GetRigSettingsForController() => _settings.Current.Rig;
+    private RigSettings GetRigSettingsForController() =>
+        _dualRadioLegSwap.Resolve(_settings.Current.Rig);
+
+    private void ToggleDualRadioLegSwap()
+    {
+        if (!DualRadioLegSwap.CanSwap(_settings.Current.Rig))
+        {
+            ClearDualRadioLegSwap();
+            return;
+        }
+
+        _dualRadioLegSwap.SetSwapped(!_dualRadioLegSwap.Swapped);
+        Frequencies.SetDualRadioLegsSwapped(_dualRadioLegSwap.Swapped);
+        RefreshRigFromOverlay(reinitializePass: true);
+    }
+
+    private void ClearDualRadioLegSwap()
+    {
+        if (!_dualRadioLegSwap.Swapped && !Frequencies.DualRadioLegsSwapped)
+        {
+            Frequencies.RefreshDualRadioSwapUi();
+            return;
+        }
+
+        _dualRadioLegSwap.SetSwapped(false);
+        Frequencies.SetDualRadioLegsSwapped(false);
+    }
+
+    private void SyncDualRadioLegSwapAfterSettings()
+    {
+        if (!DualRadioLegSwap.CanSwap(_settings.Current.Rig))
+            ClearDualRadioLegSwap();
+        else
+            Frequencies.SetDualRadioLegsSwapped(_dualRadioLegSwap.Swapped);
+    }
 
     private bool? GetCatPausedOverride()
     {
@@ -4306,6 +4344,7 @@ public partial class MainViewModel : ViewModelBase
             RefreshRigFromOverlay(reinitializePass: true);
         OnPropertyChanged(nameof(ShowRotatorMenuItem));
         OpenRotatorManualCommand.NotifyCanExecuteChanged();
+        SyncDualRadioLegSwapAfterSettings();
         RefreshProfileStatus();
     }
 

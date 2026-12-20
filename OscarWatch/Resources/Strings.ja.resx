@@ -1072,6 +1072,15 @@ LOS: {2} UTC
   <data name="Freq.DownlinkRx">
     <value>ダウンリンク (RX)</value>
   </data>
+  <data name="Freq.SwapRadios">
+    <value>入替</value>
+  </data>
+  <data name="Freq.SwapRadiosToolTip">
+    <value>このセッションだけダウンリンクとアップリンクの無線機を入れ替えます。設定は変わりません。</value>
+  </data>
+  <data name="Freq.SwapRadiosActiveToolTip">
+    <value>このセッションではダウンリンクとアップリンクの無線機が入れ替わっています。もう一度「入替」を押すと設定の割り当てに戻ります。</value>
+  </data>
   <data name="Freq.Sat">
     <value>衛星</value>
   </data>

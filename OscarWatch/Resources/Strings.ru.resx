@@ -2839,6 +2839,15 @@ LOS: {2}
   <data name="Freq.DownlinkRx">
     <value>Даунлинк (RX)</value>
   </data>
+  <data name="Freq.SwapRadios">
+    <value>Обмен</value>
+  </data>
+  <data name="Freq.SwapRadiosToolTip">
+    <value>Поменять местами радиостанции даунлинка и аплинка на этот сеанс. Настройки не изменяются.</value>
+  </data>
+  <data name="Freq.SwapRadiosActiveToolTip">
+    <value>Радиостанции даунлинка и аплинка поменяны местами на этот сеанс. Нажмите «Обмен» ещё раз, чтобы вернуть назначение из настроек.</value>
+  </data>
   <data name="Freq.Sat">
     <value>Спутн.</value>
   </data>

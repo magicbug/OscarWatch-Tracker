@@ -2839,6 +2839,15 @@ Continuar?</value>
   <data name="Freq.DownlinkRx">
     <value>Downlink (RX)</value>
   </data>
+  <data name="Freq.SwapRadios">
+    <value>Trocar</value>
+  </data>
+  <data name="Freq.SwapRadiosToolTip">
+    <value>Troca os rádios de descida e subida nesta sessão. As configurações não mudam.</value>
+  </data>
+  <data name="Freq.SwapRadiosActiveToolTip">
+    <value>Os rádios de descida e subida estão trocados nesta sessão. Clique em Trocar de novo para restaurar a atribuição das Configurações.</value>
+  </data>
   <data name="Freq.Sat">
     <value>Sat</value>
   </data>

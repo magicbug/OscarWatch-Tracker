@@ -354,4 +354,46 @@ public sealed class RigSettings
         RigType.IcomIc706MkiiG => "58",
         _ => "60"
     };
+
+    public RigSettings Clone() => new()
+    {
+        Enabled = Enabled,
+        DualRadioEnabled = DualRadioEnabled,
+        Downlink = Downlink.Clone(),
+        Uplink = Uplink.Clone(),
+        Type = Type,
+        Ic910PowerClass = Ic910PowerClass,
+        Ic9700PowerClass = Ic9700PowerClass,
+        Port = Port,
+        BaudRate = BaudRate,
+        KenwoodHardwareRtsEnabled = KenwoodHardwareRtsEnabled,
+        KenwoodTraceEnabled = KenwoodTraceEnabled,
+        Connection = Connection,
+        NetworkHost = NetworkHost,
+        NetworkPort = NetworkPort,
+        NetworkUser = NetworkUser,
+        NetworkPassword = NetworkPassword,
+        FlexRadioSerial = FlexRadioSerial,
+        FlexVhfRxAnt = FlexVhfRxAnt,
+        FlexUhfRxAnt = FlexUhfRxAnt,
+        FlexVhfTxAnt = FlexVhfTxAnt,
+        FlexUhfTxAnt = FlexUhfTxAnt,
+        CivAddress = CivAddress,
+        Region = Region,
+        DopplerThresholdFmHz = DopplerThresholdFmHz,
+        DopplerThresholdLinearHz = DopplerThresholdLinearHz,
+        InteractiveDialSettleMs = InteractiveDialSettleMs,
+        InteractiveUplinkResumeMs = InteractiveUplinkResumeMs,
+        CatDelayMs = CatDelayMs,
+        DopplerCatLeadEnabled = DopplerCatLeadEnabled,
+        DopplerAdaptiveThresholdEnabled = DopplerAdaptiveThresholdEnabled,
+        DopplerPassLogEnabled = DopplerPassLogEnabled,
+        PassbandOnScreenTuneEnabled = PassbandOnScreenTuneEnabled,
+        RxIsofrequencyDopplerEnabled = RxIsofrequencyDopplerEnabled,
+        DopplerCatLeadMs = DopplerCatLeadMs,
+        DopplerCatLeadGainPercent = DopplerCatLeadGainPercent,
+        CatUpdatesPaused = CatUpdatesPaused,
+        CwKeepSidebandDownlink = CwKeepSidebandDownlink,
+        ExitSatelliteModeOnClose = ExitSatelliteModeOnClose
+    };
 }

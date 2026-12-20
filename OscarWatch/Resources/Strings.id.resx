@@ -2839,6 +2839,15 @@ Lanjutkan?</value>
   <data name="Freq.DownlinkRx">
     <value>Downlink (RX)</value>
   </data>
+  <data name="Freq.SwapRadios">
+    <value>Tukar</value>
+  </data>
+  <data name="Freq.SwapRadiosToolTip">
+    <value>Tukar radio downlink dan uplink untuk sesi ini. Pengaturan tidak diubah.</value>
+  </data>
+  <data name="Freq.SwapRadiosActiveToolTip">
+    <value>Radio downlink dan uplink ditukar untuk sesi ini. Klik Tukar lagi untuk mengembalikan penetapan Pengaturan.</value>
+  </data>
   <data name="Freq.Sat">
     <value>Sat</value>
   </data>

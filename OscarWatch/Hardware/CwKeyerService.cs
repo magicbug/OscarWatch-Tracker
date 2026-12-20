@@ -4,6 +4,7 @@ using OscarWatch.Core.Cw;
 using OscarWatch.Core.Hardware;
 using OscarWatch.Core.Models;
 using OscarWatch.Core.Services;
+using OscarWatch.Services;
 using Serilog;
 
 namespace OscarWatch.Hardware;
@@ -64,6 +65,7 @@ public sealed class CwKeyerService : IDisposable
 
     private readonly IRigController _rig;
     private readonly ISettingsService _settings;
+    private readonly DualRadioLegSwapState? _dualRadioLegSwap;
     private readonly HandshakePortPool _portPool;
     private readonly object _gate = new();
     private readonly object _portGate = new();
@@ -78,13 +80,21 @@ public sealed class CwKeyerService : IDisposable
     private bool _keyboardLastIsGap = true;
     private bool _rigWasConnected;
 
-    public CwKeyerService(IRigController rig, ISettingsService settings, HandshakePortPool? portPool = null)
+    public CwKeyerService(
+        IRigController rig,
+        ISettingsService settings,
+        HandshakePortPool? portPool = null,
+        DualRadioLegSwapState? dualRadioLegSwap = null)
     {
         _rig = rig;
         _settings = settings;
+        _dualRadioLegSwap = dualRadioLegSwap;
         _portPool = portPool ?? HandshakePortPool.Shared;
         _wpm = CwKeyerSettings.ClampWpm(settings.Current.QsoLogbook.CwKeyer.Wpm);
     }
+
+    private RigSettings EffectiveRig(AppSettings settings) =>
+        _dualRadioLegSwap?.Resolve(settings.Rig) ?? settings.Rig;
 
     /// <summary>Raised on the keyer thread when a message that started ends.</summary>
     public event EventHandler<CwKeyerFinishedEventArgs>? Finished;
@@ -109,7 +119,7 @@ public sealed class CwKeyerService : IDisposable
     public int Wpm => _wpm;
 
     public CwKeyingMethod CurrentMethod =>
-        CwKeyingRoute.Resolve(_settings.Current.QsoLogbook.CwKeyer, _settings.Current.Rig);
+        CwKeyingRoute.Resolve(_settings.Current.QsoLogbook.CwKeyer, EffectiveRig(_settings.Current));
 
     /// <summary>
     /// Change speed now. Line keying uses it from the next element. When
@@ -184,14 +194,15 @@ public sealed class CwKeyerService : IDisposable
     {
         var settings = _settings.Current;
         var cw = settings.QsoLogbook.CwKeyer;
-        var method = CwKeyingRoute.Resolve(cw, settings.Rig);
+        var rig = EffectiveRig(settings);
+        var method = CwKeyingRoute.Resolve(cw, rig);
 
         return method switch
         {
             CwKeyingMethod.KenwoodText or CwKeyingMethod.IcomText =>
-                settings.Rig.Enabled ? CwKeyerStartResult.Started : CwKeyerStartResult.RigNotConnected,
-            CwKeyingMethod.CatPortLine when !settings.Rig.Enabled => CwKeyerStartResult.RigNotConnected,
-            CwKeyingMethod.CatPortLine when CwKeyingRoute.CatPortRtsBlocked(cw, settings.Rig) => CwKeyerStartResult.RtsBlocked,
+                rig.Enabled ? CwKeyerStartResult.Started : CwKeyerStartResult.RigNotConnected,
+            CwKeyingMethod.CatPortLine when !rig.Enabled => CwKeyerStartResult.RigNotConnected,
+            CwKeyingMethod.CatPortLine when CwKeyingRoute.CatPortRtsBlocked(cw, rig) => CwKeyerStartResult.RtsBlocked,
             CwKeyingMethod.CatPortLine => CwKeyerStartResult.Started,
             CwKeyingMethod.SeparatePortLine when string.IsNullOrWhiteSpace(cw.SeparatePort) => CwKeyerStartResult.NoPortConfigured,
             CwKeyingMethod.SeparatePortLine when SerialPortConflictHelper.IsCwKeyPortOccupied(settings, cw.SeparatePort.Trim()) => CwKeyerStartResult.PortConflict,
@@ -426,7 +437,7 @@ public sealed class CwKeyerService : IDisposable
     {
         var settings = _settings.Current;
         var cw = settings.QsoLogbook.CwKeyer;
-        var method = CwKeyingRoute.Resolve(cw, settings.Rig);
+        var method = CwKeyingRoute.Resolve(cw, EffectiveRig(settings));
         lock (_portGate)
         {
             if (_port is null)
@@ -450,7 +461,8 @@ public sealed class CwKeyerService : IDisposable
     {
         var settings = _settings.Current;
         var cw = settings.QsoLogbook.CwKeyer;
-        method = CwKeyingRoute.Resolve(cw, settings.Rig);
+        var rig = EffectiveRig(settings);
+        method = CwKeyingRoute.Resolve(cw, rig);
         useRts = cw.KeyLine == PttLine.Rts;
 
         if (method != CwKeyingMethod.SeparatePortLine)
@@ -463,14 +475,14 @@ public sealed class CwKeyerService : IDisposable
         {
             case CwKeyingMethod.KenwoodText:
             case CwKeyingMethod.IcomText:
-                if (!settings.Rig.Enabled)
+                if (!rig.Enabled)
                     return CwKeyerStartResult.RigNotConnected;
                 return CwKeyerStartResult.Started;
 
             case CwKeyingMethod.CatPortLine:
-                if (!settings.Rig.Enabled)
+                if (!rig.Enabled)
                     return CwKeyerStartResult.RigNotConnected;
-                if (CwKeyingRoute.CatPortRtsBlocked(cw, settings.Rig))
+                if (CwKeyingRoute.CatPortRtsBlocked(cw, rig))
                     return CwKeyerStartResult.RtsBlocked;
                 if (!_rig.TrySetCwKeyLine(useRts, assert: false))
                     return CwKeyerStartResult.KeyLineUnavailable;

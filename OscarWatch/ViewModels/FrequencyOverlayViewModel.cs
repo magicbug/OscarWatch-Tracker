@@ -275,9 +275,12 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
                 ? _l.Get("Freq.DopplerLeadActive")
                 : _l.Get("Freq.DopplerLeadEnabled");
 
-    public double OverlayMinWidth => IsCollapsed ? 220 : (IsMoonMode ? 430 : 380);
+    public double OverlayMinWidth => IsCollapsed ? 220 : (IsMoonMode ? 430 : ShowDualRadioSwap ? 408 : 380);
 
-    public double OverlayMaxWidth => IsCollapsed ? 720 : (IsMoonMode ? 540 : 520);
+    public double OverlayMaxWidth => IsCollapsed ? 720 : (IsMoonMode ? 540 : ShowDualRadioSwap ? 548 : 520);
+
+    /// <summary>Wider gutter between the frequency columns while the dual-radio swap control is shown.</summary>
+    public double FrequencyColumnSpacing => ShowDualRadioSwap ? 42 : 14;
 
     public string CollapseToggleGlyph => IsCollapsed ? "▶" : "▼";
 
@@ -292,6 +295,9 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(OverlayMinWidth))]
     [NotifyPropertyChangedFor(nameof(OverlayMaxWidth))]
     [NotifyPropertyChangedFor(nameof(ShowHeaderOperatingStyle))]
+    [NotifyPropertyChangedFor(nameof(ShowDualRadioSwap))]
+    [NotifyPropertyChangedFor(nameof(ShowDualRadioLegLabels))]
+    [NotifyPropertyChangedFor(nameof(FrequencyColumnSpacing))]
     private bool _isMoonMode;
 
     public bool IsSatelliteMode => !IsMoonMode;
@@ -386,6 +392,65 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
 
     /// <summary>Raised when the operator requests a satellite status report from the frequency overlay.</summary>
     public event EventHandler? ReportSatelliteStatusRequested;
+
+    /// <summary>Raised when the operator asks to exchange the dual-radio downlink and uplink radios.</summary>
+    public event EventHandler? DualRadioSwapRequested;
+
+    public bool ShowDualRadioSwap =>
+        !IsMoonMode && DualRadioLegSwap.CanSwap(_settings.Current.Rig);
+
+    public bool ShowDualRadioLegLabels =>
+        !IsMoonMode && _settings.Current.Rig is { Enabled: true, DualRadioEnabled: true };
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DualRadioSwapToolTip))]
+    private bool _dualRadioLegsSwapped;
+
+    public string DualRadioSwapToolTip => DualRadioLegsSwapped
+        ? _l.Get("Freq.SwapRadiosActiveToolTip")
+        : _l.Get("Freq.SwapRadiosToolTip");
+
+    public string UplinkRadioLabel
+    {
+        get
+        {
+            var rig = DualRadioLegSwap.ForController(_settings.Current.Rig, DualRadioLegsSwapped);
+            return DualRadioLegSwap.Describe(rig.Uplink.Type);
+        }
+    }
+
+    public string DownlinkRadioLabel
+    {
+        get
+        {
+            var rig = DualRadioLegSwap.ForController(_settings.Current.Rig, DualRadioLegsSwapped);
+            return DualRadioLegSwap.Describe(rig.Downlink.Type);
+        }
+    }
+
+    public void SetDualRadioLegsSwapped(bool swapped)
+    {
+        DualRadioLegsSwapped = swapped && DualRadioLegSwap.CanSwap(_settings.Current.Rig);
+        RefreshDualRadioSwapUi();
+    }
+
+    public void RefreshDualRadioSwapUi()
+    {
+        if (DualRadioLegsSwapped && !DualRadioLegSwap.CanSwap(_settings.Current.Rig))
+            DualRadioLegsSwapped = false;
+
+        OnPropertyChanged(nameof(ShowDualRadioSwap));
+        OnPropertyChanged(nameof(ShowDualRadioLegLabels));
+        OnPropertyChanged(nameof(FrequencyColumnSpacing));
+        OnPropertyChanged(nameof(OverlayMinWidth));
+        OnPropertyChanged(nameof(OverlayMaxWidth));
+        OnPropertyChanged(nameof(UplinkRadioLabel));
+        OnPropertyChanged(nameof(DownlinkRadioLabel));
+        OnPropertyChanged(nameof(DualRadioSwapToolTip));
+    }
+
+    [RelayCommand]
+    private void ToggleDualRadioSwap() => DualRadioSwapRequested?.Invoke(this, EventArgs.Empty);
 
     public FrequencyOverlayViewModel(
         ISettingsService settings,
@@ -712,6 +777,7 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
 
     public void Update(SatelliteTrackState? state, DateTime? displayUtc = null)
     {
+        RefreshDualRadioSwapUi();
         _lastTrackState = state;
         if (displayUtc.HasValue)
             _displayUtc = displayUtc.Value.Kind == DateTimeKind.Utc

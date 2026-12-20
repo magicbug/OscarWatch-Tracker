@@ -2839,6 +2839,15 @@ Continue?</value>
   <data name="Freq.DownlinkRx">
     <value>Downlink (RX)</value>
   </data>
+  <data name="Freq.SwapRadios">
+    <value>Swap</value>
+  </data>
+  <data name="Freq.SwapRadiosToolTip">
+    <value>Exchange the downlink and uplink radios for this session. Settings are not changed.</value>
+  </data>
+  <data name="Freq.SwapRadiosActiveToolTip">
+    <value>Downlink and uplink radios are swapped for this session. Click Swap again to restore the Settings assignment.</value>
+  </data>
   <data name="Freq.Sat">
     <value>Sat</value>
   </data>

@@ -2839,6 +2839,15 @@
   <data name="Freq.DownlinkRx">
     <value>下行（RX）</value>
   </data>
+  <data name="Freq.SwapRadios">
+    <value>交换</value>
+  </data>
+  <data name="Freq.SwapRadiosToolTip">
+    <value>仅在本次会话中交换下行和上行电台。设置不会改变。</value>
+  </data>
+  <data name="Freq.SwapRadiosActiveToolTip">
+    <value>本次会话中下行和上行电台已交换。再次点击“交换”可恢复设置中的分配。</value>
+  </data>
   <data name="Freq.Sat">
     <value>卫星</value>
   </data>

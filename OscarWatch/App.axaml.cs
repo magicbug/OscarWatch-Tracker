@@ -125,6 +125,7 @@ public partial class App : Application
             LocalizationService.Instance,
             sp.GetRequiredService<OscarWatch.Core.Orbit.IOrbitPropagator>(),
             sp.GetRequiredService<MoonPanelViewModel>()));
+        services.AddSingleton<OscarWatch.Services.DualRadioLegSwapState>();
         services.AddSingleton<MainViewModel>();
         services.AddTransient<SettingsViewModel>();
         services.AddTransient<SatellitePickerViewModel>();

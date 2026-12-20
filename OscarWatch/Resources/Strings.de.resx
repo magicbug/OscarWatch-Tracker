@@ -2839,6 +2839,15 @@ Fortfahren?</value>
   <data name="Freq.DownlinkRx">
     <value>Downlink (RX)</value>
   </data>
+  <data name="Freq.SwapRadios">
+    <value>Tauschen</value>
+  </data>
+  <data name="Freq.SwapRadiosToolTip">
+    <value>Downlink- und Uplink-Funkgerät für diese Sitzung tauschen. Die Einstellungen bleiben unverändert.</value>
+  </data>
+  <data name="Freq.SwapRadiosActiveToolTip">
+    <value>Downlink- und Uplink-Funkgerät sind für diese Sitzung getauscht. Erneut auf Tauschen klicken, um die Zuordnung aus den Einstellungen wiederherzustellen.</value>
+  </data>
   <data name="Freq.Sat">
     <value>Sat</value>
   </data>
