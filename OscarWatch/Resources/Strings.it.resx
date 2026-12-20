@@ -555,15 +555,15 @@ Durata: {4}</value>
     <value>Sostituire le impostazioni?</value>
   </data>
   <data name="File.Import.Settings.ConfirmMessage">
-    <value>L'importazione sostituisce tutte le impostazioni correnti con quelle del file scelto. Porte COM, dispositivi audio e altri valori specifici della macchina potrebbero richiedere un adeguamento su questo PC. Le chiavi API presenti nel file vengono ripristinate così come sono state memorizzate.
+    <value>L'importazione sostituisce il profilo attivo con il file scelto. Gli altri profili restano invariati. Porte COM, dispositivi audio e altri valori specifici del computer potrebbero richiedere una regolazione su questo PC. Le chiavi API nel file vengono ripristinate come salvate.
 
 Continuare?</value>
   </data>
   <data name="File.Export.Settings.Success">
-    <value>Impostazioni esportate.</value>
+    <value>Impostazioni del profilo attivo esportate.</value>
   </data>
   <data name="File.Import.Settings.Success">
-    <value>Impostazioni importate.</value>
+    <value>Impostazioni del profilo attivo importate.</value>
   </data>
   <data name="File.Export.TransponderDatabase.Title">
     <value>Esporta database dei transponder</value>
@@ -8790,5 +8790,164 @@ Ultima versione: {1} ({2})</value>
   </data>
   <data name="Ssdv.Status.NoLiveInput" xml:space="preserve">
     <value>Nessun ingresso live abilitato — seleziona un profilo audio o abilita l'ingresso pacchetti UDP.</value>
+  </data>
+  <data name="Common.New">
+    <value>Nuovo</value>
+  </data>
+  <data name="Common.Clone">
+    <value>Clona</value>
+  </data>
+  <data name="Common.Rename">
+    <value>Rinomina</value>
+  </data>
+  <data name="Profiles.New.Title">
+    <value>Nuovo profilo</value>
+  </data>
+  <data name="Profiles.New.Name">
+    <value>Nome</value>
+  </data>
+  <data name="Profiles.New.StartFrom">
+    <value>Parti da</value>
+  </data>
+  <data name="Profiles.New.Fresh">
+    <value>Impostazioni nuove</value>
+  </data>
+  <data name="Profiles.New.Clone">
+    <value>Clona un profilo esistente</value>
+  </data>
+  <data name="Profiles.New.Create">
+    <value>Crea</value>
+  </data>
+  <data name="Profiles.New.CreateAndSwitch">
+    <value>Crea e passa</value>
+  </data>
+  <data name="Profiles.Rename.Title">
+    <value>Rinomina profilo</value>
+  </data>
+  <data name="Profiles.Manage.Title">
+    <value>Profili</value>
+  </data>
+  <data name="Profiles.Manage.Header">
+    <value>Nome              Nominativo   Locator    Radio</value>
+  </data>
+  <data name="Profiles.Manage.Name">
+    <value>Nome</value>
+  </data>
+  <data name="Profiles.Manage.Callsign">
+    <value>Nominativo</value>
+  </data>
+  <data name="Profiles.Manage.Grid">
+    <value>Locatore</value>
+  </data>
+  <data name="Profiles.Manage.Radio">
+    <value>Radio</value>
+  </data>
+  <data name="Profiles.Manage.Switch">
+    <value>Passa al selezionato</value>
+  </data>
+  <data name="Profiles.Manage.Active">
+    <value>Corrente</value>
+  </data>
+  <data name="Profiles.Switch.Title">
+    <value>Cambia profilo</value>
+  </data>
+  <data name="Profiles.Switch.New">
+    <value>Nuovo profilo</value>
+  </data>
+  <data name="Profiles.Switch.Manage">
+    <value>Gestisci profili</value>
+  </data>
+  <data name="Profiles.Confirm.Title">
+    <value>Passare a {0}?</value>
+  </data>
+  <data name="Profiles.Confirm.TitleGeneric">
+    <value>Cambia profilo</value>
+  </data>
+  <data name="Profiles.Confirm.Intro">
+    <value>Passare a {0}?</value>
+  </data>
+  <data name="Profiles.Confirm.Station">
+    <value>Stazione   {0} / {1}  -&gt;  {2} / {3}</value>
+  </data>
+  <data name="Profiles.Confirm.Callsign">
+    <value>Nominativo  {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Radio">
+    <value>Radio     {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Rotator">
+    <value>Rotore   {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Cloudlog">
+    <value>Cloudlog  {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Reload">
+    <value>OscarWatch ricaricherà le impostazioni di questo profilo e ricollegherà radio, rotore e GPS.</value>
+  </data>
+  <data name="Profiles.Confirm.Switch">
+    <value>Passa</value>
+  </data>
+  <data name="Profiles.Confirm.On">
+    <value>attivo</value>
+  </data>
+  <data name="Profiles.Confirm.Off">
+    <value>disattivo</value>
+  </data>
+  <data name="Profiles.Confirm.Recording">
+    <value>È in corso una registrazione del passaggio. Il cambio la interromperà se il nuovo profilo ha la registrazione disattivata.</value>
+  </data>
+  <data name="Profiles.Confirm.Cat">
+    <value>Il CAT della radio è collegato e verrà disconnesso e ricollegato.</value>
+  </data>
+  <data name="Profiles.Confirm.DiscardSettings">
+    <value>Le modifiche non salvate in Impostazioni verranno scartate.</value>
+  </data>
+  <data name="Profiles.Error.NameRequired">
+    <value>Inserire un nome profilo.</value>
+  </data>
+  <data name="Profiles.Error.NameDuplicate">
+    <value>Esiste già un profilo con questo nome.</value>
+  </data>
+  <data name="Profiles.Error.NotFound">
+    <value>Profilo non trovato.</value>
+  </data>
+  <data name="Profiles.Error.Unreadable">
+    <value>Impossibile leggere il file di quel profilo.</value>
+  </data>
+  <data name="Profiles.Error.LastProfile">
+    <value>Non è possibile eliminare l'ultimo profilo rimasto.</value>
+  </data>
+  <data name="Profiles.Error.PersistBlocked">
+    <value>Le impostazioni non possono essere salvate, quindi i profili non possono essere modificati.</value>
+  </data>
+  <data name="Profiles.Error.DeleteActive">
+    <value>Passare a un altro profilo prima di eliminare il profilo attivo.</value>
+  </data>
+  <data name="Profiles.Error.SettingsOpen">
+    <value>Chiudere Impostazioni prima di cambiare profilo dalla barra di stato.</value>
+  </data>
+  <data name="Profiles.Delete.Title">
+    <value>Elimina profilo</value>
+  </data>
+  <data name="Profiles.Delete.Message">
+    <value>Eliminare il profilo {0}? L'operazione non può essere annullata.</value>
+  </data>
+  <data name="Profiles.Delete.ActiveMessage">
+    <value>Eliminare il profilo {0}? OscarWatch passerà prima a {1}.</value>
+  </data>
+  <data name="Profiles.Radio.None">
+    <value>nessuna</value>
+  </data>
+  <data name="Profiles.StatusBar">
+    <value>Profilo: {0}</value>
+  </data>
+  <data name="Profiles.StatusBar.Tooltip">
+    <value>Cambia profilo impostazioni</value>
+  </data>
+  <data name="Settings.Profile.Label">
+    <value>Profilo</value>
+  </data>
+  <data name="Settings.Profile.Note">
+    <value>Un profilo memorizza stazione, radio, rotore, GPS, registrazione, integrazioni, satelliti e disposizione delle finestre. Creare un profilo nuovo o clonarne uno esistente.</value>
   </data>
 </root>

@@ -134,7 +134,7 @@
     <value>設定のリセット</value>
   </data>
   <data name="Reset.Hint">
-    <value>最後の手段です。settings.json とそのバックアップを日付付きのフォルダーへ移動し、OscarWatch を既定の設定で起動させます。削除されるものはありません。</value>
+    <value>最後の手段です。settings.json、そのバックアップ、および名前付き設定プロファイルを日付付きのフォルダーへ移動し、OscarWatch を既定の設定で起動させます。削除されるものはありません。</value>
   </data>
   <data name="Action.PutSettingsAside">
     <value>設定を退避する</value>
@@ -159,7 +159,7 @@
 GPS: {2}</value>
   </data>
   <data name="Confirm.PutSettingsAside">
-    <value>settings.json とそのバックアップを {0} へ移動しますか？OscarWatch は既定の設定で起動します。</value>
+    <value>settings.json、そのバックアップ、および名前付き設定プロファイルを {0} へ移動しますか？OscarWatch は既定の設定で起動します。</value>
   </data>
   <data name="Result.Closed">
     <value>OscarWatch を終了しました。</value>

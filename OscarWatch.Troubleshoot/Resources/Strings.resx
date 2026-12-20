@@ -134,7 +134,7 @@
     <value>Reset settings</value>
   </data>
   <data name="Reset.Hint">
-    <value>Last resort. Moves settings.json and its backups into a dated folder, so OscarWatch starts with default settings. Nothing is deleted.</value>
+    <value>Last resort. Moves settings.json, its backups, and named settings profiles into a dated folder, so OscarWatch starts with default settings. Nothing is deleted.</value>
   </data>
   <data name="Action.PutSettingsAside">
     <value>Put settings aside</value>
@@ -159,7 +159,7 @@ Rotator: {1}
 GPS: {2}</value>
   </data>
   <data name="Confirm.PutSettingsAside">
-    <value>Move settings.json and its backups into {0}? OscarWatch will start with default settings.</value>
+    <value>Move settings.json, its backups, and named settings profiles into {0}? OscarWatch will start with default settings.</value>
   </data>
   <data name="Result.Closed">
     <value>OscarWatch has been closed.</value>

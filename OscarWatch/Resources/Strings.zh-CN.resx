@@ -555,15 +555,15 @@
     <value>替换设置？</value>
   </data>
   <data name="File.Import.Settings.ConfirmMessage">
-    <value>导入将用所选文件替换当前全部设置。COM 端口、音频设备等与本机相关的值可能需要重新调整。文件中的 API 密钥将按原样恢复。
+    <value>导入会用所选文件替换当前配置档。其他配置档保持不变。COM 端口、音频设备和其他本机相关值可能需要在此电脑上调整。文件中的 API 密钥会按原样恢复。
 
 是否继续？</value>
   </data>
   <data name="File.Export.Settings.Success">
-    <value>设置已导出。</value>
+    <value>已导出当前配置档设置。</value>
   </data>
   <data name="File.Import.Settings.Success">
-    <value>设置已导入。</value>
+    <value>已导入当前配置档设置。</value>
   </data>
   <data name="File.Export.TransponderDatabase.Title">
     <value>导出转发器数据库</value>
@@ -8790,5 +8790,164 @@
   </data>
   <data name="Ssdv.Status.NoLiveInput" xml:space="preserve">
     <value>未启用实时输入 — 请选择音频配置文件或启用 UDP 数据包输入。</value>
+  </data>
+  <data name="Common.New">
+    <value>新建</value>
+  </data>
+  <data name="Common.Clone">
+    <value>克隆</value>
+  </data>
+  <data name="Common.Rename">
+    <value>重命名</value>
+  </data>
+  <data name="Profiles.New.Title">
+    <value>新建配置档</value>
+  </data>
+  <data name="Profiles.New.Name">
+    <value>名称</value>
+  </data>
+  <data name="Profiles.New.StartFrom">
+    <value>起始方式</value>
+  </data>
+  <data name="Profiles.New.Fresh">
+    <value>全新设置</value>
+  </data>
+  <data name="Profiles.New.Clone">
+    <value>克隆现有配置档</value>
+  </data>
+  <data name="Profiles.New.Create">
+    <value>创建</value>
+  </data>
+  <data name="Profiles.New.CreateAndSwitch">
+    <value>创建并切换</value>
+  </data>
+  <data name="Profiles.Rename.Title">
+    <value>重命名配置档</value>
+  </data>
+  <data name="Profiles.Manage.Title">
+    <value>配置档</value>
+  </data>
+  <data name="Profiles.Manage.Header">
+    <value>名称              呼号   网格    电台</value>
+  </data>
+  <data name="Profiles.Manage.Name">
+    <value>名称</value>
+  </data>
+  <data name="Profiles.Manage.Callsign">
+    <value>呼号</value>
+  </data>
+  <data name="Profiles.Manage.Grid">
+    <value>网格</value>
+  </data>
+  <data name="Profiles.Manage.Radio">
+    <value>电台</value>
+  </data>
+  <data name="Profiles.Manage.Switch">
+    <value>切换到所选</value>
+  </data>
+  <data name="Profiles.Manage.Active">
+    <value>当前</value>
+  </data>
+  <data name="Profiles.Switch.Title">
+    <value>切换配置档</value>
+  </data>
+  <data name="Profiles.Switch.New">
+    <value>新建配置档</value>
+  </data>
+  <data name="Profiles.Switch.Manage">
+    <value>管理配置档</value>
+  </data>
+  <data name="Profiles.Confirm.Title">
+    <value>切换到 {0}？</value>
+  </data>
+  <data name="Profiles.Confirm.TitleGeneric">
+    <value>切换配置档</value>
+  </data>
+  <data name="Profiles.Confirm.Intro">
+    <value>切换到 {0}？</value>
+  </data>
+  <data name="Profiles.Confirm.Station">
+    <value>台站   {0} / {1}  -&gt;  {2} / {3}</value>
+  </data>
+  <data name="Profiles.Confirm.Callsign">
+    <value>呼号  {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Radio">
+    <value>电台     {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Rotator">
+    <value>旋转器   {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Cloudlog">
+    <value>Cloudlog  {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Reload">
+    <value>OscarWatch 将重新加载此配置档的设置，并重新连接电台、旋转器和 GPS。</value>
+  </data>
+  <data name="Profiles.Confirm.Switch">
+    <value>切换</value>
+  </data>
+  <data name="Profiles.Confirm.On">
+    <value>开</value>
+  </data>
+  <data name="Profiles.Confirm.Off">
+    <value>关</value>
+  </data>
+  <data name="Profiles.Confirm.Recording">
+    <value>正在进行过境录音。如果新配置档关闭了录音，切换时将停止录音。</value>
+  </data>
+  <data name="Profiles.Confirm.Cat">
+    <value>电台 CAT 已连接，将会断开并重新连接。</value>
+  </data>
+  <data name="Profiles.Confirm.DiscardSettings">
+    <value>未保存的设置更改将被丢弃。</value>
+  </data>
+  <data name="Profiles.Error.NameRequired">
+    <value>请输入配置档名称。</value>
+  </data>
+  <data name="Profiles.Error.NameDuplicate">
+    <value>已存在同名配置档。</value>
+  </data>
+  <data name="Profiles.Error.NotFound">
+    <value>未找到该配置档。</value>
+  </data>
+  <data name="Profiles.Error.Unreadable">
+    <value>无法读取该配置档文件。</value>
+  </data>
+  <data name="Profiles.Error.LastProfile">
+    <value>不能删除最后一个配置档。</value>
+  </data>
+  <data name="Profiles.Error.PersistBlocked">
+    <value>无法保存设置，因此不能更改配置档。</value>
+  </data>
+  <data name="Profiles.Error.DeleteActive">
+    <value>删除当前配置档前，请先切换到其他配置档。</value>
+  </data>
+  <data name="Profiles.Error.SettingsOpen">
+    <value>从状态栏切换配置档前，请先关闭设置。</value>
+  </data>
+  <data name="Profiles.Delete.Title">
+    <value>删除配置档</value>
+  </data>
+  <data name="Profiles.Delete.Message">
+    <value>删除配置档 {0}？此操作无法撤销。</value>
+  </data>
+  <data name="Profiles.Delete.ActiveMessage">
+    <value>删除配置档 {0}？OscarWatch 将先切换到 {1}。</value>
+  </data>
+  <data name="Profiles.Radio.None">
+    <value>无</value>
+  </data>
+  <data name="Profiles.StatusBar">
+    <value>配置档：{0}</value>
+  </data>
+  <data name="Profiles.StatusBar.Tooltip">
+    <value>切换设置配置档</value>
+  </data>
+  <data name="Settings.Profile.Label">
+    <value>配置档</value>
+  </data>
+  <data name="Settings.Profile.Note">
+    <value>配置档保存此台站、电台、旋转器、GPS、录音、集成、卫星和窗口布局。可以新建配置档，或克隆现有配置档。</value>
   </data>
 </root>

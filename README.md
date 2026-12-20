@@ -171,7 +171,7 @@ Open **Settings** from the menu. Tabs:
 | **Integrations** | **GPS** (NMEA serial or gpsd — see [help](https://oscarwatch.org/docs/settings#gps)); **hams.at** roves; **OscarWatch** status reporting (API token); **Cloudlog** (URL, API key, logbook, Radio API); **QRZ** and **HamQTH** callbook lookup for Logbook; **Satellite link** WebSocket for third-party loggers ([help](https://oscarwatch.org/docs/satellite-link)) |
 
 
-Settings are stored in `settings.json` under your OscarWatch app data folder (see [Settings location](#settings-location)).
+Settings are stored in `settings.json` under your OscarWatch app data folder (see [Settings location](#settings-location)). Named [settings profiles](https://oscarwatch.org/docs/settings#profiles) keep full snapshots beside that file so you can switch radio, callsign, and QTH setups.
 
 The pass elevation timeline also reads persisted keys in that file: `IsTimelineExpanded`, `IsTimelineDetached`, `TimelinePanelHeightPx`, `TimelineWindowMinutes` (lookahead 30–360 minutes, default 120), and `TimelineDetachedWindow*` bounds for the floating window. Panel show/hide, detach (via the docked panel control), redock on closing the floating window, height, and wheel-zoom window length are adjustable in the UI.
 
@@ -266,7 +266,7 @@ On Linux this is the XDG config directory (`$XDG_CONFIG_HOME`, default `~/.confi
 
 | File                    | Path (under base folder)                                                                         |
 | ----------------------- | ------------------------------------------------------------------------------------------------ |
-| Settings                | `settings.json`                                                                                  |
+| Settings                | `settings.json` (live). Named profiles in `profiles.json` and `profiles/`                          |
 | Recordings              | `recordings/` (default; configurable under Settings → Recording)                                 |
 | TLE cache               | `tle-cache.txt`                                                                                  |
 | Transponder DB (user)   | `satellite_database.json`                                                                        |

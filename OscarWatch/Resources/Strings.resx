@@ -555,15 +555,15 @@ Duration: {4}</value>
     <value>Replace Settings?</value>
   </data>
   <data name="File.Import.Settings.ConfirmMessage">
-    <value>Import replaces all current settings with the chosen file. COM ports, audio devices, and other machine-specific values may need adjustment on this PC. API keys in the file are restored as stored.
+    <value>Import replaces the active profile with the chosen file. Other profiles are left unchanged. COM ports, audio devices, and other machine-specific values may need adjustment on this PC. API keys in the file are restored as stored.
 
 Continue?</value>
   </data>
   <data name="File.Export.Settings.Success">
-    <value>Settings exported.</value>
+    <value>Active profile settings exported.</value>
   </data>
   <data name="File.Import.Settings.Success">
-    <value>Settings imported.</value>
+    <value>Active profile settings imported.</value>
   </data>
   <data name="File.Export.TransponderDatabase.Title">
     <value>Export Transponder Database</value>
@@ -8790,5 +8790,164 @@ Latest: {1} ({2})</value>
   </data>
   <data name="Ssdv.Status.NoLiveInput" xml:space="preserve">
     <value>No live input enabled. Select an audio profile or enable UDP packet input.</value>
+  </data>
+  <data name="Common.New">
+    <value>New</value>
+  </data>
+  <data name="Common.Clone">
+    <value>Clone</value>
+  </data>
+  <data name="Common.Rename">
+    <value>Rename</value>
+  </data>
+  <data name="Profiles.New.Title">
+    <value>New profile</value>
+  </data>
+  <data name="Profiles.New.Name">
+    <value>Name</value>
+  </data>
+  <data name="Profiles.New.StartFrom">
+    <value>Start from</value>
+  </data>
+  <data name="Profiles.New.Fresh">
+    <value>Fresh settings</value>
+  </data>
+  <data name="Profiles.New.Clone">
+    <value>Clone an existing profile</value>
+  </data>
+  <data name="Profiles.New.Create">
+    <value>Create</value>
+  </data>
+  <data name="Profiles.New.CreateAndSwitch">
+    <value>Create and switch</value>
+  </data>
+  <data name="Profiles.Rename.Title">
+    <value>Rename profile</value>
+  </data>
+  <data name="Profiles.Manage.Title">
+    <value>Profiles</value>
+  </data>
+  <data name="Profiles.Manage.Header">
+    <value>Name              Callsign   Grid    Radio</value>
+  </data>
+  <data name="Profiles.Manage.Name">
+    <value>Name</value>
+  </data>
+  <data name="Profiles.Manage.Callsign">
+    <value>Callsign</value>
+  </data>
+  <data name="Profiles.Manage.Grid">
+    <value>Grid</value>
+  </data>
+  <data name="Profiles.Manage.Radio">
+    <value>Radio</value>
+  </data>
+  <data name="Profiles.Manage.Switch">
+    <value>Switch to selected</value>
+  </data>
+  <data name="Profiles.Manage.Active">
+    <value>Current</value>
+  </data>
+  <data name="Profiles.Switch.Title">
+    <value>Switch profile</value>
+  </data>
+  <data name="Profiles.Switch.New">
+    <value>New profile</value>
+  </data>
+  <data name="Profiles.Switch.Manage">
+    <value>Manage profiles</value>
+  </data>
+  <data name="Profiles.Confirm.Title">
+    <value>Switch to {0}?</value>
+  </data>
+  <data name="Profiles.Confirm.TitleGeneric">
+    <value>Switch profile</value>
+  </data>
+  <data name="Profiles.Confirm.Intro">
+    <value>Switch to {0}?</value>
+  </data>
+  <data name="Profiles.Confirm.Station">
+    <value>Station   {0} / {1}  -&gt;  {2} / {3}</value>
+  </data>
+  <data name="Profiles.Confirm.Callsign">
+    <value>Callsign  {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Radio">
+    <value>Radio     {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Rotator">
+    <value>Rotator   {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Cloudlog">
+    <value>Cloudlog  {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Reload">
+    <value>OscarWatch will reload this profile's settings and reconnect radio, rotator, and GPS.</value>
+  </data>
+  <data name="Profiles.Confirm.Switch">
+    <value>Switch</value>
+  </data>
+  <data name="Profiles.Confirm.On">
+    <value>on</value>
+  </data>
+  <data name="Profiles.Confirm.Off">
+    <value>off</value>
+  </data>
+  <data name="Profiles.Confirm.Recording">
+    <value>A pass recording is running. Switching will stop it if the new profile has recording off.</value>
+  </data>
+  <data name="Profiles.Confirm.Cat">
+    <value>Radio CAT is connected and will disconnect and reconnect.</value>
+  </data>
+  <data name="Profiles.Confirm.DiscardSettings">
+    <value>Unsaved Settings changes will be discarded.</value>
+  </data>
+  <data name="Profiles.Error.NameRequired">
+    <value>Enter a profile name.</value>
+  </data>
+  <data name="Profiles.Error.NameDuplicate">
+    <value>A profile with that name already exists.</value>
+  </data>
+  <data name="Profiles.Error.NotFound">
+    <value>That profile was not found.</value>
+  </data>
+  <data name="Profiles.Error.Unreadable">
+    <value>That profile file could not be read.</value>
+  </data>
+  <data name="Profiles.Error.LastProfile">
+    <value>The last remaining profile cannot be deleted.</value>
+  </data>
+  <data name="Profiles.Error.PersistBlocked">
+    <value>Settings cannot be saved, so profiles cannot be changed.</value>
+  </data>
+  <data name="Profiles.Error.DeleteActive">
+    <value>Switch to another profile before deleting the active profile.</value>
+  </data>
+  <data name="Profiles.Error.SettingsOpen">
+    <value>Close Settings before switching profiles from the status bar.</value>
+  </data>
+  <data name="Profiles.Delete.Title">
+    <value>Delete profile</value>
+  </data>
+  <data name="Profiles.Delete.Message">
+    <value>Delete profile {0}? This cannot be undone.</value>
+  </data>
+  <data name="Profiles.Delete.ActiveMessage">
+    <value>Delete profile {0}? OscarWatch will switch to {1} first.</value>
+  </data>
+  <data name="Profiles.Radio.None">
+    <value>none</value>
+  </data>
+  <data name="Profiles.StatusBar">
+    <value>Profile: {0}</value>
+  </data>
+  <data name="Profiles.StatusBar.Tooltip">
+    <value>Switch settings profile</value>
+  </data>
+  <data name="Settings.Profile.Label">
+    <value>Profile</value>
+  </data>
+  <data name="Settings.Profile.Note">
+    <value>A profile stores this station, radio, rotator, GPS, recording, integrations, satellites, and window layout. Create a fresh profile or clone an existing one.</value>
   </data>
 </root>

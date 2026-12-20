@@ -23,6 +23,8 @@ namespace OscarWatch.ViewModels;
 public partial class SettingsViewModel : ViewModelBase, IDisposable
 {
     private readonly ISettingsService _settings;
+    private readonly ISettingsProfileService? _profiles;
+    private bool _suppressProfileSelection;
     private readonly ILocalizationService _l;
     private readonly ISpeechService _speech;
     private readonly IAlertSoundService _alertSound;
@@ -38,6 +40,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     private readonly ISatelliteStatusReportService _satelliteStatus;
     private readonly ISolarFluxService? _solarFluxService;
     private readonly IRotatorController? _rotatorController;
+    private readonly IRigController? _rigController;
     private readonly FlexDiscoveryService _flexDiscovery = new();
     private readonly GroundStation _draft = new();
     private bool _isSynchronizing;
@@ -769,6 +772,8 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
     public IReadOnlyList<RigTypeOption> RigDualUplinkTypeChoices { get; }
 
+    public sealed record SettingsProfileChoice(string Id, string Name);
+
     public KenwoodHfLegSettingsViewModel DownlinkKenwood { get; }
 
     public KenwoodHfLegSettingsViewModel UplinkKenwood { get; }
@@ -1001,7 +1006,9 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         ISatelliteStatusReportService satelliteStatus,
         OscarWatch.Core.Recording.FfmpegLocator? ffmpegLocator = null,
         ISolarFluxService? solarFluxService = null,
-        IRotatorController? rotatorController = null)
+        IRotatorController? rotatorController = null,
+        ISettingsProfileService? profiles = null,
+        IRigController? rigController = null)
     {
         _l = localization;
         DownlinkKenwood = new KenwoodHfLegSettingsViewModel(localization, () => DualRadioEnabled);
@@ -1061,6 +1068,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         _satelliteStatus = satelliteStatus;
         _solarFluxService = solarFluxService;
         _rotatorController = rotatorController;
+        _rigController = rigController;
         _ffmpegLocator = ffmpegLocator ?? new OscarWatch.Core.Recording.FfmpegLocator();
         LanguageOptions =
         [
@@ -1222,6 +1230,8 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             new(RecordingContainerFormat.Mp3, _l.Get("Settings.Recording.FileFormat.Mp3"))
         ];
         _settings = settings;
+        _profiles = profiles;
+        RefreshProfileChoices();
         _speech = speech;
         _alertSound = alertSound;
         _recording = recording;
@@ -1667,6 +1677,170 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     }
 
     public bool LanguageChangedOnLastSave { get; private set; }
+    public bool LanguageChangedOnProfileSwitch { get; private set; }
+    public bool ProfileSwitchedOnLastClose { get; private set; }
+
+    public bool ShowProfileBar => _profiles is not null;
+
+    public ObservableCollection<SettingsProfileChoice> ProfileChoices { get; } = [];
+
+    [ObservableProperty]
+    private SettingsProfileChoice? _selectedProfile;
+
+    public void RefreshProfileChoices()
+    {
+        if (_profiles is null)
+            return;
+
+        _suppressProfileSelection = true;
+        try
+        {
+            ProfileChoices.Clear();
+            foreach (var entry in _profiles.Profiles)
+                ProfileChoices.Add(new SettingsProfileChoice(entry.Id, entry.Name));
+            SelectedProfile = ProfileChoices.FirstOrDefault(p => p.Id == _profiles.ActiveProfileId)
+                ?? ProfileChoices.FirstOrDefault();
+        }
+        finally
+        {
+            _suppressProfileSelection = false;
+        }
+    }
+
+    public async Task<bool> TrySwitchSelectedProfileAsync(Window owner)
+    {
+        if (_profiles is null || SelectedProfile is null || _suppressProfileSelection)
+            return false;
+        if (SelectedProfile.Id == _profiles.ActiveProfileId)
+            return false;
+
+        var recordingActive = _recording.IsRecording && !AudioRecordingSessions.IsManualTest(_recording);
+        var catConnected = _rigController?.GetStatus().IsConnected == true;
+        if (!await Views.SettingsProfileUi.ConfirmSwitchAsync(
+                owner,
+                _profiles,
+                _l,
+                SelectedProfile.Id,
+                recordingActive,
+                catConnected,
+                discardUnsavedSettings: true).ConfigureAwait(true))
+        {
+            RefreshProfileChoices();
+            return false;
+        }
+
+        var previousLanguage = LocalizationCulture.NormalizeLanguageCode(_settings.Current.UiLanguage);
+        try
+        {
+            await _profiles.SwitchAsync(SelectedProfile.Id).ConfigureAwait(true);
+        }
+        catch (SettingsProfileException ex)
+        {
+            await Views.SimpleConfirmDialog.ShowAsync(
+                owner,
+                _l.Get("Profiles.Confirm.TitleGeneric"),
+                Views.SettingsProfileUi.LocalizeError(ex, _l));
+            RefreshProfileChoices();
+            return false;
+        }
+
+        ProfileSwitchedOnLastClose = true;
+        LanguageChangedOnProfileSwitch = !string.Equals(
+            previousLanguage,
+            LocalizationCulture.NormalizeLanguageCode(_settings.Current.UiLanguage),
+            StringComparison.OrdinalIgnoreCase);
+        return true;
+    }
+
+    public async Task CreateProfileAsync(Window owner, bool clonePreferred)
+    {
+        if (_profiles is null)
+            return;
+
+        var created = await new Views.NewSettingsProfileWindow(
+                _profiles,
+                _l,
+                _profiles.ActiveProfileId,
+                clonePreferred)
+            .ShowDialog<Views.NewSettingsProfileResult?>(owner);
+        if (created is null)
+            return;
+
+        RefreshProfileChoices();
+        if (!created.SwitchAfterCreate)
+            return;
+
+        SelectedProfile = ProfileChoices.FirstOrDefault(p => p.Id == created.ProfileId);
+        if (await TrySwitchSelectedProfileAsync(owner).ConfigureAwait(true))
+            owner.Close(true);
+    }
+
+    public async Task RenameActiveProfileAsync(Window owner)
+    {
+        if (_profiles is null)
+            return;
+
+        var renamed = await new Views.RenameSettingsProfileWindow(
+                _profiles,
+                _l,
+                _profiles.ActiveProfileId,
+                _profiles.ActiveProfileName)
+            .ShowDialog<bool>(owner);
+        if (renamed)
+            RefreshProfileChoices();
+    }
+
+    public async Task DeleteActiveProfileAsync(Window owner)
+    {
+        if (_profiles is null)
+            return;
+
+        if (_profiles.Profiles.Count <= 1)
+        {
+            await Views.SimpleConfirmDialog.ShowAsync(
+                owner,
+                _l.Get("Profiles.Delete.Title"),
+                _l.Get("Profiles.Error.LastProfile"));
+            return;
+        }
+
+        var currentId = _profiles.ActiveProfileId;
+        var fallback = _profiles.Profiles.First(p => p.Id != currentId);
+        if (!await Views.SimpleConfirmDialog.ShowAsync(
+                owner,
+                _l.Get("Profiles.Delete.Title"),
+                _l.Get("Profiles.Delete.ActiveMessage", _profiles.ActiveProfileName, fallback.Name)))
+            return;
+
+        SelectedProfile = ProfileChoices.FirstOrDefault(p => p.Id == fallback.Id);
+        if (!await TrySwitchSelectedProfileAsync(owner).ConfigureAwait(true))
+            return;
+
+        _profiles.Delete(currentId);
+        owner.Close(true);
+    }
+
+    public async Task ManageProfilesAsync(Window owner)
+    {
+        if (_profiles is null)
+            return;
+
+        var managed = await new Views.ManageSettingsProfilesWindow(_profiles, _l)
+            .ShowDialog<Views.ManageSettingsProfilesResult?>(owner);
+        RefreshProfileChoices();
+        if (string.IsNullOrWhiteSpace(managed?.SwitchToProfileId)
+            || managed.SwitchToProfileId == _profiles.ActiveProfileId)
+            return;
+
+        var deleteAfter = managed.DeleteAfterSwitchId;
+        SelectedProfile = ProfileChoices.FirstOrDefault(p => p.Id == managed.SwitchToProfileId);
+        if (await TrySwitchSelectedProfileAsync(owner).ConfigureAwait(true))
+        {
+            if (!string.IsNullOrWhiteSpace(deleteAfter) && deleteAfter != _profiles.ActiveProfileId)
+                _profiles.Delete(deleteAfter);
+            owner.Close(true);
+        }
+    }
 
     [RelayCommand(CanExecute = nameof(CanTestVoiceAnnouncement))]
     private async Task TestVoiceAnnouncementAsync()

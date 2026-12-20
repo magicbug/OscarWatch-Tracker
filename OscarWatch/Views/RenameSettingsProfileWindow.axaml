@@ -1,0 +1,32 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:OscarWatch.Localization"
+        x:Class="OscarWatch.Views.RenameSettingsProfileWindow"
+        Title="{loc:Localize Key=Profiles.Rename.Title}"
+        Width="400"
+        SizeToContent="Height"
+        MinWidth="360"
+        WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="16">
+    <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,16,0,0">
+      <TextBlock x:Name="ErrorText"
+                 TextWrapping="Wrap"
+                 Foreground="#FFC07070"
+                 IsVisible="False" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+        <Button Content="{loc:Localize Key=Common.Cancel}"
+                Classes="dialog-footer"
+                Click="OnCancelClick"
+                IsCancel="True" />
+        <Button Content="{loc:Localize Key=Common.Rename}"
+                Classes="dialog-footer accent"
+                Click="OnRenameClick"
+                IsDefault="True" />
+      </StackPanel>
+    </StackPanel>
+    <StackPanel Spacing="8">
+      <TextBlock Text="{loc:Localize Key=Profiles.New.Name}" />
+      <TextBox x:Name="NameBox" MaxLength="60" />
+    </StackPanel>
+  </DockPanel>
+</Window>

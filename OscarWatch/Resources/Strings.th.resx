@@ -555,15 +555,15 @@ LOS: {2}
     <value>แทนที่การตั้งค่าหรือไม่?</value>
   </data>
   <data name="File.Import.Settings.ConfirmMessage">
-    <value>การนำเข้าจะแทนที่การตั้งค่าปัจจุบันทั้งหมดด้วยไฟล์ที่เลือก พอร์ต COM, อุปกรณ์เสียง และค่าเฉพาะเครื่องอาจต้องปรับบนเครื่องนี้ คีย์ API ในไฟล์จะถูกกู้คืนตามที่เก็บไว้
+    <value>การนำเข้าจะแทนที่โปรไฟล์ที่ใช้อยู่ด้วยไฟล์ที่เลือก โปรไฟล์อื่นจะไม่เปลี่ยน พอร์ต COM อุปกรณ์เสียง และค่าเฉพาะเครื่องอื่นอาจต้องปรับบนพีซีนี้ คีย์ API ในไฟล์จะถูกคืนค่าตามที่บันทึกไว้
 
-ดำเนินการต่อหรือไม่?</value>
+ดำเนินการต่อหรือไม่</value>
   </data>
   <data name="File.Export.Settings.Success">
-    <value>ส่งออกการตั้งค่าแล้ว</value>
+    <value>ส่งออกการตั้งค่าของโปรไฟล์ที่ใช้อยู่แล้ว</value>
   </data>
   <data name="File.Import.Settings.Success">
-    <value>นำเข้าการตั้งค่าแล้ว</value>
+    <value>นำเข้าการตั้งค่าของโปรไฟล์ที่ใช้อยู่แล้ว</value>
   </data>
   <data name="File.Export.TransponderDatabase.Title">
     <value>ส่งออกฐานข้อมูลทรานสปอนเดอร์</value>
@@ -8790,5 +8790,164 @@ LOS: {2}
   </data>
   <data name="Ssdv.Status.NoLiveInput" xml:space="preserve">
     <value>ยังไม่ได้เปิดใช้อินพุตสด — เลือกโปรไฟล์เสียงหรือเปิดใช้อินพุตแพ็กเก็ต UDP</value>
+  </data>
+  <data name="Common.New">
+    <value>ใหม่</value>
+  </data>
+  <data name="Common.Clone">
+    <value>คัดลอก</value>
+  </data>
+  <data name="Common.Rename">
+    <value>เปลี่ยนชื่อ</value>
+  </data>
+  <data name="Profiles.New.Title">
+    <value>โปรไฟล์ใหม่</value>
+  </data>
+  <data name="Profiles.New.Name">
+    <value>ชื่อ</value>
+  </data>
+  <data name="Profiles.New.StartFrom">
+    <value>เริ่มจาก</value>
+  </data>
+  <data name="Profiles.New.Fresh">
+    <value>การตั้งค่าใหม่</value>
+  </data>
+  <data name="Profiles.New.Clone">
+    <value>คัดลอกโปรไฟล์ที่มีอยู่</value>
+  </data>
+  <data name="Profiles.New.Create">
+    <value>สร้าง</value>
+  </data>
+  <data name="Profiles.New.CreateAndSwitch">
+    <value>สร้างแล้วสลับ</value>
+  </data>
+  <data name="Profiles.Rename.Title">
+    <value>เปลี่ยนชื่อโปรไฟล์</value>
+  </data>
+  <data name="Profiles.Manage.Title">
+    <value>โปรไฟล์</value>
+  </data>
+  <data name="Profiles.Manage.Header">
+    <value>ชื่อ              สัญญาณเรียกขาน   กริด    วิทยุ</value>
+  </data>
+  <data name="Profiles.Manage.Name">
+    <value>ชื่อ</value>
+  </data>
+  <data name="Profiles.Manage.Callsign">
+    <value>สัญญาณเรียกขาน</value>
+  </data>
+  <data name="Profiles.Manage.Grid">
+    <value>กริด</value>
+  </data>
+  <data name="Profiles.Manage.Radio">
+    <value>วิทยุ</value>
+  </data>
+  <data name="Profiles.Manage.Switch">
+    <value>สลับไปยังรายการที่เลือก</value>
+  </data>
+  <data name="Profiles.Manage.Active">
+    <value>ปัจจุบัน</value>
+  </data>
+  <data name="Profiles.Switch.Title">
+    <value>สลับโปรไฟล์</value>
+  </data>
+  <data name="Profiles.Switch.New">
+    <value>โปรไฟล์ใหม่</value>
+  </data>
+  <data name="Profiles.Switch.Manage">
+    <value>จัดการโปรไฟล์</value>
+  </data>
+  <data name="Profiles.Confirm.Title">
+    <value>สลับไปที่ {0} หรือไม่</value>
+  </data>
+  <data name="Profiles.Confirm.TitleGeneric">
+    <value>สลับโปรไฟล์</value>
+  </data>
+  <data name="Profiles.Confirm.Intro">
+    <value>สลับไปที่ {0} หรือไม่</value>
+  </data>
+  <data name="Profiles.Confirm.Station">
+    <value>สถานี   {0} / {1}  -&gt;  {2} / {3}</value>
+  </data>
+  <data name="Profiles.Confirm.Callsign">
+    <value>สัญญาณเรียกขาน  {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Radio">
+    <value>วิทยุ     {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Rotator">
+    <value>โรเตเตอร์   {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Cloudlog">
+    <value>Cloudlog  {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Reload">
+    <value>OscarWatch จะโหลดการตั้งค่าของโปรไฟล์นี้ใหม่ และเชื่อมต่อวิทยุ โรเตเตอร์ และ GPS อีกครั้ง</value>
+  </data>
+  <data name="Profiles.Confirm.Switch">
+    <value>สลับ</value>
+  </data>
+  <data name="Profiles.Confirm.On">
+    <value>เปิด</value>
+  </data>
+  <data name="Profiles.Confirm.Off">
+    <value>ปิด</value>
+  </data>
+  <data name="Profiles.Confirm.Recording">
+    <value>กำลังบันทึกการผ่าน หากโปรไฟล์ใหม่ปิดการบันทึก การสลับจะหยุดการบันทึก</value>
+  </data>
+  <data name="Profiles.Confirm.Cat">
+    <value>CAT ของวิทยุเชื่อมต่ออยู่ และจะตัดแล้วเชื่อมต่อใหม่</value>
+  </data>
+  <data name="Profiles.Confirm.DiscardSettings">
+    <value>การเปลี่ยนแปลงในการตั้งค่าที่ยังไม่ได้บันทึกจะถูกทิ้ง</value>
+  </data>
+  <data name="Profiles.Error.NameRequired">
+    <value>กรอกชื่อโปรไฟล์</value>
+  </data>
+  <data name="Profiles.Error.NameDuplicate">
+    <value>มีโปรไฟล์ชื่อนี้อยู่แล้ว</value>
+  </data>
+  <data name="Profiles.Error.NotFound">
+    <value>ไม่พบโปรไฟล์นั้น</value>
+  </data>
+  <data name="Profiles.Error.Unreadable">
+    <value>อ่านไฟล์โปรไฟล์นั้นไม่ได้</value>
+  </data>
+  <data name="Profiles.Error.LastProfile">
+    <value>ลบโปรไฟล์สุดท้ายที่เหลืออยู่ไม่ได้</value>
+  </data>
+  <data name="Profiles.Error.PersistBlocked">
+    <value>บันทึกการตั้งค่าไม่ได้ จึงเปลี่ยนโปรไฟล์ไม่ได้</value>
+  </data>
+  <data name="Profiles.Error.DeleteActive">
+    <value>สลับไปโปรไฟล์อื่นก่อนลบโปรไฟล์ที่ใช้อยู่</value>
+  </data>
+  <data name="Profiles.Error.SettingsOpen">
+    <value>ปิดการตั้งค่าก่อนสลับโปรไฟล์จากแถบสถานะ</value>
+  </data>
+  <data name="Profiles.Delete.Title">
+    <value>ลบโปรไฟล์</value>
+  </data>
+  <data name="Profiles.Delete.Message">
+    <value>ลบโปรไฟล์ {0} หรือไม่ การกระทำนี้ย้อนกลับไม่ได้</value>
+  </data>
+  <data name="Profiles.Delete.ActiveMessage">
+    <value>ลบโปรไฟล์ {0} หรือไม่ OscarWatch จะสลับไปที่ {1} ก่อน</value>
+  </data>
+  <data name="Profiles.Radio.None">
+    <value>ไม่มี</value>
+  </data>
+  <data name="Profiles.StatusBar">
+    <value>โปรไฟล์: {0}</value>
+  </data>
+  <data name="Profiles.StatusBar.Tooltip">
+    <value>สลับโปรไฟล์การตั้งค่า</value>
+  </data>
+  <data name="Settings.Profile.Label">
+    <value>โปรไฟล์</value>
+  </data>
+  <data name="Settings.Profile.Note">
+    <value>โปรไฟล์เก็บสถานี วิทยุ โรเตเตอร์ GPS การบันทึก การเชื่อมต่อ ดาวเทียม และเค้าโครงหน้าต่างนี้ สร้างโปรไฟล์ใหม่หรือคัดลอกโปรไฟล์ที่มีอยู่ได้</value>
   </data>
 </root>

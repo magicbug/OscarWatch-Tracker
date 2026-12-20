@@ -296,6 +296,15 @@
                      Foreground="{DynamicResource GpsWarnBrush}"
                      ToolTip.Tip="{Binding SatelliteLinkStatusTooltip}" />
         </StackPanel>
+        <Button DockPanel.Dock="Left"
+                Margin="0,0,10,0"
+                Padding="6,2"
+                MinHeight="22"
+                FontSize="11"
+                IsVisible="{Binding ShowProfileSwitcher}"
+                Content="{Binding ProfileStatusText}"
+                Command="{Binding OpenProfileSwitcherCommand}"
+                ToolTip.Tip="{loc:Localize Key=Profiles.StatusBar.Tooltip}" />
         <TextBlock Text="{Binding StatusText}"
                    VerticalAlignment="Center"
                    Foreground="{DynamicResource ThemeForegroundBrush}" />

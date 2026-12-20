@@ -555,15 +555,15 @@ Durasi: {4}</value>
     <value>Ganti Pengaturan?</value>
   </data>
   <data name="File.Import.Settings.ConfirmMessage">
-    <value>Impor mengganti semua pengaturan saat ini dengan berkas yang dipilih. Port COM, perangkat audio, dan nilai khusus mesin lain mungkin perlu disesuaikan di PC ini. Kunci API dalam berkas dipulihkan sebagaimana tersimpan.
+    <value>Impor mengganti profil aktif dengan berkas yang dipilih. Profil lain tidak berubah. Port COM, perangkat audio, dan nilai khusus komputer lain mungkin perlu disesuaikan di PC ini. Kunci API dalam berkas dipulihkan seperti tersimpan.
 
 Lanjutkan?</value>
   </data>
   <data name="File.Export.Settings.Success">
-    <value>Pengaturan diekspor.</value>
+    <value>Pengaturan profil aktif diekspor.</value>
   </data>
   <data name="File.Import.Settings.Success">
-    <value>Pengaturan diimpor.</value>
+    <value>Pengaturan profil aktif diimpor.</value>
   </data>
   <data name="File.Export.TransponderDatabase.Title">
     <value>Ekspor Basis Data Transponder</value>
@@ -8790,5 +8790,164 @@ Terbaru: {1} ({2})</value>
   </data>
   <data name="Ssdv.Status.NoLiveInput" xml:space="preserve">
     <value>Tidak ada input langsung yang aktif — pilih profil audio atau aktifkan input paket UDP.</value>
+  </data>
+  <data name="Common.New">
+    <value>Baru</value>
+  </data>
+  <data name="Common.Clone">
+    <value>Klon</value>
+  </data>
+  <data name="Common.Rename">
+    <value>Ganti nama</value>
+  </data>
+  <data name="Profiles.New.Title">
+    <value>Profil baru</value>
+  </data>
+  <data name="Profiles.New.Name">
+    <value>Nama</value>
+  </data>
+  <data name="Profiles.New.StartFrom">
+    <value>Mulai dari</value>
+  </data>
+  <data name="Profiles.New.Fresh">
+    <value>Pengaturan baru</value>
+  </data>
+  <data name="Profiles.New.Clone">
+    <value>Klon profil yang ada</value>
+  </data>
+  <data name="Profiles.New.Create">
+    <value>Buat</value>
+  </data>
+  <data name="Profiles.New.CreateAndSwitch">
+    <value>Buat dan beralih</value>
+  </data>
+  <data name="Profiles.Rename.Title">
+    <value>Ganti nama profil</value>
+  </data>
+  <data name="Profiles.Manage.Title">
+    <value>Profil</value>
+  </data>
+  <data name="Profiles.Manage.Header">
+    <value>Nama              Tanda panggil   Grid    Radio</value>
+  </data>
+  <data name="Profiles.Manage.Name">
+    <value>Nama</value>
+  </data>
+  <data name="Profiles.Manage.Callsign">
+    <value>Tanda panggil</value>
+  </data>
+  <data name="Profiles.Manage.Grid">
+    <value>Grid</value>
+  </data>
+  <data name="Profiles.Manage.Radio">
+    <value>Radio</value>
+  </data>
+  <data name="Profiles.Manage.Switch">
+    <value>Beralih ke yang dipilih</value>
+  </data>
+  <data name="Profiles.Manage.Active">
+    <value>Saat ini</value>
+  </data>
+  <data name="Profiles.Switch.Title">
+    <value>Beralih profil</value>
+  </data>
+  <data name="Profiles.Switch.New">
+    <value>Profil baru</value>
+  </data>
+  <data name="Profiles.Switch.Manage">
+    <value>Kelola profil</value>
+  </data>
+  <data name="Profiles.Confirm.Title">
+    <value>Beralih ke {0}?</value>
+  </data>
+  <data name="Profiles.Confirm.TitleGeneric">
+    <value>Beralih profil</value>
+  </data>
+  <data name="Profiles.Confirm.Intro">
+    <value>Beralih ke {0}?</value>
+  </data>
+  <data name="Profiles.Confirm.Station">
+    <value>Stasiun   {0} / {1}  -&gt;  {2} / {3}</value>
+  </data>
+  <data name="Profiles.Confirm.Callsign">
+    <value>Tanda panggil  {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Radio">
+    <value>Radio     {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Rotator">
+    <value>Rotator   {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Cloudlog">
+    <value>Cloudlog  {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Reload">
+    <value>OscarWatch akan memuat ulang pengaturan profil ini dan menyambungkan ulang radio, rotator, dan GPS.</value>
+  </data>
+  <data name="Profiles.Confirm.Switch">
+    <value>Beralih</value>
+  </data>
+  <data name="Profiles.Confirm.On">
+    <value>aktif</value>
+  </data>
+  <data name="Profiles.Confirm.Off">
+    <value>nonaktif</value>
+  </data>
+  <data name="Profiles.Confirm.Recording">
+    <value>Perekaman lintasan sedang berjalan. Beralih akan menghentikannya jika profil baru mematikan perekaman.</value>
+  </data>
+  <data name="Profiles.Confirm.Cat">
+    <value>CAT radio tersambung dan akan diputus lalu disambungkan lagi.</value>
+  </data>
+  <data name="Profiles.Confirm.DiscardSettings">
+    <value>Perubahan Pengaturan yang belum disimpan akan dibuang.</value>
+  </data>
+  <data name="Profiles.Error.NameRequired">
+    <value>Masukkan nama profil.</value>
+  </data>
+  <data name="Profiles.Error.NameDuplicate">
+    <value>Profil dengan nama itu sudah ada.</value>
+  </data>
+  <data name="Profiles.Error.NotFound">
+    <value>Profil itu tidak ditemukan.</value>
+  </data>
+  <data name="Profiles.Error.Unreadable">
+    <value>Berkas profil itu tidak dapat dibaca.</value>
+  </data>
+  <data name="Profiles.Error.LastProfile">
+    <value>Profil terakhir yang tersisa tidak dapat dihapus.</value>
+  </data>
+  <data name="Profiles.Error.PersistBlocked">
+    <value>Pengaturan tidak dapat disimpan, jadi profil tidak dapat diubah.</value>
+  </data>
+  <data name="Profiles.Error.DeleteActive">
+    <value>Beralih ke profil lain sebelum menghapus profil aktif.</value>
+  </data>
+  <data name="Profiles.Error.SettingsOpen">
+    <value>Tutup Pengaturan sebelum beralih profil dari bilah status.</value>
+  </data>
+  <data name="Profiles.Delete.Title">
+    <value>Hapus profil</value>
+  </data>
+  <data name="Profiles.Delete.Message">
+    <value>Hapus profil {0}? Tindakan ini tidak dapat dibatalkan.</value>
+  </data>
+  <data name="Profiles.Delete.ActiveMessage">
+    <value>Hapus profil {0}? OscarWatch akan beralih ke {1} terlebih dahulu.</value>
+  </data>
+  <data name="Profiles.Radio.None">
+    <value>tidak ada</value>
+  </data>
+  <data name="Profiles.StatusBar">
+    <value>Profil: {0}</value>
+  </data>
+  <data name="Profiles.StatusBar.Tooltip">
+    <value>Beralih profil pengaturan</value>
+  </data>
+  <data name="Settings.Profile.Label">
+    <value>Profil</value>
+  </data>
+  <data name="Settings.Profile.Note">
+    <value>Profil menyimpan stasiun, radio, rotator, GPS, perekaman, integrasi, satelit, dan tata letak jendela ini. Buat profil baru atau klon profil yang ada.</value>
   </data>
 </root>

@@ -134,7 +134,7 @@
     <value>Einstellungen zurücksetzen</value>
   </data>
   <data name="Reset.Hint">
-    <value>Letzter Ausweg. Verschiebt settings.json und ihre Sicherungen in einen datierten Ordner, sodass OscarWatch mit Standardeinstellungen startet. Es wird nichts gelöscht.</value>
+    <value>Letzter Ausweg. Verschiebt settings.json, ihre Sicherungen und benannte Einstellungsprofile in einen datierten Ordner, sodass OscarWatch mit Standardeinstellungen startet. Es wird nichts gelöscht.</value>
   </data>
   <data name="Action.PutSettingsAside">
     <value>Einstellungen beiseitelegen</value>
@@ -159,7 +159,7 @@ Rotor: {1}
 GPS: {2}</value>
   </data>
   <data name="Confirm.PutSettingsAside">
-    <value>settings.json und ihre Sicherungen nach {0} verschieben? OscarWatch startet dann mit Standardeinstellungen.</value>
+    <value>settings.json, ihre Sicherungen und benannte Einstellungsprofile nach {0} verschieben? OscarWatch startet dann mit Standardeinstellungen.</value>
   </data>
   <data name="Result.Closed">
     <value>OscarWatch wurde beendet.</value>

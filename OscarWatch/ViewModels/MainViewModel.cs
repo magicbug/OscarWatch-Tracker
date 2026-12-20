@@ -34,6 +34,8 @@ public partial class MainViewModel : ViewModelBase
 {
     private static readonly ILogger Log = Serilog.Log.ForContext<MainViewModel>();
     private readonly ISettingsService _settings;
+    private readonly ISettingsProfileService? _profiles;
+    private bool _settingsWindowOpen;
     private readonly ITleService _tleService;
     private readonly TrackingOrchestrator _tracking;
     private readonly ILiveTrackingService _liveTracking;
@@ -286,6 +288,12 @@ public partial class MainViewModel : ViewModelBase
 
     public bool GpsNoFix => ShowGpsStatus && !GpsHasFix;
 
+    [ObservableProperty]
+    private bool _showProfileSwitcher;
+
+    [ObservableProperty]
+    private string _profileStatusText = "";
+
     public bool GpsTimeInactive => ShowGpsTimeStatus && !GpsTimeActive;
 
     [ObservableProperty]
@@ -515,6 +523,7 @@ public partial class MainViewModel : ViewModelBase
         FrequencyOverlayViewModel frequencies,
         DxStationOverlayViewModel dxStation,
         LiveTrackerSnapshotProvider trackerSnapshot,
+        ISettingsProfileService? profiles = null,
         CwKeyerService? cwKeyer = null,
         CwUplinkAlignService? cwUplinkAlign = null)
     {
@@ -524,6 +533,9 @@ public partial class MainViewModel : ViewModelBase
         _cwUplinkAlign = cwUplinkAlign;
         _statusText = _l.Get("Status.LoadingSettings");
         _settings = settings;
+        _profiles = profiles;
+        if (_profiles is not null)
+            _profiles.Changed += RefreshProfileStatus;
         _tleService = tleService;
         _tracking = tracking;
         _liveTracking = liveTracking;
@@ -1203,6 +1215,8 @@ public partial class MainViewModel : ViewModelBase
         try
         {
             await _settings.LoadAsync().ConfigureAwait(false);
+            _profiles?.EnsureInitialized();
+            RefreshProfileStatus();
             return true;
         }
         catch (Exception ex)
@@ -3692,23 +3706,141 @@ public partial class MainViewModel : ViewModelBase
             if (App.MainWindow is null)
                 return;
 
+            _settingsWindowOpen = true;
             var saved = await window.ShowDialog<bool?>(App.MainWindow) == true;
 
-            if (saved)
+            if (saved || vm.ProfileSwitchedOnLastClose)
             {
                 await ApplyPersistedSettingsAsync().ConfigureAwait(true);
 
-                if (vm.LanguageChangedOnLastSave
+                if ((vm.LanguageChangedOnLastSave || vm.LanguageChangedOnProfileSwitch)
                     && await LanguageRestartWindow.ShowAsync(App.MainWindow).ConfigureAwait(true))
                 {
                     AppRestart.Request();
                 }
             }
+
+            RefreshProfileStatus();
         }
         finally
         {
+            _settingsWindowOpen = false;
             vm.Dispose();
         }
+    }
+
+    [RelayCommand]
+    private async Task OpenProfileSwitcherAsync()
+    {
+        if (_profiles is null || App.MainWindow is null)
+            return;
+
+        if (_settingsWindowOpen)
+        {
+            await SimpleConfirmDialog.ShowAsync(
+                App.MainWindow,
+                _l.Get("Profiles.Confirm.TitleGeneric"),
+                _l.Get("Profiles.Error.SettingsOpen"));
+            return;
+        }
+
+        var target = await SettingsProfileUi.PromptSwitchTargetAsync(App.MainWindow, _profiles, _l)
+            .ConfigureAwait(true);
+        if (string.IsNullOrWhiteSpace(target?.SwitchToProfileId) || target.SwitchToProfileId == _profiles.ActiveProfileId)
+        {
+            RefreshProfileStatus();
+            return;
+        }
+
+        var previousId = _profiles.ActiveProfileId;
+        await SwitchToProfileAsync(target.SwitchToProfileId, discardUnsavedSettings: false).ConfigureAwait(true);
+        if (!string.IsNullOrWhiteSpace(target.DeleteAfterSwitchId)
+            && target.DeleteAfterSwitchId == previousId
+            && _profiles.ActiveProfileId != previousId)
+        {
+            _profiles.Delete(previousId);
+            RefreshProfileStatus();
+        }
+    }
+
+    [RelayCommand]
+    private async Task OpenManageProfilesAsync()
+    {
+        if (_profiles is null || App.MainWindow is null)
+            return;
+
+        var managed = await new ManageSettingsProfilesWindow(_profiles, _l)
+            .ShowDialog<ManageSettingsProfilesResult?>(App.MainWindow);
+        RefreshProfileStatus();
+        if (!string.IsNullOrWhiteSpace(managed?.SwitchToProfileId)
+            && managed.SwitchToProfileId != _profiles.ActiveProfileId)
+        {
+            var previousId = _profiles.ActiveProfileId;
+            await SwitchToProfileAsync(managed.SwitchToProfileId, discardUnsavedSettings: false)
+                .ConfigureAwait(true);
+            if (!string.IsNullOrWhiteSpace(managed.DeleteAfterSwitchId)
+                && managed.DeleteAfterSwitchId == previousId
+                && _profiles.ActiveProfileId != previousId)
+            {
+                _profiles.Delete(previousId);
+                RefreshProfileStatus();
+            }
+        }
+    }
+
+    internal async Task SwitchToProfileAsync(string profileId, bool discardUnsavedSettings)
+    {
+        if (_profiles is null || App.MainWindow is null)
+            return;
+
+        var recordingActive = _recording.IsRecording && !AudioRecordingSessions.IsManualTest(_recording);
+        var catConnected = _rig.GetStatus().IsConnected;
+        if (!await SettingsProfileUi.ConfirmSwitchAsync(
+                App.MainWindow,
+                _profiles,
+                _l,
+                profileId,
+                recordingActive,
+                catConnected,
+                discardUnsavedSettings).ConfigureAwait(true))
+            return;
+
+        var previousLanguage = LocalizationCulture.NormalizeLanguageCode(_settings.Current.UiLanguage);
+        try
+        {
+            await _profiles.SwitchAsync(profileId).ConfigureAwait(true);
+        }
+        catch (SettingsProfileException ex)
+        {
+            await SimpleConfirmDialog.ShowAsync(
+                App.MainWindow,
+                _l.Get("Profiles.Confirm.TitleGeneric"),
+                SettingsProfileUi.LocalizeError(ex, _l));
+            return;
+        }
+
+        await ApplyPersistedSettingsAsync().ConfigureAwait(true);
+        RefreshProfileStatus();
+
+        var newLanguage = LocalizationCulture.NormalizeLanguageCode(_settings.Current.UiLanguage);
+        if (!string.Equals(previousLanguage, newLanguage, StringComparison.OrdinalIgnoreCase)
+            && await LanguageRestartWindow.ShowAsync(App.MainWindow).ConfigureAwait(true))
+        {
+            AppRestart.Request();
+        }
+    }
+
+    private void RefreshProfileStatus()
+    {
+        if (_profiles is null)
+        {
+            ShowProfileSwitcher = false;
+            ProfileStatusText = "";
+            return;
+        }
+
+        ShowProfileSwitcher = _profiles.HasMultipleProfiles;
+        ProfileStatusText = _l.Get("Profiles.StatusBar", _profiles.ActiveProfileName);
     }
 
     private async Task OpenSatelliteStatusReportAsync()
@@ -4156,6 +4288,7 @@ public partial class MainViewModel : ViewModelBase
         Tick();
         if (_settings.Current.Rig.Enabled && !ShowComPortConflict)
             RefreshRigFromOverlay(reinitializePass: true);
+        RefreshProfileStatus();
     }
 
     private void ConfigureTleAutoUpdateTimer()

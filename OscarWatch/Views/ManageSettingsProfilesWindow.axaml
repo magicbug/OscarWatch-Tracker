@@ -1,0 +1,48 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:OscarWatch.Localization"
+        x:Class="OscarWatch.Views.ManageSettingsProfilesWindow"
+        Title="{loc:Localize Key=Profiles.Manage.Title}"
+        Width="640"
+        Height="380"
+        MinWidth="560"
+        MinHeight="320"
+        WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="16">
+    <StackPanel DockPanel.Dock="Bottom"
+                Orientation="Horizontal"
+                HorizontalAlignment="Right"
+                Spacing="8"
+                Margin="0,12,0,0">
+      <Button Content="{loc:Localize Key=Common.Close}"
+              Classes="dialog-footer"
+              Click="OnCloseClick"
+              IsCancel="True" />
+    </StackPanel>
+    <DockPanel>
+      <StackPanel DockPanel.Dock="Bottom"
+                  Orientation="Horizontal"
+                  Spacing="8"
+                  Margin="0,12,0,0">
+        <Button Content="{loc:Localize Key=Common.New}" Click="OnNewClick" />
+        <Button Content="{loc:Localize Key=Common.Clone}" Click="OnCloneClick" />
+        <Button Content="{loc:Localize Key=Common.Rename}" Click="OnRenameClick" />
+        <Button Content="{loc:Localize Key=Common.Delete}" Click="OnDeleteClick" />
+        <Button Content="{loc:Localize Key=Profiles.Manage.Switch}" Click="OnSwitchClick" />
+      </StackPanel>
+      <TextBlock DockPanel.Dock="Bottom"
+                 x:Name="ErrorText"
+                 Margin="0,8,0,0"
+                 TextWrapping="Wrap"
+                 Foreground="#FFC07070"
+                 IsVisible="False" />
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top"
+                   Margin="4,0,4,6"
+                   FontWeight="SemiBold"
+                   Text="{loc:Localize Key=Profiles.Manage.Header}" />
+        <ListBox x:Name="ProfileList" />
+      </DockPanel>
+    </DockPanel>
+  </DockPanel>
+</Window>

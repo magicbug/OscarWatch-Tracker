@@ -206,6 +206,7 @@ internal static class SettingsFile
         if (File.Exists(path))
             BackUp(path);
         WriteAtomic(path, contents);
+        RestoreProfilesBesideBackup(path, backupPath);
         return RestoreBackupResult.Restored;
     }
 
@@ -305,9 +306,10 @@ internal static class SettingsFile
     }
 
     /// <summary>
-    /// Moves settings.json and every file the tracker would restore from (<c>.bak</c>, <c>.bak-*</c>,
-    /// <c>.restored-from-bak-*</c>) into a dated folder. Leaving those beside settings.json would let the tracker
-    /// bring the old settings straight back. Returns the folder, or null when there was nothing to move.
+    /// Moves settings.json, named settings profiles, and every file the tracker would restore from
+    /// (<c>.bak</c>, <c>.bak-*</c>, <c>.restored-from-bak-*</c>) into a dated folder. Leaving those beside
+    /// settings.json would let the tracker bring the old settings straight back. Returns the folder, or null
+    /// when there was nothing to move.
     /// </summary>
     public static string? PutAside(string path, DateTime utcNow)
     {
@@ -316,7 +318,10 @@ internal static class SettingsFile
             return null;
 
         var files = EnumerateSettingsFiles(path).Where(File.Exists).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        if (files.Count == 0)
+        var profileFiles = EnumerateProfileFiles(directory).Where(File.Exists).ToList();
+        var profilesDirectory = Path.Combine(directory, "profiles");
+        var hasProfilesDirectory = Directory.Exists(profilesDirectory);
+        if (files.Count == 0 && profileFiles.Count == 0 && !hasProfilesDirectory)
             return null;
 
         var folder = Path.Combine(directory, "settings-aside-" + utcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture));
@@ -326,6 +331,10 @@ internal static class SettingsFile
         Directory.CreateDirectory(folder);
         foreach (var file in files)
             File.Move(file, Path.Combine(folder, Path.GetFileName(file)));
+        foreach (var file in profileFiles)
+            File.Move(file, Path.Combine(folder, Path.GetFileName(file)));
+        if (hasProfilesDirectory)
+            Directory.Move(profilesDirectory, Path.Combine(folder, "profiles"));
 
         return folder;
     }
@@ -379,6 +388,67 @@ internal static class SettingsFile
             yield return file;
         foreach (var file in Directory.EnumerateFiles(directory, name + ".restored-from-bak-*"))
             yield return file;
+    }
+
+    private static IEnumerable<string> EnumerateProfileFiles(string directory)
+    {
+        yield return Path.Combine(directory, "profiles.json");
+        yield return Path.Combine(directory, "profiles.json.bak");
+        yield return Path.Combine(directory, "profiles.json.tmp");
+    }
+
+    /// <summary>
+    /// When the backup lives in a <c>settings-aside-*</c> folder, copy that folder's profile files back
+    /// so named profiles return with the restored live settings.
+    /// </summary>
+    private static void RestoreProfilesBesideBackup(string settingsPath, string backupPath)
+    {
+        var asideFolder = Path.GetDirectoryName(backupPath);
+        var directory = Path.GetDirectoryName(settingsPath);
+        if (string.IsNullOrEmpty(asideFolder) || string.IsNullOrEmpty(directory))
+            return;
+        if (!Path.GetFileName(asideFolder).StartsWith("settings-aside-", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        var asideProfiles = Path.Combine(asideFolder, "profiles.json");
+        var asideProfilesDirectory = Path.Combine(asideFolder, "profiles");
+        if (!File.Exists(asideProfiles) && !Directory.Exists(asideProfilesDirectory))
+            return;
+
+        var stamp = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+        var replaced = Path.Combine(directory, "profiles-replaced-" + stamp);
+        var movedCurrent = false;
+        foreach (var file in EnumerateProfileFiles(directory).Where(File.Exists))
+        {
+            Directory.CreateDirectory(replaced);
+            File.Move(file, Path.Combine(replaced, Path.GetFileName(file)));
+            movedCurrent = true;
+        }
+
+        var liveProfilesDirectory = Path.Combine(directory, "profiles");
+        if (Directory.Exists(liveProfilesDirectory))
+        {
+            Directory.CreateDirectory(replaced);
+            Directory.Move(liveProfilesDirectory, Path.Combine(replaced, "profiles"));
+            movedCurrent = true;
+        }
+
+        if (!movedCurrent && Directory.Exists(replaced))
+            Directory.Delete(replaced, recursive: true);
+
+        foreach (var file in EnumerateProfileFiles(asideFolder).Where(File.Exists))
+            File.Copy(file, Path.Combine(directory, Path.GetFileName(file)), overwrite: true);
+        if (Directory.Exists(asideProfilesDirectory))
+            CopyDirectory(asideProfilesDirectory, liveProfilesDirectory);
+    }
+
+    private static void CopyDirectory(string source, string destination)
+    {
+        Directory.CreateDirectory(destination);
+        foreach (var file in Directory.EnumerateFiles(source))
+            File.Copy(file, Path.Combine(destination, Path.GetFileName(file)), overwrite: true);
+        foreach (var child in Directory.EnumerateDirectories(source))
+            CopyDirectory(child, Path.Combine(destination, Path.GetFileName(child)));
     }
 
     private static DeviceState ReadRadio(JsonObject? rig)

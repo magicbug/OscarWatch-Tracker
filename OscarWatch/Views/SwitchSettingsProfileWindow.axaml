@@ -1,0 +1,33 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:OscarWatch.Localization"
+        x:Class="OscarWatch.Views.SwitchSettingsProfileWindow"
+        Title="{loc:Localize Key=Profiles.Switch.Title}"
+        Width="420"
+        SizeToContent="Height"
+        MinWidth="380"
+        WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="16">
+    <StackPanel DockPanel.Dock="Bottom"
+                Orientation="Horizontal"
+                HorizontalAlignment="Right"
+                Spacing="8"
+                Margin="0,16,0,0">
+      <Button Content="{loc:Localize Key=Profiles.Switch.New}"
+              Classes="dialog-footer"
+              Click="OnNewClick" />
+      <Button Content="{loc:Localize Key=Profiles.Switch.Manage}"
+              Classes="dialog-footer"
+              Click="OnManageClick" />
+      <Button Content="{loc:Localize Key=Common.Cancel}"
+              Classes="dialog-footer"
+              Click="OnCancelClick"
+              IsCancel="True" />
+      <Button Content="{loc:Localize Key=Profiles.Confirm.Switch}"
+              Classes="dialog-footer accent"
+              Click="OnSwitchClick"
+              IsDefault="True" />
+    </StackPanel>
+    <StackPanel x:Name="ProfileList" Spacing="8" />
+  </DockPanel>
+</Window>

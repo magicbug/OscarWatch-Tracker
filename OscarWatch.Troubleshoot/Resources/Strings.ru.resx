@@ -134,7 +134,7 @@
     <value>Сброс настроек</value>
   </data>
   <data name="Reset.Hint">
-    <value>Крайняя мера. Перемещает settings.json и его резервные копии в папку с датой, чтобы OscarWatch запустился с настройками по умолчанию. Ничего не удаляется.</value>
+    <value>Крайняя мера. Перемещает settings.json, его резервные копии и именованные профили настроек в папку с датой, чтобы OscarWatch запустился с настройками по умолчанию. Ничего не удаляется.</value>
   </data>
   <data name="Action.PutSettingsAside">
     <value>Отложить настройки</value>
@@ -159,7 +159,7 @@
 GPS: {2}</value>
   </data>
   <data name="Confirm.PutSettingsAside">
-    <value>Переместить settings.json и его резервные копии в {0}? OscarWatch запустится с настройками по умолчанию.</value>
+    <value>Переместить settings.json, его резервные копии и именованные профили настроек в {0}? OscarWatch запустится с настройками по умолчанию.</value>
   </data>
   <data name="Result.Closed">
     <value>OscarWatch закрыт.</value>

@@ -8,14 +8,17 @@ namespace OscarWatch.Views;
 
 public static class SimpleConfirmDialog
 {
-    public static async Task<bool> ShowAsync(Window owner, string title, string message)
+    public static Task<bool> ShowAsync(Window owner, string title, string message) =>
+        ShowAsync(owner, title, message, confirmText: null);
+
+    public static async Task<bool> ShowAsync(Window owner, string title, string message, string? confirmText)
     {
         var l = LocalizationService.Instance;
         var result = false;
 
         var okButton = new Button
         {
-            Content = l.Get("Common.Ok"),
+            Content = string.IsNullOrWhiteSpace(confirmText) ? l.Get("Common.Ok") : confirmText,
             MinWidth = 88,
             IsDefault = true
         };

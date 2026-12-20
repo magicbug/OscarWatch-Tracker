@@ -55,6 +55,40 @@
       <TabItem Header="{loc:Localize Key=Settings.Tab.Station}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,8,4,0">
           <StackPanel Spacing="10" MaxWidth="420">
+            <StackPanel Spacing="6" IsVisible="{Binding ShowProfileBar}">
+              <TextBlock Text="{loc:Localize Key=Settings.Profile.Label}" />
+              <ComboBox ItemsSource="{Binding ProfileChoices}"
+                        SelectedItem="{Binding SelectedProfile, Mode=TwoWay}"
+                        HorizontalAlignment="Stretch"
+                        SelectionChanged="OnProfileSelectionChanged">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SettingsViewModel+SettingsProfileChoice">
+                    <TextBlock Text="{Binding Name}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <WrapPanel>
+                <Button Content="{loc:Localize Key=Common.New}"
+                        Margin="0,0,6,6"
+                        Click="OnNewProfileClick" />
+                <Button Content="{loc:Localize Key=Common.Clone}"
+                        Margin="0,0,6,6"
+                        Click="OnCloneProfileClick" />
+                <Button Content="{loc:Localize Key=Common.Rename}"
+                        Margin="0,0,6,6"
+                        Click="OnRenameProfileClick" />
+                <Button Content="{loc:Localize Key=Common.Delete}"
+                        Margin="0,0,6,6"
+                        Click="OnDeleteProfileClick" />
+                <Button Content="{loc:Localize Key=Profiles.Switch.Manage}"
+                        Margin="0,0,6,6"
+                        Click="OnManageProfilesClick" />
+              </WrapPanel>
+              <TextBlock Text="{loc:Localize Key=Settings.Profile.Note}"
+                         FontSize="11"
+                         TextWrapping="Wrap"
+                         Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+            </StackPanel>
             <TextBlock Text="{loc:Localize Key=Settings.Station.DisplayName}" />
             <TextBox Text="{Binding DisplayName, Mode=TwoWay}" />
             <TextBlock Text="{loc:Localize Key=Settings.Station.Callsign}" />

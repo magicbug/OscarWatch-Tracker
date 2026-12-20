@@ -303,6 +303,43 @@ public sealed class TroubleshootSettingsFileTests : IDisposable
     }
 
     [Fact]
+    public void PutAside_also_moves_named_settings_profiles()
+    {
+        File.WriteAllText(SettingsPath, "{}");
+        File.WriteAllText(Path.Combine(_dir, "profiles.json"), """{"activeProfileId":"a","profiles":[]}""");
+        Directory.CreateDirectory(Path.Combine(_dir, "profiles"));
+        File.WriteAllText(Path.Combine(_dir, "profiles", "a.json"), "{}");
+
+        var folder = SettingsFile.PutAside(SettingsPath, new DateTime(2026, 11, 5, 23, 0, 0, DateTimeKind.Utc));
+
+        Assert.NotNull(folder);
+        Assert.False(File.Exists(SettingsPath));
+        Assert.False(File.Exists(Path.Combine(_dir, "profiles.json")));
+        Assert.False(Directory.Exists(Path.Combine(_dir, "profiles")));
+        Assert.True(File.Exists(Path.Combine(folder, "profiles.json")));
+        Assert.True(File.Exists(Path.Combine(folder, "profiles", "a.json")));
+    }
+
+    [Fact]
+    public void RestoreBackup_from_aside_folder_puts_named_profiles_back()
+    {
+        File.WriteAllText(SettingsPath, """{ "groundStation": { "callsign": "CURRENT" } }""");
+        var aside = Path.Combine(_dir, "settings-aside-20261105-230000");
+        Directory.CreateDirectory(aside);
+        File.WriteAllText(Path.Combine(aside, "settings.json"), """{ "groundStation": { "callsign": "ASIDE" } }""");
+        File.WriteAllText(Path.Combine(aside, "profiles.json"), """{"activeProfileId":"home","profiles":[{"id":"home","name":"Home","file":"home.json"}]}""");
+        Directory.CreateDirectory(Path.Combine(aside, "profiles"));
+        File.WriteAllText(Path.Combine(aside, "profiles", "home.json"), """{ "groundStation": { "callsign": "ASIDE" } }""");
+
+        Assert.Equal(RestoreBackupResult.Restored, SettingsFile.RestoreBackup(SettingsPath, Path.Combine(aside, "settings.json")));
+
+        Assert.Contains("ASIDE", File.ReadAllText(SettingsPath), StringComparison.Ordinal);
+        Assert.True(File.Exists(Path.Combine(_dir, "profiles.json")));
+        Assert.True(File.Exists(Path.Combine(_dir, "profiles", "home.json")));
+        Assert.Contains("ASIDE", File.ReadAllText(Path.Combine(_dir, "profiles", "home.json")), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void PutAside_returns_null_when_nothing_to_move()
     {
         Assert.Null(SettingsFile.PutAside(SettingsPath, DateTime.UtcNow));

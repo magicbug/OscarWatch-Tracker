@@ -537,15 +537,15 @@ LOS: {2} UTC
     <value>設定を置き換えますか？</value>
   </data>
   <data name="File.Import.Settings.ConfirmMessage">
-    <value>インポートすると、現在の設定がすべて選択したファイルの内容に置き換わります。COMポートやオーディオデバイスなど、このPC固有の値は調整が必要な場合があります。ファイル内のAPIキーはそのまま復元されます。
+    <value>インポートすると、使用中のプロファイルが選択したファイルの内容に置き換わります。他のプロファイルは変わりません。COMポートやオーディオデバイスなど、このPC固有の値は調整が必要な場合があります。ファイル内のAPIキーはそのまま復元されます。
 
 続行しますか？</value>
   </data>
   <data name="File.Export.Settings.Success">
-    <value>設定をエクスポートしました。</value>
+    <value>使用中のプロファイル設定をエクスポートしました。</value>
   </data>
   <data name="File.Import.Settings.Success">
-    <value>設定をインポートしました。</value>
+    <value>使用中のプロファイル設定をインポートしました。</value>
   </data>
   <data name="File.Export.TransponderDatabase.Title">
     <value>トランスポンダーデータベースをエクスポート</value>
@@ -8790,5 +8790,164 @@ LOS: {2} UTC
   </data>
   <data name="Ssdv.Status.NoLiveInput" xml:space="preserve">
     <value>ライブ入力が有効になっていません — 音声プロファイルを選択するか UDP パケット入力を有効にしてください。</value>
+  </data>
+  <data name="Common.New">
+    <value>新規</value>
+  </data>
+  <data name="Common.Clone">
+    <value>複製</value>
+  </data>
+  <data name="Common.Rename">
+    <value>名前変更</value>
+  </data>
+  <data name="Profiles.New.Title">
+    <value>新しいプロファイル</value>
+  </data>
+  <data name="Profiles.New.Name">
+    <value>名前</value>
+  </data>
+  <data name="Profiles.New.StartFrom">
+    <value>開始方法</value>
+  </data>
+  <data name="Profiles.New.Fresh">
+    <value>新規の設定</value>
+  </data>
+  <data name="Profiles.New.Clone">
+    <value>既存のプロファイルを複製</value>
+  </data>
+  <data name="Profiles.New.Create">
+    <value>作成</value>
+  </data>
+  <data name="Profiles.New.CreateAndSwitch">
+    <value>作成して切り替え</value>
+  </data>
+  <data name="Profiles.Rename.Title">
+    <value>プロファイル名の変更</value>
+  </data>
+  <data name="Profiles.Manage.Title">
+    <value>プロファイル</value>
+  </data>
+  <data name="Profiles.Manage.Header">
+    <value>名前              コールサイン   グリッド    無線機</value>
+  </data>
+  <data name="Profiles.Manage.Name">
+    <value>名前</value>
+  </data>
+  <data name="Profiles.Manage.Callsign">
+    <value>コールサイン</value>
+  </data>
+  <data name="Profiles.Manage.Grid">
+    <value>グリッド</value>
+  </data>
+  <data name="Profiles.Manage.Radio">
+    <value>無線機</value>
+  </data>
+  <data name="Profiles.Manage.Switch">
+    <value>選択項目に切り替え</value>
+  </data>
+  <data name="Profiles.Manage.Active">
+    <value>使用中</value>
+  </data>
+  <data name="Profiles.Switch.Title">
+    <value>プロファイルの切り替え</value>
+  </data>
+  <data name="Profiles.Switch.New">
+    <value>新しいプロファイル</value>
+  </data>
+  <data name="Profiles.Switch.Manage">
+    <value>プロファイルの管理</value>
+  </data>
+  <data name="Profiles.Confirm.Title">
+    <value>{0} に切り替えますか？</value>
+  </data>
+  <data name="Profiles.Confirm.TitleGeneric">
+    <value>プロファイルの切り替え</value>
+  </data>
+  <data name="Profiles.Confirm.Intro">
+    <value>{0} に切り替えますか？</value>
+  </data>
+  <data name="Profiles.Confirm.Station">
+    <value>局   {0} / {1}  -&gt;  {2} / {3}</value>
+  </data>
+  <data name="Profiles.Confirm.Callsign">
+    <value>コールサイン  {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Radio">
+    <value>無線機     {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Rotator">
+    <value>ローテーター   {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Cloudlog">
+    <value>Cloudlog  {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Reload">
+    <value>OscarWatch はこのプロファイルの設定を再読み込みし、無線機、ローテーター、GPS を再接続します。</value>
+  </data>
+  <data name="Profiles.Confirm.Switch">
+    <value>切り替え</value>
+  </data>
+  <data name="Profiles.Confirm.On">
+    <value>オン</value>
+  </data>
+  <data name="Profiles.Confirm.Off">
+    <value>オフ</value>
+  </data>
+  <data name="Profiles.Confirm.Recording">
+    <value>パス録音が実行中です。新しいプロファイルで録音がオフの場合、切り替え時に停止します。</value>
+  </data>
+  <data name="Profiles.Confirm.Cat">
+    <value>無線機の CAT が接続されており、切断して再接続します。</value>
+  </data>
+  <data name="Profiles.Confirm.DiscardSettings">
+    <value>保存していない設定の変更は破棄されます。</value>
+  </data>
+  <data name="Profiles.Error.NameRequired">
+    <value>プロファイル名を入力してください。</value>
+  </data>
+  <data name="Profiles.Error.NameDuplicate">
+    <value>同じ名前のプロファイルが既にあります。</value>
+  </data>
+  <data name="Profiles.Error.NotFound">
+    <value>そのプロファイルは見つかりませんでした。</value>
+  </data>
+  <data name="Profiles.Error.Unreadable">
+    <value>そのプロファイルファイルを読み取れませんでした。</value>
+  </data>
+  <data name="Profiles.Error.LastProfile">
+    <value>最後に残っているプロファイルは削除できません。</value>
+  </data>
+  <data name="Profiles.Error.PersistBlocked">
+    <value>設定を保存できないため、プロファイルを変更できません。</value>
+  </data>
+  <data name="Profiles.Error.DeleteActive">
+    <value>使用中のプロファイルを削除する前に、別のプロファイルへ切り替えてください。</value>
+  </data>
+  <data name="Profiles.Error.SettingsOpen">
+    <value>ステータスバーからプロファイルを切り替える前に、設定を閉じてください。</value>
+  </data>
+  <data name="Profiles.Delete.Title">
+    <value>プロファイルの削除</value>
+  </data>
+  <data name="Profiles.Delete.Message">
+    <value>プロファイル {0} を削除しますか？この操作は元に戻せません。</value>
+  </data>
+  <data name="Profiles.Delete.ActiveMessage">
+    <value>プロファイル {0} を削除しますか？OscarWatch は先に {1} へ切り替えます。</value>
+  </data>
+  <data name="Profiles.Radio.None">
+    <value>なし</value>
+  </data>
+  <data name="Profiles.StatusBar">
+    <value>プロファイル: {0}</value>
+  </data>
+  <data name="Profiles.StatusBar.Tooltip">
+    <value>設定プロファイルを切り替え</value>
+  </data>
+  <data name="Settings.Profile.Label">
+    <value>プロファイル</value>
+  </data>
+  <data name="Settings.Profile.Note">
+    <value>プロファイルには、この局、無線機、ローテーター、GPS、録音、連携、衛星、ウィンドウ配置が保存されます。新規作成するか、既存のプロファイルを複製できます。</value>
   </data>
 </root>

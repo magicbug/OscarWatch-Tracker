@@ -134,7 +134,7 @@
     <value>รีเซ็ตการตั้งค่า</value>
   </data>
   <data name="Reset.Hint">
-    <value>ทางเลือกสุดท้าย ย้าย settings.json และไฟล์สำรองไปไว้ในโฟลเดอร์ที่มีวันที่ เพื่อให้ OscarWatch เริ่มด้วยค่าเริ่มต้น ไม่มีอะไรถูกลบ</value>
+    <value>ทางเลือกสุดท้าย ย้าย settings.json ไฟล์สำรอง และโปรไฟล์การตั้งค่าที่มีชื่อไปไว้ในโฟลเดอร์ที่มีวันที่ เพื่อให้ OscarWatch เริ่มด้วยค่าเริ่มต้น ไม่มีอะไรถูกลบ</value>
   </data>
   <data name="Action.PutSettingsAside">
     <value>ย้ายการตั้งค่าออกไปก่อน</value>
@@ -159,7 +159,7 @@
 GPS: {2}</value>
   </data>
   <data name="Confirm.PutSettingsAside">
-    <value>ย้าย settings.json และไฟล์สำรองไปที่ {0} หรือไม่ OscarWatch จะเริ่มด้วยค่าเริ่มต้น</value>
+    <value>ย้าย settings.json ไฟล์สำรอง และโปรไฟล์การตั้งค่าที่มีชื่อไปที่ {0} หรือไม่ OscarWatch จะเริ่มด้วยค่าเริ่มต้น</value>
   </data>
   <data name="Result.Closed">
     <value>ปิด OscarWatch แล้ว</value>

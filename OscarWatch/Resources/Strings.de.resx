@@ -555,15 +555,15 @@ Dauer: {4}</value>
     <value>Einstellungen ersetzen?</value>
   </data>
   <data name="File.Import.Settings.ConfirmMessage">
-    <value>Der Import ersetzt alle aktuellen Einstellungen durch die gewählte Datei. COM-Ports, Audiogeräte und andere rechnerbezogene Werte müssen auf diesem PC ggf. angepasst werden. API-Schlüssel in der Datei werden wie gespeichert wiederhergestellt.
+    <value>Der Import ersetzt das aktive Profil durch die gewählte Datei. Andere Profile bleiben unverändert. COM-Ports, Audiogeräte und andere rechnerbezogene Werte müssen auf diesem PC ggf. angepasst werden. API-Schlüssel in der Datei werden wie gespeichert wiederhergestellt.
 
 Fortfahren?</value>
   </data>
   <data name="File.Export.Settings.Success">
-    <value>Einstellungen exportiert.</value>
+    <value>Einstellungen des aktiven Profils exportiert.</value>
   </data>
   <data name="File.Import.Settings.Success">
-    <value>Einstellungen importiert.</value>
+    <value>Einstellungen des aktiven Profils importiert.</value>
   </data>
   <data name="File.Export.TransponderDatabase.Title">
     <value>Transponderdatenbank exportieren</value>
@@ -8790,5 +8790,164 @@ Aktuell: {1} ({2})</value>
   </data>
   <data name="Ssdv.Status.NoLiveInput" xml:space="preserve">
     <value>Kein Live-Eingang aktiviert — wählen Sie ein Audioprofil oder aktivieren Sie den UDP-Paketeingang.</value>
+  </data>
+  <data name="Common.New">
+    <value>Neu</value>
+  </data>
+  <data name="Common.Clone">
+    <value>Klonen</value>
+  </data>
+  <data name="Common.Rename">
+    <value>Umbenennen</value>
+  </data>
+  <data name="Profiles.New.Title">
+    <value>Neues Profil</value>
+  </data>
+  <data name="Profiles.New.Name">
+    <value>Name</value>
+  </data>
+  <data name="Profiles.New.StartFrom">
+    <value>Ausgangspunkt</value>
+  </data>
+  <data name="Profiles.New.Fresh">
+    <value>Neue Standardeinstellungen</value>
+  </data>
+  <data name="Profiles.New.Clone">
+    <value>Vorhandenes Profil klonen</value>
+  </data>
+  <data name="Profiles.New.Create">
+    <value>Erstellen</value>
+  </data>
+  <data name="Profiles.New.CreateAndSwitch">
+    <value>Erstellen und wechseln</value>
+  </data>
+  <data name="Profiles.Rename.Title">
+    <value>Profil umbenennen</value>
+  </data>
+  <data name="Profiles.Manage.Title">
+    <value>Profile</value>
+  </data>
+  <data name="Profiles.Manage.Header">
+    <value>Name              Rufzeichen   Locator    Funkgerät</value>
+  </data>
+  <data name="Profiles.Manage.Name">
+    <value>Name</value>
+  </data>
+  <data name="Profiles.Manage.Callsign">
+    <value>Rufzeichen</value>
+  </data>
+  <data name="Profiles.Manage.Grid">
+    <value>Locator</value>
+  </data>
+  <data name="Profiles.Manage.Radio">
+    <value>Funkgerät</value>
+  </data>
+  <data name="Profiles.Manage.Switch">
+    <value>Zum gewählten wechseln</value>
+  </data>
+  <data name="Profiles.Manage.Active">
+    <value>Aktuell</value>
+  </data>
+  <data name="Profiles.Switch.Title">
+    <value>Profil wechseln</value>
+  </data>
+  <data name="Profiles.Switch.New">
+    <value>Neues Profil</value>
+  </data>
+  <data name="Profiles.Switch.Manage">
+    <value>Profile verwalten</value>
+  </data>
+  <data name="Profiles.Confirm.Title">
+    <value>Zu {0} wechseln?</value>
+  </data>
+  <data name="Profiles.Confirm.TitleGeneric">
+    <value>Profil wechseln</value>
+  </data>
+  <data name="Profiles.Confirm.Intro">
+    <value>Zu {0} wechseln?</value>
+  </data>
+  <data name="Profiles.Confirm.Station">
+    <value>Station   {0} / {1}  -&gt;  {2} / {3}</value>
+  </data>
+  <data name="Profiles.Confirm.Callsign">
+    <value>Rufzeichen  {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Radio">
+    <value>Funkgerät     {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Rotator">
+    <value>Rotor   {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Cloudlog">
+    <value>Cloudlog  {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Reload">
+    <value>OscarWatch lädt die Einstellungen dieses Profils neu und verbindet Funkgerät, Rotor und GPS erneut.</value>
+  </data>
+  <data name="Profiles.Confirm.Switch">
+    <value>Wechseln</value>
+  </data>
+  <data name="Profiles.Confirm.On">
+    <value>ein</value>
+  </data>
+  <data name="Profiles.Confirm.Off">
+    <value>aus</value>
+  </data>
+  <data name="Profiles.Confirm.Recording">
+    <value>Eine Überflugaufnahme läuft. Beim Wechsel wird sie beendet, wenn das neue Profil die Aufnahme ausgeschaltet hat.</value>
+  </data>
+  <data name="Profiles.Confirm.Cat">
+    <value>Die CAT-Verbindung zum Funkgerät ist aktiv und wird getrennt und neu verbunden.</value>
+  </data>
+  <data name="Profiles.Confirm.DiscardSettings">
+    <value>Ungespeicherte Änderungen in den Einstellungen werden verworfen.</value>
+  </data>
+  <data name="Profiles.Error.NameRequired">
+    <value>Geben Sie einen Profilnamen ein.</value>
+  </data>
+  <data name="Profiles.Error.NameDuplicate">
+    <value>Ein Profil mit diesem Namen existiert bereits.</value>
+  </data>
+  <data name="Profiles.Error.NotFound">
+    <value>Dieses Profil wurde nicht gefunden.</value>
+  </data>
+  <data name="Profiles.Error.Unreadable">
+    <value>Die Profildatei konnte nicht gelesen werden.</value>
+  </data>
+  <data name="Profiles.Error.LastProfile">
+    <value>Das letzte verbleibende Profil kann nicht gelöscht werden.</value>
+  </data>
+  <data name="Profiles.Error.PersistBlocked">
+    <value>Die Einstellungen können nicht gespeichert werden, daher können Profile nicht geändert werden.</value>
+  </data>
+  <data name="Profiles.Error.DeleteActive">
+    <value>Wechseln Sie zu einem anderen Profil, bevor Sie das aktive Profil löschen.</value>
+  </data>
+  <data name="Profiles.Error.SettingsOpen">
+    <value>Schließen Sie die Einstellungen, bevor Sie Profile über die Statusleiste wechseln.</value>
+  </data>
+  <data name="Profiles.Delete.Title">
+    <value>Profil löschen</value>
+  </data>
+  <data name="Profiles.Delete.Message">
+    <value>Profil {0} löschen? Dies kann nicht rückgängig gemacht werden.</value>
+  </data>
+  <data name="Profiles.Delete.ActiveMessage">
+    <value>Profil {0} löschen? OscarWatch wechselt zuerst zu {1}.</value>
+  </data>
+  <data name="Profiles.Radio.None">
+    <value>keins</value>
+  </data>
+  <data name="Profiles.StatusBar">
+    <value>Profil: {0}</value>
+  </data>
+  <data name="Profiles.StatusBar.Tooltip">
+    <value>Einstellungsprofil wechseln</value>
+  </data>
+  <data name="Settings.Profile.Label">
+    <value>Profil</value>
+  </data>
+  <data name="Settings.Profile.Note">
+    <value>Ein Profil speichert Station, Funkgerät, Rotor, GPS, Aufnahme, Integrationen, Satelliten und Fensterlayout. Erstellen Sie ein neues Profil oder klonen Sie ein vorhandenes.</value>
   </data>
 </root>

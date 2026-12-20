@@ -28,6 +28,7 @@ public sealed class SettingsService : ISettingsService, IDisposable
     private int _saveGeneration;
     private bool _canPersist = true;
     private bool _allowFactoryOverwrite;
+    private bool _createdMissingFile;
     private string? _loadError;
     private const int SaveQuietPeriodMs = 500;
     private const int MaxDebouncedSaveAttempts = 5;
@@ -50,6 +51,9 @@ public sealed class SettingsService : ISettingsService, IDisposable
 
     public bool CanPersist => _canPersist;
 
+    /// <summary>True when the last <see cref="Load"/> created <c>settings.json</c> because the file was missing.</summary>
+    public bool CreatedMissingFile => _createdMissingFile;
+
     /// <summary>
     /// Indicates whether a save is pending (exposed for testing).
     /// </summary>
@@ -57,8 +61,14 @@ public sealed class SettingsService : ISettingsService, IDisposable
 
     public static event Action<Exception>? SaveFailed;
 
+    /// <summary>Raised after <c>settings.json</c> is written successfully.</summary>
+    public event Action? Saved;
+
     public string SerializeCurrent() =>
-        JsonSerializer.Serialize(Current, JsonOptions);
+        Serialize(Current);
+
+    public static string Serialize(AppSettings settings) =>
+        JsonSerializer.Serialize(settings, JsonOptions);
 
     public static bool TryParse(string json, out AppSettings settings, out string? error)
     {
@@ -117,12 +127,14 @@ public sealed class SettingsService : ISettingsService, IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
         _loadError = null;
         _canPersist = true;
+        _createdMissingFile = false;
 
         if (!File.Exists(SettingsPath))
         {
             Current = new AppSettings();
             SyncGridFromLatLon();
             EnsureSavedStations();
+            _createdMissingFile = true;
             SaveToDisk();
             return;
         }
@@ -584,6 +596,7 @@ public sealed class SettingsService : ISettingsService, IDisposable
         }
 
         WriteAtomic(SettingsPath, json);
+        Saved?.Invoke();
     }
 
     internal static bool LooksLikeFactoryGroundStation(GroundStation station)

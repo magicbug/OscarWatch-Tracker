@@ -555,15 +555,15 @@ LOS: {2}
     <value>Заменить настройки?</value>
   </data>
   <data name="File.Import.Settings.ConfirmMessage">
-    <value>Импорт заменит все текущие настройки выбранным файлом. COM-порты, аудиоустройства и другие параметры этого ПК, возможно, придётся поправить. API-ключи из файла восстанавливаются как сохранены.
+    <value>Импорт заменяет активный профиль выбранным файлом. Остальные профили не изменяются. COM-порты, аудиоустройства и другие значения, зависящие от компьютера, может потребоваться настроить на этом ПК. API-ключи из файла восстанавливаются как сохранены.
 
 Продолжить?</value>
   </data>
   <data name="File.Export.Settings.Success">
-    <value>Настройки экспортированы.</value>
+    <value>Настройки активного профиля экспортированы.</value>
   </data>
   <data name="File.Import.Settings.Success">
-    <value>Настройки импортированы.</value>
+    <value>Настройки активного профиля импортированы.</value>
   </data>
   <data name="File.Export.TransponderDatabase.Title">
     <value>Экспорт базы транспондеров</value>
@@ -8790,5 +8790,164 @@ LOS: {2}
   </data>
   <data name="Ssdv.Status.NoLiveInput" xml:space="preserve">
     <value>Не выбран источник приёма — выберите аудиопрофиль или включите приём пакетов по UDP.</value>
+  </data>
+  <data name="Common.New">
+    <value>Создать</value>
+  </data>
+  <data name="Common.Clone">
+    <value>Клонировать</value>
+  </data>
+  <data name="Common.Rename">
+    <value>Переименовать</value>
+  </data>
+  <data name="Profiles.New.Title">
+    <value>Новый профиль</value>
+  </data>
+  <data name="Profiles.New.Name">
+    <value>Имя</value>
+  </data>
+  <data name="Profiles.New.StartFrom">
+    <value>Начать с</value>
+  </data>
+  <data name="Profiles.New.Fresh">
+    <value>Новые настройки</value>
+  </data>
+  <data name="Profiles.New.Clone">
+    <value>Клонировать существующий профиль</value>
+  </data>
+  <data name="Profiles.New.Create">
+    <value>Создать</value>
+  </data>
+  <data name="Profiles.New.CreateAndSwitch">
+    <value>Создать и переключить</value>
+  </data>
+  <data name="Profiles.Rename.Title">
+    <value>Переименовать профиль</value>
+  </data>
+  <data name="Profiles.Manage.Title">
+    <value>Профили</value>
+  </data>
+  <data name="Profiles.Manage.Header">
+    <value>Имя              Позывной   Локатор    Радиостанция</value>
+  </data>
+  <data name="Profiles.Manage.Name">
+    <value>Имя</value>
+  </data>
+  <data name="Profiles.Manage.Callsign">
+    <value>Позывной</value>
+  </data>
+  <data name="Profiles.Manage.Grid">
+    <value>Локатор</value>
+  </data>
+  <data name="Profiles.Manage.Radio">
+    <value>Радиостанция</value>
+  </data>
+  <data name="Profiles.Manage.Switch">
+    <value>Переключить на выбранный</value>
+  </data>
+  <data name="Profiles.Manage.Active">
+    <value>Текущий</value>
+  </data>
+  <data name="Profiles.Switch.Title">
+    <value>Переключить профиль</value>
+  </data>
+  <data name="Profiles.Switch.New">
+    <value>Новый профиль</value>
+  </data>
+  <data name="Profiles.Switch.Manage">
+    <value>Управление профилями</value>
+  </data>
+  <data name="Profiles.Confirm.Title">
+    <value>Переключить на {0}?</value>
+  </data>
+  <data name="Profiles.Confirm.TitleGeneric">
+    <value>Переключить профиль</value>
+  </data>
+  <data name="Profiles.Confirm.Intro">
+    <value>Переключить на {0}?</value>
+  </data>
+  <data name="Profiles.Confirm.Station">
+    <value>Станция   {0} / {1}  -&gt;  {2} / {3}</value>
+  </data>
+  <data name="Profiles.Confirm.Callsign">
+    <value>Позывной  {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Radio">
+    <value>Радиостанция     {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Rotator">
+    <value>Поворотное устройство   {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Cloudlog">
+    <value>Cloudlog  {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Reload">
+    <value>OscarWatch перезагрузит настройки этого профиля и заново подключит радиостанцию, поворотное устройство и GPS.</value>
+  </data>
+  <data name="Profiles.Confirm.Switch">
+    <value>Переключить</value>
+  </data>
+  <data name="Profiles.Confirm.On">
+    <value>вкл.</value>
+  </data>
+  <data name="Profiles.Confirm.Off">
+    <value>выкл.</value>
+  </data>
+  <data name="Profiles.Confirm.Recording">
+    <value>Идёт запись пролёта. Переключение остановит её, если в новом профиле запись выключена.</value>
+  </data>
+  <data name="Profiles.Confirm.Cat">
+    <value>CAT радиостанции подключён и будет отключён и подключён снова.</value>
+  </data>
+  <data name="Profiles.Confirm.DiscardSettings">
+    <value>Несохранённые изменения в настройках будут отменены.</value>
+  </data>
+  <data name="Profiles.Error.NameRequired">
+    <value>Введите имя профиля.</value>
+  </data>
+  <data name="Profiles.Error.NameDuplicate">
+    <value>Профиль с таким именем уже существует.</value>
+  </data>
+  <data name="Profiles.Error.NotFound">
+    <value>Этот профиль не найден.</value>
+  </data>
+  <data name="Profiles.Error.Unreadable">
+    <value>Не удалось прочитать файл этого профиля.</value>
+  </data>
+  <data name="Profiles.Error.LastProfile">
+    <value>Последний оставшийся профиль нельзя удалить.</value>
+  </data>
+  <data name="Profiles.Error.PersistBlocked">
+    <value>Настройки нельзя сохранить, поэтому профили нельзя изменить.</value>
+  </data>
+  <data name="Profiles.Error.DeleteActive">
+    <value>Перед удалением активного профиля переключитесь на другой.</value>
+  </data>
+  <data name="Profiles.Error.SettingsOpen">
+    <value>Закройте настройки перед переключением профиля из строки состояния.</value>
+  </data>
+  <data name="Profiles.Delete.Title">
+    <value>Удалить профиль</value>
+  </data>
+  <data name="Profiles.Delete.Message">
+    <value>Удалить профиль {0}? Это действие нельзя отменить.</value>
+  </data>
+  <data name="Profiles.Delete.ActiveMessage">
+    <value>Удалить профиль {0}? OscarWatch сначала переключится на {1}.</value>
+  </data>
+  <data name="Profiles.Radio.None">
+    <value>нет</value>
+  </data>
+  <data name="Profiles.StatusBar">
+    <value>Профиль: {0}</value>
+  </data>
+  <data name="Profiles.StatusBar.Tooltip">
+    <value>Переключить профиль настроек</value>
+  </data>
+  <data name="Settings.Profile.Label">
+    <value>Профиль</value>
+  </data>
+  <data name="Settings.Profile.Note">
+    <value>Профиль хранит эту станцию, радиостанцию, поворотное устройство, GPS, запись, интеграции, спутники и расположение окон. Создайте новый профиль или клонируйте существующий.</value>
   </data>
 </root>

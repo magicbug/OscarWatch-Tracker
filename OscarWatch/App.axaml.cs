@@ -49,6 +49,7 @@ public partial class App : Application
     {
         var services = new ServiceCollection();
         services.AddSingleton<ISettingsService, SettingsService>();
+        services.AddSingleton<ISettingsProfileService, SettingsProfileService>();
         services.AddSingleton<ITleService>(sp =>
             new TleService(sp.GetRequiredService<ISettingsService>()));
         services.AddSingleton<ISpeechService, PlatformSpeechService>();
@@ -176,6 +177,7 @@ public partial class App : Application
 
         var settingsService = Services.GetRequiredService<ISettingsService>();
         settingsService.Load();
+        Services.GetRequiredService<ISettingsProfileService>().EnsureInitialized();
 
         Services.GetRequiredService<SstvPictureUploader>().Start();
         Services.GetRequiredService<OscarWatch.Hardware.PttCrashRecovery>().Start();

@@ -134,7 +134,7 @@
     <value>Restablecer configuración</value>
   </data>
   <data name="Reset.Hint">
-    <value>Último recurso. Mueve settings.json y sus copias de seguridad a una carpeta con fecha, para que OscarWatch se inicie con la configuración predeterminada. No se elimina nada.</value>
+    <value>Último recurso. Mueve settings.json, sus copias de seguridad y los perfiles de configuración con nombre a una carpeta con fecha, para que OscarWatch se inicie con la configuración predeterminada. No se elimina nada.</value>
   </data>
   <data name="Action.PutSettingsAside">
     <value>Apartar la configuración</value>
@@ -159,7 +159,7 @@ Rotor: {1}
 GPS: {2}</value>
   </data>
   <data name="Confirm.PutSettingsAside">
-    <value>¿Mover settings.json y sus copias de seguridad a {0}? OscarWatch se iniciará con la configuración predeterminada.</value>
+    <value>¿Mover settings.json, sus copias de seguridad y los perfiles de configuración con nombre a {0}? OscarWatch se iniciará con la configuración predeterminada.</value>
   </data>
   <data name="Result.Closed">
     <value>OscarWatch se ha cerrado.</value>

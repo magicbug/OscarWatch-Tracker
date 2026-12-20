@@ -51,6 +51,44 @@ public partial class SettingsWindow : Window
 
     private void OnCancelClick(object? sender, RoutedEventArgs e) => Close(false);
 
+    private async void OnProfileSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (DataContext is not SettingsViewModel vm)
+            return;
+        if (await vm.TrySwitchSelectedProfileAsync(this).ConfigureAwait(true))
+            Close(true);
+    }
+
+    private async void OnNewProfileClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is SettingsViewModel vm)
+            await vm.CreateProfileAsync(this, clonePreferred: false).ConfigureAwait(true);
+    }
+
+    private async void OnCloneProfileClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is SettingsViewModel vm)
+            await vm.CreateProfileAsync(this, clonePreferred: true).ConfigureAwait(true);
+    }
+
+    private async void OnRenameProfileClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is SettingsViewModel vm)
+            await vm.RenameActiveProfileAsync(this).ConfigureAwait(true);
+    }
+
+    private async void OnDeleteProfileClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is SettingsViewModel vm)
+            await vm.DeleteActiveProfileAsync(this).ConfigureAwait(true);
+    }
+
+    private async void OnManageProfilesClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is SettingsViewModel vm)
+            await vm.ManageProfilesAsync(this).ConfigureAwait(true);
+    }
+
     private async void OnEditHorizonMaskClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not SettingsViewModel vm)

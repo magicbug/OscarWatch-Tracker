@@ -134,7 +134,7 @@
     <value>重置设置</value>
   </data>
   <data name="Reset.Hint">
-    <value>最后手段。将 settings.json 及其备份移到一个带日期的文件夹，使 OscarWatch 以默认设置启动。不会删除任何内容。</value>
+    <value>最后手段。将 settings.json、其备份以及已命名的设置配置档移到一个带日期的文件夹，使 OscarWatch 以默认设置启动。不会删除任何内容。</value>
   </data>
   <data name="Action.PutSettingsAside">
     <value>移开设置</value>
@@ -159,7 +159,7 @@
 GPS：{2}</value>
   </data>
   <data name="Confirm.PutSettingsAside">
-    <value>将 settings.json 及其备份移到 {0} 吗？OscarWatch 将以默认设置启动。</value>
+    <value>将 settings.json、其备份以及已命名的设置配置档移到 {0} 吗？OscarWatch 将以默认设置启动。</value>
   </data>
   <data name="Result.Closed">
     <value>OscarWatch 已关闭。</value>

@@ -555,15 +555,15 @@ Duração: {4}</value>
     <value>Substituir configurações?</value>
   </data>
   <data name="File.Import.Settings.ConfirmMessage">
-    <value>A importação substitui todas as configurações atuais pelo arquivo escolhido. Portas COM, dispositivos de áudio e outros valores específicos deste PC podem precisar de ajuste. As chaves de API no arquivo serão restauradas como estão.
+    <value>A importação substitui o perfil ativo pelo arquivo escolhido. Os outros perfis permanecem inalterados. Portas COM, dispositivos de áudio e outros valores específicos da máquina podem precisar de ajuste neste PC. As chaves de API no arquivo são restauradas como foram salvas.
 
 Continuar?</value>
   </data>
   <data name="File.Export.Settings.Success">
-    <value>Configurações exportadas.</value>
+    <value>Configurações do perfil ativo exportadas.</value>
   </data>
   <data name="File.Import.Settings.Success">
-    <value>Configurações importadas.</value>
+    <value>Configurações do perfil ativo importadas.</value>
   </data>
   <data name="File.Export.TransponderDatabase.Title">
     <value>Exportar banco de dados de transponder</value>
@@ -8790,5 +8790,164 @@ Mais recente: {1} ({2})</value>
   </data>
   <data name="Ssdv.Status.NoLiveInput" xml:space="preserve">
     <value>Nenhuma entrada ao vivo ativada — selecione um perfil de áudio ou ative a entrada de pacotes UDP.</value>
+  </data>
+  <data name="Common.New">
+    <value>Novo</value>
+  </data>
+  <data name="Common.Clone">
+    <value>Clonar</value>
+  </data>
+  <data name="Common.Rename">
+    <value>Renomear</value>
+  </data>
+  <data name="Profiles.New.Title">
+    <value>Novo perfil</value>
+  </data>
+  <data name="Profiles.New.Name">
+    <value>Nome</value>
+  </data>
+  <data name="Profiles.New.StartFrom">
+    <value>Começar de</value>
+  </data>
+  <data name="Profiles.New.Fresh">
+    <value>Configurações novas</value>
+  </data>
+  <data name="Profiles.New.Clone">
+    <value>Clonar um perfil existente</value>
+  </data>
+  <data name="Profiles.New.Create">
+    <value>Criar</value>
+  </data>
+  <data name="Profiles.New.CreateAndSwitch">
+    <value>Criar e alternar</value>
+  </data>
+  <data name="Profiles.Rename.Title">
+    <value>Renomear perfil</value>
+  </data>
+  <data name="Profiles.Manage.Title">
+    <value>Perfis</value>
+  </data>
+  <data name="Profiles.Manage.Header">
+    <value>Nome              Indicativo   Grid    Rádio</value>
+  </data>
+  <data name="Profiles.Manage.Name">
+    <value>Nome</value>
+  </data>
+  <data name="Profiles.Manage.Callsign">
+    <value>Indicativo</value>
+  </data>
+  <data name="Profiles.Manage.Grid">
+    <value>Grade</value>
+  </data>
+  <data name="Profiles.Manage.Radio">
+    <value>Rádio</value>
+  </data>
+  <data name="Profiles.Manage.Switch">
+    <value>Alternar para o selecionado</value>
+  </data>
+  <data name="Profiles.Manage.Active">
+    <value>Atual</value>
+  </data>
+  <data name="Profiles.Switch.Title">
+    <value>Alternar perfil</value>
+  </data>
+  <data name="Profiles.Switch.New">
+    <value>Novo perfil</value>
+  </data>
+  <data name="Profiles.Switch.Manage">
+    <value>Gerenciar perfis</value>
+  </data>
+  <data name="Profiles.Confirm.Title">
+    <value>Alternar para {0}?</value>
+  </data>
+  <data name="Profiles.Confirm.TitleGeneric">
+    <value>Alternar perfil</value>
+  </data>
+  <data name="Profiles.Confirm.Intro">
+    <value>Alternar para {0}?</value>
+  </data>
+  <data name="Profiles.Confirm.Station">
+    <value>Estação   {0} / {1}  -&gt;  {2} / {3}</value>
+  </data>
+  <data name="Profiles.Confirm.Callsign">
+    <value>Indicativo  {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Radio">
+    <value>Rádio     {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Rotator">
+    <value>Rotor   {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Cloudlog">
+    <value>Cloudlog  {0}  -&gt;  {1}</value>
+  </data>
+  <data name="Profiles.Confirm.Reload">
+    <value>O OscarWatch recarregará as configurações deste perfil e reconectará rádio, rotor e GPS.</value>
+  </data>
+  <data name="Profiles.Confirm.Switch">
+    <value>Alternar</value>
+  </data>
+  <data name="Profiles.Confirm.On">
+    <value>ligado</value>
+  </data>
+  <data name="Profiles.Confirm.Off">
+    <value>desligado</value>
+  </data>
+  <data name="Profiles.Confirm.Recording">
+    <value>Há uma gravação de passagem em andamento. A troca a interromperá se o novo perfil estiver com a gravação desligada.</value>
+  </data>
+  <data name="Profiles.Confirm.Cat">
+    <value>O CAT do rádio está conectado e será desconectado e reconectado.</value>
+  </data>
+  <data name="Profiles.Confirm.DiscardSettings">
+    <value>Alterações não salvas em Configurações serão descartadas.</value>
+  </data>
+  <data name="Profiles.Error.NameRequired">
+    <value>Digite um nome de perfil.</value>
+  </data>
+  <data name="Profiles.Error.NameDuplicate">
+    <value>Já existe um perfil com esse nome.</value>
+  </data>
+  <data name="Profiles.Error.NotFound">
+    <value>Esse perfil não foi encontrado.</value>
+  </data>
+  <data name="Profiles.Error.Unreadable">
+    <value>Não foi possível ler o arquivo desse perfil.</value>
+  </data>
+  <data name="Profiles.Error.LastProfile">
+    <value>O último perfil restante não pode ser excluído.</value>
+  </data>
+  <data name="Profiles.Error.PersistBlocked">
+    <value>As configurações não podem ser salvas, então os perfis não podem ser alterados.</value>
+  </data>
+  <data name="Profiles.Error.DeleteActive">
+    <value>Alterne para outro perfil antes de excluir o perfil ativo.</value>
+  </data>
+  <data name="Profiles.Error.SettingsOpen">
+    <value>Feche Configurações antes de alternar perfis pela barra de status.</value>
+  </data>
+  <data name="Profiles.Delete.Title">
+    <value>Excluir perfil</value>
+  </data>
+  <data name="Profiles.Delete.Message">
+    <value>Excluir o perfil {0}? Isso não pode ser desfeito.</value>
+  </data>
+  <data name="Profiles.Delete.ActiveMessage">
+    <value>Excluir o perfil {0}? O OscarWatch alternará primeiro para {1}.</value>
+  </data>
+  <data name="Profiles.Radio.None">
+    <value>nenhum</value>
+  </data>
+  <data name="Profiles.StatusBar">
+    <value>Perfil: {0}</value>
+  </data>
+  <data name="Profiles.StatusBar.Tooltip">
+    <value>Alternar perfil de configurações</value>
+  </data>
+  <data name="Settings.Profile.Label">
+    <value>Perfil</value>
+  </data>
+  <data name="Settings.Profile.Note">
+    <value>Um perfil guarda esta estação, rádio, rotor, GPS, gravação, integrações, satélites e layout das janelas. Crie um perfil novo ou clone um existente.</value>
   </data>
 </root>

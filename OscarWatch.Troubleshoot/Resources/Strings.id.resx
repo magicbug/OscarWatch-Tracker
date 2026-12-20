@@ -134,7 +134,7 @@
     <value>Atur ulang pengaturan</value>
   </data>
   <data name="Reset.Hint">
-    <value>Pilihan terakhir. Memindahkan settings.json dan cadangannya ke folder bertanggal, sehingga OscarWatch mulai dengan pengaturan bawaan. Tidak ada yang dihapus.</value>
+    <value>Pilihan terakhir. Memindahkan settings.json, cadangannya, dan profil pengaturan bernama ke folder bertanggal, sehingga OscarWatch mulai dengan pengaturan bawaan. Tidak ada yang dihapus.</value>
   </data>
   <data name="Action.PutSettingsAside">
     <value>Sisihkan pengaturan</value>
@@ -159,7 +159,7 @@ Rotator: {1}
 GPS: {2}</value>
   </data>
   <data name="Confirm.PutSettingsAside">
-    <value>Pindahkan settings.json dan cadangannya ke {0}? OscarWatch akan mulai dengan pengaturan bawaan.</value>
+    <value>Pindahkan settings.json, cadangannya, dan profil pengaturan bernama ke {0}? OscarWatch akan mulai dengan pengaturan bawaan.</value>
   </data>
   <data name="Result.Closed">
     <value>OscarWatch telah ditutup.</value>
