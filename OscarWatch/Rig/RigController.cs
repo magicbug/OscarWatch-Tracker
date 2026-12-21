@@ -100,6 +100,12 @@ public sealed class RigController : IRigController, IDisposable
     /// </summary>
     private bool _ts790SameBandDownlinkOnly;
     /// <summary>
+    /// IC-821H same-band pass. Main and Sub cannot share a band, so Main stays on the
+    /// downlink and moves to the uplink only while a transmit hold is active.
+    /// </summary>
+    private bool _ic821SameBandMain;
+    private bool _ic821TransmitHold;
+    /// <summary>
     /// IC-910/9100/9700 same-band pass left split on. Satellite mode is refused while split is on,
     /// and a band exchange is ignored until split is off.
     /// </summary>
@@ -1070,6 +1076,8 @@ public sealed class RigController : IRigController, IDisposable
         _lastPassSatelliteKey = null;
         _receiveVfo = RigVfo.VfoA;
         _ts790SameBandDownlinkOnly = false;
+        _ic821SameBandMain = false;
+        _ic821TransmitHold = false;
         _suspendDopplerUntilUtc = DateTime.MinValue;
         _kenwoodFaFbBackoffUntilUtc = DateTime.MinValue;
         _kenwoodFaFbFailCount = 0;
@@ -1082,7 +1090,6 @@ public sealed class RigController : IRigController, IDisposable
     private bool BeginSameBandTransmitHoldOnWorker(TimeSpan hold)
     {
         if (_cachedSettings.DualRadioEnabled
-            || _driver is not YaesuFt847Driver { UsesSameBandTransmitHold: true } ft847
             || !_isTracking
             || _isBeaconOnly
             || _cachedContext is not { } context
@@ -1092,23 +1099,50 @@ public sealed class RigController : IRigController, IDisposable
         }
 
         var until = DateTime.UtcNow + hold;
-        if (ft847.IsTransmitHoldActive)
+        // TX fixed leaves the uplink where pass init put it.
+        var txHz = context.DopplerStrategy == DopplerStrategy.DownlinkOnly && _lastRigTxHz > 0
+            ? _lastRigTxHz
+            : ToHz(ComputeDoppler(context).RadioTransmitKHz);
+
+        if (_driver is YaesuFt847Driver { UsesSameBandTransmitHold: true } ft847)
+        {
+            if (ft847.IsTransmitHoldActive)
+            {
+                if (until > _sameBandHoldUntilUtc)
+                    _sameBandHoldUntilUtc = until;
+                return true;
+            }
+
+            if (!ft847.BeginTransmitHold(txHz))
+                return false;
+
+            _sameBandHoldUntilUtc = until;
+            Log.Information(
+                "FT-847 same-band transmit: dial on the uplink {TxHz} Hz for {HoldMs} ms",
+                txHz,
+                (int)hold.TotalMilliseconds);
+            return true;
+        }
+
+        if (!_ic821SameBandMain || _driver is null || txHz <= 0)
+            return false;
+
+        if (_ic821TransmitHold)
         {
             if (until > _sameBandHoldUntilUtc)
                 _sameBandHoldUntilUtc = until;
             return true;
         }
 
-        // TX fixed leaves the uplink where pass init put it.
-        var txHz = context.DopplerStrategy == DopplerStrategy.DownlinkOnly && _lastRigTxHz > 0
-            ? _lastRigTxHz
-            : ToHz(ComputeDoppler(context).RadioTransmitKHz);
-        if (!ft847.BeginTransmitHold(txHz))
+        _driver.SelectVfo(RigVfo.Main, force: true);
+        if (!_driver.SetFrequencyHz(txHz))
             return false;
 
+        _lastRigTxHz = txHz;
+        _ic821TransmitHold = true;
         _sameBandHoldUntilUtc = until;
         Log.Information(
-            "FT-847 same-band transmit: dial on the uplink {TxHz} Hz for {HoldMs} ms",
+            "IC-821H same-band transmit: Main on the uplink {TxHz} Hz for {HoldMs} ms",
             txHz,
             (int)hold.TotalMilliseconds);
         return true;
@@ -1116,14 +1150,32 @@ public sealed class RigController : IRigController, IDisposable
 
     private void EndSameBandTransmitHold(bool force)
     {
-        if (_driver is not YaesuFt847Driver { IsTransmitHoldActive: true } ft847)
-            return;
         if (!force && DateTime.UtcNow < _sameBandHoldUntilUtc)
             return;
 
-        ft847.EndTransmitHold();
+        if (_driver is YaesuFt847Driver { IsTransmitHoldActive: true } ft847)
+        {
+            ft847.EndTransmitHold();
+            _sameBandHoldUntilUtc = DateTime.MinValue;
+            Log.Debug("FT-847 same-band transmit: dial back on the downlink");
+            return;
+        }
+
+        if (!_ic821TransmitHold || _driver is null)
+            return;
+
+        var rxHz = _cachedContext is { } context
+            ? ToHz(ComputeDoppler(context).RadioReceiveKHz)
+            : _lastRigRxHz;
+        _ic821TransmitHold = false;
         _sameBandHoldUntilUtc = DateTime.MinValue;
-        Log.Debug("FT-847 same-band transmit: dial back on the downlink");
+        if (rxHz <= 0)
+            return;
+
+        _driver.SelectVfo(RigVfo.Main, force: true);
+        if (_driver.SetFrequencyHz(rxHz))
+            _lastRigRxHz = rxHz;
+        Log.Debug("IC-821H same-band transmit: Main back on the downlink");
     }
 
     private void RunLoopIteration(bool ignoreDopplerSuspend = false)
@@ -1830,6 +1882,17 @@ public sealed class RigController : IRigController, IDisposable
         if (_ts790SameBandDownlinkOnly)
             writeTx = false;
 
+        // Same-band IC-821H has one operating VFO. Keep Main on the downlink until a
+        // transmit hold moves it to the uplink. Writing both legs would retune Main
+        // back and forth between the Doppler RX and TX frequencies.
+        if (_ic821SameBandMain)
+        {
+            if (_ic821TransmitHold)
+                writeRx = false;
+            else
+                writeTx = false;
+        }
+
         if (holdDownlinkCatWrites)
             writeRx = false;
 
@@ -2271,6 +2334,8 @@ public sealed class RigController : IRigController, IDisposable
 
         _useMainSub = !_isBeaconOnly && ShouldUseMainSubLayout(settings, context);
         _ts790SameBandDownlinkOnly = IsTs790SameBandDownlinkOnly(settings, context);
+        _ic821SameBandMain = IsIc821hSameBandMain(settings, context);
+        _ic821TransmitHold = false;
         if (settings.Type == RigType.FlexSmartSdr)
         {
             Log.Information(
@@ -2326,6 +2391,15 @@ public sealed class RigController : IRigController, IDisposable
             _satelliteModeEngaged = false;
             _driver.SetSplitOn(false);
             ClearCtcssLeavingSatelliteMode(settings, context);
+        }
+        else if (_ic821SameBandMain)
+        {
+            // Main and Sub are always cross-band. Satellite mode cannot put both on 145 MHz,
+            // and the radio has no CAT command to leave satellite mode. Track Main only.
+            _driver.SetSatelliteMode(false);
+            _satelliteModeEngaged = false;
+            _driver.SetSplitOn(false);
+            EnsureBeaconDownlinkOnMain(context);
         }
         else if (!_useMainSub)
         {
@@ -2405,8 +2479,10 @@ public sealed class RigController : IRigController, IDisposable
         var isKenwoodSat = settings.Type == RigType.KenwoodTs2000 && _useMainSub;
         var isTs790Sat = settings.Type == RigType.KenwoodTs790 && _useMainSub;
         var isFlexSatPass = settings.Type == RigType.FlexSmartSdr && _useMainSub && !_isBeaconOnly;
-        if (!deferModeSetup && !isKenwoodSat && !_ts790SameBandDownlinkOnly)
+        if (!deferModeSetup && !isKenwoodSat && !_ts790SameBandDownlinkOnly && !_ic821SameBandMain)
             ConfigureVfoModes(context);
+        else if (_ic821SameBandMain)
+            ConfigureIc821hSameBandMode(context);
 
         var corrected = ComputeDoppler(context);
         var rxHz = ToHz(corrected.RadioReceiveKHz);
@@ -2439,8 +2515,10 @@ public sealed class RigController : IRigController, IDisposable
             ? InitializeKenwoodSatellitePass(settings, kenwoodInit, context, rxHz, txHz)
             : isTs790Sat && _driver is KenwoodTs790Driver ts790Init
                 ? InitializeTs790SatellitePass(ts790Init, rxHz, txHz)
-                : _ts790SameBandDownlinkOnly && _driver is KenwoodTs790Driver ts790SameBand
+                    : _ts790SameBandDownlinkOnly && _driver is KenwoodTs790Driver ts790SameBand
                     ? InitializeTs790SameBandDownlink(ts790SameBand, context, rxHz)
+                    : _ic821SameBandMain
+                    ? InitializeIc821hSameBandDownlink(rxHz)
                     : WriteInitialFrequenciesWithBandRecovery(settings, context, rxHz, txHz, deferModeSetup);
 
         if (!isFlexSatPass)
@@ -2935,8 +3013,15 @@ public sealed class RigController : IRigController, IDisposable
         settings.Type == RigType.FlexSmartSdr
             ? context.Mode.DownlinkKHz > 0 && context.Mode.UplinkKHz > 0
             : UsesMainSubSatelliteLayout(settings.Type)
-              && (RigSatModeHelper.UseMainSubLayout(context.Mode.DownlinkKHz, context.Mode.UplinkKHz)
-                  || UsesIcomSatelliteOnlyLayout(settings.Type));
+              && RigSatModeHelper.UseMainSubLayout(context.Mode.DownlinkKHz, context.Mode.UplinkKHz);
+
+    private bool IsIc821hSameBandMain(RigSettings settings, RigTrackingContext context) =>
+        settings.Type == RigType.IcomIc821h
+        && !settings.DualRadioEnabled
+        && !_isBeaconOnly
+        && context.Mode.DownlinkKHz > 0
+        && context.Mode.UplinkKHz > 0
+        && !RigSatModeHelper.UseMainSubLayout(context.Mode.DownlinkKHz, context.Mode.UplinkKHz);
 
     private bool IsTs790SameBandDownlinkOnly(RigSettings settings, RigTrackingContext context) =>
         settings.Type == RigType.KenwoodTs790
@@ -2960,6 +3045,8 @@ public sealed class RigController : IRigController, IDisposable
             _receiveVfo = RigVfo.Main;
         else if (_ts790SameBandDownlinkOnly)
             _receiveVfo = RigVfo.Sub;
+        else if (_ic821SameBandMain)
+            _receiveVfo = RigVfo.Main;
         else
             _receiveVfo = RigVfo.VfoA;
     }
@@ -3103,6 +3190,27 @@ public sealed class RigController : IRigController, IDisposable
         return new InitialFrequencyWriteResult(ok, ok);
     }
 
+    private void ConfigureIc821hSameBandMode(RigTrackingContext context)
+    {
+        if (_driver is null)
+            return;
+
+        _driver.SelectVfo(RigVfo.Main, force: true);
+        _driver.SetMode(context.EffectiveDownlinkMode);
+    }
+
+    private InitialFrequencyWriteResult InitializeIc821hSameBandDownlink(long downlinkHz)
+    {
+        if (_driver is null)
+            return new InitialFrequencyWriteResult(false, false);
+
+        _driver.SelectVfo(RigVfo.Main, force: true);
+        var ok = _driver.SetFrequencyHz(downlinkHz);
+        // The uplink is not written until transmit. Mark it programmed so Doppler does not
+        // keep trying to put the TX frequency on Main while the radio is receiving.
+        return new InitialFrequencyWriteResult(ok, TxWritten: true);
+    }
+
     private InitialFrequencyWriteResult InitializeTs790SameBandDownlink(
         KenwoodTs790Driver ts790,
         RigTrackingContext context,
@@ -3232,7 +3340,7 @@ public sealed class RigController : IRigController, IDisposable
     private static bool UsesEncodeOnlyUplinkCtcss(RigType rigType) =>
         rigType is RigType.KenwoodTs2000 or RigType.KenwoodTs790 or RigType.YaesuFt847;
 
-    private static RigVfo UplinkVfoForCtcss(RigSettings settings, RigTrackingContext context)
+    private RigVfo UplinkVfoForCtcss(RigSettings settings, RigTrackingContext context)
     {
         if (settings.DualRadioEnabled)
         {
@@ -3244,6 +3352,9 @@ public sealed class RigController : IRigController, IDisposable
 
         if (settings.Type is RigType.IcomIc910 or RigType.IcomIc9100 or RigType.IcomIc9700 or RigType.IcomIc821h)
         {
+            if (_ic821SameBandMain)
+                return RigVfo.Main;
+
             return RigSatModeHelper.UseMainSubLayout(context.Mode.DownlinkKHz, context.Mode.UplinkKHz)
                 || UsesIcomSatelliteOnlyLayout(settings.Type)
                 ? RigVfo.Sub
@@ -3413,7 +3524,8 @@ public sealed class RigController : IRigController, IDisposable
 
     private RigVfo ReceiveVfo() => _receiveVfo;
 
-    private RigVfo TransmitVfo() => _useMainSub ? RigVfo.Sub : RigVfo.VfoB;
+    private RigVfo TransmitVfo() =>
+        _ic821SameBandMain ? RigVfo.Main : _useMainSub ? RigVfo.Sub : RigVfo.VfoB;
 
     private void RestoreOperatorVfo()
     {

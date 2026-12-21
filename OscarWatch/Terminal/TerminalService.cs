@@ -226,7 +226,7 @@ public sealed class TerminalService : IAsyncDisposable
     }
 
     /// <summary>
-    /// Built-in modem: start the FT-847 same-band hold as PTT goes up. Only a radio that needs the hold
+    /// Built-in modem: start the same-band hold as PTT goes up. Only a radio that needs the hold
     /// can fail it; other radios decline, which is fine.
     /// </summary>
     private async Task<bool> HoldUplinkAtKeyAsync(TimeSpan airtime, CancellationToken cancellationToken)
@@ -235,7 +235,8 @@ public sealed class TerminalService : IAsyncDisposable
             return true;
 
         var rigSettings = _settings.Current.Rig;
-        var needsHold = rigSettings is { Enabled: true, DualRadioEnabled: false, Type: RigType.YaesuFt847 }
+        var needsHold = rigSettings is { Enabled: true, DualRadioEnabled: false }
+                        && rigSettings.Type is RigType.YaesuFt847 or RigType.IcomIc821h
                         && Profile?.LinkType is TerminalLinkType.Simplex or TerminalLinkType.SameBand
                         && !rigSettings.CatUpdatesPaused
                         && rig.GetStatus().IsConnected;
@@ -936,7 +937,7 @@ public sealed class TerminalService : IAsyncDisposable
     }
 
     /// <summary>
-    /// A single-VFO radio on a same-band satellite (FT-847) must be on the uplink before the
+    /// A single-VFO radio on a same-band satellite (FT-847 or IC-821H) must be on the uplink before the
     /// modem keys it. Other radios have a real split and the rig controller declines.
     /// The built-in modem takes the hold itself when PTT goes up, so this is for external modems.
     /// </summary>

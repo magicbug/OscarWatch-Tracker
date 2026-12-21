@@ -100,7 +100,7 @@ OscarWatch talks to rigs and rotators over **serial CAT** (COM port on Windows, 
 | **ICOM IC-910**     | CI-V              | Cross-band: satellite mode, Main/Sub, Sub uplink CTCSS. Receive-only (uplink 0): SAT off, downlink on Main |
 | **ICOM IC-9100**    | CI-V              | Same as IC-9700; default CI-V address `7C`                                                                 |
 | **ICOM IC-9700**    | CI-V              | Same layout as IC-910                                                                                      |
-| **ICOM IC-821H**    | CI-V              | Satellite Main/Sub only (no split CAT); same-band duplex (e.g. ISS Packet) stays in SAT; default CI-V `4C`; uplink tone manual on radio |
+| **ICOM IC-821H**    | CI-V              | Satellite Main/Sub only (no split CAT); same-band modes keep Main on the downlink and move to the uplink only while transmitting; default CI-V `4C`; uplink tone manual on radio |
 | **Yaesu FT-847**    | Yaesu CAT         | Satellite mode, SAT RX/TX VFOs, doppler, uplink CTCSS                                                      |
 | **Yaesu FT-817 / FT-818** | Yaesu CAT (8N2) | **Dual radio only**: HF/6 m, 2 m, and 70 cm; downlink on one COM, uplink on another; full doppler; AO-07 Mode A downlink on 10 m supported; linear passband tuning on the downlink VFO; FM locks the dial via CAT |
 | **Yaesu FT-857 / FT-857D** | Yaesu CAT (8N2) | **Dual radio only**: same CAT behaviour as FT-817/818; rear CAT/LINEAR jack, menu 019 = CAT, menu 020 CAT RATE (default 4800); HF/6 m, 2 m, and 70 cm; set RF power on the radio |
