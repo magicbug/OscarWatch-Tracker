@@ -8119,6 +8119,24 @@ Aktuell: {1} ({2})</value>
   <data name="Moon.RadioMode">
     <value>Betriebsart</value>
   </data>
+  <data name="Moon.RadioMode.Usb">
+    <value>USB</value>
+  </data>
+  <data name="Moon.RadioMode.Cw">
+    <value>CW</value>
+  </data>
+  <data name="Moon.RadioMode.Data">
+    <value>Data</value>
+  </data>
+  <data name="Moon.RadioMode.Usb.ToolTip">
+    <value>USB für Sprache. Funkgeräte ohne Datenmodus können USB auch für Q65 nutzen.</value>
+  </data>
+  <data name="Moon.RadioMode.Cw.ToolTip">
+    <value>CW</value>
+  </data>
+  <data name="Moon.RadioMode.Data.ToolTip">
+    <value>USB-D oder DATA für Q65, JT65 und andere digitale EME-Betriebsarten.</value>
+  </data>
   <data name="Moon.Track">
     <value>Mond verfolgen</value>
   </data>

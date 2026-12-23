@@ -275,9 +275,9 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
                 ? _l.Get("Freq.DopplerLeadActive")
                 : _l.Get("Freq.DopplerLeadEnabled");
 
-    public double OverlayMinWidth => IsCollapsed ? 220 : (IsMoonMode ? 430 : ShowDualRadioSwap ? 408 : 380);
+    public double OverlayMinWidth => IsCollapsed ? 220 : (IsMoonMode ? 480 : ShowDualRadioSwap ? 408 : 380);
 
-    public double OverlayMaxWidth => IsCollapsed ? 720 : (IsMoonMode ? 540 : ShowDualRadioSwap ? 548 : 520);
+    public double OverlayMaxWidth => IsCollapsed ? 720 : (IsMoonMode ? 560 : ShowDualRadioSwap ? 548 : 520);
 
     /// <summary>Wider gutter between the frequency columns while the dual-radio swap control is shown.</summary>
     public double FrequencyColumnSpacing => ShowDualRadioSwap ? 42 : 14;

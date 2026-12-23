@@ -31,8 +31,28 @@ public sealed class EmeSettings
     /// <summary>Also apply the station's horizon mask to the Moon. Off by default.</summary>
     public bool UseHorizonMask { get; set; }
 
-    /// <summary>The radio modes Track Moon can set: upper sideband for digital modes, or CW.</summary>
-    public static readonly IReadOnlyList<string> RadioModes = ["USB", "CW"];
+    /// <summary>Upper sideband for voice, and for digital modes on a radio with no USB-D.</summary>
+    public const string UsbRadioMode = "USB";
+
+    /// <summary>CW.</summary>
+    public const string CwRadioMode = "CW";
+
+    /// <summary>USB data (USB-D / DATA-USB) for Q65, JT65 and other digital EME modes.</summary>
+    public const string DataRadioMode = "DATA-USB";
+
+    /// <summary>The radio modes Track Moon can set: USB, CW, or Data.</summary>
+    public static readonly IReadOnlyList<string> RadioModes = [UsbRadioMode, CwRadioMode, DataRadioMode];
+
+    /// <summary>
+    /// Doppler and VFO follow for Moon Data use the USB linear path. CAT still sends
+    /// <see cref="DataRadioMode"/> so radios with USB-D stay in data mode.
+    /// </summary>
+    public static string DopplerModeFor(string? radioMode)
+    {
+        if (string.Equals(radioMode?.Trim(), DataRadioMode, StringComparison.OrdinalIgnoreCase))
+            return UsbRadioMode;
+        return string.IsNullOrWhiteSpace(radioMode) ? UsbRadioMode : radioMode.Trim();
+    }
 
     /// <summary>
     /// Point the rotator at the Moon, tune the radio for the Moon's Doppler at real time, and switch the frequency
@@ -53,7 +73,7 @@ public sealed class EmeSettings
     public string DxLocator { get; set; } = "";
 
     /// <summary>The mode Track Moon sets on the radio: one of <see cref="RadioModes"/>.</summary>
-    public string RadioMode { get; set; } = RadioModes[0];
+    public string RadioMode { get; set; } = UsbRadioMode;
 
     /// <summary>The band shown in Moon mode. One of the ids in <see cref="EmeBands"/>.</summary>
     public string SelectedBandId { get; set; } = EmeBands.Default.Id;

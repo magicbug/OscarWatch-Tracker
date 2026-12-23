@@ -8119,6 +8119,24 @@
   <data name="Moon.RadioMode">
     <value>电台模式</value>
   </data>
+  <data name="Moon.RadioMode.Usb">
+    <value>USB</value>
+  </data>
+  <data name="Moon.RadioMode.Cw">
+    <value>CW</value>
+  </data>
+  <data name="Moon.RadioMode.Data">
+    <value>数据</value>
+  </data>
+  <data name="Moon.RadioMode.Usb.ToolTip">
+    <value>USB 用于话音。没有数据模式的电台也可将 USB 用于 Q65。</value>
+  </data>
+  <data name="Moon.RadioMode.Cw.ToolTip">
+    <value>CW</value>
+  </data>
+  <data name="Moon.RadioMode.Data.ToolTip">
+    <value>USB-D 或 DATA，用于 Q65、JT65 及其他数字 EME 模式。</value>
+  </data>
   <data name="Moon.Track">
     <value>跟踪月球</value>
   </data>

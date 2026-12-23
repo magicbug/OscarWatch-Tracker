@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using Avalonia;
 using Avalonia.Threading;
@@ -117,11 +118,13 @@ public sealed partial class MoonPanelViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsUsbRadioMode))]
     [NotifyPropertyChangedFor(nameof(IsCwRadioMode))]
-    private string _selectedRadioMode = EmeSettings.RadioModes[0];
+    [NotifyPropertyChangedFor(nameof(IsDataRadioMode))]
+    private string _selectedRadioMode = EmeSettings.UsbRadioMode;
 
     public IReadOnlyList<string> RadioModes => EmeSettings.RadioModes;
-    public bool IsUsbRadioMode => string.Equals(SelectedRadioMode, "USB", StringComparison.OrdinalIgnoreCase);
-    public bool IsCwRadioMode => string.Equals(SelectedRadioMode, "CW", StringComparison.OrdinalIgnoreCase);
+    public bool IsUsbRadioMode => string.Equals(SelectedRadioMode, EmeSettings.UsbRadioMode, StringComparison.OrdinalIgnoreCase);
+    public bool IsCwRadioMode => string.Equals(SelectedRadioMode, EmeSettings.CwRadioMode, StringComparison.OrdinalIgnoreCase);
+    public bool IsDataRadioMode => string.Equals(SelectedRadioMode, EmeSettings.DataRadioMode, StringComparison.OrdinalIgnoreCase);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNowTab))]
@@ -269,10 +272,13 @@ public sealed partial class MoonPanelViewModel : ViewModelBase, IDisposable
     }
 
     [RelayCommand]
-    private void SelectUsbRadioMode() => SelectedRadioMode = "USB";
+    private void SelectUsbRadioMode() => SelectedRadioMode = EmeSettings.UsbRadioMode;
 
     [RelayCommand]
-    private void SelectCwRadioMode() => SelectedRadioMode = "CW";
+    private void SelectCwRadioMode() => SelectedRadioMode = EmeSettings.CwRadioMode;
+
+    [RelayCommand]
+    private void SelectDataRadioMode() => SelectedRadioMode = EmeSettings.DataRadioMode;
 
     [RelayCommand]
     private void StepOffset(string? deltaHzText)
@@ -458,8 +464,9 @@ public sealed partial class MoonPanelViewModel : ViewModelBase, IDisposable
 
     partial void OnSelectedRadioModeChanged(string value)
     {
-        if (_loading || !EmeSettings.RadioModes.Contains(value))
+        if (_loading || !EmeSettings.RadioModes.Any(m => string.Equals(m, value, StringComparison.OrdinalIgnoreCase)))
             return;
+        value = EmeSettings.RadioModes.First(m => string.Equals(m, value, StringComparison.OrdinalIgnoreCase));
         _settings.Current.Eme.RadioMode = value;
         _settings.RequestSave();
         TuningChanged?.Invoke(this, EventArgs.Empty);

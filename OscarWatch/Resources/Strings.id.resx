@@ -8119,6 +8119,24 @@ Terbaru: {1} ({2})</value>
   <data name="Moon.RadioMode">
     <value>Mode radio</value>
   </data>
+  <data name="Moon.RadioMode.Usb">
+    <value>USB</value>
+  </data>
+  <data name="Moon.RadioMode.Cw">
+    <value>CW</value>
+  </data>
+  <data name="Moon.RadioMode.Data">
+    <value>Data</value>
+  </data>
+  <data name="Moon.RadioMode.Usb.ToolTip">
+    <value>USB untuk suara. Radio tanpa mode data juga dapat memakai USB untuk Q65.</value>
+  </data>
+  <data name="Moon.RadioMode.Cw.ToolTip">
+    <value>CW</value>
+  </data>
+  <data name="Moon.RadioMode.Data.ToolTip">
+    <value>USB-D atau DATA untuk Q65, JT65, dan mode EME digital lainnya.</value>
+  </data>
   <data name="Moon.Track">
     <value>Lacak Bulan</value>
   </data>

@@ -8119,6 +8119,24 @@ LOS: {2} UTC
   <data name="Moon.RadioMode">
     <value>無線機のモード</value>
   </data>
+  <data name="Moon.RadioMode.Usb">
+    <value>USB</value>
+  </data>
+  <data name="Moon.RadioMode.Cw">
+    <value>CW</value>
+  </data>
+  <data name="Moon.RadioMode.Data">
+    <value>データ</value>
+  </data>
+  <data name="Moon.RadioMode.Usb.ToolTip">
+    <value>音声用のUSB。データモードのない無線機ではQ65にもUSBを使えます。</value>
+  </data>
+  <data name="Moon.RadioMode.Cw.ToolTip">
+    <value>CW</value>
+  </data>
+  <data name="Moon.RadioMode.Data.ToolTip">
+    <value>Q65、JT65などのデジタルEME用のUSB-DまたはDATA。</value>
+  </data>
   <data name="Moon.Track">
     <value>月を追尾</value>
   </data>

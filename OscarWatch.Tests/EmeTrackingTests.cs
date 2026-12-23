@@ -298,6 +298,17 @@ public sealed class EmeTrackingTests
     }
 
     [Fact]
+    public void Track_moon_data_mode_is_sent_as_data_usb()
+    {
+        var eme = Eme(e => e.RadioMode = "DATA-USB");
+        var context = MoonTracking.Build(High, London, eme, null)!.RigContext;
+        Assert.Equal("DATA-USB", context.Mode.DownlinkMode);
+        Assert.Equal("DATA-USB", context.Mode.UplinkMode);
+        Assert.Equal("DATA-USB", context.EffectiveDownlinkMode);
+        Assert.Equal("USB", EmeSettings.DopplerModeFor(context.Mode.DownlinkMode));
+    }
+
+    [Fact]
     public void Own_echo_raises_the_transmit_dial_and_lowers_the_receive_dial_by_the_same_amount()
     {
         var solution = MoonTracking.Build(High, London, Eme(), null)!;
@@ -366,12 +377,12 @@ public sealed class EmeTrackingTests
     [Fact]
     public void The_new_settings_survive_a_round_trip_and_are_tidied()
     {
-        var eme = new EmeSettings { TrackMoon = true, DxLocator = " jo01ab ", RadioMode = "cw" };
+        var eme = new EmeSettings { TrackMoon = true, DxLocator = " jo01ab ", RadioMode = "data-usb" };
         var copy = JsonSerializer.Deserialize<EmeSettings>(JsonSerializer.Serialize(eme))!;
         copy.Normalise();
         Assert.True(copy.TrackMoon);
         Assert.Equal("JO01AB", copy.DxLocator);
-        Assert.Equal("CW", copy.RadioMode);
+        Assert.Equal("DATA-USB", copy.RadioMode);
     }
 
     [Fact]

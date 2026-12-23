@@ -131,7 +131,10 @@ public static class MoonTracking
         };
     }
 
-    /// <summary>The one-transponder mode for the selected band: uplink and downlink both on the EME frequency.</summary>
+    /// <summary>
+    /// The one-transponder mode for the selected band: uplink and downlink both on the EME frequency,
+    /// in the selected USB, CW or Data radio mode.
+    /// </summary>
     public static SatelliteTransponderMode Mode(EmeSettings eme)
     {
         var band = EmeBands.Find(eme.SelectedBandId) ?? EmeBands.Default;

@@ -46,7 +46,9 @@ public sealed class MoonStringsTests
     [
         "Menu.Window.Moon", "Moon.Band", "Moon.Frequency", "Moon.Beamwidth", "Moon.Circular", "Moon.LargeDigits", "Moon.Copy", "Moon.Radio.Held",
         "Settings.Tracking.ShowMoonOnMap", "Map.Moon.ToggleName", "Map.Moon.ToggleToolTip", "Map.Moon.MarkerToolTip",
-        "Moon.DxLocator", "Moon.RadioMode", "Moon.Track", "Moon.Track.ToolTip", "Settings.Tracking.TrackMoon",
+        "Moon.DxLocator", "Moon.RadioMode", "Moon.RadioMode.Usb", "Moon.RadioMode.Cw", "Moon.RadioMode.Data",
+        "Moon.RadioMode.Usb.ToolTip", "Moon.RadioMode.Cw.ToolTip", "Moon.RadioMode.Data.ToolTip",
+        "Moon.Track", "Moon.Track.ToolTip", "Settings.Tracking.TrackMoon",
         "Moon.Help", "Moon.Help.Tip",
         "Freq.TargetSat", "Freq.TargetSatToolTip",
         "Moon.Tab.Now", "Moon.Tab.Path", "Moon.Tab.Polar", "Moon.Tab.Moon", "Moon.Tab.Plan", "Moon.Tab.Setup",
@@ -65,7 +67,7 @@ public sealed class MoonStringsTests
         EmeTextBuilder.KeyValueApsis, EmeTextBuilder.KeyValueSeparation, EmeTextBuilder.KeyValueSeparationFlag,
         EmeTextBuilder.KeyValueTimeUtc, EmeTextBuilder.KeyValueSkyNoise, EmeTextBuilder.KeyValueGalacticPosition,
         EmeTextBuilder.KeyValueLibration, EmeTextBuilder.KeyValueDxPosition, EmeTextBuilder.KeyValueSpatialOffset,
-        "Moon.Plan.RowDx"
+        "Moon.Plan.RowDx", "Moon.RadioMode.Usb", "Moon.RadioMode.Cw", "Moon.RadioMode.Cw.ToolTip"
     ];
 
     /// <summary>Units written the same way in a language (km and s in Latin script languages).</summary>
@@ -85,6 +87,7 @@ public sealed class MoonStringsTests
         ("Strings.de.resx", "Moon.Band"),
         ("Strings.de.resx", "Freq.TargetSat"),
         ("Strings.de.resx", "Moon.Tab.Polar"),
+        ("Strings.de.resx", "Moon.RadioMode.Data"),
         ("Strings.de.resx", "Moon.Tab.Plan"),
         ("Strings.de.resx", EmeTextBuilder.KeyCollapsedSummary),
         ("Strings.de.resx", EmeTextBuilder.KeyValueSolarFluxNoaa),
@@ -100,6 +103,7 @@ public sealed class MoonStringsTests
         ("Strings.id.resx", EmeTextBuilder.KeyApsisPerigee),
         ("Strings.id.resx", EmeTextBuilder.KeyApsisApogee),
         ("Strings.id.resx", "Freq.TargetSat"),
+        ("Strings.id.resx", "Moon.RadioMode.Data"),
         ("Strings.id.resx", "Moon.Tab.Polar"),
         ("Strings.id.resx", EmeTextBuilder.KeyCollapsedSummary),
         ("Strings.id.resx", EmeTextBuilder.KeyValueSolarFluxNoaa),

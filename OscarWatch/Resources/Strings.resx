@@ -8119,6 +8119,24 @@ Latest: {1} ({2})</value>
   <data name="Moon.RadioMode">
     <value>Radio mode</value>
   </data>
+  <data name="Moon.RadioMode.Usb">
+    <value>USB</value>
+  </data>
+  <data name="Moon.RadioMode.Cw">
+    <value>CW</value>
+  </data>
+  <data name="Moon.RadioMode.Data">
+    <value>Data</value>
+  </data>
+  <data name="Moon.RadioMode.Usb.ToolTip">
+    <value>USB for voice. Radios with no data mode can also use USB for Q65.</value>
+  </data>
+  <data name="Moon.RadioMode.Cw.ToolTip">
+    <value>CW</value>
+  </data>
+  <data name="Moon.RadioMode.Data.ToolTip">
+    <value>USB-D or DATA for Q65, JT65 and other digital EME modes.</value>
+  </data>
   <data name="Moon.Track">
     <value>Track Moon</value>
   </data>

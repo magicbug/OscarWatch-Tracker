@@ -8119,6 +8119,24 @@ LOS: {2}
   <data name="Moon.RadioMode">
     <value>Режим радио</value>
   </data>
+  <data name="Moon.RadioMode.Usb">
+    <value>USB</value>
+  </data>
+  <data name="Moon.RadioMode.Cw">
+    <value>CW</value>
+  </data>
+  <data name="Moon.RadioMode.Data">
+    <value>DATA</value>
+  </data>
+  <data name="Moon.RadioMode.Usb.ToolTip">
+    <value>USB для телефона. Радиостанции без режима данных могут использовать USB и для Q65.</value>
+  </data>
+  <data name="Moon.RadioMode.Cw.ToolTip">
+    <value>CW</value>
+  </data>
+  <data name="Moon.RadioMode.Data.ToolTip">
+    <value>USB-D или DATA для Q65, JT65 и других цифровых режимов EME.</value>
+  </data>
   <data name="Moon.Track">
     <value>Сопровождать Луну</value>
   </data>

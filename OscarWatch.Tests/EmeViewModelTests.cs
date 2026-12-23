@@ -503,8 +503,13 @@ public sealed class EmeViewModelTests
         var h = new Harness();
         h.Vm.SelectedRadioMode = "CW";
         Assert.Equal("CW", h.Settings.Current.Eme.RadioMode);
+        h.Vm.SelectDataRadioModeCommand.Execute(null);
+        Assert.Equal("DATA-USB", h.Settings.Current.Eme.RadioMode);
+        Assert.True(h.Vm.IsDataRadioMode);
+        Assert.False(h.Vm.IsUsbRadioMode);
+        Assert.False(h.Vm.IsCwRadioMode);
         h.Vm.SelectedRadioMode = "FM";
-        Assert.Equal("CW", h.Settings.Current.Eme.RadioMode);
+        Assert.Equal("DATA-USB", h.Settings.Current.Eme.RadioMode);
     }
 
     [Fact]

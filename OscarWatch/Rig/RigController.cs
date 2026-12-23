@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using OscarWatch.Diagnostics;
 using OscarWatch.Core.Cw;
+using OscarWatch.Core.Eme;
 using OscarWatch.Core.Hardware;
 using OscarWatch.Core.Models;
 using OscarWatch.Core.Orbit;
@@ -1227,7 +1228,7 @@ public sealed class RigController : IRigController, IDisposable
 
         TryClearPassbandOnOrbitalAos(_cachedSettings, _cachedContext);
 
-        if (_interactive && SetupVfosPolicy.IsLinearMode(_cachedContext.Mode.DownlinkMode))
+        if (_interactive && SetupVfosPolicy.IsLinearMode(LinearPolicyDownlinkMode(_cachedContext)))
         {
             if (_cachedSettings.DualRadioEnabled)
                 ProcessInteractiveLinearDual(_cachedSettings, _cachedContext);
@@ -1643,7 +1644,7 @@ public sealed class RigController : IRigController, IDisposable
     private bool CanPreserveHandsOffDialPollMiss()
     {
         if (!_interactive || _cachedContext is null
-            || !SetupVfosPolicy.IsLinearMode(_cachedContext.Mode.DownlinkMode)
+            || !SetupVfosPolicy.IsLinearMode(LinearPolicyDownlinkMode(_cachedContext))
             || !_vfoNotMoving || !_receiveDialMatchesLastCatWrite || _lastRigRxHz <= 0)
         {
             return false;
@@ -2466,7 +2467,7 @@ public sealed class RigController : IRigController, IDisposable
         TryBandSwap(settings, context, enteringSatelliteMode);
 
         var setup = SetupVfosPolicy.Evaluate(
-            context.EffectiveDownlinkMode,
+            DopplerPolicyDownlinkMode(context),
             settings.DopplerThresholdFmHz,
             settings.DopplerThresholdLinearHz);
         _thresholdHz = setup.ThresholdHz;
@@ -2620,7 +2621,7 @@ public sealed class RigController : IRigController, IDisposable
         }
 
         var setup = SetupVfosPolicy.Evaluate(
-            context.EffectiveDownlinkMode,
+            DopplerPolicyDownlinkMode(context),
             settings.DopplerThresholdFmHz,
             settings.DopplerThresholdLinearHz);
         _thresholdHz = setup.ThresholdHz;
@@ -3675,9 +3676,26 @@ public sealed class RigController : IRigController, IDisposable
             context.Mode.UplinkMode);
     }
 
+    /// <summary>
+    /// Moon Data is CAT DATA-USB, but Doppler and VFO follow stay on the USB linear path.
+    /// Satellite DATA-USB (FT4, FT8) is unchanged.
+    /// </summary>
+    private static bool IsMoonTracking(RigTrackingContext context) =>
+        string.Equals(context.TrackState.NoradId, MoonTracking.TargetId, StringComparison.Ordinal);
+
+    private static string DopplerPolicyDownlinkMode(RigTrackingContext context) =>
+        IsMoonTracking(context)
+            ? EmeSettings.DopplerModeFor(context.EffectiveDownlinkMode)
+            : context.EffectiveDownlinkMode;
+
+    private static string LinearPolicyDownlinkMode(RigTrackingContext context) =>
+        IsMoonTracking(context)
+            ? EmeSettings.DopplerModeFor(context.Mode.DownlinkMode)
+            : context.Mode.DownlinkMode;
+
     private int ResolveWriteThresholdHz(RigSettings settings, RigTrackingContext context)
     {
-        if (!SetupVfosPolicy.IsLinearMode(context.Mode.DownlinkMode))
+        if (!SetupVfosPolicy.IsLinearMode(LinearPolicyDownlinkMode(context)))
             return _thresholdHz;
 
         var baseThresholdHz = settings.DopplerThresholdLinearHz;
