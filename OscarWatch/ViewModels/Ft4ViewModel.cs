@@ -1211,6 +1211,8 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
         _windowOpen = false;
         _uiTimer.Stop();
         _modem.SetWindowOpen(false);
+        if (_remoteSessionHeld)
+            return;
         try
         {
             // Listening, transmit and the separate PTT port all stop with the window.
@@ -1221,6 +1223,131 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
             Log.Warning(ex, "FT4 stop on window close failed");
         }
     }
+
+    private bool _remoteSessionHeld;
+
+    internal bool RemoteWindowOpen => _windowOpen;
+
+    internal void HoldRemoteSession() => _remoteSessionHeld = true;
+
+    internal async Task ReleaseRemoteSessionAsync(bool haltRemoteTransmit)
+    {
+        _remoteSessionHeld = false;
+        if (haltRemoteTransmit && (_modem.IsTransmissionActive || TxEnabled || IsTuning))
+            HaltTx();
+        if (_windowOpen || !_modem.IsRunning)
+            return;
+        await StopSessionAsync().ConfigureAwait(true);
+    }
+
+    internal void RemoteStartSession()
+    {
+        _remoteSessionHeld = true;
+        if (!_modem.IsRunning)
+            StartSession();
+    }
+
+    internal async Task RemoteStopSessionAsync()
+    {
+        _remoteSessionHeld = false;
+        if (!_windowOpen)
+            await StopSessionAsync().ConfigureAwait(true);
+    }
+
+    internal void RemoteEnableTx() => EnableTx();
+
+    internal void RemoteHaltTx() => HaltTx();
+
+    internal void RemoteStartCq() => StartCq();
+
+    internal void RemoteAnswer(Ft4DecodedMessage decode) => AnswerDecode(decode);
+
+    internal void RemoteClearDecodes() => ClearDecodes();
+
+    internal bool RemoteSendReport()
+    {
+        if (!CanSendStandardMessage())
+            return false;
+        SendReport();
+        return _modem.Sequencer?.TransmitEnabled == true;
+    }
+
+    internal bool RemoteSend73()
+    {
+        if (!CanSendStandardMessage())
+            return false;
+        Send73();
+        return _modem.Sequencer?.TransmitEnabled == true;
+    }
+
+    internal void RemoteTune(bool enabled)
+    {
+        if (enabled == IsTuning)
+            return;
+        if (enabled && !_modem.IsRunning)
+            return;
+        Tune();
+    }
+
+    internal bool RemoteSetCqModifier(string? modifier)
+    {
+        var word = Ft4MessageCodec.NormalizeCqModifier(modifier);
+        if (word.Length > 0 && !Ft4MessageCodec.IsCqModifier(word))
+            return false;
+
+        var preset = CqModifierOptions.FirstOrDefault(o =>
+            !o.IsCustom && string.Equals(o.Word, word, StringComparison.OrdinalIgnoreCase));
+        if (preset is not null)
+        {
+            SelectedCqModifier = preset;
+            return true;
+        }
+
+        var custom = CqModifierOptions.FirstOrDefault(o => o.IsCustom);
+        if (custom is null)
+            return false;
+        CustomCqModifier = word;
+        SelectedCqModifier = custom;
+        ApplyCqModifier();
+        return true;
+    }
+
+    internal string RemoteCqModifier => _settings.Current.Ft4.CqModifier ?? "";
+
+    internal static IReadOnlyList<string> RemoteCqModifierPresets => CqModifierPresets;
+
+    internal void RemoteSetTxMessage(string text)
+    {
+        var value = (text ?? "").Trim().ToUpperInvariant();
+        CurrentTxMessage = value;
+        _modem.Sequencer?.SetTxMessage(value);
+    }
+
+    internal void RemoteCancelPounce() => CancelPounce();
+
+    internal bool CanLogRemote => CanManualLog;
+
+    internal Task RemoteLogQsoAsync() => ManualLogAsync();
+
+    internal bool RemoteDecodeAgain() => _modem.DecodeLastSlotAgain();
+
+    internal void RemoteSetBlockedCallsigns(IReadOnlyList<string> callsigns)
+    {
+        BlockedCallsigns.Clear();
+        foreach (var call in callsigns)
+            BlockedCallsigns.Add(call);
+        PersistBlockedCallsigns();
+    }
+
+    internal void RemoteHaltForStationChange()
+    {
+        if (_modem.IsTransmissionActive || TxEnabled || IsTuning)
+            HaltTx();
+    }
+
+    internal Ft4ModemService RemoteModem => _modem;
+
+    internal string RemoteStatus => StatusLine ?? "";
 
     public void StartSession()
     {

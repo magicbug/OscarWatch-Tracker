@@ -154,7 +154,7 @@ public sealed class CwKeyerPanelTests
         using var harness = Create(tracker);
 
         Assert.False(harness.Panel.TryBeginEditMessages());
-        Assert.Contains("logbook", harness.Panel.StatusText, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(LocalizationService.Instance.Get("Logbook.Cw.Status.OpenLogbookToEdit"), harness.Panel.StatusText);
     }
 
     [Fact]

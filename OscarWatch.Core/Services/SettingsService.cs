@@ -432,6 +432,9 @@ public sealed class SettingsService : ISettingsService, IDisposable
         settings.HamQth ??= new HamQthSettings();
         settings.SatelliteLink ??= new SatelliteLinkSettings();
         settings.SatelliteLink.Port = SatelliteLinkSettings.NormalizePort(settings.SatelliteLink.Port);
+        settings.RemoteLink ??= new RemoteLinkSettings();
+        settings.RemoteLink.Port = RemoteLinkSettings.NormalizePort(settings.RemoteLink.Port);
+        settings.RemoteLink.Token = RemoteLinkSettings.NormalizeToken(settings.RemoteLink.Token);
         settings.SatelliteLink.UpdateIntervalMs =
             SatelliteLinkSettings.NormalizeUpdateIntervalMs(settings.SatelliteLink.UpdateIntervalMs);
         settings.PassRecording ??= new PassRecordingSettings();

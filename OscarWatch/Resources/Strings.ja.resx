@@ -130,6 +130,30 @@
   <data name="Main.SatelliteLink.Bind.Lan">
     <value>ローカルネットワーク</value>
   </data>
+  <data name="Main.RemoteLink.Waiting">
+    <value>Remote Link • 待機中</value>
+  </data>
+  <data name="Main.RemoteLink.Clients">
+    <value>Remote Link • {0} クライアント</value>
+  </data>
+  <data name="Main.RemoteLink.Error">
+    <value>Remote Link • エラー</value>
+  </data>
+  <data name="Main.RemoteLink.Tooltip.Waiting">
+    <value>Remote Link WebSocket はポート {0} ({1}) で待ち受けています。クライアントを待っています。</value>
+  </data>
+  <data name="Main.RemoteLink.Tooltip.Clients">
+    <value>Remote Link WebSocket ポート {0} ({1})。{2} クライアントが接続中です。</value>
+  </data>
+  <data name="Main.RemoteLink.Tooltip.Error">
+    <value>Remote Link に失敗しました: {0}</value>
+  </data>
+  <data name="Main.RemoteLink.Bind.Local">
+    <value>この PC のみ</value>
+  </data>
+  <data name="Main.RemoteLink.Bind.Lan">
+    <value>ローカルネットワーク</value>
+  </data>
   <data name="Main.Pass.AosIn">
     <value>{0} AOSまで {1}</value>
   </data>
@@ -2604,6 +2628,54 @@ LOS: {2} UTC
   </data>
   <data name="Settings.SatelliteLink.TestFailed">
     <value>ポート {0} で待機できませんでした — {1}</value>
+  </data>
+  <data name="Settings.RemoteLink.Section">
+    <value>Remote Link</value>
+  </data>
+  <data name="Settings.RemoteLink.Intro">
+    <value>認証付き WebSocket で、スマートフォンから FT4/FT8 を監視および操作できます。初期状態はオフです。スマートフォンはアクセストークンを送信する必要があります。</value>
+  </data>
+  <data name="Settings.RemoteLink.Enable">
+    <value>Remote Link WebSocket サーバーを有効にする</value>
+  </data>
+  <data name="Settings.RemoteLink.Port">
+    <value>ポート</value>
+  </data>
+  <data name="Settings.RemoteLink.AllowLan">
+    <value>ローカルネットワークからの接続を許可する</value>
+  </data>
+  <data name="Settings.RemoteLink.AllowLanNote">
+    <value>オフのときはこの PC のみ接続できます (127.0.0.1)。オンのときは LAN と VPN のアドレスで待ち受けます。信頼できる LAN または VPN を使ってください。スマートフォンが接続できない場合は、ファイアウォールで OscarWatch を許可してください。</value>
+  </data>
+  <data name="Settings.RemoteLink.Token">
+    <value>アクセストークン</value>
+  </data>
+  <data name="Settings.RemoteLink.TokenNote">
+    <value>スマートフォンはこのトークンを最初のメッセージとして送信します。トークンを再生成すると、保存後に接続中のスマートフォンは切断されます。</value>
+  </data>
+  <data name="Settings.RemoteLink.CopyToken">
+    <value>トークンをコピー</value>
+  </data>
+  <data name="Settings.RemoteLink.RegenerateToken">
+    <value>トークンを再生成</value>
+  </data>
+  <data name="Settings.RemoteLink.UrlPreview">
+    <value>接続 URL</value>
+  </data>
+  <data name="Settings.RemoteLink.TestConnection">
+    <value>ポートをテスト</value>
+  </data>
+  <data name="Settings.RemoteLink.OpenHelp">
+    <value>ヘルプを開く</value>
+  </data>
+  <data name="Settings.RemoteLink.Testing">
+    <value>ポートをテストしています</value>
+  </data>
+  <data name="Settings.RemoteLink.TestOk">
+    <value>ポート {0} は選択したインターフェースで使用できます。</value>
+  </data>
+  <data name="Settings.RemoteLink.TestFailed">
+    <value>ポート {0} で待ち受けできません ({1})。</value>
   </data>
   <data name="Settings.Cloudlog.Section">
     <value>Cloudlog</value>

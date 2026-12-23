@@ -8,6 +8,7 @@ using OscarWatch.Rotator;
 
 namespace OscarWatch.Tests;
 
+[Collection(NetworkRadioCollection.Name)]
 public sealed class RotCtlTcpRotatorTests
 {
     [Fact]
@@ -1219,7 +1220,7 @@ public sealed class RotCtlTcpRotatorTests
         };
 
         using var controller = new RotatorController(driverFactory: s =>
-            new RotCtlTcpRotator(s.NetworkHost, s.NetworkPort, commandTimeoutMs: 500, stopOnDispose: false));
+            new RotCtlTcpRotator(s.NetworkHost, s.NetworkPort, commandTimeoutMs: 3000, stopOnDispose: false));
 
         var initialTarget = BuildTrackTarget("25544", 30.0, 10.0);
         controller.UpdateSynchronously(settings, initialTarget);

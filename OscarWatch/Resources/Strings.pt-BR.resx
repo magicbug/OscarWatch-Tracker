@@ -148,6 +148,30 @@
   <data name="Main.SatelliteLink.Bind.Lan">
     <value>rede local</value>
   </data>
+  <data name="Main.RemoteLink.Waiting">
+    <value>Remote Link • Aguardando</value>
+  </data>
+  <data name="Main.RemoteLink.Clients">
+    <value>Remote Link • {0} clientes</value>
+  </data>
+  <data name="Main.RemoteLink.Error">
+    <value>Remote Link • Erro</value>
+  </data>
+  <data name="Main.RemoteLink.Tooltip.Waiting">
+    <value>Remote Link WebSocket está escutando na porta {0} ({1}). Aguardando clientes.</value>
+  </data>
+  <data name="Main.RemoteLink.Tooltip.Clients">
+    <value>Remote Link WebSocket na porta {0} ({1}). {2} cliente(s) conectado(s).</value>
+  </data>
+  <data name="Main.RemoteLink.Tooltip.Error">
+    <value>Remote Link falhou: {0}</value>
+  </data>
+  <data name="Main.RemoteLink.Bind.Local">
+    <value>somente este PC</value>
+  </data>
+  <data name="Main.RemoteLink.Bind.Lan">
+    <value>rede local</value>
+  </data>
   <data name="Main.Pass.AosIn">
     <value>{0} AOS em {1}</value>
   </data>
@@ -4293,6 +4317,54 @@ Continuar?</value>
   </data>
   <data name="Settings.SatelliteLink.TestFailed">
     <value>Não foi possível escutar na porta {0} — {1}</value>
+  </data>
+  <data name="Settings.RemoteLink.Section">
+    <value>Remote Link</value>
+  </data>
+  <data name="Settings.RemoteLink.Intro">
+    <value>Permite que um telefone acompanhe e opere FT4/FT8 por um WebSocket autenticado. Desativado por padrão. O telefone precisa enviar o token de acesso.</value>
+  </data>
+  <data name="Settings.RemoteLink.Enable">
+    <value>Ativar o servidor WebSocket Remote Link</value>
+  </data>
+  <data name="Settings.RemoteLink.Port">
+    <value>Porta</value>
+  </data>
+  <data name="Settings.RemoteLink.AllowLan">
+    <value>Permitir conexões da rede local</value>
+  </data>
+  <data name="Settings.RemoteLink.AllowLanNote">
+    <value>Quando desativado, somente este PC pode se conectar (127.0.0.1). Quando ativado, o OscarWatch escuta nos endereços de LAN e VPN. Use uma LAN ou VPN confiável. Se o telefone não conseguir conectar, permita o OscarWatch no firewall.</value>
+  </data>
+  <data name="Settings.RemoteLink.Token">
+    <value>Token de acesso</value>
+  </data>
+  <data name="Settings.RemoteLink.TokenNote">
+    <value>O telefone envia este token como primeira mensagem. Regenerar o token desconecta os telefones já conectados depois que você salvar.</value>
+  </data>
+  <data name="Settings.RemoteLink.CopyToken">
+    <value>Copiar token</value>
+  </data>
+  <data name="Settings.RemoteLink.RegenerateToken">
+    <value>Regenerar token</value>
+  </data>
+  <data name="Settings.RemoteLink.UrlPreview">
+    <value>URL de conexão</value>
+  </data>
+  <data name="Settings.RemoteLink.TestConnection">
+    <value>Testar porta</value>
+  </data>
+  <data name="Settings.RemoteLink.OpenHelp">
+    <value>Abrir ajuda</value>
+  </data>
+  <data name="Settings.RemoteLink.Testing">
+    <value>Testando a porta</value>
+  </data>
+  <data name="Settings.RemoteLink.TestOk">
+    <value>A porta {0} está disponível nas interfaces selecionadas.</value>
+  </data>
+  <data name="Settings.RemoteLink.TestFailed">
+    <value>Não foi possível escutar na porta {0} ({1}).</value>
   </data>
   <data name="Settings.Cloudlog.Section">
     <value>Cloudlog</value>

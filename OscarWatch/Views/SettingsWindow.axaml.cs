@@ -175,6 +175,7 @@ public partial class SettingsWindow : Window
         HamQthIntegrationSection.IsVisible = tag == "HamQthIntegrationSection";
         GpsIntegrationSection.IsVisible = tag == "GpsIntegrationSection";
         SatelliteLinkIntegrationSection.IsVisible = tag == "SatelliteLinkIntegrationSection";
+        RemoteLinkIntegrationSection.IsVisible = tag == "RemoteLinkIntegrationSection";
 
         if (IntegrationsContentScrollViewer is not null)
             IntegrationsContentScrollViewer.Offset = new Vector(0, 0);
@@ -264,5 +265,47 @@ public partial class SettingsWindow : Window
     {
         if (DataContext is SettingsViewModel vm)
             vm.OpenSatelliteLinkHelp();
+    }
+
+    private async void OnTestRemoteLinkClick(object? sender, RoutedEventArgs e)
+    {
+        var testButton = sender as Button;
+        if (testButton is not null)
+            testButton.IsEnabled = false;
+
+        try
+        {
+            TopLevel.GetTopLevel(this)?.FocusManager?.ClearFocus();
+
+            if (DataContext is SettingsViewModel vm)
+                await vm.TestRemoteLinkAsync().ConfigureAwait(true);
+        }
+        finally
+        {
+            if (testButton is not null)
+                testButton.IsEnabled = true;
+        }
+    }
+
+    private async void OnCopyRemoteLinkTokenClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not SettingsViewModel vm)
+            return;
+
+        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        if (clipboard is not null)
+            await clipboard.SetTextAsync(vm.RemoteLinkToken ?? "");
+    }
+
+    private void OnRegenerateRemoteLinkTokenClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is SettingsViewModel vm)
+            vm.RegenerateRemoteLinkToken();
+    }
+
+    private void OnOpenRemoteLinkHelpClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is SettingsViewModel vm)
+            vm.OpenRemoteLinkHelp();
     }
 }

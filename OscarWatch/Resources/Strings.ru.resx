@@ -148,6 +148,30 @@
   <data name="Main.SatelliteLink.Bind.Lan">
     <value>локальная сеть</value>
   </data>
+  <data name="Main.RemoteLink.Waiting">
+    <value>Remote Link • Ожидание</value>
+  </data>
+  <data name="Main.RemoteLink.Clients">
+    <value>Remote Link • {0} клиент.</value>
+  </data>
+  <data name="Main.RemoteLink.Error">
+    <value>Remote Link • Ошибка</value>
+  </data>
+  <data name="Main.RemoteLink.Tooltip.Waiting">
+    <value>Remote Link WebSocket слушает порт {0} ({1}). Ожидание клиентов.</value>
+  </data>
+  <data name="Main.RemoteLink.Tooltip.Clients">
+    <value>Remote Link WebSocket на порту {0} ({1}). Подключено клиентов: {2}.</value>
+  </data>
+  <data name="Main.RemoteLink.Tooltip.Error">
+    <value>Ошибка Remote Link: {0}</value>
+  </data>
+  <data name="Main.RemoteLink.Bind.Local">
+    <value>только этот ПК</value>
+  </data>
+  <data name="Main.RemoteLink.Bind.Lan">
+    <value>локальная сеть</value>
+  </data>
   <data name="Main.Pass.AosIn">
     <value>{0} AOS через {1}</value>
   </data>
@@ -4293,6 +4317,54 @@ LOS: {2}
   </data>
   <data name="Settings.SatelliteLink.TestFailed">
     <value>Не удалось слушать порт {0}: {1}</value>
+  </data>
+  <data name="Settings.RemoteLink.Section">
+    <value>Remote Link</value>
+  </data>
+  <data name="Settings.RemoteLink.Intro">
+    <value>Телефон может наблюдать и управлять FT4/FT8 через аутентифицированный WebSocket. По умолчанию выключено. Телефон должен отправить токен доступа.</value>
+  </data>
+  <data name="Settings.RemoteLink.Enable">
+    <value>Включить WebSocket-сервер Remote Link</value>
+  </data>
+  <data name="Settings.RemoteLink.Port">
+    <value>Порт</value>
+  </data>
+  <data name="Settings.RemoteLink.AllowLan">
+    <value>Разрешить подключения из локальной сети</value>
+  </data>
+  <data name="Settings.RemoteLink.AllowLanNote">
+    <value>Если выключено, подключаться может только этот ПК (127.0.0.1). Если включено, OscarWatch слушает адреса LAN и VPN. Используйте доверенную LAN или VPN. Если телефон не подключается, разрешите OscarWatch в брандмауэре.</value>
+  </data>
+  <data name="Settings.RemoteLink.Token">
+    <value>Токен доступа</value>
+  </data>
+  <data name="Settings.RemoteLink.TokenNote">
+    <value>Телефон отправляет этот токен первым сообщением. После сохранения нового токена уже подключённые телефоны будут отключены.</value>
+  </data>
+  <data name="Settings.RemoteLink.CopyToken">
+    <value>Копировать токен</value>
+  </data>
+  <data name="Settings.RemoteLink.RegenerateToken">
+    <value>Создать новый токен</value>
+  </data>
+  <data name="Settings.RemoteLink.UrlPreview">
+    <value>URL подключения</value>
+  </data>
+  <data name="Settings.RemoteLink.TestConnection">
+    <value>Проверить порт</value>
+  </data>
+  <data name="Settings.RemoteLink.OpenHelp">
+    <value>Открыть справку</value>
+  </data>
+  <data name="Settings.RemoteLink.Testing">
+    <value>Проверка порта</value>
+  </data>
+  <data name="Settings.RemoteLink.TestOk">
+    <value>Порт {0} доступен на выбранных интерфейсах.</value>
+  </data>
+  <data name="Settings.RemoteLink.TestFailed">
+    <value>Не удалось открыть порт {0} ({1}).</value>
   </data>
   <data name="Settings.Cloudlog.Section">
     <value>Cloudlog</value>

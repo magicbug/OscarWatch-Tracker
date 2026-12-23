@@ -134,6 +134,8 @@ public sealed class AppSettings
     public QrzSettings Qrz { get; set; } = new();
     public HamQthSettings HamQth { get; set; } = new();
     public SatelliteLinkSettings SatelliteLink { get; set; } = new();
+    /// <summary>Optional authenticated Remote Link WebSocket. Off by default.</summary>
+    public RemoteLinkSettings RemoteLink { get; set; } = new();
     /// <summary>Optional WSJT-X UDP feed of newly logged contacts. Edited from Logbook Settings.</summary>
     public WsjtxUdpSettings WsjtxUdp { get; set; } = new();
     public PassRecordingSettings PassRecording { get; set; } = new();

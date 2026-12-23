@@ -148,6 +148,30 @@
   <data name="Main.SatelliteLink.Bind.Lan">
     <value>local network</value>
   </data>
+  <data name="Main.RemoteLink.Waiting">
+    <value>Remote Link • Waiting</value>
+  </data>
+  <data name="Main.RemoteLink.Clients">
+    <value>Remote Link • {0} Clients</value>
+  </data>
+  <data name="Main.RemoteLink.Error">
+    <value>Remote Link • Error</value>
+  </data>
+  <data name="Main.RemoteLink.Tooltip.Waiting">
+    <value>Remote Link WebSocket is listening on port {0} ({1}). Waiting for clients.</value>
+  </data>
+  <data name="Main.RemoteLink.Tooltip.Clients">
+    <value>Remote Link WebSocket on port {0} ({1}). {2} client(s) connected.</value>
+  </data>
+  <data name="Main.RemoteLink.Tooltip.Error">
+    <value>Remote Link failed: {0}</value>
+  </data>
+  <data name="Main.RemoteLink.Bind.Local">
+    <value>this PC only</value>
+  </data>
+  <data name="Main.RemoteLink.Bind.Lan">
+    <value>local network</value>
+  </data>
   <data name="Main.Pass.AosIn">
     <value>{0} AOS in {1}</value>
   </data>
@@ -4341,6 +4365,54 @@ Continue?</value>
   </data>
   <data name="Settings.SatelliteLink.TestFailed">
     <value>Could not listen on port {0} — {1}</value>
+  </data>
+  <data name="Settings.RemoteLink.Section">
+    <value>Remote Link</value>
+  </data>
+  <data name="Settings.RemoteLink.Intro">
+    <value>Let a phone watch and operate FT4/FT8 over an authenticated WebSocket. Off by default. The phone must send the access token.</value>
+  </data>
+  <data name="Settings.RemoteLink.Enable">
+    <value>Enable Remote Link WebSocket server</value>
+  </data>
+  <data name="Settings.RemoteLink.Port">
+    <value>Port</value>
+  </data>
+  <data name="Settings.RemoteLink.AllowLan">
+    <value>Allow connections from local network</value>
+  </data>
+  <data name="Settings.RemoteLink.AllowLanNote">
+    <value>When off, only this PC can connect (127.0.0.1). When on, OscarWatch listens on your LAN and VPN addresses. Use a trusted LAN or VPN. If the phone cannot connect, allow OscarWatch through the firewall.</value>
+  </data>
+  <data name="Settings.RemoteLink.Token">
+    <value>Access token</value>
+  </data>
+  <data name="Settings.RemoteLink.TokenNote">
+    <value>The phone sends this token as its first message. Regenerating the token disconnects phones that are already connected after you save.</value>
+  </data>
+  <data name="Settings.RemoteLink.CopyToken">
+    <value>Copy token</value>
+  </data>
+  <data name="Settings.RemoteLink.RegenerateToken">
+    <value>Regenerate token</value>
+  </data>
+  <data name="Settings.RemoteLink.UrlPreview">
+    <value>Connection URL</value>
+  </data>
+  <data name="Settings.RemoteLink.TestConnection">
+    <value>Test Port</value>
+  </data>
+  <data name="Settings.RemoteLink.OpenHelp">
+    <value>Open Help</value>
+  </data>
+  <data name="Settings.RemoteLink.Testing">
+    <value>Testing port</value>
+  </data>
+  <data name="Settings.RemoteLink.TestOk">
+    <value>Port {0} is available on the selected interfaces.</value>
+  </data>
+  <data name="Settings.RemoteLink.TestFailed">
+    <value>Could not listen on port {0} ({1}).</value>
   </data>
   <data name="Settings.Cloudlog.Section">
     <value>Cloudlog</value>

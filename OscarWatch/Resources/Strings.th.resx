@@ -148,6 +148,30 @@
   <data name="Main.SatelliteLink.Bind.Lan">
     <value>เครือข่ายภายใน</value>
   </data>
+  <data name="Main.RemoteLink.Waiting">
+    <value>Remote Link • กำลังรอ</value>
+  </data>
+  <data name="Main.RemoteLink.Clients">
+    <value>Remote Link • ไคลเอ็นต์ {0}</value>
+  </data>
+  <data name="Main.RemoteLink.Error">
+    <value>Remote Link • ข้อผิดพลาด</value>
+  </data>
+  <data name="Main.RemoteLink.Tooltip.Waiting">
+    <value>Remote Link WebSocket กำลังรับการเชื่อมต่อบนพอร์ต {0} ({1}) กำลังรอไคลเอ็นต์</value>
+  </data>
+  <data name="Main.RemoteLink.Tooltip.Clients">
+    <value>Remote Link WebSocket บนพอร์ต {0} ({1}) เชื่อมต่อไคลเอ็นต์ {2}</value>
+  </data>
+  <data name="Main.RemoteLink.Tooltip.Error">
+    <value>Remote Link ล้มเหลว: {0}</value>
+  </data>
+  <data name="Main.RemoteLink.Bind.Local">
+    <value>เฉพาะพีซีนี้</value>
+  </data>
+  <data name="Main.RemoteLink.Bind.Lan">
+    <value>เครือข่ายท้องถิ่น</value>
+  </data>
   <data name="Main.Pass.AosIn">
     <value>{0} AOS ในอีก {1}</value>
   </data>
@@ -4293,6 +4317,54 @@ LOS: {2}
   </data>
   <data name="Settings.SatelliteLink.TestFailed">
     <value>ไม่สามารถรับฟังพอร์ต {0}: {1}</value>
+  </data>
+  <data name="Settings.RemoteLink.Section">
+    <value>Remote Link</value>
+  </data>
+  <data name="Settings.RemoteLink.Intro">
+    <value>ให้โทรศัพท์ดูและควบคุม FT4/FT8 ผ่าน WebSocket ที่ต้องยืนยันตัวตน ค่าเริ่มต้นคือปิด โทรศัพท์ต้องส่งโทเค็นการเข้าถึง</value>
+  </data>
+  <data name="Settings.RemoteLink.Enable">
+    <value>เปิดเซิร์ฟเวอร์ WebSocket ของ Remote Link</value>
+  </data>
+  <data name="Settings.RemoteLink.Port">
+    <value>พอร์ต</value>
+  </data>
+  <data name="Settings.RemoteLink.AllowLan">
+    <value>อนุญาตการเชื่อมต่อจากเครือข่ายท้องถิ่น</value>
+  </data>
+  <data name="Settings.RemoteLink.AllowLanNote">
+    <value>เมื่อปิด มีเพียงพีซีเครื่องนี้ที่เชื่อมต่อได้ (127.0.0.1) เมื่อเปิด OscarWatch จะรับการเชื่อมต่อบนที่อยู่ LAN และ VPN ใช้ LAN หรือ VPN ที่เชื่อถือได้ หากโทรศัพท์เชื่อมต่อไม่ได้ ให้อนุญาต OscarWatch ในไฟร์วอลล์</value>
+  </data>
+  <data name="Settings.RemoteLink.Token">
+    <value>โทเค็นการเข้าถึง</value>
+  </data>
+  <data name="Settings.RemoteLink.TokenNote">
+    <value>โทรศัพท์จะส่งโทเค็นนี้เป็นข้อความแรก การสร้างโทเค็นใหม่จะตัดการเชื่อมต่อโทรศัพท์ที่เชื่อมต่ออยู่แล้วหลังจากบันทึก</value>
+  </data>
+  <data name="Settings.RemoteLink.CopyToken">
+    <value>คัดลอกโทเค็น</value>
+  </data>
+  <data name="Settings.RemoteLink.RegenerateToken">
+    <value>สร้างโทเค็นใหม่</value>
+  </data>
+  <data name="Settings.RemoteLink.UrlPreview">
+    <value>URL การเชื่อมต่อ</value>
+  </data>
+  <data name="Settings.RemoteLink.TestConnection">
+    <value>ทดสอบพอร์ต</value>
+  </data>
+  <data name="Settings.RemoteLink.OpenHelp">
+    <value>เปิดวิธีใช้</value>
+  </data>
+  <data name="Settings.RemoteLink.Testing">
+    <value>กำลังทดสอบพอร์ต</value>
+  </data>
+  <data name="Settings.RemoteLink.TestOk">
+    <value>พอร์ต {0} ใช้ได้บนอินเทอร์เฟซที่เลือก</value>
+  </data>
+  <data name="Settings.RemoteLink.TestFailed">
+    <value>ไม่สามารถรับการเชื่อมต่อบนพอร์ต {0} ({1})</value>
   </data>
   <data name="Settings.Cloudlog.Section">
     <value>Cloudlog</value>

@@ -1,0 +1,775 @@
+# Remote Link protocol
+
+Remote Link is the authenticated WebSocket between OscarWatch Tracker on the shack PC and a phone console. This document is the frozen wire contract for protocol version 1. Tracker and the phone app both implement it.
+
+Satellite Link is a separate, one-way logger feed on port 7373. Do not use Satellite Link for Remote Link.
+
+## Connection
+
+| Item | Value |
+|---|---|
+| Scheme | `ws://` |
+| Default port | `7374` |
+| Path | `/remote-link` (the server also accepts `/`) |
+| Transport | WebSocket text frames, UTF-8 JSON |
+| Reach | LAN or a VPN such as Tailscale or WireGuard |
+
+The operator must turn on **Enable Remote Link WebSocket server** in OscarWatch Settings. Remote Link is off by default. When **Allow connections from local network** is off, only `127.0.0.1` accepts connections. When it is on, OscarWatch listens on all IPv4 interfaces.
+
+Example URL:
+
+```text
+ws://192.168.1.20:7374/remote-link
+```
+
+The access token is not part of the URL. The client sends it in the first message.
+
+## Framing
+
+Every message is one WebSocket text frame containing one JSON object.
+
+Common fields on every message:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `type` | string | Message kind |
+| `version` | integer | Protocol version. Version 1 is `1` |
+| `timestampUtc` | string | UTC time, `yyyy-MM-dd'T'HH:mm:ss.fff'Z'` |
+
+Rules:
+
+- Property names are camelCase.
+- Unknown fields are ignored.
+- Unknown `type` values from the server are ignored by the phone.
+- An unknown client `type` is answered with `error` and code `unknownCommand`.
+- A client message whose `version` is not `1` is rejected with `error` and code `unsupportedVersion`.
+- Null and omitted optional fields mean the same thing.
+- Binary frames are not used in version 1. The server closes a client that sends a binary frame.
+- The server accepts client messages up to 16 KiB.
+
+Client commands include `requestId`, a string chosen by the client. The matching `ok` or `error` echoes it.
+
+## Authentication
+
+The first client message must be `auth`, sent within 5 seconds of the WebSocket opening.
+
+```json
+{
+  "type": "auth",
+  "version": 1,
+  "timestampUtc": "2026-12-23T13:20:00.000Z",
+  "requestId": "a1",
+  "token": "k3J9mQ2pL8sV4nR7tW1xYc",
+  "clientName": "OscarWatch Mobile",
+  "wantControl": true
+}
+```
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `token` | string | yes | Access token from OscarWatch Settings |
+| `clientName` | string | no | Name shown in OscarWatch status |
+| `wantControl` | boolean | no | Default `true`. Ask to become the controlling client |
+
+If the token is wrong, the server sends `error` with code `unauthorized` and closes the socket. If `auth` does not arrive in time, the server sends `error` with code `authTimeout` and closes the socket. Any other first message is rejected the same way.
+
+On success the server sends `hello`, then a snapshot: `station`, `satellites`, `transponders`, `modem`, `decode`, and `waterfall`.
+
+### Control lock
+
+One authenticated client is the controller. Other authenticated clients are watchers.
+
+- If no controller exists and `wantControl` is true, this client becomes controller.
+- If a controller already exists, this client becomes a watcher even when `wantControl` is true.
+- `claimControl` lets a watcher take control.
+- Watchers receive the same events. Only the controller may send operating commands, except `halt` and `ping`.
+- `halt` is accepted from every authenticated client.
+
+The desktop FT4 window remains the local console. The desktop operator can still change frequencies and transmit.
+
+### Heartbeat
+
+The client sends `ping` about every 5 seconds. The server answers `pong`. If an authenticated client sends nothing for 20 seconds, the server closes that client.
+
+## Server events
+
+### hello
+
+```json
+{
+  "type": "hello",
+  "version": 1,
+  "timestampUtc": "2026-12-23T13:20:00.050Z",
+  "server": "OscarWatch",
+  "clientId": "6f1c2b0e8a4d4c1a9b7e2d3f5a6b7c8d",
+  "role": "control",
+  "controllerClientId": "6f1c2b0e8a4d4c1a9b7e2d3f5a6b7c8d",
+  "capabilities": {
+    "watch": true,
+    "operate": true,
+    "relay": false,
+    "audio": false
+  },
+  "waterfall": {
+    "minHz": 200,
+    "maxHz": 3000,
+    "columns": 400,
+    "historyRows": 120,
+    "encoding": "u8-db-base64",
+    "rangeDb": 40
+  }
+}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `server` | string | Always `OscarWatch` |
+| `clientId` | string | This client's id |
+| `role` | string | `control` or `watch` |
+| `controllerClientId` | string or null | Client that currently holds control |
+| `capabilities.watch` | boolean | Decodes, waterfall, modem and station events |
+| `capabilities.operate` | boolean | Operating commands |
+| `capabilities.relay` | boolean | `false` in version 1. Reserved for a later relay |
+| `capabilities.audio` | boolean | `false` in version 1. Reserved for later RX listen audio |
+
+### station
+
+Sent on connect and about once a second while the focused satellite changes, and at least every 2 seconds.
+
+```json
+{
+  "type": "station",
+  "version": 1,
+  "timestampUtc": "2026-12-23T13:20:00.100Z",
+  "satelliteName": "RS-44",
+  "noradId": "44909",
+  "modeType": "FT4",
+  "uplinkHz": 145935000,
+  "downlinkHz": 435610000,
+  "uplinkMode": "DATA-USB",
+  "downlinkMode": "DATA-USB",
+  "uplinkBand": "2m",
+  "downlinkBand": "70cm",
+  "azimuthDeg": 182.4,
+  "elevationDeg": 34.1,
+  "rangeRateKmPerSec": -1.2,
+  "standby": false,
+  "modemEligible": true
+}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `satelliteName` | string | Focused satellite name. Empty when none |
+| `noradId` | string | NORAD catalogue id. Empty when none |
+| `modeType` | string | Selected transponder type, for example `FT4` or `FT8` |
+| `uplinkHz` | number | Doppler-corrected uplink dial, hertz. `0` when unknown |
+| `downlinkHz` | number | Doppler-corrected downlink dial, hertz. `0` when unknown |
+| `uplinkMode` | string | Uplink radio mode |
+| `downlinkMode` | string | Downlink radio mode |
+| `uplinkBand` | string | Uplink band label |
+| `downlinkBand` | string | Downlink band label |
+| `azimuthDeg` | number or null | Azimuth, degrees |
+| `elevationDeg` | number or null | Elevation, degrees |
+| `rangeRateKmPerSec` | number or null | Range rate, kilometres per second |
+| `standby` | boolean | Tracker is in standby |
+| `modemEligible` | boolean | The focused transponder is an FT4 or FT8 transponder |
+| `transponderId` | string | Id of the selected transponder on the focused satellite |
+
+### satellites
+
+The satellites OscarWatch is tracking. Sent on connect and when the list or focus changes.
+
+```json
+{
+  "type": "satellites",
+  "version": 1,
+  "timestampUtc": "2026-12-23T13:20:00.100Z",
+  "satellites": [
+    {
+      "noradId": "44909",
+      "name": "RS-44",
+      "azimuthDeg": 182.4,
+      "elevationDeg": 34.1,
+      "focused": true
+    }
+  ]
+}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `noradId` | string | NORAD catalogue id |
+| `name` | string | Satellite name |
+| `azimuthDeg` | number or null | Azimuth, degrees |
+| `elevationDeg` | number or null | Elevation, degrees |
+| `focused` | boolean | This is the focused satellite |
+
+### transponders
+
+The transponders of the focused satellite. Sent on connect and when the focused satellite or the selected transponder changes.
+
+```json
+{
+  "type": "transponders",
+  "version": 1,
+  "timestampUtc": "2026-12-23T13:20:00.100Z",
+  "noradId": "44909",
+  "transponders": [
+    {
+      "id": "0:FT4:435610:145935:DATA-USB:DATA-USB",
+      "type": "FT4",
+      "label": "FT4",
+      "summary": "145.935 ↑ · 435.610 ↓ · DATA-USB/DATA-USB",
+      "uplinkHz": 145935000,
+      "downlinkHz": 435610000,
+      "uplinkMode": "DATA-USB",
+      "downlinkMode": "DATA-USB",
+      "protocol": "FT4",
+      "modemEligible": true,
+      "selected": true
+    }
+  ]
+}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `noradId` | string | Focused satellite |
+| `id` | string | Transponder id for `selectTransponder` |
+| `type` | string | Catalogue transponder type |
+| `label` | string | Short label |
+| `summary` | string | Nominal frequencies and modes |
+| `uplinkHz` | number | Nominal uplink, hertz |
+| `downlinkHz` | number | Nominal downlink, hertz |
+| `uplinkMode` | string | Uplink radio mode |
+| `downlinkMode` | string | Downlink radio mode |
+| `protocol` | string or null | `FT4`, `FT8`, or null when the row is not an FT4/FT8 transponder |
+| `modemEligible` | boolean | The FT4/FT8 modem can use this transponder |
+| `selected` | boolean | This transponder is selected |
+
+### callAlert
+
+Sent when a station starts calling the operating station. The phone should play its own call-alert sound when this arrives and `callAlertSoundEnabled` is true. The shack PC still plays its own call-alert sound.
+
+```json
+{
+  "type": "callAlert",
+  "version": 1,
+  "timestampUtc": "2026-12-23T13:20:06.100Z",
+  "decodeId": "1a2b3c4d5e6f7081",
+  "theirCall": "G4ABC",
+  "text": "MM9SQL G4ABC IO91",
+  "callAlertSoundEnabled": true
+}
+```
+
+### modem
+
+Sent on connect and whenever modem state changes, and about four times a second so the slot clock stays current.
+
+```json
+{
+  "type": "modem",
+  "version": 1,
+  "timestampUtc": "2026-12-23T13:20:00.200Z",
+  "running": true,
+  "protocol": "FT4",
+  "slotSeconds": 7.5,
+  "burstSeconds": 5.04,
+  "earlyDecodeSeconds": 6.0,
+  "slotStartUtc": "2026-12-23T13:20:00.000Z",
+  "slotEven": true,
+  "isTxSlot": false,
+  "rxHz": 1500,
+  "txHz": 1500,
+  "holdTx": true,
+  "preferEvenSlot": false,
+  "autoReply": true,
+  "phase": "idle",
+  "txArmed": false,
+  "transmitting": false,
+  "tuning": false,
+  "txMessage": "",
+  "theirCall": "",
+  "theirGrid": "",
+  "status": "Listening",
+  "callsign": "MM9SQL",
+  "grid": "IO85",
+  "controllerClientId": "6f1c2b0e8a4d4c1a9b7e2d3f5a6b7c8d",
+  "youAreController": true,
+  "txArmedByRemote": false,
+  "desktopWindowOpen": false
+}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `running` | boolean | The shack modem session is listening |
+| `protocol` | string | `FT4` or `FT8` |
+| `slotSeconds` | number | `7.5` for FT4, `15` for FT8 |
+| `burstSeconds` | number | Transmit burst length |
+| `earlyDecodeSeconds` | number | Seconds into the slot when the early decode is attempted |
+| `slotStartUtc` | string | Start of the current slot |
+| `slotEven` | boolean | Current slot is an even slot |
+| `isTxSlot` | boolean | The current slot is a transmit slot for this station |
+| `rxHz` | number | RX audio offset, hertz, 200 to 3000 |
+| `txHz` | number | TX audio offset, hertz, 200 to 3000 |
+| `holdTx` | boolean | Hold TX frequency |
+| `preferEvenSlot` | boolean | Transmit on even slots |
+| `autoReply` | boolean | Auto reply |
+| `phase` | string | `idle`, `callingCq`, `inQso`, or `finished` |
+| `txArmed` | boolean | Transmit is armed |
+| `transmitting` | boolean | Audio is being transmitted now |
+| `tuning` | boolean | Tune carrier is on |
+| `txMessage` | string | Current TX message |
+| `theirCall` | string | Station being worked |
+| `theirGrid` | string | Their grid |
+| `status` | string | Modem status text |
+| `callsign` | string | Operating callsign |
+| `grid` | string | Operating grid |
+| `controllerClientId` | string or null | Client that holds control |
+| `youAreController` | boolean | This connection holds control |
+| `txArmedByRemote` | boolean | The current TX arm came from a Remote Link client |
+| `desktopWindowOpen` | boolean | The desktop FT4 window is open |
+| `cqModifier` | string | CQ modifier, such as `POTA`. Empty when none |
+| `cqModifiers` | array of strings | Preset CQ modifiers: `POTA`, `SOTA`, `DX`, `TEST` |
+| `skipRrr` | boolean | Skip RRR |
+| `pounceTarget` | string | Armed pounce target. Empty when none |
+| `pounceArmed` | boolean | Pounce is armed |
+| `txLevel` | number | TX audio level, 0.05 to 1 |
+| `callAlertSoundEnabled` | boolean | Call-alert sound is enabled |
+| `blockedCallsigns` | array of strings | Blocked callsigns |
+| `canLog` | boolean | The current contact can be logged |
+
+`youAreController` is personalised for each client.
+
+### decode
+
+The full recent decode list, newest first. Replace the phone's list with this array.
+
+```json
+{
+  "type": "decode",
+  "version": 1,
+  "timestampUtc": "2026-12-23T13:20:06.100Z",
+  "replace": true,
+  "decodes": [
+    {
+      "id": "1a2b3c4d5e6f7081",
+      "slotUtc": "2026-12-23T13:20:00.000Z",
+      "text": "CQ G4ABC IO91",
+      "freqHz": 1234,
+      "timeSec": 0.6,
+      "dtSec": 0.1,
+      "snrDb": -8,
+      "callTo": "CQ",
+      "callDe": "G4ABC",
+      "extra": "IO91",
+      "isOwnEcho": false,
+      "isTransmitted": false,
+      "isApriori": false,
+      "isRejected": false,
+      "addressedToMe": false
+    }
+  ]
+}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `replace` | boolean | Always `true` in version 1. The array is the whole list |
+| `decodes` | array | Newest first, at most 200 |
+| `id` | string | Stable id for `answer` |
+| `slotUtc` | string | Slot start UTC |
+| `text` | string | Decoded message text |
+| `freqHz` | number | Audio frequency, hertz |
+| `timeSec` | number | Raw DT in seconds from the slot start |
+| `dtSec` | number | DT in the WSJT-X convention |
+| `snrDb` | number | Signal to noise, dB |
+| `callTo` | string or null | Addressed call |
+| `callDe` | string or null | Sending call |
+| `extra` | string or null | Grid or report |
+| `isOwnEcho` | boolean | Own uplink echo |
+| `isTransmitted` | boolean | A line for our own transmission |
+| `isApriori` | boolean | A priori decode |
+| `isRejected` | boolean | Rejected a priori decode |
+| `addressedToMe` | boolean | `callTo` is the operating callsign |
+
+Calls to me are decodes with `addressedToMe` true.
+
+### waterfall
+
+```json
+{
+  "type": "waterfall",
+  "version": 1,
+  "timestampUtc": "2026-12-23T13:20:06.200Z",
+  "replace": false,
+  "minHz": 200,
+  "maxHz": 3000,
+  "columns": 400,
+  "encoding": "u8-db-base64",
+  "rangeDb": 40,
+  "rows": [
+    {
+      "seq": 41,
+      "timestampUtc": "2026-12-23T13:20:06.200Z",
+      "bins": "AAAA..."
+    }
+  ]
+}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `replace` | boolean | `true` on the connect snapshot. Replace history. `false` means append these rows |
+| `minHz` | number | `200` |
+| `maxHz` | number | `3000` |
+| `columns` | integer | `400` |
+| `encoding` | string | `u8-db-base64` |
+| `rangeDb` | number | `40` |
+| `rows` | array | Oldest row first |
+| `rows[].seq` | integer | Increasing row number |
+| `rows[].bins` | string | Base64 of 400 bytes |
+
+Each byte is an unsigned level from 0 to 255. Level 0 is the noise floor. Level 255 is `rangeDb` above that floor.
+
+```text
+levelDb = byte / 255 * rangeDb
+hz = minHz + (maxHz - minHz) * index / (columns - 1)
+```
+
+Index 0 is 200 Hz. Index 399 is 3000 Hz. Rows arrive about 5 times a second. Keep up to 120 rows.
+
+### ok
+
+```json
+{
+  "type": "ok",
+  "version": 1,
+  "timestampUtc": "2026-12-23T13:20:07.000Z",
+  "requestId": "c3",
+  "command": "setRxHz"
+}
+```
+
+### error
+
+```json
+{
+  "type": "error",
+  "version": 1,
+  "timestampUtc": "2026-12-23T13:20:07.000Z",
+  "requestId": "c3",
+  "command": "setRxHz",
+  "code": "notController",
+  "message": "This client is watching. Claim control before sending commands."
+}
+```
+
+| code | Meaning |
+|---|---|
+| `unauthorized` | Token rejected |
+| `authTimeout` | `auth` was not the first message, or arrived too late |
+| `unsupportedVersion` | `version` is not 1 |
+| `unknownCommand` | Unknown `type` |
+| `invalidArgument` | Missing or out-of-range field |
+| `notController` | This client is a watcher |
+| `modemStopped` | The modem session is not running |
+| `modemUnavailable` | The modem could not start |
+| `decodeNotFound` | `decodeId` is not in the current decode list |
+| `blocked` | The shack refused the command, for example transmit is not allowed on this transponder |
+| `desktopWindowOpen` | `stopSession` was refused because the desktop FT4 window is open |
+| `busy` | The server could not complete the command |
+| `disabled` | Remote Link was turned off |
+| `satelliteNotFound` | `noradId` is not a tracked satellite |
+| `transponderNotFound` | `transponderId` is not on the focused satellite |
+
+### pong
+
+```json
+{
+  "type": "pong",
+  "version": 1,
+  "timestampUtc": "2026-12-23T13:20:10.000Z",
+  "requestId": "p1"
+}
+```
+
+## Client commands
+
+Every command carries `type`, `version`, `timestampUtc`, and `requestId`.
+
+### auth
+
+See Authentication.
+
+### ping
+
+```json
+{ "type": "ping", "version": 1, "timestampUtc": "2026-12-23T13:20:10.000Z", "requestId": "p1" }
+```
+
+### claimControl
+
+Take the control lock. The previous controller becomes a watcher.
+
+```json
+{ "type": "claimControl", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c1" }
+```
+
+### startSession
+
+Start the shack FT4/FT8 modem if it is not already running. The desktop FT4 window does not need to be open.
+
+```json
+{ "type": "startSession", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c2" }
+```
+
+### stopSession
+
+Stop a modem session that Remote Link started. Refused with `desktopWindowOpen` while the desktop FT4 window is open.
+
+```json
+{ "type": "stopSession", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c3" }
+```
+
+### setRxHz
+
+```json
+{ "type": "setRxHz", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c4", "hz": 1500 }
+```
+
+`hz` is an audio offset from 200 to 3000. Values outside that range are rejected.
+
+### setTxHz
+
+```json
+{ "type": "setTxHz", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c5", "hz": 1500 }
+```
+
+If Hold TX is off, RX follows TX.
+
+### setHoldTx
+
+```json
+{ "type": "setHoldTx", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c6", "enabled": true }
+```
+
+### answer
+
+Answer a received decode.
+
+```json
+{ "type": "answer", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c7", "decodeId": "1a2b3c4d5e6f7081" }
+```
+
+### cq
+
+Start calling CQ. Optional `evenSlot` sets the transmit slot.
+
+```json
+{ "type": "cq", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c8", "evenSlot": false }
+```
+
+### enableTx
+
+Arm or disarm transmit.
+
+```json
+{ "type": "enableTx", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c9", "enabled": true }
+```
+
+`enabled` defaults to `true`. `enabled: false` is the same as `halt`.
+
+### halt
+
+Stop transmit immediately. Accepted from any authenticated client.
+
+```json
+{ "type": "halt", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c10" }
+```
+
+### setEvenSlot
+
+```json
+{ "type": "setEvenSlot", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c11", "evenSlot": true }
+```
+
+### setAutoReply
+
+```json
+{ "type": "setAutoReply", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c12", "enabled": true }
+```
+
+### selectSatellite
+
+Focus a tracked satellite.
+
+```json
+{ "type": "selectSatellite", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c14", "noradId": "44909" }
+```
+
+If transmit is active, the shack halts transmit before changing satellite.
+
+### selectTransponder
+
+Select a transponder on the focused satellite. Choosing an FT4 or FT8 transponder selects that modem protocol.
+
+```json
+{ "type": "selectTransponder", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c15", "transponderId": "0:FT4:435610:145935:DATA-USB:DATA-USB" }
+```
+
+If transmit is active, the shack halts transmit before changing transponder.
+
+### setCqModifier
+
+```json
+{ "type": "setCqModifier", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c16", "modifier": "POTA" }
+```
+
+`modifier` is empty, or up to 4 letters, or 3 digits.
+
+### sendReport
+
+```json
+{ "type": "sendReport", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c17" }
+```
+
+### send73
+
+```json
+{ "type": "send73", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c18" }
+```
+
+### pounce
+
+Wait for a station or grid. Send `target`, or `decodeId` to pounce on the sender of a decode.
+
+```json
+{ "type": "pounce", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c19", "target": "G4ABC" }
+```
+
+### cancelPounce
+
+```json
+{ "type": "cancelPounce", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c20" }
+```
+
+### tune
+
+```json
+{ "type": "tune", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c21", "enabled": true }
+```
+
+### setTxMessage
+
+```json
+{ "type": "setTxMessage", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c22", "text": "CQ POTA MM9SQL IO85" }
+```
+
+### setSkipRrr
+
+```json
+{ "type": "setSkipRrr", "enabled": true, "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c23" }
+```
+
+### logQso
+
+Log the current contact in the shack logbook.
+
+```json
+{ "type": "logQso", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c24" }
+```
+
+### decodeAgain
+
+Decode the last slot again.
+
+```json
+{ "type": "decodeAgain", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c25" }
+```
+
+### setBlockedCallsigns
+
+Replace the blocked-callsign list.
+
+```json
+{ "type": "setBlockedCallsigns", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c26", "callsigns": ["G4ABC"] }
+```
+
+### setTxLevel
+
+```json
+{ "type": "setTxLevel", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c27", "level": 0.35 }
+```
+
+### setCallAlert
+
+```json
+{ "type": "setCallAlert", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c28", "enabled": true }
+```
+
+### clearDecodes
+
+Clear the decode list.
+
+```json
+{ "type": "clearDecodes", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c13" }
+```
+
+## Timing
+
+| Mode | Slot | Burst | Early decode |
+|---|---|---|---|
+| FT4 | 7.5 s | 5.04 s | about 6.0 s |
+| FT8 | 15 s | 12.64 s | about 13.6 s |
+
+The modem protocol follows the transponder selected on the shack PC. The phone chooses FT4 or FT8 by selecting an FT4 or FT8 transponder with `selectTransponder`.
+
+Waterfall rows are about 5 a second.
+
+## Safety behaviour on the shack
+
+- Remote Link is off by default.
+- A token is required.
+- If the controlling client disconnects after Remote Link armed transmit, the shack halts transmit.
+- Turning Remote Link off drops clients and halts transmit that Remote Link armed.
+- The shack FT4 watchdog still applies.
+
+## Later extensions
+
+`capabilities.relay` and `capabilities.audio` stay `false` in version 1. A later relay will carry the same JSON. A later `audio` event will carry compressed RX listen audio. Phones must ignore unknown server events.
+
+## Sample session
+
+Client:
+
+```json
+{"type":"auth","version":1,"timestampUtc":"2026-12-23T13:20:00.000Z","requestId":"1","token":"k3J9mQ2pL8sV4nR7tW1xYc","clientName":"OscarWatch Mobile","wantControl":true}
+```
+
+Server:
+
+```json
+{"type":"hello","version":1,"timestampUtc":"2026-12-23T13:20:00.050Z","server":"OscarWatch","clientId":"abc","role":"control","controllerClientId":"abc","capabilities":{"watch":true,"operate":true,"relay":false,"audio":false},"waterfall":{"minHz":200,"maxHz":3000,"columns":400,"historyRows":120,"encoding":"u8-db-base64","rangeDb":40}}
+{"type":"station","version":1,"timestampUtc":"2026-12-23T13:20:00.060Z","satelliteName":"RS-44","noradId":"44909","modeType":"FT4","uplinkHz":145935000,"downlinkHz":435610000,"uplinkMode":"DATA-USB","downlinkMode":"DATA-USB","uplinkBand":"2m","downlinkBand":"70cm","azimuthDeg":182.4,"elevationDeg":34.1,"rangeRateKmPerSec":-1.2,"standby":false,"modemEligible":true}
+{"type":"modem","version":1,"timestampUtc":"2026-12-23T13:20:00.070Z","running":false,"protocol":"FT4","slotSeconds":7.5,"burstSeconds":5.04,"earlyDecodeSeconds":6.0,"slotStartUtc":"2026-12-23T13:20:00.000Z","slotEven":true,"isTxSlot":false,"rxHz":1500,"txHz":1500,"holdTx":true,"preferEvenSlot":false,"autoReply":true,"phase":"idle","txArmed":false,"transmitting":false,"tuning":false,"txMessage":"","theirCall":"","theirGrid":"","status":"Idle","callsign":"MM9SQL","grid":"IO85","controllerClientId":"abc","youAreController":true,"txArmedByRemote":false,"desktopWindowOpen":false}
+{"type":"decode","version":1,"timestampUtc":"2026-12-23T13:20:00.080Z","replace":true,"decodes":[]}
+{"type":"waterfall","version":1,"timestampUtc":"2026-12-23T13:20:00.090Z","replace":true,"minHz":200,"maxHz":3000,"columns":400,"encoding":"u8-db-base64","rangeDb":40,"rows":[]}
+```
+
+Client starts the modem and calls CQ:
+
+```json
+{"type":"startSession","version":1,"timestampUtc":"2026-12-23T13:20:01.000Z","requestId":"2"}
+{"type":"cq","version":1,"timestampUtc":"2026-12-23T13:20:02.000Z","requestId":"3","evenSlot":true}
+```
+
+Server:
+
+```json
+{"type":"ok","version":1,"timestampUtc":"2026-12-23T13:20:01.100Z","requestId":"2","command":"startSession"}
+{"type":"ok","version":1,"timestampUtc":"2026-12-23T13:20:02.100Z","requestId":"3","command":"cq"}
+```

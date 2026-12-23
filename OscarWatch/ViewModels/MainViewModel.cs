@@ -30,7 +30,7 @@ using Serilog;
 
 namespace OscarWatch.ViewModels;
 
-public partial class MainViewModel : ViewModelBase
+public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.IRemoteStationSelector
 {
     private static readonly ILogger Log = Serilog.Log.ForContext<MainViewModel>();
     private readonly ISettingsService _settings;
@@ -54,6 +54,7 @@ public partial class MainViewModel : ViewModelBase
     private readonly ICloudlogRadioSyncService _cloudlog;
     private readonly ICloudlogLookupService _cloudlogLookup;
     private readonly ISatelliteLinkBroadcastService _satelliteLink;
+    private readonly IRemoteLinkService? _remoteLink;
     private readonly IWsjtxUdpBroadcastService _wsjtxUdp;
     private readonly ISatelliteDatabaseSyncService _transponderDatabaseSync;
     private readonly IGitHubReleaseService _githubRelease;
@@ -286,6 +287,21 @@ public partial class MainViewModel : ViewModelBase
 
     [ObservableProperty]
     private bool _showSatelliteLinkError;
+
+    [ObservableProperty]
+    private string _remoteLinkStatusText = "";
+
+    [ObservableProperty]
+    private string _remoteLinkStatusTooltip = "";
+
+    [ObservableProperty]
+    private bool _showRemoteLinkOk;
+
+    [ObservableProperty]
+    private bool _showRemoteLinkWaiting;
+
+    [ObservableProperty]
+    private bool _showRemoteLinkError;
 
     public bool GpsNoFix => ShowGpsStatus && !GpsHasFix;
 
@@ -530,9 +546,11 @@ public partial class MainViewModel : ViewModelBase
         ISettingsProfileService? profiles = null,
         CwKeyerService? cwKeyer = null,
         CwUplinkAlignService? cwUplinkAlign = null,
-        DualRadioLegSwapState? dualRadioLegSwap = null)
+        DualRadioLegSwapState? dualRadioLegSwap = null,
+        IRemoteLinkService? remoteLink = null)
     {
         _l = localization;
+        _remoteLink = remoteLink;
         _trackerSnapshot = trackerSnapshot;
         _cwKeyer = cwKeyer;
         _cwUplinkAlign = cwUplinkAlign;
@@ -562,6 +580,11 @@ public partial class MainViewModel : ViewModelBase
         _wsjtxUdp = wsjtxUdp;
         _cloudlog.StateChanged += OnCloudlogStateChanged;
         _satelliteLink.StateChanged += OnSatelliteLinkStateChanged;
+        if (_remoteLink is not null)
+        {
+            _remoteLink.StateChanged += OnRemoteLinkStateChanged;
+            _remoteLink.AttachStationSelector(this);
+        }
         _transponderDatabaseSync = transponderDatabaseSync;
         _githubRelease = githubRelease;
         _hamsAtRoves = hamsAtRoves;
@@ -1178,6 +1201,7 @@ public partial class MainViewModel : ViewModelBase
 
         _gps.Update(_settings.Current.Gps);
         ApplySatelliteLinkSettings();
+        ApplyRemoteLinkSettings();
         ApplyWsjtxUdpSettings();
         _liveTracking.Start();
         _liveTracking.RequestReload();
@@ -1803,6 +1827,96 @@ public partial class MainViewModel : ViewModelBase
     {
         _satelliteLink.ApplySettings(_settings.Current.SatelliteLink ?? new SatelliteLinkSettings());
         UpdateSatelliteLinkStatusDisplay();
+    }
+
+    IReadOnlyList<OscarWatch.Core.RemoteLink.RemoteLinkSatellite> OscarWatch.Core.RemoteLink.IRemoteStationSelector.ListSatellites()
+    {
+        var states = LiveStates.Count > 0 ? LiveStates : _liveTracking.GetSnapshot();
+        var focused = FocusedNoradId ?? "";
+        return states
+            .Select(track => new OscarWatch.Core.RemoteLink.RemoteLinkSatellite
+            {
+                NoradId = track.NoradId,
+                Name = track.Name,
+                AzimuthDeg = track.LookAngles?.AzimuthDeg,
+                ElevationDeg = track.LookAngles?.ElevationDeg,
+                Focused = !IsMoonMode && string.Equals(track.NoradId, focused, StringComparison.Ordinal)
+            })
+            .ToList();
+    }
+
+    bool OscarWatch.Core.RemoteLink.IRemoteStationSelector.TryFocusSatellite(string noradId)
+    {
+        var states = LiveStates.Count > 0 ? LiveStates : _liveTracking.GetSnapshot();
+        if (!states.Any(s => string.Equals(s.NoradId, noradId, StringComparison.Ordinal)))
+            return false;
+
+        if (IsMoonMode)
+        {
+            ExitMoonModeToSatellite(noradId);
+            return true;
+        }
+
+        if (string.Equals(FocusedNoradId, noradId, StringComparison.Ordinal))
+            ApplySatelliteFocus(noradId);
+        else
+            FocusedNoradId = noradId;
+        return true;
+    }
+
+    private void ApplyRemoteLinkSettings()
+    {
+        try
+        {
+            _remoteLink?.ApplySettings(_settings.Current.RemoteLink ?? new RemoteLinkSettings());
+            UpdateRemoteLinkStatusDisplay();
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Warning(ex, "Remote Link settings could not be applied");
+        }
+    }
+
+    private void OnRemoteLinkStateChanged()
+    {
+        Dispatcher.UIThread.Post(UpdateRemoteLinkStatusDisplay, DispatcherPriority.Normal);
+    }
+
+    private void UpdateRemoteLinkStatusDisplay()
+    {
+        ShowRemoteLinkOk = false;
+        ShowRemoteLinkWaiting = false;
+        ShowRemoteLinkError = false;
+        var settings = _settings.Current.RemoteLink ?? new RemoteLinkSettings();
+        if (_remoteLink is null || !settings.Enabled)
+            return;
+
+        var port = RemoteLinkSettings.NormalizePort(settings.Port);
+        var bindScope = settings.AllowLanClients
+            ? _l.Get("Main.RemoteLink.Bind.Lan")
+            : _l.Get("Main.RemoteLink.Bind.Local");
+        var error = _remoteLink.LastError;
+
+        if (!string.IsNullOrWhiteSpace(error) && !_remoteLink.IsListening)
+        {
+            ShowRemoteLinkError = true;
+            RemoteLinkStatusText = _l.Get("Main.RemoteLink.Error");
+            RemoteLinkStatusTooltip = _l.Get("Main.RemoteLink.Tooltip.Error", error);
+            return;
+        }
+
+        var clients = _remoteLink.ClientCount;
+        if (clients > 0)
+        {
+            ShowRemoteLinkOk = true;
+            RemoteLinkStatusText = _l.Get("Main.RemoteLink.Clients", clients);
+            RemoteLinkStatusTooltip = _l.Get("Main.RemoteLink.Tooltip.Clients", port, bindScope, clients);
+            return;
+        }
+
+        ShowRemoteLinkWaiting = true;
+        RemoteLinkStatusText = _l.Get("Main.RemoteLink.Waiting");
+        RemoteLinkStatusTooltip = _l.Get("Main.RemoteLink.Tooltip.Waiting", port, bindScope);
     }
 
     private void ApplyWsjtxUdpSettings()
@@ -4308,6 +4422,7 @@ public partial class MainViewModel : ViewModelBase
         _gps.Disconnect();
         _gps.Update(_settings.Current.Gps);
         ApplySatelliteLinkSettings();
+        ApplyRemoteLinkSettings();
         ApplyWsjtxUdpSettings();
         _cloudlog.ResetThrottle();
         if (!_settings.Current.PassRecording.Enabled && _recording.IsRecording)

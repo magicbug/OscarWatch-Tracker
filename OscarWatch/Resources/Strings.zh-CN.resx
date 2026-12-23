@@ -148,6 +148,30 @@
   <data name="Main.SatelliteLink.Bind.Lan">
     <value>本地网络</value>
   </data>
+  <data name="Main.RemoteLink.Waiting">
+    <value>Remote Link • 等待中</value>
+  </data>
+  <data name="Main.RemoteLink.Clients">
+    <value>Remote Link • {0} 个客户端</value>
+  </data>
+  <data name="Main.RemoteLink.Error">
+    <value>Remote Link • 错误</value>
+  </data>
+  <data name="Main.RemoteLink.Tooltip.Waiting">
+    <value>Remote Link WebSocket 正在端口 {0} ({1}) 上监听。正在等待客户端。</value>
+  </data>
+  <data name="Main.RemoteLink.Tooltip.Clients">
+    <value>Remote Link WebSocket 端口 {0} ({1})。已连接 {2} 个客户端。</value>
+  </data>
+  <data name="Main.RemoteLink.Tooltip.Error">
+    <value>Remote Link 失败：{0}</value>
+  </data>
+  <data name="Main.RemoteLink.Bind.Local">
+    <value>仅这台电脑</value>
+  </data>
+  <data name="Main.RemoteLink.Bind.Lan">
+    <value>局域网</value>
+  </data>
   <data name="Main.Pass.AosIn">
     <value>{0} 将在 {1} 后升起</value>
   </data>
@@ -4293,6 +4317,54 @@
   </data>
   <data name="Settings.SatelliteLink.TestFailed">
     <value>无法在端口 {0} 上监听 — {1}</value>
+  </data>
+  <data name="Settings.RemoteLink.Section">
+    <value>Remote Link</value>
+  </data>
+  <data name="Settings.RemoteLink.Intro">
+    <value>允许手机通过经过身份验证的 WebSocket 查看和操作 FT4/FT8。默认关闭。手机必须发送访问令牌。</value>
+  </data>
+  <data name="Settings.RemoteLink.Enable">
+    <value>启用 Remote Link WebSocket 服务器</value>
+  </data>
+  <data name="Settings.RemoteLink.Port">
+    <value>端口</value>
+  </data>
+  <data name="Settings.RemoteLink.AllowLan">
+    <value>允许来自局域网的连接</value>
+  </data>
+  <data name="Settings.RemoteLink.AllowLanNote">
+    <value>关闭时，只有这台电脑可以连接 (127.0.0.1)。开启时，OscarWatch 会在局域网和 VPN 地址上监听。请使用可信的局域网或 VPN。如果手机无法连接，请在防火墙中允许 OscarWatch。</value>
+  </data>
+  <data name="Settings.RemoteLink.Token">
+    <value>访问令牌</value>
+  </data>
+  <data name="Settings.RemoteLink.TokenNote">
+    <value>手机将此令牌作为第一条消息发送。重新生成令牌后，保存时会断开已连接的手机。</value>
+  </data>
+  <data name="Settings.RemoteLink.CopyToken">
+    <value>复制令牌</value>
+  </data>
+  <data name="Settings.RemoteLink.RegenerateToken">
+    <value>重新生成令牌</value>
+  </data>
+  <data name="Settings.RemoteLink.UrlPreview">
+    <value>连接 URL</value>
+  </data>
+  <data name="Settings.RemoteLink.TestConnection">
+    <value>测试端口</value>
+  </data>
+  <data name="Settings.RemoteLink.OpenHelp">
+    <value>打开帮助</value>
+  </data>
+  <data name="Settings.RemoteLink.Testing">
+    <value>正在测试端口</value>
+  </data>
+  <data name="Settings.RemoteLink.TestOk">
+    <value>端口 {0} 可在所选接口上使用。</value>
+  </data>
+  <data name="Settings.RemoteLink.TestFailed">
+    <value>无法在端口 {0} 上监听 ({1})。</value>
   </data>
   <data name="Settings.Cloudlog.Section">
     <value>Cloudlog</value>

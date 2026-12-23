@@ -78,6 +78,19 @@ public partial class App : Application
         services.AddSingleton<IGpsService, GpsService>();
         services.AddSingleton<ICloudlogRadioSyncService, CloudlogRadioSyncService>();
         services.AddSingleton<ISatelliteLinkBroadcastService, SatelliteLinkBroadcastService>();
+        services.AddSingleton<IRemoteLinkService>(sp =>
+        {
+            OscarWatch.RemoteLink.RemoteLinkService? remote = null;
+            remote = new OscarWatch.RemoteLink.RemoteLinkService(
+                () => new OscarWatch.RemoteLink.RemoteFt4Console(
+                    sp.GetRequiredService<Ft4ViewModel>(),
+                    sp.GetRequiredService<LiveTrackerSnapshotProvider>(),
+                    sp.GetRequiredService<ILiveTrackingService>(),
+                    sp.GetRequiredService<FrequencyOverlayViewModel>(),
+                    () => remote?.StationSelector),
+                sp.GetRequiredService<ISettingsService>());
+            return remote;
+        });
         services.AddSingleton<IWsjtxUdpSender, UdpWsjtxSender>();
         services.AddSingleton<IWsjtxUdpBroadcastService, WsjtxUdpBroadcastService>();
         services.AddSingleton<ICloudlogLookupService, CloudlogLookupService>();
@@ -336,6 +349,9 @@ public partial class App : Application
             WaitForShutdownTask(
                 Services.GetService<ISatelliteLinkBroadcastService>()?.StopAsync(),
                 "Satellite Link");
+            WaitForShutdownTask(
+                Services.GetService<IRemoteLinkService>()?.StopAsync(),
+                "Remote Link");
             WaitForShutdownTask(
                 Services.GetService<IWsjtxUdpBroadcastService>()?.StopAsync(),
                 "WSJT-X UDP");

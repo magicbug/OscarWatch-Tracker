@@ -148,6 +148,30 @@
   <data name="Main.SatelliteLink.Bind.Lan">
     <value>jaringan lokal</value>
   </data>
+  <data name="Main.RemoteLink.Waiting">
+    <value>Remote Link • Menunggu</value>
+  </data>
+  <data name="Main.RemoteLink.Clients">
+    <value>Remote Link • {0} klien</value>
+  </data>
+  <data name="Main.RemoteLink.Error">
+    <value>Remote Link • Galat</value>
+  </data>
+  <data name="Main.RemoteLink.Tooltip.Waiting">
+    <value>Remote Link WebSocket mendengarkan pada port {0} ({1}). Menunggu klien.</value>
+  </data>
+  <data name="Main.RemoteLink.Tooltip.Clients">
+    <value>Remote Link WebSocket pada port {0} ({1}). {2} klien terhubung.</value>
+  </data>
+  <data name="Main.RemoteLink.Tooltip.Error">
+    <value>Remote Link gagal: {0}</value>
+  </data>
+  <data name="Main.RemoteLink.Bind.Local">
+    <value>hanya PC ini</value>
+  </data>
+  <data name="Main.RemoteLink.Bind.Lan">
+    <value>jaringan lokal</value>
+  </data>
   <data name="Main.Pass.AosIn">
     <value>{0} AOS dalam {1}</value>
   </data>
@@ -4293,6 +4317,54 @@ Lanjutkan?</value>
   </data>
   <data name="Settings.SatelliteLink.TestFailed">
     <value>Tidak bisa mendengar di port {0}: {1}</value>
+  </data>
+  <data name="Settings.RemoteLink.Section">
+    <value>Remote Link</value>
+  </data>
+  <data name="Settings.RemoteLink.Intro">
+    <value>Izinkan ponsel memantau dan mengoperasikan FT4/FT8 melalui WebSocket terautentikasi. Nonaktif secara bawaan. Ponsel harus mengirim token akses.</value>
+  </data>
+  <data name="Settings.RemoteLink.Enable">
+    <value>Aktifkan server WebSocket Remote Link</value>
+  </data>
+  <data name="Settings.RemoteLink.Port">
+    <value>Port</value>
+  </data>
+  <data name="Settings.RemoteLink.AllowLan">
+    <value>Izinkan koneksi dari jaringan lokal</value>
+  </data>
+  <data name="Settings.RemoteLink.AllowLanNote">
+    <value>Jika nonaktif, hanya PC ini yang dapat terhubung (127.0.0.1). Jika aktif, OscarWatch mendengarkan di alamat LAN dan VPN Anda. Gunakan LAN atau VPN tepercaya. Jika ponsel tidak dapat terhubung, izinkan OscarWatch di firewall.</value>
+  </data>
+  <data name="Settings.RemoteLink.Token">
+    <value>Token akses</value>
+  </data>
+  <data name="Settings.RemoteLink.TokenNote">
+    <value>Ponsel mengirim token ini sebagai pesan pertama. Membuat ulang token akan memutuskan ponsel yang sudah terhubung setelah Anda menyimpan.</value>
+  </data>
+  <data name="Settings.RemoteLink.CopyToken">
+    <value>Salin token</value>
+  </data>
+  <data name="Settings.RemoteLink.RegenerateToken">
+    <value>Buat ulang token</value>
+  </data>
+  <data name="Settings.RemoteLink.UrlPreview">
+    <value>URL koneksi</value>
+  </data>
+  <data name="Settings.RemoteLink.TestConnection">
+    <value>Uji port</value>
+  </data>
+  <data name="Settings.RemoteLink.OpenHelp">
+    <value>Buka bantuan</value>
+  </data>
+  <data name="Settings.RemoteLink.Testing">
+    <value>Menguji port</value>
+  </data>
+  <data name="Settings.RemoteLink.TestOk">
+    <value>Port {0} tersedia pada antarmuka yang dipilih.</value>
+  </data>
+  <data name="Settings.RemoteLink.TestFailed">
+    <value>Tidak dapat mendengarkan pada port {0} ({1}).</value>
   </data>
   <data name="Settings.Cloudlog.Section">
     <value>Cloudlog</value>

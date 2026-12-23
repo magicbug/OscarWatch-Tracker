@@ -1789,6 +1789,8 @@
                            Content="{loc:Localize Key=Settings.Gps.Title}" />
               <ListBoxItem Tag="SatelliteLinkIntegrationSection"
                            Content="{loc:Localize Key=Settings.SatelliteLink.Section}" />
+              <ListBoxItem Tag="RemoteLinkIntegrationSection"
+                           Content="{loc:Localize Key=Settings.RemoteLink.Section}" />
             </ListBox>
           </Border>
 
@@ -2123,6 +2125,66 @@
                           HorizontalAlignment="Left" />
                 </StackPanel>
                 <TextBlock Text="{Binding SatelliteLinkTestStatus}"
+                           TextWrapping="Wrap"
+                           FontSize="12"
+                           MinHeight="20"
+                           Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+              </StackPanel>
+
+              <StackPanel x:Name="RemoteLinkIntegrationSection"
+                          Spacing="14"
+                          IsVisible="False">
+                <TextBlock Text="{loc:Localize Key=Settings.RemoteLink.Section}"
+                           FontWeight="SemiBold"
+                           FontSize="13" />
+                <TextBlock TextWrapping="Wrap"
+                           Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           FontSize="11"
+                           Text="{loc:Localize Key=Settings.RemoteLink.Intro}" />
+                <CheckBox Content="{loc:Localize Key=Settings.RemoteLink.Enable}"
+                          IsChecked="{Binding RemoteLinkEnabled, Mode=TwoWay}" />
+                <TextBlock Text="{loc:Localize Key=Settings.RemoteLink.Port}" />
+                <NumericUpDown Value="{Binding RemoteLinkPort, Mode=TwoWay}"
+                               Minimum="1024" Maximum="65535"
+                               Increment="1" FormatString="F0" />
+                <CheckBox Content="{loc:Localize Key=Settings.RemoteLink.AllowLan}"
+                          IsChecked="{Binding RemoteLinkAllowLanClients, Mode=TwoWay}" />
+                <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           Text="{loc:Localize Key=Settings.RemoteLink.AllowLanNote}" />
+                <TextBlock Text="{loc:Localize Key=Settings.RemoteLink.Token}" />
+                <TextBox Text="{Binding RemoteLinkToken, Mode=TwoWay}"
+                         HorizontalAlignment="Stretch"
+                         FontFamily="Consolas, Menlo, monospace" />
+                <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           Text="{loc:Localize Key=Settings.RemoteLink.TokenNote}" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Content="{loc:Localize Key=Settings.RemoteLink.CopyToken}"
+                          Click="OnCopyRemoteLinkTokenClick"
+                          HorizontalAlignment="Left" />
+                  <Button Content="{loc:Localize Key=Settings.RemoteLink.RegenerateToken}"
+                          Click="OnRegenerateRemoteLinkTokenClick"
+                          HorizontalAlignment="Left" />
+                </StackPanel>
+                <TextBlock Text="{loc:Localize Key=Settings.RemoteLink.UrlPreview}" />
+                <TextBox Text="{Binding RemoteLinkUrlPreview}"
+                         IsReadOnly="True"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         MinHeight="44"
+                         HorizontalAlignment="Stretch" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Content="{loc:Localize Key=Settings.RemoteLink.TestConnection}"
+                          Click="OnTestRemoteLinkClick"
+                          HorizontalAlignment="Left" />
+                  <Button Content="{loc:Localize Key=Settings.RemoteLink.OpenHelp}"
+                          Click="OnOpenRemoteLinkHelpClick"
+                          HorizontalAlignment="Left" />
+                </StackPanel>
+                <TextBlock Text="{Binding RemoteLinkTestStatus}"
                            TextWrapping="Wrap"
                            FontSize="12"
                            MinHeight="20"

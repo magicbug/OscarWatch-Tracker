@@ -38,6 +38,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     private readonly IHamsAtRovesService _hamsAtRoves;
     private readonly IGpsService _gps;
     private readonly ISatelliteLinkBroadcastService _satelliteLink;
+    private readonly IRemoteLinkService? _remoteLink;
     private readonly ISatelliteStatusReportService _satelliteStatus;
     private readonly ISolarFluxService? _solarFluxService;
     private readonly IRotatorController? _rotatorController;
@@ -735,6 +736,36 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         });
 
     [ObservableProperty]
+    private bool _remoteLinkEnabled;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RemoteLinkUrlPreview))]
+    private int _remoteLinkPort = RemoteLinkSettings.DefaultPort;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RemoteLinkUrlPreview))]
+    private bool _remoteLinkAllowLanClients;
+
+    [ObservableProperty]
+    private string _remoteLinkToken = "";
+
+    [ObservableProperty]
+    private string _remoteLinkTestStatus = "";
+
+    public string RemoteLinkUrlPreview =>
+        OscarWatch.Core.RemoteLink.RemoteLinkListenPrefixBuilder.FormatEndpointPreview(new RemoteLinkSettings
+        {
+            Port = RemoteLinkPort,
+            AllowLanClients = RemoteLinkAllowLanClients
+        });
+
+    partial void OnRemoteLinkEnabledChanged(bool value)
+    {
+        if (value && string.IsNullOrWhiteSpace(RemoteLinkToken))
+            RemoteLinkToken = RemoteLinkSettings.CreateToken();
+    }
+
+    [ObservableProperty]
     private bool _hamsAtEnabled;
 
     [ObservableProperty]
@@ -1009,9 +1040,11 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         ISolarFluxService? solarFluxService = null,
         IRotatorController? rotatorController = null,
         ISettingsProfileService? profiles = null,
-        IRigController? rigController = null)
+        IRigController? rigController = null,
+        IRemoteLinkService? remoteLink = null)
     {
         _l = localization;
+        _remoteLink = remoteLink;
         DownlinkKenwood = new KenwoodHfLegSettingsViewModel(localization, () => DualRadioEnabled);
         UplinkKenwood = new KenwoodHfLegSettingsViewModel(localization, () => DualRadioEnabled);
         DownlinkKenwood.PropertyChanged += (_, e) =>
@@ -1666,6 +1699,15 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             OnlyWhenInRange = SatelliteLinkOnlyWhenInRange,
             UpdateIntervalMs = SatelliteLinkSettings.NormalizeUpdateIntervalMs(SatelliteLinkUpdateIntervalMs)
         };
+        if (RemoteLinkEnabled && string.IsNullOrWhiteSpace(RemoteLinkToken))
+            RemoteLinkToken = RemoteLinkSettings.CreateToken();
+        _settings.Current.RemoteLink = new RemoteLinkSettings
+        {
+            Enabled = RemoteLinkEnabled,
+            Port = RemoteLinkSettings.NormalizePort(RemoteLinkPort),
+            AllowLanClients = RemoteLinkAllowLanClients,
+            Token = RemoteLinkSettings.NormalizeToken(RemoteLinkToken)
+        };
         _cloudlog.ResetThrottle();
         _settings.SyncActiveStationFromGroundStation();
         AppThemeManager.Apply(ThemePreference);
@@ -2150,6 +2192,14 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
                 ? satelliteLink.UpdateIntervalMs
                 : SatelliteLinkSettings.DefaultUpdateIntervalMs;
             SatelliteLinkTestStatus = "";
+            var remoteLink = _settings.Current.RemoteLink ?? new RemoteLinkSettings();
+            RemoteLinkEnabled = remoteLink.Enabled;
+            RemoteLinkPort = remoteLink.Port > 0 ? remoteLink.Port : RemoteLinkSettings.DefaultPort;
+            RemoteLinkAllowLanClients = remoteLink.AllowLanClients;
+            RemoteLinkToken = RemoteLinkSettings.NormalizeToken(remoteLink.Token);
+            if (RemoteLinkEnabled && RemoteLinkToken.Length == 0)
+                RemoteLinkToken = RemoteLinkSettings.CreateToken();
+            RemoteLinkTestStatus = "";
 
             var hamsAt = _settings.Current.HamsAt ?? new HamsAtSettings();
             HamsAtEnabled = hamsAt.Enabled;
@@ -2546,6 +2596,40 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     }
 
     public void OpenSatelliteLinkHelp() => Help.HelpLauncher.TryOpenHelp("satellite-link");
+
+    public async Task TestRemoteLinkAsync()
+    {
+        try
+        {
+            RemoteLinkTestStatus = _l.Get("Settings.RemoteLink.Testing");
+            if (_remoteLink is null)
+            {
+                RemoteLinkTestStatus = _l.Get("Settings.RemoteLink.TestFailed", RemoteLinkPort, "");
+                return;
+            }
+
+            var settings = new RemoteLinkSettings
+            {
+                Enabled = true,
+                Port = RemoteLinkSettings.NormalizePort(RemoteLinkPort),
+                AllowLanClients = RemoteLinkAllowLanClients,
+                Token = RemoteLinkSettings.NormalizeToken(RemoteLinkToken)
+            };
+
+            var ok = await _remoteLink.TestBindAsync(settings).ConfigureAwait(true);
+            RemoteLinkTestStatus = ok
+                ? _l.Get("Settings.RemoteLink.TestOk", settings.Port)
+                : _l.Get("Settings.RemoteLink.TestFailed", settings.Port, _remoteLink.LastError ?? "");
+        }
+        catch (Exception ex)
+        {
+            RemoteLinkTestStatus = ex.Message;
+        }
+    }
+
+    public void RegenerateRemoteLinkToken() => RemoteLinkToken = RemoteLinkSettings.CreateToken();
+
+    public void OpenRemoteLinkHelp() => Help.HelpLauncher.TryOpenHelp("remote-link");
 
     public async Task TestHamsAtAsync()
     {

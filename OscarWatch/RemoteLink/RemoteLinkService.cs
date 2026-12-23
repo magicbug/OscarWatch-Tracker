@@ -1,0 +1,1423 @@
+using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Sockets;
+using System.Net.WebSockets;
+using System.Security.Cryptography;
+using System.Text;
+using OscarWatch.Core.Ft4;
+using OscarWatch.Core.Models;
+using OscarWatch.Core.RemoteLink;
+using OscarWatch.Core.Services;
+using Serilog;
+
+namespace OscarWatch.RemoteLink;
+
+/// <summary>
+/// Authenticated Remote Link host. Socket work stays here so tracking, CAT and the FT4 modem
+/// are not blocked by a slow or failed phone.
+/// </summary>
+public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
+{
+    private static readonly ILogger Log = Serilog.Log.ForContext<RemoteLinkService>();
+    private static readonly TimeSpan HandshakeTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan AuthTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan IdleTimeout = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan SocketCloseTimeout = TimeSpan.FromSeconds(2);
+    private const int MaxClients = 4;
+
+    private readonly Func<IRemoteFt4Console> _consoleFactory;
+    private readonly ISettingsService? _settingsService;
+    private readonly object _gate = new();
+    private readonly SemaphoreSlim _lifecycle = new(1, 1);
+    private readonly ConcurrentDictionary<string, ClientSession> _clients = new();
+    private readonly object _waterfallGate = new();
+    private readonly Queue<RemoteLinkWaterfallRow> _waterfall = new();
+
+    private RemoteLinkSettings _settings = new();
+    private TcpListener? _listener;
+    private CancellationTokenSource? _cts;
+    private Task? _acceptLoop;
+    private Task? _pump;
+    private IRemoteFt4Console? _console;
+    private string? _lastError;
+    private string? _controllerId;
+    private bool _remoteArmed;
+    private bool _remotePounce;
+    private bool _remoteHeld;
+    private int _applyGeneration;
+    private long _waterfallSeq;
+    private double _noiseFloorDb = double.NaN;
+    private string? _lastStationSignature;
+    private string? _lastDecodeSignature;
+    private DateTime _lastStationUtc = DateTime.MinValue;
+
+    public RemoteLinkService(Func<IRemoteFt4Console> consoleFactory, ISettingsService? settingsService = null)
+    {
+        _consoleFactory = consoleFactory;
+        _settingsService = settingsService;
+    }
+
+    public event Action? StateChanged;
+
+    public bool IsListening
+    {
+        get { lock (_gate) return _listener is not null; }
+    }
+
+    public int ClientCount => _clients.Values.Count(c => c.Authenticated);
+
+    public string? LastError
+    {
+        get { lock (_gate) return _lastError; }
+    }
+
+    public void ApplySettings(RemoteLinkSettings settings)
+    {
+        var copy = (settings ?? new RemoteLinkSettings()).Clone();
+        copy.Port = RemoteLinkSettings.NormalizePort(copy.Port);
+        copy.Token = RemoteLinkSettings.NormalizeToken(copy.Token);
+        if (copy.Enabled && copy.Token.Length == 0)
+        {
+            copy.Token = RemoteLinkSettings.CreateToken();
+            try
+            {
+                if (_settingsService is not null)
+                {
+                    _settingsService.Current.RemoteLink ??= new RemoteLinkSettings();
+                    _settingsService.Current.RemoteLink.Token = copy.Token;
+                    _settingsService.RequestSave();
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Debug(ex, "Remote Link token could not be saved");
+            }
+        }
+
+        lock (_gate)
+        {
+            var same = _settings.Enabled == copy.Enabled
+                && _settings.Port == copy.Port
+                && _settings.AllowLanClients == copy.AllowLanClients
+                && string.Equals(_settings.Token, copy.Token, StringComparison.Ordinal)
+                && (_listener is not null || !copy.Enabled);
+            _settings = copy;
+            if (same && _appliedOnce)
+                return;
+            _appliedOnce = true;
+        }
+
+        Interlocked.Increment(ref _applyGeneration);
+        _ = Task.Run(ApplySettingsAsync);
+    }
+
+    private bool _appliedOnce;
+    private IRemoteStationSelector? _stationSelector;
+    private string? _lastSatellitesSignature;
+    private string? _lastTranspondersSignature;
+
+    public IRemoteStationSelector? StationSelector
+    {
+        get { lock (_gate) return _stationSelector; }
+    }
+
+    public void AttachStationSelector(IRemoteStationSelector selector)
+    {
+        lock (_gate)
+            _stationSelector = selector;
+    }
+
+    public async Task<bool> TestBindAsync(RemoteLinkSettings settings, CancellationToken cancellationToken = default)
+    {
+        await _lifecycle.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            RemoteLinkSettings resume;
+            lock (_gate)
+                resume = _settings;
+            var wasListening = IsListening;
+            if (wasListening)
+                await StopHostAsync(haltRemote: false).ConfigureAwait(false);
+
+            try
+            {
+                var probe = new TcpListener(
+                    settings.AllowLanClients ? IPAddress.Any : IPAddress.Loopback,
+                    RemoteLinkSettings.NormalizePort(settings.Port));
+                probe.Start();
+                probe.Stop();
+                lock (_gate)
+                    _lastError = null;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                lock (_gate)
+                    _lastError = RemoteLinkListenPrefixBuilder.DescribeBindFailure(ex);
+                Log.Debug(ex, "Remote Link bind test failed");
+                return false;
+            }
+            finally
+            {
+                if (wasListening && resume.Enabled)
+                {
+                    try
+                    {
+                        await StartHostAsync(resume).ConfigureAwait(false);
+                    }
+                    catch (Exception ex)
+                    {
+                        lock (_gate)
+                            _lastError = RemoteLinkListenPrefixBuilder.DescribeBindFailure(ex);
+                        Log.Warning(ex, "Remote Link failed to resume after bind test");
+                    }
+                }
+
+                NotifyStateChanged();
+            }
+        }
+        finally
+        {
+            _lifecycle.Release();
+        }
+    }
+
+    public async Task StopAsync()
+    {
+        await _lifecycle.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            await StopHostAsync(haltRemote: true).ConfigureAwait(false);
+        }
+        finally
+        {
+            _lifecycle.Release();
+        }
+    }
+
+    public async ValueTask DisposeAsync() => await StopAsync().ConfigureAwait(false);
+
+    private async Task ApplySettingsAsync()
+    {
+        await _lifecycle.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            while (true)
+            {
+                var generation = Volatile.Read(ref _applyGeneration);
+                RemoteLinkSettings settings;
+                lock (_gate)
+                    settings = _settings;
+
+                await StopHostAsync(haltRemote: true).ConfigureAwait(false);
+                if (settings.Enabled)
+                {
+                    try
+                    {
+                        await StartHostAsync(settings).ConfigureAwait(false);
+                    }
+                    catch (Exception ex)
+                    {
+                        lock (_gate)
+                            _lastError = RemoteLinkListenPrefixBuilder.DescribeBindFailure(ex);
+                        Log.Warning(ex, "Remote Link failed to start");
+                    }
+                }
+                else
+                {
+                    lock (_gate)
+                        _lastError = null;
+                }
+
+                NotifyStateChanged();
+                if (generation == Volatile.Read(ref _applyGeneration))
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            lock (_gate)
+                _lastError = ex.Message;
+            Log.Warning(ex, "Remote Link apply failed");
+            NotifyStateChanged();
+        }
+        finally
+        {
+            _lifecycle.Release();
+        }
+    }
+
+    private async Task StartHostAsync(RemoteLinkSettings settings)
+    {
+        var port = RemoteLinkSettings.NormalizePort(settings.Port);
+        var satellite = _settingsService?.Current.SatelliteLink;
+        if (satellite is { Enabled: true } && SatelliteLinkSettings.NormalizePort(satellite.Port) == port)
+        {
+            var clash = $"Port {port} is already used by Satellite Link.";
+            lock (_gate)
+                _lastError = clash;
+            throw new InvalidOperationException(clash);
+        }
+
+        var listener = new TcpListener(settings.AllowLanClients ? IPAddress.Any : IPAddress.Loopback, port);
+        try
+        {
+            listener.Start();
+        }
+        catch (Exception ex)
+        {
+            var detail = RemoteLinkListenPrefixBuilder.DescribeBindFailure(ex);
+            lock (_gate)
+                _lastError = detail;
+            throw new InvalidOperationException(detail, ex);
+        }
+
+        var cts = new CancellationTokenSource();
+        lock (_gate)
+        {
+            _listener = listener;
+            _cts = cts;
+            _lastError = null;
+        }
+
+        _acceptLoop = Task.Run(() => AcceptLoopAsync(listener, cts.Token));
+        _pump = Task.Run(() => PumpAsync(cts.Token));
+        Log.Information(
+            "Remote Link WebSocket listening on TCP {Bind}:{Port}",
+            settings.AllowLanClients ? "0.0.0.0" : "127.0.0.1",
+            port);
+        await Task.CompletedTask.ConfigureAwait(false);
+    }
+
+    private async Task StopHostAsync(bool haltRemote)
+    {
+        TcpListener? listener;
+        CancellationTokenSource? cts;
+        Task? accept;
+        Task? pump;
+        lock (_gate)
+        {
+            listener = _listener;
+            cts = _cts;
+            accept = _acceptLoop;
+            pump = _pump;
+            _listener = null;
+            _cts = null;
+            _acceptLoop = null;
+            _pump = null;
+        }
+
+        cts?.Cancel();
+        try
+        {
+            listener?.Stop();
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Remote Link listener stop");
+        }
+
+        foreach (var client in _clients.Values.ToArray())
+        {
+            if (client.Authenticated)
+            {
+                client.Enqueue(RemoteLinkProtocol.Serialize(RemoteLinkProtocol.Error(
+                    null,
+                    null,
+                    RemoteLinkProtocol.Errors.Disabled,
+                    "Remote Link was turned off.")), droppable: false);
+            }
+            client.Close();
+        }
+
+        if (accept is not null)
+        {
+            try { await accept.ConfigureAwait(false); }
+            catch { /* listener stopped */ }
+        }
+
+        if (pump is not null)
+        {
+            try { await pump.ConfigureAwait(false); }
+            catch { /* pump stopped */ }
+        }
+
+        foreach (var client in _clients.Values.ToArray())
+            await client.DisposeAsync().ConfigureAwait(false);
+        _clients.Clear();
+
+        if (haltRemote)
+            ReleaseConsole(haltRemote: _remoteArmed || _remotePounce);
+
+        lock (_gate)
+        {
+            _controllerId = null;
+            _remoteArmed = false;
+            _remotePounce = false;
+            _remoteHeld = false;
+        }
+
+        lock (_waterfallGate)
+        {
+            _waterfall.Clear();
+            _noiseFloorDb = double.NaN;
+        }
+
+        _lastStationSignature = null;
+        _lastDecodeSignature = null;
+        cts?.Dispose();
+    }
+
+    private async Task AcceptLoopAsync(TcpListener listener, CancellationToken cancellationToken)
+    {
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            TcpClient tcp;
+            try
+            {
+                tcp = await listener.AcceptTcpClientAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch (ObjectDisposedException)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                if (cancellationToken.IsCancellationRequested)
+                    break;
+                lock (_gate)
+                    _lastError = ex.Message;
+                Log.Debug(ex, "Remote Link accept failed");
+                NotifyStateChanged();
+                try
+                {
+                    await Task.Delay(250, cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+                continue;
+            }
+
+            if (_clients.Count >= MaxClients)
+            {
+                tcp.Dispose();
+                continue;
+            }
+
+            var session = new ClientSession(tcp);
+            _clients[session.Id] = session;
+            _ = Task.Run(() => RunClientAsync(session, cancellationToken));
+        }
+    }
+
+    private async Task RunClientAsync(ClientSession session, CancellationToken hostToken)
+    {
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(hostToken, session.Token);
+        var token = linked.Token;
+        try
+        {
+            var socket = await AcceptWebSocketAsync(session.Tcp, token).ConfigureAwait(false);
+            if (socket is null)
+                return;
+            session.Socket = socket;
+            session.StartWriter(token);
+
+            using var authCts = CancellationTokenSource.CreateLinkedTokenSource(token);
+            authCts.CancelAfter(AuthTimeout);
+            string? first;
+            try
+            {
+                first = await session.ReceiveTextAsync(authCts.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                await session.SendNowAsync(RemoteLinkProtocol.Serialize(RemoteLinkProtocol.Error(
+                    null, null, RemoteLinkProtocol.Errors.AuthTimeout, "Authentication timed out."))).ConfigureAwait(false);
+                return;
+            }
+
+            if (first is null || !RemoteLinkProtocol.TryParse(first, out var auth, out _))
+            {
+                await session.SendNowAsync(RemoteLinkProtocol.Serialize(RemoteLinkProtocol.Error(
+                    null, null, RemoteLinkProtocol.Errors.Unauthorized, "Authentication is required."))).ConfigureAwait(false);
+                return;
+            }
+
+            if (auth.Version != RemoteLinkProtocol.Version)
+            {
+                await session.SendNowAsync(RemoteLinkProtocol.Serialize(RemoteLinkProtocol.Error(
+                    auth.RequestId, auth.Type, RemoteLinkProtocol.Errors.UnsupportedVersion, "Unsupported Remote Link version."))).ConfigureAwait(false);
+                return;
+            }
+
+            string expected;
+            lock (_gate)
+                expected = _settings.Token;
+            if (auth.Type != RemoteLinkProtocol.Types.Auth || !RemoteLinkSettings.TokensMatch(expected, auth.Token))
+            {
+                await session.SendNowAsync(RemoteLinkProtocol.Serialize(RemoteLinkProtocol.Error(
+                    auth.RequestId, auth.Type, RemoteLinkProtocol.Errors.Unauthorized, "Access token rejected."))).ConfigureAwait(false);
+                return;
+            }
+
+            session.Authenticated = true;
+            session.Name = string.IsNullOrWhiteSpace(auth.ClientName) ? "Remote Link client" : auth.ClientName.Trim();
+            lock (_gate)
+            {
+                session.WantControl = auth.WantControl != false;
+                if (session.WantControl && _controllerId is null)
+                    _controllerId = session.Id;
+            }
+
+            var console = Console();
+            console.HoldRemoteSession();
+            lock (_gate)
+                _remoteHeld = true;
+
+            session.Enqueue(RemoteLinkProtocol.Serialize(BuildHello(session)), droppable: false);
+            PublishSnapshot(session);
+            NotifyStateChanged();
+
+            while (!token.IsCancellationRequested && socket.State == WebSocketState.Open)
+            {
+                using var idle = CancellationTokenSource.CreateLinkedTokenSource(token);
+                idle.CancelAfter(IdleTimeout);
+                string? text;
+                try
+                {
+                    text = await session.ReceiveTextAsync(idle.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (!token.IsCancellationRequested)
+                {
+                    break;
+                }
+
+                if (text is null)
+                    break;
+                HandleClientMessage(session, text);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Remote Link client ended");
+        }
+        finally
+        {
+            DropClient(session);
+            await session.DisposeAsync().ConfigureAwait(false);
+            NotifyStateChanged();
+        }
+    }
+
+    private void DropClient(ClientSession session)
+    {
+        _clients.TryRemove(session.Id, out _);
+        bool release;
+        bool halt;
+        lock (_gate)
+        {
+            if (_controllerId == session.Id)
+            {
+                halt = _remoteArmed || _remotePounce;
+                _remoteArmed = false;
+                _remotePounce = false;
+                _controllerId = _clients.Values.FirstOrDefault(c => c.Authenticated && c.WantControl)?.Id;
+            }
+            else
+            {
+                halt = false;
+            }
+
+            release = !_clients.Values.Any(c => c.Authenticated) && _remoteHeld;
+            if (release)
+                _remoteHeld = false;
+        }
+
+        if (halt)
+            SafeConsole(c => c.Halt());
+        if (release)
+            ReleaseConsole(haltRemote: false);
+    }
+
+    private void HandleClientMessage(ClientSession session, string text)
+    {
+        if (!RemoteLinkProtocol.TryParse(text, out var message, out var error))
+        {
+            session.Enqueue(RemoteLinkProtocol.Serialize(RemoteLinkProtocol.Error(
+                null, null, RemoteLinkProtocol.Errors.InvalidArgument, error ?? "Invalid message.")), droppable: false);
+            return;
+        }
+
+        if (message.Version != RemoteLinkProtocol.Version)
+        {
+            ReplyError(session, message, RemoteLinkProtocol.Errors.UnsupportedVersion, "Unsupported Remote Link version.");
+            return;
+        }
+
+        if (!RemoteLinkProtocol.IsKnownClientCommand(message.Type) || message.Type == RemoteLinkProtocol.Types.Auth)
+        {
+            ReplyError(session, message, RemoteLinkProtocol.Errors.UnknownCommand, "Unknown command.");
+            return;
+        }
+
+        if (message.Type == RemoteLinkProtocol.Types.Ping)
+        {
+            session.Enqueue(RemoteLinkProtocol.Serialize(new RemoteLinkMessage
+            {
+                Type = RemoteLinkProtocol.Types.Pong,
+                RequestId = message.RequestId
+            }), droppable: false);
+            return;
+        }
+
+        if (message.Type == RemoteLinkProtocol.Types.ClaimControl)
+        {
+            lock (_gate)
+            {
+                session.WantControl = true;
+                _controllerId = session.Id;
+            }
+            ReplyOk(session, message);
+            PublishModemToAll();
+            return;
+        }
+
+        if (RemoteLinkProtocol.RequiresControl(message.Type) && !IsController(session))
+        {
+            ReplyError(session, message, RemoteLinkProtocol.Errors.NotController, "This client is watching. Claim control before sending commands.");
+            return;
+        }
+
+        try
+        {
+            var result = Execute(session, message);
+            if (result.Success)
+                ReplyOk(session, message);
+            else
+                ReplyError(session, message, result.Code ?? RemoteLinkProtocol.Errors.Busy, result.Message ?? "Command failed.");
+            PublishModemToAll();
+            if (message.Type is RemoteLinkProtocol.Types.SelectSatellite or RemoteLinkProtocol.Types.SelectTransponder)
+            {
+                var console = Console();
+                PublishStation(console);
+                PublishCatalogues(console);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Remote Link command failed");
+            ReplyError(session, message, RemoteLinkProtocol.Errors.Busy, "The command could not be completed.");
+        }
+    }
+
+    private RemoteLinkResult Execute(ClientSession session, RemoteLinkMessage message)
+    {
+        var console = Console();
+        switch (message.Type)
+        {
+            case RemoteLinkProtocol.Types.StartSession:
+                return console.StartSession();
+            case RemoteLinkProtocol.Types.StopSession:
+                return console.StopSession();
+            case RemoteLinkProtocol.Types.SetRxHz:
+                if (message.Hz is not double rx)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "hz is required.");
+                return console.SetRxHz(rx);
+            case RemoteLinkProtocol.Types.SetTxHz:
+                if (message.Hz is not double tx)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "hz is required.");
+                return console.SetTxHz(tx);
+            case RemoteLinkProtocol.Types.SetHoldTx:
+                if (message.Enabled is not bool hold)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "enabled is required.");
+                return console.SetHoldTx(hold);
+            case RemoteLinkProtocol.Types.Answer:
+                if (string.IsNullOrWhiteSpace(message.DecodeId))
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "decodeId is required.");
+                return Arm(console.Answer(message.DecodeId));
+            case RemoteLinkProtocol.Types.Cq:
+                return Arm(console.Cq(message.EvenSlot));
+            case RemoteLinkProtocol.Types.EnableTx:
+                if (message.Enabled == false)
+                    return Disarm(console.Halt());
+                return Arm(console.EnableTx(true));
+            case RemoteLinkProtocol.Types.Halt:
+                return Disarm(console.Halt());
+            case RemoteLinkProtocol.Types.SetEvenSlot:
+                if (message.EvenSlot is not bool even)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "evenSlot is required.");
+                return console.SetEvenSlot(even);
+            case RemoteLinkProtocol.Types.SetAutoReply:
+                if (message.Enabled is not bool auto)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "enabled is required.");
+                return console.SetAutoReply(auto);
+            case RemoteLinkProtocol.Types.ClearDecodes:
+                return console.ClearDecodes();
+            case RemoteLinkProtocol.Types.SelectSatellite:
+                if (string.IsNullOrWhiteSpace(message.NoradId))
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "noradId is required.");
+                return DisarmIfStopped(console.SelectSatellite(message.NoradId));
+            case RemoteLinkProtocol.Types.SelectTransponder:
+                if (string.IsNullOrWhiteSpace(message.TransponderId))
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "transponderId is required.");
+                return DisarmIfStopped(console.SelectTransponder(message.TransponderId));
+            case RemoteLinkProtocol.Types.SetCqModifier:
+                if (message.Modifier is null)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "modifier is required.");
+                return console.SetCqModifier(message.Modifier);
+            case RemoteLinkProtocol.Types.SendReport:
+                return Arm(console.SendReport());
+            case RemoteLinkProtocol.Types.Send73:
+                return Arm(console.Send73());
+            case RemoteLinkProtocol.Types.Pounce:
+                if (string.IsNullOrWhiteSpace(message.Target) && !string.IsNullOrWhiteSpace(message.DecodeId))
+                {
+                    var decode = console.ReadDecodes().FirstOrDefault(d =>
+                        string.Equals(d.Id, message.DecodeId.Trim(), StringComparison.OrdinalIgnoreCase));
+                    if (decode is null)
+                        return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.DecodeNotFound, "That decode is no longer in the list.");
+                    if (string.IsNullOrWhiteSpace(decode.CallDe))
+                        return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "That decode has no sending callsign.");
+                    return RememberPounce(console.Pounce(decode.CallDe));
+                }
+                if (string.IsNullOrWhiteSpace(message.Target))
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "target is required.");
+                return RememberPounce(console.Pounce(message.Target));
+            case RemoteLinkProtocol.Types.CancelPounce:
+                return console.CancelPounce();
+            case RemoteLinkProtocol.Types.Tune:
+                if (message.Enabled is not bool tune)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "enabled is required.");
+                return tune ? Arm(console.Tune(true)) : Disarm(console.Tune(false));
+            case RemoteLinkProtocol.Types.SetTxMessage:
+                if (message.Text is null)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "text is required.");
+                return console.SetTxMessage(message.Text);
+            case RemoteLinkProtocol.Types.SetSkipRrr:
+                if (message.Enabled is not bool skip)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "enabled is required.");
+                return console.SetSkipRrr(skip);
+            case RemoteLinkProtocol.Types.LogQso:
+                return console.LogQso();
+            case RemoteLinkProtocol.Types.DecodeAgain:
+                return console.DecodeAgain();
+            case RemoteLinkProtocol.Types.SetBlockedCallsigns:
+                if (message.Callsigns is null)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "callsigns is required.");
+                return console.SetBlockedCallsigns(message.Callsigns);
+            case RemoteLinkProtocol.Types.SetTxLevel:
+                if (message.Level is not double level)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "level is required.");
+                return console.SetTxLevel(level);
+            case RemoteLinkProtocol.Types.SetCallAlert:
+                if (message.Enabled is not bool alert)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "enabled is required.");
+                return console.SetCallAlert(alert);
+            default:
+                return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.UnknownCommand, "Unknown command.");
+        }
+
+        RemoteLinkResult Arm(RemoteLinkResult result)
+        {
+            if (result.Success)
+            {
+                lock (_gate)
+                    _remoteArmed = true;
+            }
+            return result;
+        }
+
+        RemoteLinkResult Disarm(RemoteLinkResult result)
+        {
+            if (result.Success)
+            {
+                lock (_gate)
+                {
+                    _remoteArmed = false;
+                    _remotePounce = false;
+                }
+            }
+            return result;
+        }
+
+        RemoteLinkResult RememberPounce(RemoteLinkResult result)
+        {
+            if (result.Success)
+            {
+                lock (_gate)
+                    _remotePounce = true;
+            }
+            return result;
+        }
+
+        RemoteLinkResult DisarmIfStopped(RemoteLinkResult result)
+        {
+            if (!result.Success)
+                return result;
+            lock (_gate)
+                _remoteArmed = false;
+            _lastSatellitesSignature = null;
+            _lastTranspondersSignature = null;
+            _lastStationSignature = null;
+            return result;
+        }
+    }
+
+    private bool IsController(ClientSession session)
+    {
+        lock (_gate)
+            return _controllerId == session.Id;
+    }
+
+    private IRemoteFt4Console Console()
+    {
+        lock (_gate)
+        {
+            _console ??= _consoleFactory();
+            return _console;
+        }
+    }
+
+    private void SafeConsole(Action<IRemoteFt4Console> action)
+    {
+        try
+        {
+            var console = Console();
+            action(console);
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Remote Link console call failed");
+        }
+    }
+
+    private void ReleaseConsole(bool haltRemote)
+    {
+        IRemoteFt4Console? console;
+        lock (_gate)
+            console = _console;
+        if (console is null)
+            return;
+        try
+        {
+            console.ReleaseRemoteSession(haltRemote);
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Remote Link release failed");
+        }
+    }
+
+    private async Task PumpAsync(CancellationToken cancellationToken)
+    {
+        var bins = new float[RemoteLinkProtocol.WaterfallColumns];
+        var tick = 0;
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            try
+            {
+                await Task.Delay(200, cancellationToken).ConfigureAwait(false);
+                if (!_clients.Values.Any(c => c.Authenticated))
+                    continue;
+
+                var console = Console();
+                tick++;
+                PublishModem(console);
+                if (tick % 5 == 0)
+                {
+                    PublishStation(console);
+                    PublishCatalogues(console);
+                }
+                PublishDecodes(console);
+                PublishWaterfall(console, bins);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                Log.Debug(ex, "Remote Link publish failed");
+            }
+        }
+    }
+
+    private void PublishSnapshot(ClientSession session)
+    {
+        try
+        {
+            var console = Console();
+            session.Enqueue(RemoteLinkProtocol.Serialize(BuildStation(console.ReadStation())), droppable: false);
+            session.Enqueue(RemoteLinkProtocol.Serialize(BuildSatellites(console.ReadSatellites())), droppable: false);
+            session.Enqueue(RemoteLinkProtocol.Serialize(BuildTransponders(console)), droppable: false);
+            session.Enqueue(RemoteLinkProtocol.Serialize(BuildModem(console.ReadModem(), session.Id)), droppable: false);
+            session.Enqueue(RemoteLinkProtocol.Serialize(BuildDecodes(console.ReadDecodes())), droppable: false);
+            session.Enqueue(RemoteLinkProtocol.Serialize(BuildWaterfallSnapshot()), droppable: false);
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Remote Link snapshot failed");
+        }
+    }
+
+    private void PublishModemToAll()
+    {
+        try
+        {
+            PublishModem(Console());
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Remote Link modem publish failed");
+        }
+    }
+
+    private void PublishModem(IRemoteFt4Console console)
+    {
+        var state = console.ReadModem();
+        lock (_gate)
+        {
+            if (_remotePounce && (state.TxArmed || state.Tuning))
+            {
+                _remoteArmed = true;
+                _remotePounce = false;
+            }
+            else if (_remotePounce && !state.PounceArmed && !state.TxArmed)
+            {
+                _remotePounce = false;
+            }
+
+            if (_remoteArmed && !state.TxArmed && !state.Tuning)
+                _remoteArmed = false;
+        }
+
+        var alerts = console.TakeCallAlerts();
+        if (alerts.Count > 0)
+        {
+            var decodes = console.ReadDecodes();
+            foreach (var alertId in alerts)
+            {
+                var decode = decodes.FirstOrDefault(d => d.Id == alertId);
+                Broadcast(RemoteLinkProtocol.Serialize(new RemoteLinkMessage
+                {
+                    Type = RemoteLinkProtocol.Types.CallAlert,
+                    DecodeId = alertId,
+                    TheirCall = decode?.CallDe ?? "",
+                    Text = decode?.Text ?? "",
+                    CallAlertSoundEnabled = state.CallAlertSoundEnabled
+                }), droppable: false);
+            }
+        }
+
+        foreach (var client in _clients.Values)
+        {
+            if (!client.Authenticated)
+                continue;
+            client.Enqueue(RemoteLinkProtocol.Serialize(BuildModem(state, client.Id)), droppable: false, coalesce: RemoteLinkProtocol.Types.Modem);
+        }
+    }
+
+    private void PublishStation(IRemoteFt4Console console)
+    {
+        var state = console.ReadStation();
+        var message = BuildStation(state);
+        var signature = string.Create(
+            System.Globalization.CultureInfo.InvariantCulture,
+            $"{state.SatelliteName}|{state.NoradId}|{state.ModeType}|{state.TransponderId}|{state.UplinkHz:0}|{state.DownlinkHz:0}|{state.UplinkMode}|{state.DownlinkMode}|{state.AzimuthDeg:0.0}|{state.ElevationDeg:0.0}|{state.Standby}|{state.ModemEligible}");
+        var now = DateTime.UtcNow;
+        if (signature == _lastStationSignature && now - _lastStationUtc < TimeSpan.FromSeconds(2))
+            return;
+        _lastStationSignature = signature;
+        _lastStationUtc = now;
+        Broadcast(RemoteLinkProtocol.Serialize(message), droppable: false, coalesce: RemoteLinkProtocol.Types.Station);
+    }
+
+    private void PublishCatalogues(IRemoteFt4Console console)
+    {
+        var satellites = console.ReadSatellites();
+        var satelliteSignature = string.Join('\n', satellites.Select(s =>
+            string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{s.NoradId}|{s.Name}|{s.ElevationDeg:0.0}|{s.Focused}")));
+        if (satelliteSignature != _lastSatellitesSignature)
+        {
+            _lastSatellitesSignature = satelliteSignature;
+            Broadcast(RemoteLinkProtocol.Serialize(BuildSatellites(satellites)), droppable: false, coalesce: RemoteLinkProtocol.Types.Satellites);
+        }
+
+        var transponders = BuildTransponders(console);
+        var transponderSignature = (transponders.NoradId ?? "") + "\n" + string.Join('\n', (transponders.Transponders ?? []).Select(t => t.Id + "|" + t.Selected));
+        if (transponderSignature != _lastTranspondersSignature)
+        {
+            _lastTranspondersSignature = transponderSignature;
+            Broadcast(RemoteLinkProtocol.Serialize(transponders), droppable: false, coalesce: RemoteLinkProtocol.Types.Transponders);
+        }
+    }
+
+    private static RemoteLinkMessage BuildSatellites(IReadOnlyList<RemoteLinkSatellite> satellites) => new()
+    {
+        Type = RemoteLinkProtocol.Types.Satellites,
+        Satellites = satellites.ToList()
+    };
+
+    private static RemoteLinkMessage BuildTransponders(IRemoteFt4Console console)
+    {
+        var station = console.ReadStation();
+        return new RemoteLinkMessage
+        {
+            Type = RemoteLinkProtocol.Types.Transponders,
+            NoradId = station.NoradId,
+            Transponders = console.ReadTransponders().ToList()
+        };
+    }
+
+    private void PublishDecodes(IRemoteFt4Console console)
+    {
+        var decodes = console.ReadDecodes();
+        var signature = string.Join('\n', decodes.Select(d =>
+            d.Id + "|" + d.Text + "|" + d.SnrDb.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        if (signature == _lastDecodeSignature)
+            return;
+        _lastDecodeSignature = signature;
+        Broadcast(RemoteLinkProtocol.Serialize(BuildDecodes(decodes)), droppable: false, coalesce: RemoteLinkProtocol.Types.Decode);
+    }
+
+    private void PublishWaterfall(IRemoteFt4Console console, float[] bins)
+    {
+        if (!console.TryReadSpectrum(bins))
+            return;
+
+        var floor = Ft4SpectrumAnalyzer.EstimateNoiseFloorDb(bins);
+        if (double.IsNaN(_noiseFloorDb))
+            _noiseFloorDb = floor;
+        else
+            _noiseFloorDb = Ft4SpectrumAnalyzer.FollowNoiseFloor(_noiseFloorDb, floor);
+
+        var row = new RemoteLinkWaterfallRow
+        {
+            Seq = Interlocked.Increment(ref _waterfallSeq),
+            TimestampUtc = RemoteLinkProtocol.FormatUtc(DateTime.UtcNow),
+            Bins = RemoteLinkWaterfallEncoder.Encode(bins, _noiseFloorDb)
+        };
+        lock (_waterfallGate)
+        {
+            _waterfall.Enqueue(row);
+            while (_waterfall.Count > RemoteLinkProtocol.WaterfallHistoryRows)
+                _waterfall.Dequeue();
+        }
+
+        var message = new RemoteLinkMessage
+        {
+            Type = RemoteLinkProtocol.Types.Waterfall,
+            Replace = false,
+            MinHz = RemoteLinkProtocol.WaterfallMinHz,
+            MaxHz = RemoteLinkProtocol.WaterfallMaxHz,
+            Columns = RemoteLinkProtocol.WaterfallColumns,
+            Encoding = RemoteLinkProtocol.WaterfallEncoding,
+            RangeDb = RemoteLinkProtocol.WaterfallRangeDb,
+            Rows = [row]
+        };
+        Broadcast(RemoteLinkProtocol.Serialize(message), droppable: true);
+    }
+
+    private void Broadcast(string json, bool droppable, string? coalesce = null)
+    {
+        foreach (var client in _clients.Values)
+        {
+            if (client.Authenticated)
+                client.Enqueue(json, droppable, coalesce);
+        }
+    }
+
+    private RemoteLinkMessage BuildHello(ClientSession session)
+    {
+        string? controller;
+        lock (_gate)
+            controller = _controllerId;
+        return new RemoteLinkMessage
+        {
+            Type = RemoteLinkProtocol.Types.Hello,
+            Server = "OscarWatch",
+            ClientId = session.Id,
+            Role = controller == session.Id ? RemoteLinkProtocol.Roles.Control : RemoteLinkProtocol.Roles.Watch,
+            ControllerClientId = controller,
+            Capabilities = new RemoteLinkCapabilities(),
+            Waterfall = new RemoteLinkWaterfallInfo()
+        };
+    }
+
+    private static RemoteLinkMessage BuildStation(RemoteLinkStationState state) => new()
+    {
+        Type = RemoteLinkProtocol.Types.Station,
+        SatelliteName = state.SatelliteName,
+        NoradId = state.NoradId,
+        ModeType = state.ModeType,
+        UplinkHz = state.UplinkHz,
+        DownlinkHz = state.UplinkHz,
+        UplinkMode = state.UplinkMode,
+        DownlinkMode = state.DownlinkMode,
+        UplinkBand = state.UplinkBand,
+        DownlinkBand = state.DownlinkBand,
+        AzimuthDeg = state.AzimuthDeg,
+        ElevationDeg = state.ElevationDeg,
+        RangeRateKmPerSec = state.RangeRateKmPerSec,
+        Standby = state.Standby,
+        ModemEligible = state.ModemEligible,
+        TransponderId = state.TransponderId
+    };
+
+    private RemoteLinkMessage BuildModem(RemoteLinkModemState state, string clientId)
+    {
+        string? controller;
+        bool remoteArmed;
+        lock (_gate)
+        {
+            controller = _controllerId;
+            remoteArmed = _remoteArmed;
+        }
+
+        return new RemoteLinkMessage
+        {
+            Type = RemoteLinkProtocol.Types.Modem,
+            Running = state.Running,
+            Protocol = state.Protocol,
+            SlotSeconds = state.SlotSeconds,
+            BurstSeconds = state.BurstSeconds,
+            EarlyDecodeSeconds = state.EarlyDecodeSeconds,
+            SlotStartUtc = RemoteLinkProtocol.FormatUtc(state.SlotStartUtc),
+            SlotEven = state.SlotEven,
+            IsTxSlot = state.IsTxSlot,
+            RxHz = state.RxHz,
+            TxHz = state.TxHz,
+            HoldTx = state.HoldTx,
+            PreferEvenSlot = state.PreferEvenSlot,
+            AutoReply = state.AutoReply,
+            Phase = state.Phase,
+            TxArmed = state.TxArmed,
+            Transmitting = state.Transmitting,
+            Tuning = state.Tuning,
+            TxMessage = state.TxMessage,
+            TheirCall = state.TheirCall,
+            TheirGrid = state.TheirGrid,
+            Status = state.Status,
+            Callsign = state.Callsign,
+            Grid = state.Grid,
+            ControllerClientId = controller,
+            YouAreController = controller == clientId,
+            TxArmedByRemote = remoteArmed,
+            DesktopWindowOpen = state.DesktopWindowOpen,
+            CqModifier = state.CqModifier,
+            CqModifiers = state.CqModifiers.ToList(),
+            SkipRrr = state.SkipRrr,
+            PounceTarget = state.PounceTarget,
+            PounceArmed = state.PounceArmed,
+            TxLevel = state.TxLevel,
+            CallAlertSoundEnabled = state.CallAlertSoundEnabled,
+            BlockedCallsigns = state.BlockedCallsigns.ToList(),
+            CanLog = state.CanLog
+        };
+    }
+
+    private static RemoteLinkMessage BuildDecodes(IReadOnlyList<RemoteLinkDecode> decodes) => new()
+    {
+        Type = RemoteLinkProtocol.Types.Decode,
+        Replace = true,
+        Decodes = decodes.ToList()
+    };
+
+    private RemoteLinkMessage BuildWaterfallSnapshot()
+    {
+        List<RemoteLinkWaterfallRow> rows;
+        lock (_waterfallGate)
+            rows = _waterfall.ToList();
+        return new RemoteLinkMessage
+        {
+            Type = RemoteLinkProtocol.Types.Waterfall,
+            Replace = true,
+            MinHz = RemoteLinkProtocol.WaterfallMinHz,
+            MaxHz = RemoteLinkProtocol.WaterfallMaxHz,
+            Columns = RemoteLinkProtocol.WaterfallColumns,
+            Encoding = RemoteLinkProtocol.WaterfallEncoding,
+            RangeDb = RemoteLinkProtocol.WaterfallRangeDb,
+            Rows = rows
+        };
+    }
+
+    private static void ReplyOk(ClientSession session, RemoteLinkMessage request) =>
+        session.Enqueue(RemoteLinkProtocol.Serialize(RemoteLinkProtocol.Ok(request.RequestId, request.Type)), droppable: false);
+
+    private static void ReplyError(ClientSession session, RemoteLinkMessage request, string code, string message) =>
+        session.Enqueue(RemoteLinkProtocol.Serialize(RemoteLinkProtocol.Error(request.RequestId, request.Type, code, message)), droppable: false);
+
+    private void NotifyStateChanged()
+    {
+        try
+        {
+            StateChanged?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Remote Link state listener failed");
+        }
+    }
+
+    private static async Task<WebSocket?> AcceptWebSocketAsync(TcpClient tcp, CancellationToken cancellationToken)
+    {
+        var stream = tcp.GetStream();
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(HandshakeTimeout);
+        var header = await ReadHeadersAsync(stream, timeout.Token).ConfigureAwait(false);
+        if (header is null)
+            return null;
+
+        var lines = header.Split("\r\n");
+        var request = lines[0].Split(' ');
+        if (request.Length < 2 || !request[0].Equals("GET", StringComparison.Ordinal))
+            return null;
+        var path = request[1];
+        var query = path.IndexOf('?');
+        if (query >= 0)
+            path = path[..query];
+        if (path is not "/" and not RemoteLinkProtocol.Path and not "/remote-link/")
+            return null;
+
+        string? key = null;
+        foreach (var line in lines.Skip(1))
+        {
+            if (line.StartsWith("Sec-WebSocket-Key:", StringComparison.OrdinalIgnoreCase))
+                key = line["Sec-WebSocket-Key:".Length..].Trim();
+        }
+
+        if (string.IsNullOrWhiteSpace(key))
+            return null;
+
+        var accept = Convert.ToBase64String(SHA1.HashData(Encoding.ASCII.GetBytes(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")));
+        var response = Encoding.ASCII.GetBytes(
+            "HTTP/1.1 101 Switching Protocols\r\n" +
+            "Connection: Upgrade\r\n" +
+            "Upgrade: websocket\r\n" +
+            $"Sec-WebSocket-Accept: {accept}\r\n\r\n");
+        await stream.WriteAsync(response, timeout.Token).ConfigureAwait(false);
+        await stream.FlushAsync(timeout.Token).ConfigureAwait(false);
+        return WebSocket.CreateFromStream(stream, new WebSocketCreationOptions
+        {
+            IsServer = true,
+            KeepAliveInterval = TimeSpan.FromSeconds(15)
+        });
+    }
+
+    private static async Task<string?> ReadHeadersAsync(Stream stream, CancellationToken cancellationToken)
+    {
+        var buffer = new byte[4096];
+        var length = 0;
+        while (length < buffer.Length)
+        {
+            var read = await stream.ReadAsync(buffer.AsMemory(length, 1), cancellationToken).ConfigureAwait(false);
+            if (read == 0)
+                return null;
+            length++;
+            if (length >= 4
+                && buffer[length - 4] == '\r'
+                && buffer[length - 3] == '\n'
+                && buffer[length - 2] == '\r'
+                && buffer[length - 1] == '\n')
+            {
+                return Encoding.ASCII.GetString(buffer, 0, length);
+            }
+        }
+
+        return null;
+    }
+
+    private sealed class ClientSession : IAsyncDisposable
+    {
+        private readonly object _queueGate = new();
+        private readonly LinkedList<Outbound> _outbound = new();
+        private readonly SemaphoreSlim _signal = new(0);
+        private readonly CancellationTokenSource _cts = new();
+        private Task? _writer;
+        private int _closed;
+        private const int QueueLimit = 48;
+
+        public ClientSession(TcpClient tcp)
+        {
+            Tcp = tcp;
+            Id = Guid.NewGuid().ToString("N");
+        }
+
+        public TcpClient Tcp { get; }
+        public string Id { get; }
+        public WebSocket? Socket { get; set; }
+        public bool Authenticated { get; set; }
+        public bool WantControl { get; set; }
+        public string Name { get; set; } = "";
+        public CancellationToken Token => _cts.Token;
+
+        public void StartWriter(CancellationToken token) =>
+            _writer = Task.Run(() => WriteLoopAsync(token));
+
+        public void Enqueue(string json, bool droppable, string? coalesce = null)
+        {
+            if (Volatile.Read(ref _closed) == 1)
+                return;
+
+            lock (_queueGate)
+            {
+                if (coalesce is not null)
+                {
+                    for (var node = _outbound.First; node is not null; node = node.Next)
+                    {
+                        if (node.Value.Coalesce == coalesce)
+                        {
+                            node.Value = new Outbound(json, coalesce, droppable);
+                            return;
+                        }
+                    }
+                }
+
+                if (_outbound.Count >= QueueLimit)
+                {
+                    if (droppable)
+                        return;
+                    var drop = _outbound.First;
+                    while (drop is not null && !drop.Value.Droppable)
+                        drop = drop.Next;
+                    if (drop is not null)
+                        _outbound.Remove(drop);
+                    else if (_outbound.First is not null)
+                        _outbound.RemoveFirst();
+                }
+
+                _outbound.AddLast(new Outbound(json, coalesce, droppable));
+            }
+
+            try { _signal.Release(); }
+            catch (ObjectDisposedException) { }
+        }
+
+        public Task SendNowAsync(string json)
+        {
+            Enqueue(json, droppable: false);
+            return Task.CompletedTask;
+        }
+
+        public async Task<string?> ReceiveTextAsync(CancellationToken cancellationToken)
+        {
+            var socket = Socket;
+            if (socket is null)
+                return null;
+
+            var buffer = new byte[1024];
+            using var message = new MemoryStream();
+            while (true)
+            {
+                var result = await socket.ReceiveAsync(buffer, cancellationToken).ConfigureAwait(false);
+                if (result.MessageType == WebSocketMessageType.Close)
+                    return null;
+                if (result.MessageType != WebSocketMessageType.Text)
+                    return null;
+                if (message.Length + result.Count > RemoteLinkProtocol.MaxClientMessageBytes)
+                    return null;
+                message.Write(buffer, 0, result.Count);
+                if (result.EndOfMessage)
+                    return Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length);
+            }
+        }
+
+        public void Close()
+        {
+            if (Interlocked.Exchange(ref _closed, 1) == 1)
+                return;
+            try { _signal.Release(); }
+            catch (ObjectDisposedException) { }
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            Close();
+            if (_writer is not null)
+            {
+                try
+                {
+                    await _writer.WaitAsync(SocketCloseTimeout).ConfigureAwait(false);
+                }
+                catch
+                {
+                }
+            }
+
+            try { _cts.Cancel(); } catch { }
+
+            var socket = Socket;
+            if (socket is not null)
+            {
+                try
+                {
+                    if (socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
+                    {
+                        using var timeout = new CancellationTokenSource(SocketCloseTimeout);
+                        await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", timeout.Token).ConfigureAwait(false);
+                    }
+                }
+                catch
+                {
+                }
+                socket.Dispose();
+            }
+
+            Tcp.Dispose();
+            _cts.Dispose();
+            _signal.Dispose();
+        }
+
+        private async Task WriteLoopAsync(CancellationToken token)
+        {
+            try
+            {
+                while (true)
+                {
+                    await _signal.WaitAsync(token).ConfigureAwait(false);
+                    Outbound item;
+                    lock (_queueGate)
+                    {
+                        if (_outbound.First is null)
+                        {
+                            if (Volatile.Read(ref _closed) == 1)
+                                return;
+                            continue;
+                        }
+
+                        item = _outbound.First.Value;
+                        _outbound.RemoveFirst();
+                    }
+
+                    var socket = Socket;
+                    if (socket is null || socket.State != WebSocketState.Open)
+                        return;
+                    var bytes = Encoding.UTF8.GetBytes(item.Json);
+                    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+                    timeout.CancelAfter(SocketCloseTimeout);
+                    await socket.SendAsync(bytes, WebSocketMessageType.Text, true, timeout.Token).ConfigureAwait(false);
+                    if (Volatile.Read(ref _closed) == 1)
+                    {
+                        lock (_queueGate)
+                        {
+                            if (_outbound.Count == 0)
+                                return;
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                Close();
+            }
+        }
+
+        private readonly record struct Outbound(string Json, string? Coalesce, bool Droppable);
+    }
+}

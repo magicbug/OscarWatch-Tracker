@@ -300,6 +300,27 @@
                      IsVisible="{Binding ShowSatelliteLinkError}"
                      Foreground="{DynamicResource GpsWarnBrush}"
                      ToolTip.Tip="{Binding SatelliteLinkStatusTooltip}" />
+          <TextBlock Text="{Binding RemoteLinkStatusText}"
+                     FontSize="11"
+                     FontWeight="SemiBold"
+                     VerticalAlignment="Center"
+                     IsVisible="{Binding ShowRemoteLinkOk}"
+                     Foreground="{DynamicResource GpsOkBrush}"
+                     ToolTip.Tip="{Binding RemoteLinkStatusTooltip}" />
+          <TextBlock Text="{Binding RemoteLinkStatusText}"
+                     FontSize="11"
+                     FontWeight="SemiBold"
+                     VerticalAlignment="Center"
+                     IsVisible="{Binding ShowRemoteLinkWaiting}"
+                     Foreground="{DynamicResource StaleTleForegroundBrush}"
+                     ToolTip.Tip="{Binding RemoteLinkStatusTooltip}" />
+          <TextBlock Text="{Binding RemoteLinkStatusText}"
+                     FontSize="11"
+                     FontWeight="SemiBold"
+                     VerticalAlignment="Center"
+                     IsVisible="{Binding ShowRemoteLinkError}"
+                     Foreground="{DynamicResource GpsWarnBrush}"
+                     ToolTip.Tip="{Binding RemoteLinkStatusTooltip}" />
         </StackPanel>
         <Button DockPanel.Dock="Left"
                 Margin="0,0,10,0"

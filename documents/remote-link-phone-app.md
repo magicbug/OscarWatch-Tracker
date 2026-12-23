@@ -1,0 +1,164 @@
+# Remote Link phone app brief
+
+This brief is for an agent building a phone app that operates OscarWatch FT4/FT8 remotely. The wire contract is [remote-link-protocol.md](remote-link-protocol.md). The phone agent does not need the Tracker source.
+
+## Role split
+
+OscarWatch Tracker on the shack PC is the station. The phone is a remote console.
+
+The shack PC owns:
+
+- FT4/FT8 decode
+- the slot clock
+- CAT and Doppler
+- PTT
+- TX audio tones
+- the transmit watchdog and Halt
+
+The phone shows what the shack reports and sends commands. The phone does not decode, generate FT4/FT8 audio, or talk to the radio.
+
+## Name
+
+The channel is **Remote Link**. Satellite Link is a different, one-way logger feed on port 7373. The phone connects only when the operator has enabled Remote Link in OscarWatch Settings.
+
+## Connection
+
+- URL: `ws://<shack-host>:7374/remote-link`
+- Default port: `7374`
+- The operator can change the port in Settings.
+- Version 1 is LAN or VPN only. There is no relay.
+- The access token is the first client message, `auth`.
+- Remote Link is off until the operator enables it.
+
+Store the host, port, and token on the phone. Do not put the token in the URL.
+
+## Operator flow
+
+1. On the shack PC, open OscarWatch Settings, Integrations, Remote Link.
+2. Turn on Remote Link.
+3. Turn on LAN connections if the phone is on the local network.
+4. Copy the access token into the phone.
+5. On the phone, connect to the connection URL.
+6. The phone authenticates and shows the snapshot.
+7. If the modem is stopped, the operator starts the session from the phone.
+8. The operator watches decodes and the waterfall, then answers a decode or calls CQ.
+
+## Screens
+
+### Connection
+
+- Host or full `ws://` URL
+- Port, default 7374
+- Access token
+- Connect and Disconnect
+- Connection state: disconnected, authenticating, connected, rejected
+
+### Operate
+
+Show:
+
+- Satellite name, azimuth, elevation, uplink and downlink
+- A satellite picker and a transponder picker. The transponder picker is how the operator chooses FT4 or FT8
+- FT4 or FT8, and the slot clock
+- CQ modifier, Send report, Send 73, Pounce, Tune, TX message, Skip RRR, log contact, decode again, blocked callsigns, and TX level
+- A call-alert sound on the phone when `callAlert` arrives and `modem.callAlertSoundEnabled` is true
+- Decode list, newest first
+- Calls to me, which are decodes whose `addressedToMe` is true
+- Waterfall with RX and TX markers
+- RX Hz and TX Hz
+- Hold TX
+- Even or odd slot
+- CQ, Enable TX, and Halt
+
+Halt is always visible.
+
+Tap a decode to answer it with `answer` and that decode's `id`.
+
+Tap the waterfall to set RX Hz. A separate control sets TX Hz.
+
+## UI expectations
+
+- Draw the waterfall from the 400 bins over 200–3000 Hz.
+- Mark RX and TX on the waterfall.
+- Show whether this phone is the controller or a watcher.
+- If the socket drops, show disconnected. Do not assume transmit stopped unless a later `modem` event says `txArmed` is false.
+- If `modem.running` is false, offer Start session.
+- Show `error` messages to the operator.
+
+## What the phone must not do
+
+- Do not generate FT4/FT8 audio.
+- Do not talk CAT.
+- Do not key PTT directly. Commands such as `answer`, `cq`, `enableTx`, `sendReport`, `send73`, and `tune` ask the shack modem to transmit, and the shack modem keys PTT.
+- Do not reuse Satellite Link.
+- Do not assume transmit has stopped after a dropped socket unless `modem.txArmed` is false.
+
+## Out of scope for the first phone app
+
+- Relay
+- Listen audio
+- Voice
+- Radio setup
+- Logbook editing. `logQso` only logs the current contact
+- Rotator jog
+
+## Framing
+
+Messages are UTF-8 JSON text frames. Each object has `type`, `version` (`1`), and `timestampUtc`. Property names are camelCase. Ignore unknown fields.
+
+Server events: `hello`, `station`, `satellites`, `transponders`, `modem`, `decode`, `waterfall`, `callAlert`, `ok`, `error`, `pong`.
+
+Client commands: `auth`, `ping`, `claimControl`, `startSession`, `stopSession`, `selectSatellite`, `selectTransponder`, `setRxHz`, `setTxHz`, `setHoldTx`, `answer`, `cq`, `enableTx`, `halt`, `setEvenSlot`, `setAutoReply`, `clearDecodes`, `setCqModifier`, `sendReport`, `send73`, `pounce`, `cancelPounce`, `tune`, `setTxMessage`, `setSkipRrr`, `logQso`, `decodeAgain`, `setBlockedCallsigns`, `setTxLevel`, `setCallAlert`.
+
+On connect the server sends a snapshot of station, modem, recent decodes, and waterfall history.
+
+Decode fields: `id`, `slotUtc`, `text`, `freqHz`, `timeSec`, `dtSec`, `snrDb`, `callTo`, `callDe`, `extra`, `isOwnEcho`, `isTransmitted`, `isApriori`, `isRejected`, `addressedToMe`.
+
+Waterfall: 400 bins over 200–3000 Hz. `bins` is base64 of 400 unsigned bytes. 0 is the noise floor and 255 is 40 dB above it.
+
+Timing: FT4 slots are 7.5 s and FT8 slots are 15 s. Early decode is around 6.0 s for FT4 and 13.6 s for FT8. Waterfall rows arrive about 5 times a second.
+
+The full field list is in [remote-link-protocol.md](remote-link-protocol.md).
+
+## Sample session
+
+Connect to `ws://192.168.1.20:7374/remote-link`.
+
+Send:
+
+```json
+{"type":"auth","version":1,"timestampUtc":"2026-12-23T13:20:00.000Z","requestId":"1","token":"<token>","clientName":"OscarWatch Mobile","wantControl":true}
+```
+
+Expect `hello`, then `station`, `modem`, `decode`, and `waterfall`.
+
+Send `ping` about every 5 seconds.
+
+To call CQ:
+
+```json
+{"type":"startSession","version":1,"timestampUtc":"2026-12-23T13:20:01.000Z","requestId":"2"}
+{"type":"cq","version":1,"timestampUtc":"2026-12-23T13:20:02.000Z","requestId":"3"}
+```
+
+To stop transmitting:
+
+```json
+{"type":"halt","version":1,"timestampUtc":"2026-12-23T13:20:20.000Z","requestId":"4"}
+```
+
+## Acceptance checks
+
+1. With Remote Link off, the connection fails.
+2. With Remote Link on and a wrong token, the server returns `unauthorized` and closes.
+3. With the correct token, the phone receives `hello`, `station`, `modem`, `decode`, and `waterfall`.
+4. `startSession` starts the modem. `modem.running` becomes true.
+5. New decodes appear in `decode`.
+6. Waterfall rows decode to 400 levels.
+7. `setRxHz`, `setTxHz`, `setHoldTx`, `answer`, `cq`, `enableTx`, `halt`, and `setEvenSlot` each return `ok` when this client is controller.
+8. A watcher that sends `cq` receives `notController`.
+9. A watcher can still `halt`.
+10. If the controlling phone disconnects after it armed transmit, the shack disarms transmit.
+11. Turning Remote Link off closes the socket.
+12. `selectSatellite` changes the focused satellite, and `selectTransponder` chooses an FT4 or FT8 transponder.
+13. `callAlert` arrives when a station starts calling the operating station.

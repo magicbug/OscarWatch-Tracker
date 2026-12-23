@@ -10,6 +10,8 @@ Guides for extending hardware support in the desktop app.
 | [Doppler CAT lead tuning](doppler-cat-lead.md) | Phase-gated lead constants, field symptoms, what to tweak if still ahead/behind |
 | [Testing the Terminal built-in modem](terminal-builtin-modem-testing.md) | Unit tests, WA8LMF and Direwolf interop corpora, and manual hardware smoke tests |
 | [Improving the 1200 baud AX.25 AFSK modem](afsk-1200-modem-improvements.md) | Comparison with Direwolf and UZ7HO SoundModem, code audit findings, and RX/TX improvement roadmap |
+| [Remote Link phone app](remote-link-phone-app.md) | Brief for an agent building the Remote Link phone console |
+| [Remote Link protocol](remote-link-protocol.md) | Frozen Remote Link WebSocket contract |
 
 All drivers live in the **OscarWatch** app project (`OscarWatch/`). Shared models and orbit logic are in **OscarWatch.Core**.
 
