@@ -239,6 +239,9 @@ public sealed class Ft4ModemService : IDisposable
     public bool IsRunning { get; private set; }
     public bool IsTuning => Volatile.Read(ref _tuning) == 1;
     public bool NativeAvailable => Ft8Native.IsAvailable;
+    public bool IsAudioReady => _audio.IsReady(IsRunning);
+    public OscarWatch.Core.Hardware.PttMethod PttMethod => _settings.Current.Ft4.PttMethod;
+    public string LastLoggedCall { get; private set; } = "";
     public Ft4QsoSequencer? Sequencer => _sequencer;
 
     /// <summary>Green-bracket RX audio Hz. Hold Tx can keep this different from the TX bracket.</summary>
@@ -1084,7 +1087,7 @@ public sealed class Ft4ModemService : IDisposable
     /// from <paramref name="pendingTxMessage"/> or from the messages already on the list.
     /// Auto-complete still requires both reports on the sequencer.
     /// </summary>
-    public Task LogQsoAsync(bool manual = false, string? pendingTxMessage = null) =>
+    public Task<bool> LogQsoAsync(bool manual = false, string? pendingTxMessage = null) =>
         TryLogAsync(manual, pendingTxMessage);
 
     /// <summary>True when the current period is being transmitted, or will still be used.</summary>
@@ -2802,7 +2805,7 @@ public sealed class Ft4ModemService : IDisposable
         return trimmed is not "-" and not "—" and not "–";
     }
 
-    private async Task TryLogAsync(bool manual, string? pendingTxMessage = null)
+    private async Task<bool> TryLogAsync(bool manual, string? pendingTxMessage = null)
     {
         var seq = _sequencer;
         if (seq?.TheirCall is null)
@@ -2812,15 +2815,15 @@ public sealed class Ft4ModemService : IDisposable
                 Status = _l.Get("Ft4.Status.NothingToLog");
                 Changed?.Invoke();
             }
-            return;
+            return false;
         }
 
         if (!manual && !seq.CanLog())
-            return;
+            return false;
 
         var key = $"{seq.TheirCall}|{seq.ReportSent}|{seq.ReportReceived}|{seq.TheirGrid}";
         if (!manual && string.Equals(key, _lastLoggedKey, StringComparison.Ordinal))
-            return;
+            return false;
 
         var sent = Ft4MessageCodec.NormalizeSnrReport(seq.ReportSent);
         var received = Ft4MessageCodec.NormalizeSnrReport(seq.ReportReceived);
@@ -2849,16 +2852,19 @@ public sealed class Ft4ModemService : IDisposable
                 manual ? $"{_profile.Mode} manual log" : "")).ConfigureAwait(false);
 
             _lastLoggedKey = key;
+            LastLoggedCall = record.Call ?? seq.TheirCall ?? "";
             Status = manual
                 ? _l.Get("Ft4.Status.LoggedManual", record.Call)
                 : _l.Get("Ft4.Logged", record.Call);
             Changed?.Invoke();
+            return true;
         }
         catch (Exception ex)
         {
             Log.Warning(ex, "FT4 logbook save failed");
             Status = _l.Get("Ft4.Status.LogbookSaveFailed");
             Changed?.Invoke();
+            return false;
         }
     }
 

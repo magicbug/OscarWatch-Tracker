@@ -331,6 +331,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     private RotatorManualViewModel? _openManualRotator;
 
     public ObservableCollection<IPassListItem> Passes { get; } = [];
+    private IReadOnlyList<PassInfo> _remoteLinkPasses = [];
 
     [ObservableProperty]
     private IReadOnlyList<PassInfo>? _timelinePasses;
@@ -1833,6 +1834,12 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     {
         var states = LiveStates.Count > 0 ? LiveStates : _liveTracking.GetSnapshot();
         var focused = FocusedNoradId ?? "";
+        var now = PassUtc.Normalize(DateTime.UtcNow);
+        var scheduled = _settings.Current.ScheduledPasses ?? [];
+        IReadOnlyList<PassInfo> passes = _remoteLinkPasses.Count > 0
+            ? _remoteLinkPasses
+            : Passes.OfType<PassRowViewModel>().Select(p => p.Source).ToList();
+        var nextPasses = OscarWatch.Core.RemoteLink.RemoteLinkPasses.NextBySatellite(passes, now, scheduled);
         return states
             .Select(track => new OscarWatch.Core.RemoteLink.RemoteLinkSatellite
             {
@@ -1840,9 +1847,78 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
                 Name = track.Name,
                 AzimuthDeg = track.LookAngles?.AzimuthDeg,
                 ElevationDeg = track.LookAngles?.ElevationDeg,
-                Focused = !IsMoonMode && string.Equals(track.NoradId, focused, StringComparison.Ordinal)
+                Focused = !IsMoonMode && string.Equals(track.NoradId, focused, StringComparison.Ordinal),
+                NextPass = NextRemotePass(track.NoradId, nextPasses, now, scheduled)
             })
             .ToList();
+    }
+
+    private OscarWatch.Core.RemoteLink.RemoteLinkPass? NextRemotePass(
+        string noradId,
+        IReadOnlyDictionary<string, OscarWatch.Core.RemoteLink.RemoteLinkPass> nextPasses,
+        DateTime now,
+        IReadOnlyList<ScheduledPassEntry> scheduled)
+    {
+        if (string.Equals(noradId, MoonWindows.MoonId, StringComparison.OrdinalIgnoreCase))
+        {
+            var window = FindMoonLinkWindow(now);
+            if (window is not null)
+                return OscarWatch.Core.RemoteLink.RemoteLinkPasses.ToNextPass(window, now, scheduled);
+        }
+
+        return nextPasses.TryGetValue(noradId ?? "", out var pass) ? pass : null;
+    }
+
+    OscarWatch.Core.RemoteLink.RemoteLinkStationHealth OscarWatch.Core.RemoteLink.IRemoteStationSelector.ReadHealth()
+    {
+        var rig = _rig.GetStatus();
+        var rotator = _rotator.GetPositionStatus();
+        return new OscarWatch.Core.RemoteLink.RemoteLinkStationHealth
+        {
+            RigEnabled = _settings.Current.Rig?.Enabled == true,
+            RigConnected = rig.IsConnected,
+            CatPaused = RigCatPaused,
+            RotatorEnabled = _settings.Current.Rotator?.Enabled == true,
+            RotatorConnected = rotator.IsConnected
+        };
+    }
+
+    bool OscarWatch.Core.RemoteLink.IRemoteStationSelector.TrySetStandby(bool enabled)
+    {
+        if (IsStandby != enabled)
+            ToggleStandby();
+        return IsStandby == enabled;
+    }
+
+    OscarWatch.Core.RemoteLink.RemoteLinkScheduleResult OscarWatch.Core.RemoteLink.IRemoteStationSelector.TrySetPassScheduled(
+        string noradId,
+        DateTime? aosUtc,
+        bool scheduled)
+    {
+        var id = (noradId ?? "").Trim();
+        var states = LiveStates.Count > 0 ? LiveStates : _liveTracking.GetSnapshot();
+        if (!states.Any(s => string.Equals(s.NoradId, id, StringComparison.OrdinalIgnoreCase)))
+            return OscarWatch.Core.RemoteLink.RemoteLinkScheduleResult.SatelliteNotFound;
+        if (!ScheduledPassReminder.CanSchedule(id))
+            return OscarWatch.Core.RemoteLink.RemoteLinkScheduleResult.NotSchedulable;
+
+        var now = PassUtc.Normalize(DateTime.UtcNow);
+        IReadOnlyList<PassInfo> passes = _remoteLinkPasses.Count > 0
+            ? _remoteLinkPasses
+            : Passes.OfType<PassRowViewModel>().Select(p => p.Source).ToList();
+        var pass = OscarWatch.Core.RemoteLink.RemoteLinkPasses.FindPass(passes, id, aosUtc, now);
+        if (pass is null)
+            return OscarWatch.Core.RemoteLink.RemoteLinkScheduleResult.PassNotFound;
+
+        var current = _settings.Current.ScheduledPasses ?? [];
+        if (ScheduledPassReminder.IsScheduled(current, pass.NoradId, pass.AosUtc) != scheduled)
+        {
+            _settings.Current.ScheduledPasses = ScheduledPassReminder.Toggle(current, pass.NoradId, pass.AosUtc);
+            _settings.RequestSave();
+            ApplyScheduledFlagsToPassList();
+        }
+
+        return OscarWatch.Core.RemoteLink.RemoteLinkScheduleResult.Ok;
     }
 
     bool OscarWatch.Core.RemoteLink.IRemoteStationSelector.TryFocusSatellite(string noradId)
@@ -2705,6 +2781,14 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         foreach (var pass in due)
         {
             _satelliteLink.PublishPassAlert(pass, now);
+            try
+            {
+                _remoteLink?.PublishPassAlert(pass, now);
+            }
+            catch (Exception ex)
+            {
+                Log.Debug(ex, "Remote Link pass alert failed");
+            }
             ShowScheduledPassAlert(pass, schedule);
         }
     }
@@ -5018,9 +5102,10 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
                 var merged = PassSidebarMerge.MergeInProgressPasses(passes, inProgress, utcNow)
                     .Where(p => PassUtc.Normalize(p.LosUtc) > utcNow)
                     .ToList();
-                var rematchPasses = PassSidebarMerge.MergeInProgressPasses(predicted, inProgress, utcNow)
-                    .Where(p => PassUtc.Normalize(p.LosUtc) > utcNow)
-                    .ToList();
+            var rematchPasses = PassSidebarMerge.MergeInProgressPasses(predicted, inProgress, utcNow)
+                .Where(p => PassUtc.Normalize(p.LosUtc) > utcNow)
+                .ToList();
+            _remoteLinkPasses = PassSidebarMerge.WithCelestialBodies(rematchPasses, celestialPasses).ToList();
 
                 var useUtc = _settings.Current.DisplayTimesInUtc;
                 var clockFormat = PassDisplayFormat.FromSettings(_settings.Current.Use24HourClock);

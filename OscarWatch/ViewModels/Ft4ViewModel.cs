@@ -1327,7 +1327,26 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
 
     internal bool CanLogRemote => CanManualLog;
 
-    internal Task RemoteLogQsoAsync() => ManualLogAsync();
+    internal async Task<bool> RemoteLogQsoAsync()
+    {
+        var logged = await _modem.LogQsoAsync(manual: true, pendingTxMessage: CurrentTxMessage).ConfigureAwait(true);
+        if (!string.IsNullOrWhiteSpace(_modem.Status))
+            StatusLine = _modem.Status;
+        else if (logged && _modem.Sequencer?.TheirCall is not null)
+            StatusLine = _l.Get("Ft4.Logged", _modem.Sequencer.TheirCall);
+        ManualLogCommand.NotifyCanExecuteChanged();
+        return logged;
+    }
+
+    internal OscarWatch.Core.Ft4.Ft4DecodeHighlightKind RemoteHighlight(OscarWatch.Core.Ft4.Ft4DecodedMessage message) =>
+        OscarWatch.Core.Ft4.Ft4DecodeHighlight.Classify(
+            message,
+            StationCallsign,
+            QsoPartnerCall,
+            _workedCalls,
+            _workedGridFields,
+            _finishedPartners,
+            _highlightPounce);
 
     internal bool RemoteDecodeAgain() => _modem.DecodeLastSlotAgain();
 

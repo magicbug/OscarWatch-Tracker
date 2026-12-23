@@ -63,6 +63,50 @@ public sealed class Ft4AudioService : IDisposable
 
     public bool IsAvailable => PortAudioRuntime.EnsureInitialized();
 
+    private DateTime _devicePresenceCheckedUtc = DateTime.MinValue;
+    private bool _devicesPresent;
+
+    /// <summary>
+    /// True when FT4 capture and playback are open. When the modem is stopped, true when
+    /// PortAudio has at least one input device and one output device.
+    /// </summary>
+    public bool IsReady(bool sessionRunning)
+    {
+        if (!PortAudioRuntime.EnsureInitialized())
+            return false;
+
+        if (sessionRunning)
+        {
+            lock (_gate)
+                return _input is not null && _output is not null;
+        }
+
+        lock (_gate)
+        {
+            var now = DateTime.UtcNow;
+            if (now - _devicePresenceCheckedUtc < TimeSpan.FromSeconds(2) && now >= _devicePresenceCheckedUtc)
+                return _devicesPresent;
+        }
+
+        var present = false;
+        try
+        {
+            present = GetInputDevices().Count > 0 && GetOutputDevices().Count > 0;
+        }
+        catch
+        {
+            present = false;
+        }
+
+        lock (_gate)
+        {
+            _devicesPresent = present;
+            _devicePresenceCheckedUtc = DateTime.UtcNow;
+        }
+
+        return present;
+    }
+
     public int CaptureSampleRate => _captureSampleRate;
     public int PlaybackSampleRate => _playbackSampleRate;
     public long TotalOutputUnderflows => Interlocked.Read(ref _totalOutputUnderflows);

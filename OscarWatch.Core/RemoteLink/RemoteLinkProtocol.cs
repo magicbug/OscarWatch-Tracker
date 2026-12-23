@@ -47,6 +47,7 @@ public static class RemoteLinkProtocol
         public const string Satellites = "satellites";
         public const string Transponders = "transponders";
         public const string CallAlert = "callAlert";
+        public const string PassAlert = "passAlert";
         public const string SelectSatellite = "selectSatellite";
         public const string SelectTransponder = "selectTransponder";
         public const string SetCqModifier = "setCqModifier";
@@ -62,6 +63,8 @@ public static class RemoteLinkProtocol
         public const string SetBlockedCallsigns = "setBlockedCallsigns";
         public const string SetTxLevel = "setTxLevel";
         public const string SetCallAlert = "setCallAlert";
+        public const string SetPassScheduled = "setPassScheduled";
+        public const string SetStandby = "setStandby";
     }
 
     public static class Errors
@@ -81,6 +84,8 @@ public static class RemoteLinkProtocol
         public const string Disabled = "disabled";
         public const string SatelliteNotFound = "satelliteNotFound";
         public const string TransponderNotFound = "transponderNotFound";
+        public const string PassNotFound = "passNotFound";
+        public const string LogFailed = "logFailed";
     }
 
     public static class Roles
@@ -163,7 +168,9 @@ public static class RemoteLinkProtocol
         Types.DecodeAgain or
         Types.SetBlockedCallsigns or
         Types.SetTxLevel or
-        Types.SetCallAlert;
+        Types.SetCallAlert or
+        Types.SetPassScheduled or
+        Types.SetStandby;
 
     public static bool RequiresControl(string? type) => type is
         Types.StartSession or
@@ -191,7 +198,9 @@ public static class RemoteLinkProtocol
         Types.DecodeAgain or
         Types.SetBlockedCallsigns or
         Types.SetTxLevel or
-        Types.SetCallAlert;
+        Types.SetCallAlert or
+        Types.SetPassScheduled or
+        Types.SetStandby;
 
     public static bool IsAudioHz(double hz) =>
         double.IsFinite(hz) && hz >= MinAudioHz && hz <= MaxAudioHz;
@@ -249,6 +258,17 @@ public sealed class RemoteLinkMessage
     public double? RangeRateKmPerSec { get; set; }
     public bool? Standby { get; set; }
     public bool? ModemEligible { get; set; }
+    public bool? RigEnabled { get; set; }
+    public bool? RigConnected { get; set; }
+    public bool? CatPaused { get; set; }
+    public bool? RotatorEnabled { get; set; }
+    public bool? RotatorConnected { get; set; }
+    public bool? AudioAvailable { get; set; }
+    public string? PttMethod { get; set; }
+    public string? ManualPtt { get; set; }
+    public string? AosUtc { get; set; }
+    public string? LoggedCall { get; set; }
+    public string? LastLoggedCall { get; set; }
 
     public bool? Running { get; set; }
     public string? Protocol { get; set; }
@@ -303,6 +323,7 @@ public sealed class RemoteLinkMessage
     public List<string>? BlockedCallsigns { get; set; }
     public bool? CanLog { get; set; }
     public List<RemoteLinkSatellite>? Satellites { get; set; }
+    public RemoteLinkPassAlert? Pass { get; set; }
     public List<RemoteLinkTransponder>? Transponders { get; set; }
 
     public double? Hz { get; set; }
@@ -349,6 +370,7 @@ public sealed class RemoteLinkDecode
     public bool IsApriori { get; set; }
     public bool IsRejected { get; set; }
     public bool AddressedToMe { get; set; }
+    public string Highlight { get; set; } = "none";
 }
 
 public sealed class RemoteLinkSatellite
@@ -358,6 +380,37 @@ public sealed class RemoteLinkSatellite
     public double? AzimuthDeg { get; set; }
     public double? ElevationDeg { get; set; }
     public bool Focused { get; set; }
+
+    /// <summary>Pass in progress, or the next pass. Written as null when none is predicted.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public RemoteLinkPass? NextPass { get; set; }
+}
+
+public sealed class RemoteLinkPass
+{
+    public string AosUtc { get; set; } = "";
+    public string LosUtc { get; set; } = "";
+    public double MaxElevationDeg { get; set; }
+    public string MaxElevationUtc { get; set; } = "";
+    public double AosAzimuthDeg { get; set; }
+    public double LosAzimuthDeg { get; set; }
+    public bool InProgress { get; set; }
+    public bool Scheduled { get; set; }
+}
+
+public sealed class RemoteLinkPassAlert
+{
+    public RemoteLinkPassSatellite? Satellite { get; set; }
+    public string AosUtc { get; set; } = "";
+    public string LosUtc { get; set; } = "";
+    public double MaxElevationDeg { get; set; }
+    public int SecondsUntilAos { get; set; }
+}
+
+public sealed class RemoteLinkPassSatellite
+{
+    public string Name { get; set; } = "";
+    public string NoradId { get; set; } = "";
 }
 
 public sealed class RemoteLinkTransponder

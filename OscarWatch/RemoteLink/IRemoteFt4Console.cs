@@ -73,6 +73,10 @@ public interface IRemoteFt4Console
 
     RemoteLinkResult LogQso();
 
+    RemoteLinkResult SetPassScheduled(string noradId, DateTime? aosUtc, bool scheduled);
+
+    RemoteLinkResult SetStandby(bool enabled);
+
     RemoteLinkResult DecodeAgain();
 
     RemoteLinkResult SetBlockedCallsigns(IReadOnlyList<string> callsigns);
@@ -85,7 +89,7 @@ public interface IRemoteFt4Console
     IReadOnlyList<string> TakeCallAlerts();
 }
 
-public readonly record struct RemoteLinkResult(bool Success, string? Code = null, string? Message = null)
+public readonly record struct RemoteLinkResult(bool Success, string? Code = null, string? Message = null, string? LoggedCall = null)
 {
     public static RemoteLinkResult Ok() => new(true);
 
@@ -109,6 +113,12 @@ public sealed class RemoteLinkStationState
     public bool Standby { get; init; }
     public bool ModemEligible { get; init; }
     public string TransponderId { get; init; } = "";
+    public bool RigEnabled { get; init; }
+    public bool RigConnected { get; init; }
+    public bool CatPaused { get; init; }
+    public bool RotatorEnabled { get; init; }
+    public bool RotatorConnected { get; init; }
+    public bool AudioAvailable { get; init; }
 }
 
 public sealed class RemoteLinkModemState
@@ -146,4 +156,7 @@ public sealed class RemoteLinkModemState
     public bool CallAlertSoundEnabled { get; init; }
     public IReadOnlyList<string> BlockedCallsigns { get; init; } = [];
     public bool CanLog { get; init; }
+    public string PttMethod { get; init; } = "vox";
+    public string ManualPtt { get; init; } = "none";
+    public string LastLoggedCall { get; init; } = "";
 }

@@ -16,6 +16,8 @@ public interface IRemoteLinkService
 
     void AttachStationSelector(OscarWatch.Core.RemoteLink.IRemoteStationSelector selector);
 
+    void PublishPassAlert(PassInfo pass, DateTime utcNow);
+
     Task<bool> TestBindAsync(RemoteLinkSettings settings, CancellationToken cancellationToken = default);
 
     Task StopAsync();

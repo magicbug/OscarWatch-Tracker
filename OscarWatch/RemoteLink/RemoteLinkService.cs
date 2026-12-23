@@ -598,7 +598,11 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         {
             var result = Execute(session, message);
             if (result.Success)
-                ReplyOk(session, message);
+            {
+                var reply = RemoteLinkProtocol.Ok(message.RequestId, message.Type);
+                reply.LoggedCall = result.LoggedCall;
+                session.Enqueue(RemoteLinkProtocol.Serialize(reply), droppable: false);
+            }
             else
                 ReplyError(session, message, result.Code ?? RemoteLinkProtocol.Errors.Busy, result.Message ?? "Command failed.");
             PublishModemToAll();
@@ -705,6 +709,36 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
                 return console.SetSkipRrr(skip);
             case RemoteLinkProtocol.Types.LogQso:
                 return console.LogQso();
+            case RemoteLinkProtocol.Types.SetPassScheduled:
+                if (string.IsNullOrWhiteSpace(message.NoradId))
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "noradId is required.");
+                if (message.Enabled is not bool schedule)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "enabled is required.");
+                DateTime? aos = null;
+                if (!string.IsNullOrWhiteSpace(message.AosUtc))
+                {
+                    if (!DateTime.TryParse(
+                            message.AosUtc,
+                            System.Globalization.CultureInfo.InvariantCulture,
+                            System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal,
+                            out var parsedAos))
+                    {
+                        return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "aosUtc must be a UTC time.");
+                    }
+                    aos = parsedAos;
+                }
+                var scheduled = console.SetPassScheduled(message.NoradId, aos, schedule);
+                if (scheduled.Success)
+                    _lastSatellitesSignature = null;
+                return scheduled;
+            case RemoteLinkProtocol.Types.SetStandby:
+                if (message.Enabled is not bool standby)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "enabled is required.");
+                var standbyResult = console.SetStandby(standby);
+                if (!standbyResult.Success)
+                    return standbyResult;
+                _lastStationSignature = null;
+                return standby ? Disarm(standbyResult) : standbyResult;
             case RemoteLinkProtocol.Types.DecodeAgain:
                 return console.DecodeAgain();
             case RemoteLinkProtocol.Types.SetBlockedCallsigns:
@@ -929,7 +963,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         var message = BuildStation(state);
         var signature = string.Create(
             System.Globalization.CultureInfo.InvariantCulture,
-            $"{state.SatelliteName}|{state.NoradId}|{state.ModeType}|{state.TransponderId}|{state.UplinkHz:0}|{state.DownlinkHz:0}|{state.UplinkMode}|{state.DownlinkMode}|{state.AzimuthDeg:0.0}|{state.ElevationDeg:0.0}|{state.Standby}|{state.ModemEligible}");
+            $"{state.SatelliteName}|{state.NoradId}|{state.ModeType}|{state.TransponderId}|{state.UplinkHz:0}|{state.DownlinkHz:0}|{state.UplinkMode}|{state.DownlinkMode}|{state.AzimuthDeg:0.0}|{state.ElevationDeg:0.0}|{state.Standby}|{state.ModemEligible}|{state.RigEnabled}|{state.RigConnected}|{state.CatPaused}|{state.RotatorEnabled}|{state.RotatorConnected}|{state.AudioAvailable}");
         var now = DateTime.UtcNow;
         if (signature == _lastStationSignature && now - _lastStationUtc < TimeSpan.FromSeconds(2))
             return;
@@ -942,7 +976,9 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
     {
         var satellites = console.ReadSatellites();
         var satelliteSignature = string.Join('\n', satellites.Select(s =>
-            string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{s.NoradId}|{s.Name}|{s.ElevationDeg:0.0}|{s.Focused}")));
+            string.Create(
+                System.Globalization.CultureInfo.InvariantCulture,
+                $"{s.NoradId}|{s.Name}|{s.ElevationDeg:0.0}|{s.Focused}|{s.NextPass?.AosUtc}|{s.NextPass?.LosUtc}|{s.NextPass?.MaxElevationDeg:0.0}|{s.NextPass?.InProgress}|{s.NextPass?.Scheduled}")));
         if (satelliteSignature != _lastSatellitesSignature)
         {
             _lastSatellitesSignature = satelliteSignature;
@@ -955,6 +991,30 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         {
             _lastTranspondersSignature = transponderSignature;
             Broadcast(RemoteLinkProtocol.Serialize(transponders), droppable: false, coalesce: RemoteLinkProtocol.Types.Transponders);
+        }
+    }
+
+    public void PublishPassAlert(PassInfo pass, DateTime utcNow)
+    {
+        if (pass is null)
+            return;
+
+        try
+        {
+            lock (_gate)
+            {
+                if (!_settings.Enabled || _listener is null)
+                    return;
+            }
+
+            if (!_clients.Values.Any(c => c.Authenticated))
+                return;
+
+            Broadcast(RemoteLinkProtocol.Serialize(RemoteLinkPasses.BuildAlert(pass, utcNow)), droppable: false);
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Remote Link pass alert failed");
         }
     }
 
@@ -979,7 +1039,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
     {
         var decodes = console.ReadDecodes();
         var signature = string.Join('\n', decodes.Select(d =>
-            d.Id + "|" + d.Text + "|" + d.SnrDb.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            d.Id + "|" + d.Text + "|" + d.SnrDb.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + d.Highlight));
         if (signature == _lastDecodeSignature)
             return;
         _lastDecodeSignature = signature;
@@ -1067,7 +1127,13 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         RangeRateKmPerSec = state.RangeRateKmPerSec,
         Standby = state.Standby,
         ModemEligible = state.ModemEligible,
-        TransponderId = state.TransponderId
+        TransponderId = state.TransponderId,
+        RigEnabled = state.RigEnabled,
+        RigConnected = state.RigConnected,
+        CatPaused = state.CatPaused,
+        RotatorEnabled = state.RotatorEnabled,
+        RotatorConnected = state.RotatorConnected,
+        AudioAvailable = state.AudioAvailable
     };
 
     private RemoteLinkMessage BuildModem(RemoteLinkModemState state, string clientId)
@@ -1118,7 +1184,10 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             TxLevel = state.TxLevel,
             CallAlertSoundEnabled = state.CallAlertSoundEnabled,
             BlockedCallsigns = state.BlockedCallsigns.ToList(),
-            CanLog = state.CanLog
+            CanLog = state.CanLog,
+            PttMethod = state.PttMethod,
+            ManualPtt = state.ManualPtt,
+            LastLoggedCall = state.LastLoggedCall
         };
     }
 

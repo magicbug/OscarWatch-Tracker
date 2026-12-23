@@ -58,7 +58,14 @@ Store the host, port, and token on the phone. Do not put the token in the URL.
 Show:
 
 - Satellite name, azimuth, elevation, uplink and downlink
+- Shack health from `station`: whether the radio is connected (`rigConnected`), whether CAT is paused (`catPaused`), whether the rotator is connected (`rotatorConnected`), and whether FT4/FT8 audio is available (`audioAvailable`)
+- Standby, which the phone can set with `setStandby`
+- The manual PTT prompt from `modem.manualPtt`. When `pttMethod` is `manual`, show `key` or `unkey` so the operator knows the shack radio has to be keyed by hand
+- A schedule control for the next pass, sent with `setPassScheduled`
+- Decode highlights from `decodes[].highlight`
 - A satellite picker and a transponder picker. The transponder picker is how the operator chooses FT4 or FT8
+- The next pass for each satellite, from `satellites[].nextPass`. Show AOS, LOS and maximum elevation. When `inProgress` is true, show that the pass is in progress
+- An upcoming-pass alert when `passAlert` arrives. This is the same scheduled-pass reminder OscarWatch sends on Satellite Link. The phone should notify the operator and may play its own alert sound
 - FT4 or FT8, and the slot clock
 - CQ modifier, Send report, Send 73, Pounce, Tune, TX message, Skip RRR, log contact, decode again, blocked callsigns, and TX level
 - A call-alert sound on the phone when `callAlert` arrives and `modem.callAlertSoundEnabled` is true
@@ -106,13 +113,13 @@ Tap the waterfall to set RX Hz. A separate control sets TX Hz.
 
 Messages are UTF-8 JSON text frames. Each object has `type`, `version` (`1`), and `timestampUtc`. Property names are camelCase. Ignore unknown fields.
 
-Server events: `hello`, `station`, `satellites`, `transponders`, `modem`, `decode`, `waterfall`, `callAlert`, `ok`, `error`, `pong`.
+Server events: `hello`, `station`, `satellites`, `transponders`, `passAlert`, `modem`, `decode`, `waterfall`, `callAlert`, `ok`, `error`, `pong`.
 
-Client commands: `auth`, `ping`, `claimControl`, `startSession`, `stopSession`, `selectSatellite`, `selectTransponder`, `setRxHz`, `setTxHz`, `setHoldTx`, `answer`, `cq`, `enableTx`, `halt`, `setEvenSlot`, `setAutoReply`, `clearDecodes`, `setCqModifier`, `sendReport`, `send73`, `pounce`, `cancelPounce`, `tune`, `setTxMessage`, `setSkipRrr`, `logQso`, `decodeAgain`, `setBlockedCallsigns`, `setTxLevel`, `setCallAlert`.
+Client commands: `auth`, `ping`, `claimControl`, `startSession`, `stopSession`, `selectSatellite`, `selectTransponder`, `setPassScheduled`, `setStandby`, `setRxHz`, `setTxHz`, `setHoldTx`, `answer`, `cq`, `enableTx`, `halt`, `setEvenSlot`, `setAutoReply`, `clearDecodes`, `setCqModifier`, `sendReport`, `send73`, `pounce`, `cancelPounce`, `tune`, `setTxMessage`, `setSkipRrr`, `logQso`, `decodeAgain`, `setBlockedCallsigns`, `setTxLevel`, `setCallAlert`.
 
-On connect the server sends a snapshot of station, modem, recent decodes, and waterfall history.
+On connect the server sends a snapshot of station, satellites, transponders, modem, recent decodes, and waterfall history.
 
-Decode fields: `id`, `slotUtc`, `text`, `freqHz`, `timeSec`, `dtSec`, `snrDb`, `callTo`, `callDe`, `extra`, `isOwnEcho`, `isTransmitted`, `isApriori`, `isRejected`, `addressedToMe`.
+Decode fields: `id`, `slotUtc`, `text`, `freqHz`, `timeSec`, `dtSec`, `snrDb`, `callTo`, `callDe`, `extra`, `isOwnEcho`, `isTransmitted`, `isApriori`, `isRejected`, `addressedToMe`, `highlight`.
 
 Waterfall: 400 bins over 200–3000 Hz. `bins` is base64 of 400 unsigned bytes. 0 is the noise floor and 255 is 40 dB above it.
 
@@ -130,7 +137,7 @@ Send:
 {"type":"auth","version":1,"timestampUtc":"2026-12-23T13:20:00.000Z","requestId":"1","token":"<token>","clientName":"OscarWatch Mobile","wantControl":true}
 ```
 
-Expect `hello`, then `station`, `modem`, `decode`, and `waterfall`.
+Expect `hello`, then `station`, `satellites`, `transponders`, `modem`, `decode`, and `waterfall`.
 
 Send `ping` about every 5 seconds.
 
@@ -162,3 +169,11 @@ To stop transmitting:
 11. Turning Remote Link off closes the socket.
 12. `selectSatellite` changes the focused satellite, and `selectTransponder` chooses an FT4 or FT8 transponder.
 13. `callAlert` arrives when a station starts calling the operating station.
+14. Each satellite in `satellites` carries `nextPass`, or `null` when OscarWatch has no predicted pass for it.
+15. `passAlert` arrives when a scheduled pass enters its reminder window.
+16. `station` reports `rigConnected`, `rotatorConnected`, and `audioAvailable`.
+17. `setStandby` puts Tracker into standby or takes it out of standby.
+18. `setPassScheduled` schedules or unschedules a predicted pass.
+19. `logQso` returns `ok` with `loggedCall` only after OscarWatch has written the contact. A failed log returns `logFailed`.
+20. `modem.manualPtt` shows when the operator at the shack must key or unkey the radio.
+21. `decodes[].highlight` matches the desktop decode highlight.

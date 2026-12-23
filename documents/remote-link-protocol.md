@@ -154,7 +154,13 @@ Sent on connect and about once a second while the focused satellite changes, and
   "elevationDeg": 34.1,
   "rangeRateKmPerSec": -1.2,
   "standby": false,
-  "modemEligible": true
+  "modemEligible": true,
+  "rigEnabled": true,
+  "rigConnected": true,
+  "catPaused": false,
+  "rotatorEnabled": true,
+  "rotatorConnected": true,
+  "audioAvailable": true
 }
 ```
 
@@ -175,6 +181,12 @@ Sent on connect and about once a second while the focused satellite changes, and
 | `standby` | boolean | Tracker is in standby |
 | `modemEligible` | boolean | The focused transponder is an FT4 or FT8 transponder |
 | `transponderId` | string | Id of the selected transponder on the focused satellite |
+| `rigEnabled` | boolean | Rig control is enabled in OscarWatch Settings |
+| `rigConnected` | boolean | The radio is connected |
+| `catPaused` | boolean | CAT updates are paused |
+| `rotatorEnabled` | boolean | Rotator control is enabled in OscarWatch Settings |
+| `rotatorConnected` | boolean | The rotator is connected |
+| `audioAvailable` | boolean | FT4/FT8 audio input and output are available. While the modem is running, both audio streams are open. While it is stopped, OscarWatch can see an input device and an output device |
 
 ### satellites
 
@@ -191,7 +203,17 @@ The satellites OscarWatch is tracking. Sent on connect and when the list or focu
       "name": "RS-44",
       "azimuthDeg": 182.4,
       "elevationDeg": 34.1,
-      "focused": true
+      "focused": true,
+      "nextPass": {
+        "aosUtc": "2026-12-23T13:15:00.000Z",
+        "losUtc": "2026-12-23T13:28:00.000Z",
+        "maxElevationDeg": 61.2,
+        "maxElevationUtc": "2026-12-23T13:21:30.000Z",
+        "aosAzimuthDeg": 210.4,
+        "losAzimuthDeg": 48.1,
+        "inProgress": true,
+        "scheduled": true
+      }
     }
   ]
 }
@@ -204,6 +226,17 @@ The satellites OscarWatch is tracking. Sent on connect and when the list or focu
 | `azimuthDeg` | number or null | Azimuth, degrees |
 | `elevationDeg` | number or null | Elevation, degrees |
 | `focused` | boolean | This is the focused satellite |
+| `nextPass` | object or null | The pass in progress, or otherwise the earliest upcoming pass. `null` when OscarWatch has no predicted pass for this satellite |
+| `nextPass.aosUtc` | string | Acquisition of signal, UTC |
+| `nextPass.losUtc` | string | Loss of signal, UTC |
+| `nextPass.maxElevationDeg` | number | Maximum elevation, degrees |
+| `nextPass.maxElevationUtc` | string | Time of maximum elevation, UTC |
+| `nextPass.aosAzimuthDeg` | number | Azimuth at AOS, degrees |
+| `nextPass.losAzimuthDeg` | number | Azimuth at LOS, degrees |
+| `nextPass.inProgress` | boolean | The pass is in progress now |
+| `nextPass.scheduled` | boolean | The operator has scheduled this pass in OscarWatch |
+
+`nextPass` is always present. The phone can count down to `aosUtc` from its own clock.
 
 ### transponders
 
@@ -247,6 +280,39 @@ The transponders of the focused satellite. Sent on connect and when the focused 
 | `protocol` | string or null | `FT4`, `FT8`, or null when the row is not an FT4/FT8 transponder |
 | `modemEligible` | boolean | The FT4/FT8 modem can use this transponder |
 | `selected` | boolean | This transponder is selected |
+
+### passAlert
+
+Sent when a scheduled pass enters its reminder window. This is the same reminder OscarWatch sends on Satellite Link. It is sent once, when the reminder becomes due, to every authenticated Remote Link client. A phone that connects after that moment does not receive the earlier `passAlert`. Use `satellites[].nextPass` for the pass itself.
+
+The reminder is only sent when scheduled-pass reminders are turned on in OscarWatch. The lead time is the same lead time used on the shack PC.
+
+```json
+{
+  "type": "passAlert",
+  "version": 1,
+  "timestampUtc": "2026-12-23T13:10:00.000Z",
+  "pass": {
+    "satellite": {
+      "name": "RS-44",
+      "noradId": "44909"
+    },
+    "aosUtc": "2026-12-23T13:15:00.000Z",
+    "losUtc": "2026-12-23T13:28:00.000Z",
+    "maxElevationDeg": 61.2,
+    "secondsUntilAos": 300
+  }
+}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `pass.satellite.name` | string | Satellite name |
+| `pass.satellite.noradId` | string | NORAD catalogue id. `MOON` for a Moon window |
+| `pass.aosUtc` | string | Acquisition of signal, UTC |
+| `pass.losUtc` | string | Loss of signal, UTC |
+| `pass.maxElevationDeg` | number | Maximum elevation, degrees |
+| `pass.secondsUntilAos` | integer | Whole seconds until AOS. `0` when AOS has already started |
 
 ### callAlert
 
@@ -299,7 +365,10 @@ Sent on connect and whenever modem state changes, and about four times a second 
   "controllerClientId": "6f1c2b0e8a4d4c1a9b7e2d3f5a6b7c8d",
   "youAreController": true,
   "txArmedByRemote": false,
-  "desktopWindowOpen": false
+  "desktopWindowOpen": false,
+  "pttMethod": "manual",
+  "manualPtt": "key",
+  "lastLoggedCall": "G4ABC"
 }
 ```
 
@@ -341,6 +410,9 @@ Sent on connect and whenever modem state changes, and about four times a second 
 | `callAlertSoundEnabled` | boolean | Call-alert sound is enabled |
 | `blockedCallsigns` | array of strings | Blocked callsigns |
 | `canLog` | boolean | The current contact can be logged |
+| `pttMethod` | string | How the shack keys PTT: `vox`, `cat`, `catPortHandshake`, `separateComPort`, or `manual` |
+| `manualPtt` | string | Manual PTT prompt: `none`, `key`, or `unkey`. `key` means the operator at the shack must key the radio. `unkey` means the operator at the shack must unkey the radio |
+| `lastLoggedCall` | string | Callsign of the last contact OscarWatch wrote to the logbook. Empty when none |
 
 `youAreController` is personalised for each client.
 
@@ -370,7 +442,8 @@ The full recent decode list, newest first. Replace the phone's list with this ar
       "isTransmitted": false,
       "isApriori": false,
       "isRejected": false,
-      "addressedToMe": false
+      "addressedToMe": false,
+      "highlight": "cq"
     }
   ]
 }
@@ -395,8 +468,9 @@ The full recent decode list, newest first. Replace the phone's list with this ar
 | `isApriori` | boolean | A priori decode |
 | `isRejected` | boolean | Rejected a priori decode |
 | `addressedToMe` | boolean | `callTo` is the operating callsign |
+| `highlight` | string | The same highlight the desktop FT4 window uses: `none`, `callingMe`, `replying`, `cq`, `newCall`, `newGrid`, or `pounceTarget` |
 
-Calls to me are decodes with `addressedToMe` true.
+Calls to me are decodes with `addressedToMe` true. `highlight` is the desktop decode colouring. `newCall` is a callsign not yet worked. `newGrid` is a grid field not yet worked. `replying` is the station being worked.
 
 ### waterfall
 
@@ -454,6 +528,8 @@ Index 0 is 200 Hz. Index 399 is 3000 Hz. Rows arrive about 5 times a second. Kee
 }
 ```
 
+A successful `logQso` also includes `loggedCall`, the callsign that was written to the logbook.
+
 ### error
 
 ```json
@@ -485,6 +561,8 @@ Index 0 is 200 Hz. Index 399 is 3000 Hz. Rows arrive about 5 times a second. Kee
 | `disabled` | Remote Link was turned off |
 | `satelliteNotFound` | `noradId` is not a tracked satellite |
 | `transponderNotFound` | `transponderId` is not on the focused satellite |
+| `passNotFound` | The requested pass is not in the predicted passes |
+| `logFailed` | OscarWatch did not write the contact to the logbook |
 
 ### pong
 
@@ -533,6 +611,24 @@ Stop a modem session that Remote Link started. Refused with `desktopWindowOpen` 
 
 ```json
 { "type": "stopSession", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c3" }
+```
+
+### setPassScheduled
+
+Schedule or unschedule a predicted pass. A scheduled pass produces `passAlert` when it enters its reminder window.
+
+```json
+{ "type": "setPassScheduled", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c27", "noradId": "44909", "aosUtc": "2026-12-23T13:15:00.000Z", "enabled": true }
+```
+
+`enabled` is required. `aosUtc` is optional. When it is omitted, OscarWatch uses that satellite's next pass. When it is present, it must match the AOS of a predicted pass for that satellite. The Moon cannot be scheduled this way.
+
+### setStandby
+
+Put Tracker into standby or take it out of standby. Entering standby halts transmit first.
+
+```json
+{ "type": "setStandby", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c28", "enabled": true }
 ```
 
 ### setRxHz
@@ -677,10 +773,14 @@ Wait for a station or grid. Send `target`, or `decodeId` to pounce on the sender
 
 ### logQso
 
-Log the current contact in the shack logbook.
+Log the current contact in the shack logbook. OscarWatch answers only after the logbook write finishes. Success is `ok` with `loggedCall`. Failure is `error` with code `logFailed` or `blocked`.
 
 ```json
 { "type": "logQso", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c24" }
+```
+
+```json
+{ "type": "ok", "version": 1, "timestampUtc": "2026-12-23T13:20:11.100Z", "requestId": "c24", "command": "logQso", "loggedCall": "G4ABC" }
 ```
 
 ### decodeAgain

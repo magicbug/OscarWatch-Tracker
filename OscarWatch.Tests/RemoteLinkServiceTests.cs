@@ -71,6 +71,147 @@ public class RemoteLinkServiceTests
     }
 
     [Fact]
+    public void Next_pass_prefers_the_pass_in_progress_then_the_earliest_upcoming()
+    {
+        var now = new DateTime(2026, 12, 23, 13, 0, 0, DateTimeKind.Utc);
+        var ended = new PassInfo { SatelliteName = "RS-44", NoradId = "44909", AosUtc = now.AddMinutes(-20), LosUtc = now.AddMinutes(-10), MaxElevationDeg = 20 };
+        var later = new PassInfo { SatelliteName = "RS-44", NoradId = "44909", AosUtc = now.AddHours(2), LosUtc = now.AddHours(2).AddMinutes(10), MaxElevationDeg = 40 };
+        var current = new PassInfo { SatelliteName = "RS-44", NoradId = "44909", AosUtc = now.AddMinutes(-2), LosUtc = now.AddMinutes(8), MaxElevationDeg = 55, MaxElevationUtc = now.AddMinutes(3), AosAzimuthDeg = 10, LosAzimuthDeg = 200 };
+        var issSoon = new PassInfo { SatelliteName = "ISS", NoradId = "25544", AosUtc = now.AddMinutes(30), LosUtc = now.AddMinutes(40), MaxElevationDeg = 30 };
+        var issLater = new PassInfo { SatelliteName = "ISS", NoradId = "25544", AosUtc = now.AddHours(2), LosUtc = now.AddHours(2).AddMinutes(10), MaxElevationDeg = 60 };
+        var scheduled = new List<ScheduledPassEntry> { new() { NoradId = "25544", AosUtc = issSoon.AosUtc } };
+
+        var next = RemoteLinkPasses.NextBySatellite([later, ended, current, issLater, issSoon], now, scheduled);
+
+        Assert.Equal(RemoteLinkProtocol.FormatUtc(current.AosUtc), next["44909"].AosUtc);
+        Assert.True(next["44909"].InProgress);
+        Assert.False(next["44909"].Scheduled);
+        Assert.Equal(55, next["44909"].MaxElevationDeg);
+        Assert.Equal(RemoteLinkProtocol.FormatUtc(issSoon.AosUtc), next["25544"].AosUtc);
+        Assert.False(next["25544"].InProgress);
+        Assert.True(next["25544"].Scheduled);
+        Assert.False(next.ContainsKey("1"));
+    }
+
+    [Fact]
+    public async Task Pass_alert_is_sent_to_authenticated_clients_and_next_pass_rides_on_satellites()
+    {
+        var aos = new DateTime(2026, 12, 23, 13, 30, 0, DateTimeKind.Utc);
+        var console = new FakeConsole
+        {
+            NextPass = new RemoteLinkPass
+            {
+                AosUtc = RemoteLinkProtocol.FormatUtc(aos),
+                LosUtc = RemoteLinkProtocol.FormatUtc(aos.AddMinutes(10)),
+                MaxElevationDeg = 42.5,
+                MaxElevationUtc = RemoteLinkProtocol.FormatUtc(aos.AddMinutes(5)),
+                AosAzimuthDeg = 12,
+                LosAzimuthDeg = 210,
+                Scheduled = true
+            }
+        };
+        var port = FreePort();
+        await using var service = new RemoteLinkService(() => console);
+        service.ApplySettings(new RemoteLinkSettings { Enabled = true, Port = port, Token = "secret-token" });
+        await WaitUntilAsync(() => service.IsListening);
+
+        using var client = new ClientWebSocket();
+        await client.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
+        await SendAsync(client, """{"type":"auth","version":1,"requestId":"a","token":"secret-token","wantControl":true}""");
+        Assert.Equal("hello", TypeOf(await ReceiveAsync(client)));
+
+        var satellites = await ReceiveUntilAsync(client, "satellites");
+        var rows = satellites.GetProperty("satellites");
+        var next = rows[0].GetProperty("nextPass");
+        Assert.Equal("2026-12-23T13:30:00.000Z", next.GetProperty("aosUtc").GetString());
+        Assert.Equal(42.5, next.GetProperty("maxElevationDeg").GetDouble());
+        Assert.True(next.GetProperty("scheduled").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, rows[1].GetProperty("nextPass").ValueKind);
+
+        service.PublishPassAlert(new PassInfo
+        {
+            SatelliteName = " RS-44 ",
+            NoradId = "44909",
+            AosUtc = aos,
+            LosUtc = aos.AddMinutes(10),
+            MaxElevationDeg = 42.5
+        }, aos.AddMinutes(-5));
+
+        var alert = await ReceiveUntilAsync(client, "passAlert");
+        var pass = alert.GetProperty("pass");
+        Assert.Equal("RS-44", pass.GetProperty("satellite").GetProperty("name").GetString());
+        Assert.Equal("44909", pass.GetProperty("satellite").GetProperty("noradId").GetString());
+        Assert.Equal("2026-12-23T13:30:00.000Z", pass.GetProperty("aosUtc").GetString());
+        Assert.Equal("2026-12-23T13:40:00.000Z", pass.GetProperty("losUtc").GetString());
+        Assert.Equal(42.5, pass.GetProperty("maxElevationDeg").GetDouble());
+        Assert.Equal(300, pass.GetProperty("secondsUntilAos").GetInt32());
+
+        await service.StopAsync();
+    }
+
+    [Fact]
+    public async Task Shack_health_standby_schedule_and_log_confirmation_are_reported()
+    {
+        var console = new FakeConsole
+        {
+            Running = true,
+            Highlight = "newGrid",
+            NextPass = new RemoteLinkPass { AosUtc = "2026-12-23T13:30:00.000Z", LosUtc = "2026-12-23T13:40:00.000Z" }
+        };
+        var port = FreePort();
+        await using var service = new RemoteLinkService(() => console);
+        service.ApplySettings(new RemoteLinkSettings { Enabled = true, Port = port, Token = "secret-token" });
+        await WaitUntilAsync(() => service.IsListening);
+
+        using var client = new ClientWebSocket();
+        await client.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
+        await SendAsync(client, """{"type":"auth","version":1,"requestId":"a","token":"secret-token","wantControl":true}""");
+        Assert.Equal("hello", TypeOf(await ReceiveAsync(client)));
+
+        var station = await ReceiveUntilAsync(client, "station");
+        Assert.True(station.GetProperty("rigConnected").GetBoolean());
+        Assert.False(station.GetProperty("rotatorConnected").GetBoolean());
+        Assert.True(station.GetProperty("audioAvailable").GetBoolean());
+        Assert.False(station.GetProperty("standby").GetBoolean());
+
+        var modem = await ReceiveUntilAsync(client, "modem");
+        Assert.Equal("manual", modem.GetProperty("pttMethod").GetString());
+        Assert.Equal("key", modem.GetProperty("manualPtt").GetString());
+
+        var decode = await ReceiveUntilAsync(client, "decode");
+        Assert.Equal("newGrid", decode.GetProperty("decodes")[0].GetProperty("highlight").GetString());
+
+        await SendAsync(client, """{"type":"setPassScheduled","version":1,"requestId":"p","noradId":"44909","aosUtc":"2026-12-23T13:30:00.000Z","enabled":true}""");
+        var ok = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal("p", ok.GetProperty("requestId").GetString());
+        Assert.True(console.PassScheduled);
+        var satellites = await ReceiveUntilAsync(client, "satellites");
+        Assert.True(satellites.GetProperty("satellites")[0].GetProperty("nextPass").GetProperty("scheduled").GetBoolean());
+
+        await SendAsync(client, """{"type":"logQso","version":1,"requestId":"l"}""");
+        ok = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal("G4ABC", ok.GetProperty("loggedCall").GetString());
+        modem = await ReceiveUntilAsync(client, "modem");
+        Assert.Equal("G4ABC", modem.GetProperty("lastLoggedCall").GetString());
+
+        console.LogSucceeds = false;
+        await SendAsync(client, """{"type":"logQso","version":1,"requestId":"f"}""");
+        var failed = await ReceiveUntilAsync(client, "error");
+        Assert.Equal("logFailed", failed.GetProperty("code").GetString());
+
+        console.TxArmed = true;
+        await SendAsync(client, """{"type":"setStandby","version":1,"requestId":"b","enabled":true}""");
+        ok = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal("b", ok.GetProperty("requestId").GetString());
+        Assert.True(console.Standby);
+        Assert.False(console.TxArmed);
+        station = await ReceiveUntilAsync(client, "station");
+        Assert.True(station.GetProperty("standby").GetBoolean());
+
+        await service.StopAsync();
+    }
+
+    [Fact]
     public async Task Authenticated_client_receives_snapshot_and_can_operate()
     {
         var console = new FakeConsole();
@@ -88,7 +229,10 @@ public class RemoteLinkServiceTests
         Assert.Equal("control", hello.GetProperty("role").GetString());
 
         var seen = new HashSet<string>();
-        for (var i = 0; i < 6; i++)
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (DateTime.UtcNow < deadline
+               && !(seen.Contains("station") && seen.Contains("satellites") && seen.Contains("transponders")
+                    && seen.Contains("modem") && seen.Contains("decode") && seen.Contains("waterfall")))
             seen.Add(TypeOf(await ReceiveAsync(client)));
         Assert.Contains("station", seen);
         Assert.Contains("satellites", seen);
@@ -319,7 +463,17 @@ public class RemoteLinkServiceTests
         public bool TxArmed;
         public bool Even;
 
-        public RemoteLinkStationState ReadStation() => new() { SatelliteName = "RS-44", ModemEligible = true };
+        public RemoteLinkStationState ReadStation() => new()
+        {
+            SatelliteName = "RS-44",
+            ModemEligible = true,
+            Standby = Standby,
+            RigEnabled = true,
+            RigConnected = true,
+            RotatorEnabled = true,
+            RotatorConnected = false,
+            AudioAvailable = true
+        };
 
         public RemoteLinkModemState ReadModem() => new()
         {
@@ -330,10 +484,18 @@ public class RemoteLinkServiceTests
             TxArmed = TxArmed,
             SlotStartUtc = DateTime.UtcNow,
             Protocol = "FT4",
-            SlotSeconds = 7.5
+            SlotSeconds = 7.5,
+            PttMethod = "manual",
+            ManualPtt = "key",
+            LastLoggedCall = LastLoggedCall
         };
 
-        public IReadOnlyList<RemoteLinkDecode> ReadDecodes() => [];
+        public IReadOnlyList<RemoteLinkDecode> ReadDecodes() =>
+            Highlight is null
+                ? []
+                : [new RemoteLinkDecode { Id = "d1", Text = "CQ G4ABC IO91", Highlight = Highlight }];
+
+        public string? Highlight;
 
         public bool TryReadSpectrum(Span<float> binsDb)
         {
@@ -428,9 +590,11 @@ public class RemoteLinkServiceTests
         public string TxMessage = "";
         public bool Tuning;
 
+        public RemoteLinkPass? NextPass;
+
         public IReadOnlyList<RemoteLinkSatellite> ReadSatellites() =>
         [
-            new RemoteLinkSatellite { NoradId = "44909", Name = "RS-44", Focused = Focused == "44909" },
+            new RemoteLinkSatellite { NoradId = "44909", Name = "RS-44", Focused = Focused == "44909", NextPass = NextPass },
             new RemoteLinkSatellite { NoradId = "25544", Name = "ISS", Focused = Focused == "25544" }
         ];
 
@@ -504,7 +668,37 @@ public class RemoteLinkServiceTests
             return RemoteLinkResult.Ok();
         }
 
-        public RemoteLinkResult LogQso() => RemoteLinkResult.Ok();
+        public bool LogSucceeds = true;
+        public string LastLoggedCall = "";
+
+        public RemoteLinkResult LogQso()
+        {
+            if (!LogSucceeds)
+                return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.LogFailed, "The contact was not logged.");
+            LastLoggedCall = "G4ABC";
+            return new RemoteLinkResult(true, LoggedCall: LastLoggedCall);
+        }
+
+        public bool Standby;
+        public bool PassScheduled;
+
+        public RemoteLinkResult SetPassScheduled(string noradId, DateTime? aosUtc, bool scheduled)
+        {
+            if (noradId is not "44909")
+                return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.SatelliteNotFound, "missing");
+            PassScheduled = scheduled;
+            if (NextPass is not null)
+                NextPass.Scheduled = scheduled;
+            return RemoteLinkResult.Ok();
+        }
+
+        public RemoteLinkResult SetStandby(bool enabled)
+        {
+            Standby = enabled;
+            if (enabled)
+                TxArmed = false;
+            return RemoteLinkResult.Ok();
+        }
 
         public RemoteLinkResult DecodeAgain() => RemoteLinkResult.Ok();
 

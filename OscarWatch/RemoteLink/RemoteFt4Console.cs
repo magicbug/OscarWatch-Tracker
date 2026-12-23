@@ -42,8 +42,23 @@ public sealed class RemoteFt4Console : IRemoteFt4Console
     {
         var modem = _ft4.RemoteModem;
         var call = modem.OperatingIdentity().Callsign;
-        return RemoteLinkDecodeId.Map(modem.Decodes.ToArray(), call);
+        var messages = modem.Decodes.ToArray();
+        var mapped = RemoteLinkDecodeId.Map(messages, call);
+        for (var i = 0; i < mapped.Count; i++)
+            mapped[i].Highlight = HighlightName(_ft4.RemoteHighlight(messages[i]));
+        return mapped;
     });
+
+    private static string HighlightName(Ft4DecodeHighlightKind kind) => kind switch
+    {
+        Ft4DecodeHighlightKind.CallingMe => "callingMe",
+        Ft4DecodeHighlightKind.Replying => "replying",
+        Ft4DecodeHighlightKind.Cq => "cq",
+        Ft4DecodeHighlightKind.NewCall => "newCall",
+        Ft4DecodeHighlightKind.NewGrid => "newGrid",
+        Ft4DecodeHighlightKind.PounceTarget => "pounceTarget",
+        _ => "none"
+    };
 
     public bool TryReadSpectrum(Span<float> binsDb)
     {
@@ -319,11 +334,73 @@ public sealed class RemoteFt4Console : IRemoteFt4Console
         return RemoteLinkResult.Ok();
     });
 
-    public RemoteLinkResult LogQso() => OnUi(() =>
+    public RemoteLinkResult LogQso()
     {
-        if (!_ft4.CanLogRemote)
+        Task<bool>? pending = null;
+        var theirCall = "";
+        var started = OnUi(() =>
+        {
+            if (!_ft4.CanLogRemote)
+                return false;
+            theirCall = _ft4.RemoteModem.Sequencer?.TheirCall ?? "";
+            pending = _ft4.RemoteLogQsoAsync();
+            return true;
+        });
+        if (!started || pending is null)
             return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Blocked, "There is no contact to log.");
-        _ = _ft4.RemoteLogQsoAsync();
+
+        bool logged;
+        try
+        {
+            // The log continues on the UI thread, so wait here only when this is not the UI thread.
+            if (Dispatcher.UIThread.CheckAccess())
+                return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Busy, "The contact could not be logged.");
+            logged = pending.Wait(TimeSpan.FromSeconds(10)) && pending.Result;
+        }
+        catch (Exception)
+        {
+            logged = false;
+        }
+
+        if (!logged)
+        {
+            var status = OnUi(() => _ft4.RemoteStatus);
+            return RemoteLinkResult.Fail(
+                RemoteLinkProtocol.Errors.LogFailed,
+                string.IsNullOrWhiteSpace(status) ? "The contact was not logged." : status);
+        }
+
+        var loggedCall = OnUi(() => _ft4.RemoteModem.LastLoggedCall);
+        return new RemoteLinkResult(true, LoggedCall: string.IsNullOrWhiteSpace(loggedCall) ? theirCall : loggedCall);
+    }
+
+    public RemoteLinkResult SetPassScheduled(string noradId, DateTime? aosUtc, bool scheduled) => OnUi(() =>
+    {
+        var selector = _selector();
+        if (selector is null)
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Busy, "Pass scheduling is not available.");
+        var id = (noradId ?? "").Trim();
+        if (id.Length == 0)
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "noradId is required.");
+
+        return selector.TrySetPassScheduled(id, aosUtc, scheduled) switch
+        {
+            RemoteLinkScheduleResult.Ok => RemoteLinkResult.Ok(),
+            RemoteLinkScheduleResult.SatelliteNotFound => RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.SatelliteNotFound, "That satellite is not in the tracked list."),
+            RemoteLinkScheduleResult.NotSchedulable => RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Blocked, "That pass cannot be scheduled."),
+            _ => RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.PassNotFound, "That pass is not in the predicted passes.")
+        };
+    });
+
+    public RemoteLinkResult SetStandby(bool enabled) => OnUi(() =>
+    {
+        var selector = _selector();
+        if (selector is null)
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Busy, "Standby is not available.");
+        if (enabled)
+            _ft4.RemoteHaltForStationChange();
+        if (!selector.TrySetStandby(enabled))
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Busy, "Standby could not be changed.");
         return RemoteLinkResult.Ok();
     });
 
@@ -467,6 +544,17 @@ public sealed class RemoteFt4Console : IRemoteFt4Console
         }
 
         var mode = _frequencies.SelectedMode;
+        var health = _selector()?.ReadHealth() ?? new RemoteLinkStationHealth();
+        bool audio;
+        try
+        {
+            audio = _ft4.RemoteModem.IsAudioReady;
+        }
+        catch
+        {
+            audio = false;
+        }
+
         return new RemoteLinkStationState
         {
             SatelliteName = snap.SatelliteName ?? "",
@@ -483,7 +571,13 @@ public sealed class RemoteFt4Console : IRemoteFt4Console
             RangeRateKmPerSec = snap.RangeRateKmPerSec,
             Standby = snap.IsStandby,
             ModemEligible = Ft4SlotGate.IsModemTransponder(mode),
-            TransponderId = mode is null ? "" : SelectedTransponderId()
+            TransponderId = mode is null ? "" : SelectedTransponderId(),
+            RigEnabled = health.RigEnabled,
+            RigConnected = health.RigConnected,
+            CatPaused = health.CatPaused,
+            RotatorEnabled = health.RotatorEnabled,
+            RotatorConnected = health.RotatorConnected,
+            AudioAvailable = audio
         };
     }
 
@@ -539,9 +633,28 @@ public sealed class RemoteFt4Console : IRemoteFt4Console
             TxLevel = _ft4.TxLevel,
             CallAlertSoundEnabled = _ft4.CallAlertSoundEnabled,
             BlockedCallsigns = _ft4.BlockedCallsigns.ToArray(),
-            CanLog = _ft4.CanLogRemote
+            CanLog = _ft4.CanLogRemote,
+            PttMethod = PttMethodName(modem.PttMethod),
+            ManualPtt = ManualPttName(modem.ManualPrompt),
+            LastLoggedCall = modem.LastLoggedCall ?? ""
         };
     }
+
+    private static string PttMethodName(OscarWatch.Core.Hardware.PttMethod method) => method switch
+    {
+        OscarWatch.Core.Hardware.PttMethod.Cat => "cat",
+        OscarWatch.Core.Hardware.PttMethod.CatPortHandshake => "catPortHandshake",
+        OscarWatch.Core.Hardware.PttMethod.SeparateComPort => "separateComPort",
+        OscarWatch.Core.Hardware.PttMethod.Manual => "manual",
+        _ => "vox"
+    };
+
+    private static string ManualPttName(string? prompt) => prompt switch
+    {
+        "key" => "key",
+        "unkey" => "unkey",
+        _ => "none"
+    };
 
     private static RemoteLinkResult InvalidHz() =>
         RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "Audio frequency must be from 200 to 3000 Hz.");
