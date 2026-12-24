@@ -2852,10 +2852,13 @@ public sealed class Ft4ModemService : IDisposable
                 manual ? $"{_profile.Mode} manual log" : "")).ConfigureAwait(false);
 
             _lastLoggedKey = key;
-            LastLoggedCall = record.Call ?? seq.TheirCall ?? "";
+            var loggedCall = record.Call;
+            if (string.IsNullOrWhiteSpace(loggedCall))
+                loggedCall = seq.TheirCall ?? "";
+            LastLoggedCall = loggedCall;
             Status = manual
-                ? _l.Get("Ft4.Status.LoggedManual", record.Call)
-                : _l.Get("Ft4.Logged", record.Call);
+                ? _l.Get("Ft4.Status.LoggedManual", loggedCall)
+                : _l.Get("Ft4.Logged", loggedCall);
             Changed?.Invoke();
             return true;
         }
