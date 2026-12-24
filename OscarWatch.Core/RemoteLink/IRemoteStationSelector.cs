@@ -17,6 +17,16 @@ public interface IRemoteStationSelector
     /// When <paramref name="aosUtc"/> is null, the next pass of that satellite is used.
     /// </summary>
     RemoteLinkScheduleResult TrySetPassScheduled(string noradId, DateTime? aosUtc, bool scheduled);
+
+    /// <summary>Enter or leave Track Moon. Returns false when the mode could not be changed.</summary>
+    bool TrySetMoonMode(bool enabled);
+
+    /// <summary>
+    /// Submit an OscarWatch.org status report for the focused satellite and mode.
+    /// <paramref name="status"/> is <c>on</c>, <c>off</c>, or <c>telemetryOnly</c>.
+    /// A null return means the report was accepted. Otherwise the string is the failure message.
+    /// </summary>
+    Task<string?> ReportSatelliteStatusAsync(string status);
 }
 
 public enum RemoteLinkScheduleResult

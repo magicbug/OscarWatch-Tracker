@@ -232,7 +232,7 @@ public class RemoteLinkServiceTests
         var deadline = DateTime.UtcNow.AddSeconds(5);
         while (DateTime.UtcNow < deadline
                && !(seen.Contains("station") && seen.Contains("satellites") && seen.Contains("transponders")
-                    && seen.Contains("modem") && seen.Contains("decode") && seen.Contains("waterfall")))
+                    && seen.Contains("frequency") && seen.Contains("modem") && seen.Contains("decode") && seen.Contains("waterfall")))
             seen.Add(TypeOf(await ReceiveAsync(client)));
         Assert.Contains("station", seen);
         Assert.Contains("satellites", seen);
@@ -240,9 +240,21 @@ public class RemoteLinkServiceTests
         Assert.Contains("modem", seen);
         Assert.Contains("decode", seen);
         Assert.Contains("waterfall", seen);
+        Assert.Contains("frequency", seen);
+
+        await SendAsync(client, """{"type":"setDopplerStrategy","version":1,"requestId":"d","strategy":"tx"}""");
+        var ok = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal("d", ok.GetProperty("requestId").GetString());
+        Assert.Equal("tx", console.Doppler);
+        var frequency = await ReceiveUntilAsync(client, "frequency");
+        Assert.Equal("tx", frequency.GetProperty("panel").GetProperty("dopplerStrategy").GetString());
+
+        await SendAsync(client, """{"type":"setOffset","version":1,"requestId":"o","leg":"rx","offsetKHz":1.25}""");
+        ok = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal(1.25, console.OffsetKHz);
 
         await SendAsync(client, """{"type":"startSession","version":1,"requestId":"s"}""");
-        var ok = await ReceiveUntilAsync(client, "ok");
+        ok = await ReceiveUntilAsync(client, "ok");
         Assert.Equal("s", ok.GetProperty("requestId").GetString());
         Assert.True(console.Running);
 
@@ -721,5 +733,48 @@ public class RemoteLinkServiceTests
         }
 
         public IReadOnlyList<string> TakeCallAlerts() => [];
+
+        public string Doppler = "full";
+        public double OffsetKHz;
+
+        public RemoteLinkFrequencyPanel ReadFrequency() => new()
+        {
+            SatelliteName = "RS-44",
+            DopplerStrategy = Doppler,
+            ReceiveOffsetKHz = OffsetKHz
+        };
+
+        public RemoteLinkResult SetOperatingStyle(string style) => RemoteLinkResult.Ok();
+
+        public RemoteLinkResult SetDopplerStrategy(string strategy)
+        {
+            Doppler = strategy;
+            return RemoteLinkResult.Ok();
+        }
+
+        public RemoteLinkResult SetOffsetLeg(string leg) => RemoteLinkResult.Ok();
+
+        public RemoteLinkResult SetOffset(string? leg, double offsetKHz)
+        {
+            OffsetKHz = offsetKHz;
+            return RemoteLinkResult.Ok();
+        }
+
+        public RemoteLinkResult NudgeOffset(int deltaHz) => RemoteLinkResult.Ok();
+        public RemoteLinkResult StoreOffset() => RemoteLinkResult.Ok();
+        public RemoteLinkResult SelectCtcss(double toneHz) => RemoteLinkResult.Ok();
+        public RemoteLinkResult SetPassbandVisible(bool visible) => RemoteLinkResult.Ok();
+        public RemoteLinkResult NudgePassband(int deltaHz) => RemoteLinkResult.Ok();
+        public RemoteLinkResult TunePassband(double downlinkKHz) => RemoteLinkResult.Ok();
+        public RemoteLinkResult SetDualRadioSwap(bool swapped) => RemoteLinkResult.Ok();
+        public RemoteLinkResult SetLeadTuningVisible(bool visible) => RemoteLinkResult.Ok();
+        public RemoteLinkResult SetLeadTuning(int? gainPercent, int? leadMs) => RemoteLinkResult.Ok();
+        public RemoteLinkResult ReportSatelliteStatus(string status) => RemoteLinkResult.Ok();
+        public RemoteLinkResult SetMoonMode(bool enabled) => RemoteLinkResult.Ok();
+        public RemoteLinkResult SetMoonBand(string bandId) => RemoteLinkResult.Ok();
+        public RemoteLinkResult SetMoonRadioMode(string radioMode) => RemoteLinkResult.Ok();
+        public RemoteLinkResult SetMoonTab(string tab) => RemoteLinkResult.Ok();
+        public RemoteLinkResult SetMoonSetup(string? frequencyText, string? locator, string? beamwidth, bool? circular) => RemoteLinkResult.Ok();
+        public RemoteLinkResult SetMoonLargeDigits(bool enabled) => RemoteLinkResult.Ok();
     }
 }

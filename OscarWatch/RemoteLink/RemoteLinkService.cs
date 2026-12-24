@@ -115,6 +115,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
     private IRemoteStationSelector? _stationSelector;
     private string? _lastSatellitesSignature;
     private string? _lastTranspondersSignature;
+    private string? _lastFrequencySignature;
 
     public IRemoteStationSelector? StationSelector
     {
@@ -606,11 +607,15 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             else
                 ReplyError(session, message, result.Code ?? RemoteLinkProtocol.Errors.Busy, result.Message ?? "Command failed.");
             PublishModemToAll();
-            if (message.Type is RemoteLinkProtocol.Types.SelectSatellite or RemoteLinkProtocol.Types.SelectTransponder)
+            if (result.Success)
             {
                 var console = Console();
-                PublishStation(console);
-                PublishCatalogues(console);
+                if (message.Type is RemoteLinkProtocol.Types.SelectSatellite or RemoteLinkProtocol.Types.SelectTransponder)
+                {
+                    PublishStation(console);
+                    PublishCatalogues(console);
+                }
+                PublishFrequency(console);
             }
         }
         catch (Exception ex)
@@ -753,6 +758,83 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
                 if (message.Enabled is not bool alert)
                     return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "enabled is required.");
                 return console.SetCallAlert(alert);
+            case RemoteLinkProtocol.Types.SetOperatingStyle:
+                if (string.IsNullOrWhiteSpace(message.Style))
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "style is required.");
+                return FrequencyChanged(console.SetOperatingStyle(message.Style));
+            case RemoteLinkProtocol.Types.SetDopplerStrategy:
+                if (string.IsNullOrWhiteSpace(message.Strategy))
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "strategy is required.");
+                return FrequencyChanged(console.SetDopplerStrategy(message.Strategy));
+            case RemoteLinkProtocol.Types.SetOffsetLeg:
+                if (string.IsNullOrWhiteSpace(message.Leg))
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "leg is required.");
+                return FrequencyChanged(console.SetOffsetLeg(message.Leg));
+            case RemoteLinkProtocol.Types.SetOffset:
+                if (message.OffsetKHz is not double offset)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "offsetKHz is required.");
+                return FrequencyChanged(console.SetOffset(message.Leg, offset));
+            case RemoteLinkProtocol.Types.NudgeOffset:
+                if (message.DeltaHz is not int offsetDelta)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "deltaHz is required.");
+                return FrequencyChanged(console.NudgeOffset(offsetDelta));
+            case RemoteLinkProtocol.Types.StoreOffset:
+                return FrequencyChanged(console.StoreOffset());
+            case RemoteLinkProtocol.Types.SelectCtcss:
+                if (message.ToneHz is not double tone)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "toneHz is required.");
+                return FrequencyChanged(console.SelectCtcss(tone));
+            case RemoteLinkProtocol.Types.SetPassbandVisible:
+                if (message.Enabled is not bool passbandVisible)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "enabled is required.");
+                return FrequencyChanged(console.SetPassbandVisible(passbandVisible));
+            case RemoteLinkProtocol.Types.NudgePassband:
+                if (message.DeltaHz is not int passbandDelta)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "deltaHz is required.");
+                return FrequencyChanged(console.NudgePassband(passbandDelta));
+            case RemoteLinkProtocol.Types.TunePassband:
+                if (message.DownlinkKHz is not double downlink)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "downlinkKHz is required.");
+                return FrequencyChanged(console.TunePassband(downlink));
+            case RemoteLinkProtocol.Types.SetDualRadioSwap:
+                if (message.Enabled is not bool swapped)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "enabled is required.");
+                return FrequencyChanged(console.SetDualRadioSwap(swapped));
+            case RemoteLinkProtocol.Types.SetLeadTuningVisible:
+                if (message.Enabled is not bool leadVisible)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "enabled is required.");
+                return FrequencyChanged(console.SetLeadTuningVisible(leadVisible));
+            case RemoteLinkProtocol.Types.SetLeadTuning:
+                return FrequencyChanged(console.SetLeadTuning(message.GainPercent, message.LeadMs));
+            case RemoteLinkProtocol.Types.ReportSatelliteStatus:
+                if (string.IsNullOrWhiteSpace(message.Status))
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "status is required.");
+                return FrequencyChanged(console.ReportSatelliteStatus(message.Status));
+            case RemoteLinkProtocol.Types.SetMoonMode:
+                if (message.Enabled is not bool moon)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "enabled is required.");
+                var moonResult = console.SetMoonMode(moon);
+                if (moonResult.Success)
+                    _lastSatellitesSignature = null;
+                return FrequencyChanged(moonResult);
+            case RemoteLinkProtocol.Types.SetMoonBand:
+                if (string.IsNullOrWhiteSpace(message.BandId))
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "bandId is required.");
+                return FrequencyChanged(console.SetMoonBand(message.BandId));
+            case RemoteLinkProtocol.Types.SetMoonRadioMode:
+                if (string.IsNullOrWhiteSpace(message.RadioMode))
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "radioMode is required.");
+                return FrequencyChanged(console.SetMoonRadioMode(message.RadioMode));
+            case RemoteLinkProtocol.Types.SetMoonTab:
+                if (string.IsNullOrWhiteSpace(message.Tab))
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "tab is required.");
+                return FrequencyChanged(console.SetMoonTab(message.Tab));
+            case RemoteLinkProtocol.Types.SetMoonSetup:
+                return FrequencyChanged(console.SetMoonSetup(message.FrequencyText, message.Locator, message.Beamwidth, message.Circular));
+            case RemoteLinkProtocol.Types.SetMoonLargeDigits:
+                if (message.Enabled is not bool large)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "enabled is required.");
+                return FrequencyChanged(console.SetMoonLargeDigits(large));
             default:
                 return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.UnknownCommand, "Unknown command.");
         }
@@ -867,6 +949,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
                 {
                     PublishStation(console);
                     PublishCatalogues(console);
+                    PublishFrequency(console);
                 }
                 PublishDecodes(console);
                 PublishWaterfall(console, bins);
@@ -890,6 +973,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             session.Enqueue(RemoteLinkProtocol.Serialize(BuildStation(console.ReadStation())), droppable: false);
             session.Enqueue(RemoteLinkProtocol.Serialize(BuildSatellites(console.ReadSatellites())), droppable: false);
             session.Enqueue(RemoteLinkProtocol.Serialize(BuildTransponders(console)), droppable: false);
+            session.Enqueue(RemoteLinkProtocol.Serialize(BuildFrequency(console.ReadFrequency())), droppable: false);
             session.Enqueue(RemoteLinkProtocol.Serialize(BuildModem(console.ReadModem(), session.Id)), droppable: false);
             session.Enqueue(RemoteLinkProtocol.Serialize(BuildDecodes(console.ReadDecodes())), droppable: false);
             session.Enqueue(RemoteLinkProtocol.Serialize(BuildWaterfallSnapshot()), droppable: false);
@@ -1023,6 +1107,29 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         Type = RemoteLinkProtocol.Types.Satellites,
         Satellites = satellites.ToList()
     };
+
+    private void PublishFrequency(IRemoteFt4Console console)
+    {
+        var panel = console.ReadFrequency();
+        var signature = System.Text.Json.JsonSerializer.Serialize(panel, RemoteLinkProtocol.JsonOptions);
+        if (signature == _lastFrequencySignature)
+            return;
+        _lastFrequencySignature = signature;
+        Broadcast(RemoteLinkProtocol.Serialize(BuildFrequency(panel)), droppable: false, coalesce: RemoteLinkProtocol.Types.Frequency);
+    }
+
+    private static RemoteLinkMessage BuildFrequency(RemoteLinkFrequencyPanel panel) => new()
+    {
+        Type = RemoteLinkProtocol.Types.Frequency,
+        Panel = panel
+    };
+
+    private RemoteLinkResult FrequencyChanged(RemoteLinkResult result)
+    {
+        if (result.Success)
+            _lastFrequencySignature = null;
+        return result;
+    }
 
     private static RemoteLinkMessage BuildTransponders(IRemoteFt4Console console)
     {

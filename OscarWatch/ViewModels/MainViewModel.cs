@@ -1921,6 +1921,87 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         return OscarWatch.Core.RemoteLink.RemoteLinkScheduleResult.Ok;
     }
 
+    bool OscarWatch.Core.RemoteLink.IRemoteStationSelector.TrySetMoonMode(bool enabled)
+    {
+        if (enabled)
+        {
+            if (!IsMoonMode)
+                EnterMoonMode();
+        }
+        else if (IsMoonMode)
+        {
+            ExitMoonModeToPreviousSatellite();
+        }
+
+        return IsMoonMode == enabled;
+    }
+
+    async Task<string?> OscarWatch.Core.RemoteLink.IRemoteStationSelector.ReportSatelliteStatusAsync(string status)
+    {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            return await Dispatcher.UIThread.InvokeAsync(
+                () => ((OscarWatch.Core.RemoteLink.IRemoteStationSelector)this).ReportSatelliteStatusAsync(status));
+        }
+
+        if (!TryParseReportStatus(status, out var value))
+            return "status must be on, off, or telemetryOnly.";
+
+        var satellite = Frequencies.SatelliteName;
+        var modeType = Frequencies.SelectedMode?.Type;
+        if (string.IsNullOrWhiteSpace(satellite) || satellite == "\u2014" || string.IsNullOrWhiteSpace(modeType))
+            return "There is no focused satellite mode to report.";
+        if (!Frequencies.CanReportSatelliteStatus)
+            return "A status report is not available for this satellite right now.";
+
+        var cfg = _settings.Current.SatelliteStatus;
+        if (cfg is not { Enabled: true } || string.IsNullOrWhiteSpace(cfg.ApiToken))
+            return "Satellite status reporting is not configured.";
+
+        var request = new SatelliteStatusReportRequest(
+            satellite,
+            modeType,
+            value,
+            DateTime.UtcNow,
+            NormalizeReportGridsquare(_settings.Current.GroundStation.GridSquare),
+            $"OscarWatch-Tracker/{AppVersionHelper.GetDisplayVersionText()}");
+
+        SatelliteStatusReportResult result;
+        try
+        {
+            result = await _satelliteStatus.SubmitReportAsync(cfg, request).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            return ex.Message;
+        }
+
+        if (!result.Ok)
+            return string.IsNullOrWhiteSpace(result.Message) ? "The status report failed." : result.Message;
+
+        await Dispatcher.UIThread.InvokeAsync(() => _ = RefreshCommunityStatusAsync(force: true));
+        return null;
+    }
+
+    private static bool TryParseReportStatus(string? status, out SatelliteStatusValue value)
+    {
+        value = SatelliteStatusValue.On;
+        if (string.Equals(status, "on", StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (string.Equals(status, "off", StringComparison.OrdinalIgnoreCase))
+        {
+            value = SatelliteStatusValue.Off;
+            return true;
+        }
+        if (string.Equals(status, "telemetryOnly", StringComparison.OrdinalIgnoreCase))
+        {
+            value = SatelliteStatusValue.TelemetryOnly;
+            return true;
+        }
+
+        return false;
+    }
+
     bool OscarWatch.Core.RemoteLink.IRemoteStationSelector.TryFocusSatellite(string noradId)
     {
         var states = LiveStates.Count > 0 ? LiveStates : _liveTracking.GetSnapshot();

@@ -87,6 +87,48 @@ public interface IRemoteFt4Console
 
     /// <summary>Decode ids that should sound a call alert since the previous call.</summary>
     IReadOnlyList<string> TakeCallAlerts();
+
+    RemoteLinkFrequencyPanel ReadFrequency();
+
+    RemoteLinkResult SetOperatingStyle(string style);
+
+    RemoteLinkResult SetDopplerStrategy(string strategy);
+
+    RemoteLinkResult SetOffsetLeg(string leg);
+
+    RemoteLinkResult SetOffset(string? leg, double offsetKHz);
+
+    RemoteLinkResult NudgeOffset(int deltaHz);
+
+    RemoteLinkResult StoreOffset();
+
+    RemoteLinkResult SelectCtcss(double toneHz);
+
+    RemoteLinkResult SetPassbandVisible(bool visible);
+
+    RemoteLinkResult NudgePassband(int deltaHz);
+
+    RemoteLinkResult TunePassband(double downlinkKHz);
+
+    RemoteLinkResult SetDualRadioSwap(bool swapped);
+
+    RemoteLinkResult SetLeadTuningVisible(bool visible);
+
+    RemoteLinkResult SetLeadTuning(int? gainPercent, int? leadMs);
+
+    RemoteLinkResult ReportSatelliteStatus(string status);
+
+    RemoteLinkResult SetMoonMode(bool enabled);
+
+    RemoteLinkResult SetMoonBand(string bandId);
+
+    RemoteLinkResult SetMoonRadioMode(string radioMode);
+
+    RemoteLinkResult SetMoonTab(string tab);
+
+    RemoteLinkResult SetMoonSetup(string? frequencyText, string? locator, string? beamwidth, bool? circular);
+
+    RemoteLinkResult SetMoonLargeDigits(bool enabled);
 }
 
 public readonly record struct RemoteLinkResult(bool Success, string? Code = null, string? Message = null, string? LoggedCall = null)

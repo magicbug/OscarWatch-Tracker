@@ -73,7 +73,7 @@ The first client message must be `auth`, sent within 5 seconds of the WebSocket 
 
 If the token is wrong, the server sends `error` with code `unauthorized` and closes the socket. If `auth` does not arrive in time, the server sends `error` with code `authTimeout` and closes the socket. Any other first message is rejected the same way.
 
-On success the server sends `hello`, then a snapshot: `station`, `satellites`, `transponders`, `modem`, `decode`, and `waterfall`.
+On success the server sends `hello`, then a snapshot: `station`, `satellites`, `transponders`, `frequency`, `modem`, `decode`, and `waterfall`.
 
 ### Control lock
 
@@ -280,6 +280,139 @@ The transponders of the focused satellite. Sent on connect and when the focused 
 | `protocol` | string or null | `FT4`, `FT8`, or null when the row is not an FT4/FT8 transponder |
 | `modemEligible` | boolean | The FT4/FT8 modem can use this transponder |
 | `selected` | boolean | This transponder is selected |
+
+### frequency
+
+The frequency panel. Sent on connect and when the panel changes. The server compares the panel itself, so a new timestamp alone does not resend it.
+
+```json
+{
+  "type": "frequency",
+  "version": 1,
+  "timestampUtc": "2026-12-23T13:20:00.110Z",
+  "panel": {
+    "moonMode": false,
+    "satelliteName": "RS-44",
+    "hasTransponderData": true,
+    "operatingStyle": "voice",
+    "dopplerStrategy": "full",
+    "receiveOffsetKHz": 0,
+    "transmitOffsetKHz": 0,
+    "offsetLeg": "rx"
+  }
+}
+```
+
+`panel` carries the same operating state the shack frequency panel shows. Optional fields that are null are omitted.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `moonMode` | boolean | Track Moon is on |
+| `satelliteName` | string | Focused satellite, or `Moon` |
+| `emptyStateMessage` | string | Shown when there is no focused transponder |
+| `hasTransponderData` | boolean | The panel has frequencies to show |
+| `beaconOnly` | boolean | This mode has a downlink only |
+| `notice` | string | Satellite notice, or empty |
+| `showCommunityStatus` | boolean | Community status is available |
+| `communityStatus` | string | Community status text |
+| `communityStatusKind` | string | `on`, `off`, `telemetryOnly`, or `unknown` |
+| `communityStatusStale` | boolean | The community status is stale |
+| `canReportStatus` | boolean | A status report can be sent now |
+| `showOperatingStyle` | boolean | Voice and CW are offered |
+| `operatingStyle` | string | `voice`, `cw`, or empty |
+| `satelliteTransmitText` | string | Sat TX frequency text |
+| `satelliteReceiveText` | string | Sat RX frequency text |
+| `radioTransmitText` | string | Radio TX frequency text |
+| `radioReceiveText` | string | Radio RX frequency text |
+| `radioReceiveKHz` | number | Radio RX, kilohertz, when known |
+| `dopplerShiftText` | string | Doppler shift text |
+| `showDopplerStrategy` | boolean | Doppler strategy buttons are offered |
+| `dopplerStrategy` | string | `full`, `tx`, `rx`, or `iso` |
+| `rxIsofrequencyAvailable` | boolean | ISO is offered for this transponder |
+| `showDopplerLead` | boolean | The Doppler lead indicator is shown |
+| `dopplerLeadActive` | boolean | Doppler lead is applying now |
+| `showLeadTuning` | boolean | The lead tuning controls are open |
+| `leadGainPercent` | integer | Lead gain, 10 to 100 |
+| `leadMs` | integer | Lead time, 0 to 100 |
+| `showCtcss` | boolean | CTCSS is shown |
+| `ctcssSelectable` | boolean | The operator can choose a CTCSS tone |
+| `ctcssText` | string | Selected CTCSS text |
+| `ctcssHz` | number | Selected CTCSS tone, hertz |
+| `ctcssHint` | string | CTCSS hint, or empty |
+| `ctcssTones` | array | Offered tones: `role`, `label`, `hz`, `selected` |
+| `showDualRadioSwap` | boolean | Dual-radio swap is offered |
+| `dualRadioSwapped` | boolean | The uplink and downlink radios are swapped |
+| `uplinkRadioLabel` | string | Uplink radio label, or empty |
+| `downlinkRadioLabel` | string | Downlink radio label, or empty |
+| `showPassband` | boolean | The passband diagram is shown |
+| `passbandHidden` | boolean | The passband diagram is hidden and can be shown |
+| `passbandTuneEnabled` | boolean | On-screen passband tune is on |
+| `passbandBadge` | string | Passband badge text |
+| `passbandStatus` | string | Passband status text |
+| `passbandZone` | string | `inBand`, `nearEdge`, `outOfBand`, or empty |
+| `passbandDownlinkKHz` | number | Satellite downlink in the passband, kilohertz |
+| `passbandUplinkKHz` | number | Satellite uplink in the passband, kilohertz |
+| `passbandDownlinkMinKHz` | number | Passband downlink minimum, kilohertz |
+| `passbandDownlinkMaxKHz` | number | Passband downlink maximum, kilohertz |
+| `passbandDownlinkLeft` | string | Downlink scale left label |
+| `passbandDownlinkCentre` | string | Downlink scale centre label |
+| `passbandDownlinkRight` | string | Downlink scale right label |
+| `showPassbandUplinkScale` | boolean | The uplink passband scale is shown |
+| `passbandUplinkLeft` | string | Uplink scale left label |
+| `passbandUplinkCentre` | string | Uplink scale centre label |
+| `passbandUplinkRight` | string | Uplink scale right label |
+| `receiveOffsetKHz` | number | RX offset, kilohertz |
+| `transmitOffsetKHz` | number | TX offset, kilohertz |
+| `offsetLeg` | string | `rx` or `tx` |
+| `showOffsetLegToggle` | boolean | The RX/TX offset leg can be changed |
+| `offsetHint` | string | Offset hint, or empty |
+| `moon` | object | Present only while Track Moon is on |
+
+When `moon` is present:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `bandId` | string | Selected Moon band id, such as `144` |
+| `bandLabel` | string | Band label |
+| `bands` | array | Offered bands: `id`, `label` |
+| `radioMode` | string | `USB`, `CW`, or `DATA-USB` |
+| `frequencyText` | string | Working frequency text |
+| `frequencyError` | string | Frequency error, or empty |
+| `dxLocator` | string | DX locator |
+| `dxLocatorError` | string | DX locator error, or empty |
+| `beamwidthText` | string | Beamwidth text |
+| `circular` | boolean | Circular polarisation |
+| `largeDigits` | boolean | Large azimuth and elevation digits |
+| `tab` | string | `Now`, `Path`, `Polar`, `Moon`, `Plan`, or `Setup` |
+| `moonTransmitText` | string | Moon TX frequency text |
+| `moonReceiveText` | string | Moon RX frequency text |
+| `radioTransmitText` | string | Radio TX frequency text |
+| `radioReceiveText` | string | Radio RX frequency text |
+| `ownEchoText` | string | Own-echo frequency text |
+| `dxSignalText` | string | DX signal frequency text |
+| `showDxSignal` | boolean | DX signal is shown |
+| `radioHeld` | boolean | The radio is held |
+| `radioHeldText` | string | Radio-held text |
+| `nowAzElText` | string | Azimuth and elevation text |
+| `extraLossValueText` | string | Extra path-loss value |
+| `extraLossClassText` | string | Extra path-loss class |
+| `extraLossLevel` | number | Extra path-loss level |
+| `showSkyNoise` | boolean | Sky noise is shown |
+| `skyNoiseText` | string | Sky noise text |
+| `skyNoiseLevel` | number | Sky noise level |
+| `polarisationLine1` | string | Polarisation line |
+| `polarisationLine2` | string | Second polarisation line, or empty |
+| `pathRows` | array | Path rows: `label`, `value` |
+| `polarisationRows` | array | Polarisation rows: `label`, `value` |
+| `moonRows` | array | Moon-tab rows: `label`, `value` |
+| `planSummaryText` | string | Plan summary |
+| `homeWindows` | array | Home windows: `startUtc`, `endUtc` |
+| `dxWindows` | array | DX windows: `startUtc`, `endUtc` |
+| `receiveOffsetKHz` | number | Moon RX offset, kilohertz |
+| `transmitOffsetKHz` | number | Moon TX offset, kilohertz |
+| `offsetLeg` | string | `rx` or `tx` |
+
+Phone layout chrome is not included: the panel is not collapsed or dragged from Remote Link, and Help, Copy, and the desktop planner stay on the shack PC.
 
 ### passAlert
 
@@ -563,6 +696,7 @@ A successful `logQso` also includes `loggedCall`, the callsign that was written 
 | `transponderNotFound` | `transponderId` is not on the focused satellite |
 | `passNotFound` | The requested pass is not in the predicted passes |
 | `logFailed` | OscarWatch did not write the contact to the logbook |
+| `unavailable` | That frequency-panel control is not available for the current mode |
 
 ### pong
 
@@ -718,6 +852,35 @@ Select a transponder on the focused satellite. Choosing an FT4 or FT8 transponde
 ```
 
 If transmit is active, the shack halts transmit before changing transponder.
+
+### Frequency panel
+
+These commands change the same controls as the shack frequency panel. They need control. A control that is not available for the current mode returns `unavailable`.
+
+| Command | Fields |
+|---|---|
+| `setOperatingStyle` | `style`: `voice` or `cw` |
+| `setDopplerStrategy` | `strategy`: `full`, `tx`, `rx`, or `iso` |
+| `setOffsetLeg` | `leg`: `rx` or `tx` |
+| `setOffset` | `offsetKHz`, optional `leg` |
+| `nudgeOffset` | `deltaHz` |
+| `storeOffset` | none |
+| `selectCtcss` | `toneHz` |
+| `setPassbandVisible` | `enabled` |
+| `nudgePassband` | `deltaHz` |
+| `tunePassband` | `downlinkKHz` |
+| `setDualRadioSwap` | `enabled` |
+| `setLeadTuningVisible` | `enabled` |
+| `setLeadTuning` | `gainPercent` and/or `leadMs` |
+| `reportSatelliteStatus` | `status`: `on`, `off`, or `telemetryOnly` |
+| `setMoonMode` | `enabled` |
+| `setMoonBand` | `bandId` |
+| `setMoonRadioMode` | `radioMode`: `USB`, `CW`, or `DATA-USB` |
+| `setMoonTab` | `tab`: `Now`, `Path`, `Polar`, `Moon`, `Plan`, or `Setup` |
+| `setMoonSetup` | any of `frequencyText`, `locator`, `beamwidth`, `circular`. `beamwidth` is empty, or greater than 0 and at most 180 |
+| `setMoonLargeDigits` | `enabled` |
+
+`setMoonMode` halts transmit before changing mode. Moon RX and TX offsets use the same `setOffset`, `nudgeOffset`, and `setOffsetLeg` commands while Track Moon is on. Moon offsets are stored with the band, so `storeOffset` is only for satellite offsets.
 
 ### setCqModifier
 

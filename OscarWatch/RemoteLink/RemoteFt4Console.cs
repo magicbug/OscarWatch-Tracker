@@ -1,5 +1,9 @@
+using System.Globalization;
 using Avalonia.Threading;
+using OscarWatch.Core.Display;
+using OscarWatch.Core.Eme;
 using OscarWatch.Core.Ft4;
+using OscarWatch.Core.Models;
 using OscarWatch.Core.RemoteLink;
 using OscarWatch.Core.Services;
 using OscarWatch.Services;
@@ -441,6 +445,265 @@ public sealed class RemoteFt4Console : IRemoteFt4Console
         return RemoteLinkResult.Ok();
     });
 
+    public RemoteLinkFrequencyPanel ReadFrequency() => OnUi(ReadFrequencyOnUi);
+
+    public RemoteLinkResult SetOperatingStyle(string style) => OnUi(() =>
+    {
+        if (!_frequencies.ShowOperatingStyleRow)
+            return Unavailable("Voice and CW are not available for this transponder.");
+        if (string.Equals(style, "voice", StringComparison.OrdinalIgnoreCase))
+            _frequencies.SetCwUplink(false);
+        else if (string.Equals(style, "cw", StringComparison.OrdinalIgnoreCase))
+            _frequencies.SetCwUplink(true);
+        else
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "style must be voice or cw.");
+        return RemoteLinkResult.Ok();
+    });
+
+    public RemoteLinkResult SetDopplerStrategy(string strategy) => OnUi(() =>
+    {
+        if (!_frequencies.ShowDopplerStrategyRow)
+            return Unavailable("Doppler strategy is not available for this transponder.");
+        var mapped = strategy?.Trim().ToLowerInvariant() switch
+        {
+            "full" => DopplerStrategy.Full,
+            "tx" => DopplerStrategy.DownlinkOnly,
+            "rx" => DopplerStrategy.UplinkOnly,
+            "iso" => DopplerStrategy.RxIsofrequency,
+            _ => (DopplerStrategy?)null
+        };
+        if (mapped is null)
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "strategy must be full, tx, rx, or iso.");
+        if (mapped == DopplerStrategy.RxIsofrequency && !_frequencies.IsRxIsofrequencyDopplerAvailable)
+            return Unavailable("RX isofrequency is not available for this transponder.");
+        _frequencies.SetDopplerStrategy(mapped.Value);
+        return RemoteLinkResult.Ok();
+    });
+
+    public RemoteLinkResult SetOffsetLeg(string leg) => OnUi(() =>
+    {
+        if (!TryOffsetLeg(leg, out var transmit))
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "leg must be rx or tx.");
+        if (_frequencies.IsMoonMode)
+            _frequencies.Moon.IsTransmitOffsetSelected = transmit;
+        else if (_frequencies.ShowOffsetLegToggle)
+            _frequencies.IsTransmitOffsetSelected = transmit;
+        else
+            return Unavailable("The offset leg cannot be changed for this transponder.");
+        return RemoteLinkResult.Ok();
+    });
+
+    public RemoteLinkResult SetOffset(string? leg, double offsetKHz) => OnUi(() =>
+    {
+        if (!double.IsFinite(offsetKHz))
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "offsetKHz is required.");
+        if (!TrySelectOffsetLeg(leg, out var error))
+            return error;
+        if (_frequencies.IsMoonMode)
+            _frequencies.Moon.ActiveOffsetKHz = offsetKHz;
+        else if (_frequencies.HasTransponderData)
+            _frequencies.ActiveOffsetKHz = offsetKHz;
+        else
+            return Unavailable("There is no offset to set.");
+        return RemoteLinkResult.Ok();
+    });
+
+    public RemoteLinkResult NudgeOffset(int deltaHz) => OnUi(() =>
+    {
+        if (deltaHz == 0)
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "deltaHz is required.");
+        if (_frequencies.IsMoonMode)
+            _frequencies.Moon.ActiveOffsetKHz = _frequencies.Moon.ActiveOffsetKHz + deltaHz / 1000.0;
+        else if (_frequencies.HasTransponderData)
+            _frequencies.AdjustActiveOffsetHz(deltaHz);
+        else
+            return Unavailable("There is no offset to nudge.");
+        return RemoteLinkResult.Ok();
+    });
+
+    public RemoteLinkResult StoreOffset() => OnUi(() =>
+    {
+        if (_frequencies.IsMoonMode)
+            return Unavailable("Moon offsets are kept with the Moon band. There is no separate store.");
+        if (!_frequencies.StoreOffsetCommand.CanExecute(null))
+            return Unavailable("There is no offset to store.");
+        _frequencies.StoreOffsetCommand.Execute(null);
+        return RemoteLinkResult.Ok();
+    });
+
+    public RemoteLinkResult SelectCtcss(double toneHz) => OnUi(() =>
+    {
+        if (!_frequencies.ShowCtcssSelector)
+            return Unavailable("This transponder has no CTCSS choice.");
+        var tone = _frequencies.CtcssToneOptions.FirstOrDefault(option => Math.Abs(option.Hz - toneHz) < 0.05);
+        if (tone is null)
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "That CTCSS tone is not offered for this transponder.");
+        _frequencies.SelectedCtcssTone = tone;
+        return RemoteLinkResult.Ok();
+    });
+
+    public RemoteLinkResult SetPassbandVisible(bool visible) => OnUi(() =>
+    {
+        if (!_frequencies.HasTransponderData || _frequencies.PassbandState is null)
+            return Unavailable("There is no passband diagram for this transponder.");
+        _frequencies.ShowPassbandVisual = visible;
+        return RemoteLinkResult.Ok();
+    });
+
+    public RemoteLinkResult NudgePassband(int deltaHz) => OnUi(() =>
+    {
+        if (!_frequencies.ShowPassbandTuneControls)
+            return Unavailable("Passband tuning is not enabled.");
+        if (deltaHz == 0)
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "deltaHz is required.");
+        _frequencies.NudgePassbandHz(deltaHz);
+        return RemoteLinkResult.Ok();
+    });
+
+    public RemoteLinkResult TunePassband(double downlinkKHz) => OnUi(() =>
+    {
+        if (!_frequencies.ShowPassbandTuneControls)
+            return Unavailable("Passband tuning is not enabled.");
+        if (!double.IsFinite(downlinkKHz) || downlinkKHz <= 0)
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "downlinkKHz is required.");
+        _frequencies.TunePassbandToSatelliteDownlinkKHz(downlinkKHz);
+        return RemoteLinkResult.Ok();
+    });
+
+    public RemoteLinkResult SetDualRadioSwap(bool swapped) => OnUi(() =>
+    {
+        if (!_frequencies.ShowDualRadioSwap)
+            return Unavailable("Dual radio swap is not available.");
+        if (_frequencies.DualRadioLegsSwapped != swapped)
+            _frequencies.ToggleDualRadioSwapCommand.Execute(null);
+        return _frequencies.DualRadioLegsSwapped == swapped
+            ? RemoteLinkResult.Ok()
+            : Unavailable("The dual radio legs could not be swapped.");
+    });
+
+    public RemoteLinkResult SetLeadTuningVisible(bool visible) => OnUi(() =>
+    {
+        if (!_frequencies.HasTransponderData || _frequencies.IsMoonMode)
+            return Unavailable("Doppler lead tuning is not available.");
+        _frequencies.ShowLeadTuningPanel = visible;
+        return RemoteLinkResult.Ok();
+    });
+
+    public RemoteLinkResult SetLeadTuning(int? gainPercent, int? leadMs) => OnUi(() =>
+    {
+        if (!_frequencies.HasTransponderData || _frequencies.IsMoonMode)
+            return Unavailable("Doppler lead tuning is not available.");
+        if (gainPercent is null && leadMs is null)
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "gainPercent or leadMs is required.");
+        if (gainPercent is int gain)
+        {
+            if (gain is < 10 or > 100)
+                return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "gainPercent must be from 10 to 100.");
+            _frequencies.ShowLeadTuningPanel = true;
+            _frequencies.LiveLeadGainPercent = gain;
+        }
+        if (leadMs is int lead)
+        {
+            if (lead is < 0 or > 100)
+                return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "leadMs must be from 0 to 100.");
+            _frequencies.ShowLeadTuningPanel = true;
+            _frequencies.LiveLeadMs = lead;
+        }
+        return RemoteLinkResult.Ok();
+    });
+
+    public RemoteLinkResult ReportSatelliteStatus(string status)
+    {
+        var selector = OnUi(() => _selector());
+        if (selector is null)
+            return Unavailable("Satellite status reporting is not available.");
+        var error = selector.ReportSatelliteStatusAsync(status).GetAwaiter().GetResult();
+        return error is null
+            ? RemoteLinkResult.Ok()
+            : RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, error);
+    }
+
+    public RemoteLinkResult SetMoonMode(bool enabled) => OnUi(() =>
+    {
+        var selector = _selector();
+        if (selector is null)
+            return Unavailable("Moon tracking is not available.");
+        if (enabled == _frequencies.IsMoonMode)
+            return RemoteLinkResult.Ok();
+        _ft4.RemoteHaltForStationChange();
+        return selector.TrySetMoonMode(enabled)
+            ? RemoteLinkResult.Ok()
+            : Unavailable("Moon tracking could not be changed.");
+    });
+
+    public RemoteLinkResult SetMoonBand(string bandId) => OnUi(() =>
+    {
+        if (!_frequencies.IsMoonMode)
+            return Unavailable("Moon tracking is not active.");
+        var band = EmeBands.Find(bandId);
+        if (band is null)
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "That Moon band is not offered.");
+        _frequencies.Moon.SelectedBand = band;
+        return RemoteLinkResult.Ok();
+    });
+
+    public RemoteLinkResult SetMoonRadioMode(string radioMode) => OnUi(() =>
+    {
+        if (!_frequencies.IsMoonMode)
+            return Unavailable("Moon tracking is not active.");
+        var mode = (radioMode ?? "").Trim();
+        if (string.Equals(mode, "data", StringComparison.OrdinalIgnoreCase))
+            mode = EmeSettings.DataRadioMode;
+        if (!EmeSettings.RadioModes.Any(item => string.Equals(item, mode, StringComparison.OrdinalIgnoreCase)))
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "radioMode must be USB, CW, or DATA-USB.");
+        _frequencies.Moon.SelectedRadioMode = EmeSettings.RadioModes.First(item =>
+            string.Equals(item, mode, StringComparison.OrdinalIgnoreCase));
+        return RemoteLinkResult.Ok();
+    });
+
+    public RemoteLinkResult SetMoonTab(string tab) => OnUi(() =>
+    {
+        if (!_frequencies.IsMoonMode)
+            return Unavailable("Moon tracking is not active.");
+        var match = EmeSettings.Tabs.FirstOrDefault(item => string.Equals(item, tab, StringComparison.OrdinalIgnoreCase));
+        if (match is null)
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "tab must be Now, Path, Polar, Moon, Plan, or Setup.");
+        _frequencies.Moon.LargeDigits = false;
+        _frequencies.Moon.SelectedTab = match;
+        return RemoteLinkResult.Ok();
+    });
+
+    public RemoteLinkResult SetMoonSetup(string? frequencyText, string? locator, string? beamwidth, bool? circular) => OnUi(() =>
+    {
+        if (!_frequencies.IsMoonMode)
+            return Unavailable("Moon tracking is not active.");
+        if (frequencyText is null && locator is null && beamwidth is null && circular is null)
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "A Moon setup field is required.");
+        if (beamwidth is not null && !IsMoonBeamwidth(beamwidth))
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "beamwidth must be greater than 0 and at most 180, or empty.");
+        if (frequencyText is not null)
+            _frequencies.Moon.FrequencyText = frequencyText;
+        if (locator is not null)
+            _frequencies.Moon.DxLocatorText = locator;
+        if (beamwidth is not null)
+            _frequencies.Moon.BeamwidthText = beamwidth;
+        if (circular is bool value)
+            _frequencies.Moon.IsCircular = value;
+        if (!string.IsNullOrWhiteSpace(_frequencies.Moon.FrequencyError))
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, _frequencies.Moon.FrequencyError);
+        if (!string.IsNullOrWhiteSpace(_frequencies.Moon.DxLocatorError))
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, _frequencies.Moon.DxLocatorError);
+        return RemoteLinkResult.Ok();
+    });
+
+    public RemoteLinkResult SetMoonLargeDigits(bool enabled) => OnUi(() =>
+    {
+        if (!_frequencies.IsMoonMode)
+            return Unavailable("Moon tracking is not active.");
+        _frequencies.Moon.LargeDigits = enabled;
+        return RemoteLinkResult.Ok();
+    });
+
     public IReadOnlyList<string> TakeCallAlerts() => OnUi(() =>
     {
         var modem = _ft4.RemoteModem;
@@ -661,6 +924,219 @@ public sealed class RemoteFt4Console : IRemoteFt4Console
 
     private static RemoteLinkResult Stopped() =>
         RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.ModemStopped, "The FT4/FT8 modem is stopped.");
+
+    private RemoteLinkFrequencyPanel ReadFrequencyOnUi()
+    {
+        var moon = _frequencies.IsMoonMode;
+        var panel = new RemoteLinkFrequencyPanel
+        {
+            MoonMode = moon,
+            SatelliteName = moon ? "Moon" : _frequencies.SatelliteName,
+            EmptyStateMessage = _frequencies.EmptyStateMessage,
+            HasTransponderData = _frequencies.HasTransponderData,
+            BeaconOnly = _frequencies.IsBeaconOnly,
+            Notice = _frequencies.ShowSatelliteNotice ? _frequencies.SatelliteNoticeText : "",
+            ShowCommunityStatus = _frequencies.ShowCommunityStatus,
+            CommunityStatus = _frequencies.CommunityStatusText,
+            CommunityStatusKind = CommunityKind(_frequencies.CommunityStatusKind),
+            CommunityStatusStale = _frequencies.IsCommunityStatusStale,
+            CanReportStatus = _frequencies.CanReportSatelliteStatus,
+            ShowOperatingStyle = _frequencies.ShowOperatingStyleRow,
+            OperatingStyle = !_frequencies.ShowOperatingStyleRow ? "" : _frequencies.IsCwUplink ? "cw" : "voice",
+            SatelliteTransmitText = _frequencies.SatelliteTransmitText,
+            SatelliteReceiveText = _frequencies.SatelliteReceiveText,
+            RadioTransmitText = _frequencies.RadioTransmitText,
+            RadioReceiveText = _frequencies.RadioReceiveText,
+            RadioReceiveKHz = _frequencies.RadioReceiveKHz,
+            DopplerShiftText = _frequencies.DopplerShiftText,
+            ShowDopplerStrategy = _frequencies.ShowDopplerStrategyRow,
+            DopplerStrategy = StrategyName(_frequencies.DopplerStrategy),
+            RxIsofrequencyAvailable = _frequencies.IsRxIsofrequencyDopplerAvailable,
+            ShowDopplerLead = _frequencies.ShowDopplerLeadIndicator,
+            DopplerLeadActive = _frequencies.IsDopplerLeadActive,
+            ShowLeadTuning = _frequencies.ShowLeadTuningPanel,
+            LeadGainPercent = _frequencies.LiveLeadGainPercent,
+            LeadMs = _frequencies.LiveLeadMs,
+            ShowCtcss = _frequencies.ShowCtcssRow,
+            CtcssSelectable = _frequencies.ShowCtcssSelector,
+            CtcssText = _frequencies.ShowCtcssSelector
+                ? FormatTone(_frequencies.SelectedCtcssTone)
+                : _frequencies.SelectedCtcssText,
+            CtcssHz = _frequencies.SelectedCtcssTone?.Hz,
+            CtcssHint = _frequencies.ShowCtcssHint ? _frequencies.CtcssHintText : "",
+            CtcssTones = _frequencies.CtcssToneOptions.Select(tone => new RemoteLinkCtcssTone
+            {
+                Role = tone.Role,
+                Label = tone.Label,
+                Hz = tone.Hz,
+                Selected = ReferenceEquals(tone, _frequencies.SelectedCtcssTone)
+            }).ToList(),
+            ShowDualRadioSwap = _frequencies.ShowDualRadioSwap,
+            DualRadioSwapped = _frequencies.DualRadioLegsSwapped,
+            UplinkRadioLabel = _frequencies.ShowDualRadioLegLabels ? _frequencies.UplinkRadioLabel : "",
+            DownlinkRadioLabel = _frequencies.ShowDualRadioLegLabels ? _frequencies.DownlinkRadioLabel : "",
+            ShowPassband = _frequencies.ShowPassbandIndicator,
+            PassbandHidden = _frequencies.ShowPassbandReveal,
+            PassbandTuneEnabled = _frequencies.ShowPassbandTuneControls,
+            PassbandBadge = _frequencies.PassbandBadgeText,
+            PassbandStatus = _frequencies.PassbandStatusText,
+            PassbandZone = ZoneName(_frequencies.PassbandState?.Zone),
+            PassbandDownlinkKHz = _frequencies.PassbandState?.SatelliteDownlinkKHz,
+            PassbandUplinkKHz = _frequencies.PassbandState?.SatelliteUplinkKHz,
+            PassbandDownlinkMinKHz = _frequencies.PassbandState?.DownlinkMinKHz,
+            PassbandDownlinkMaxKHz = _frequencies.PassbandState?.DownlinkMaxKHz,
+            PassbandDownlinkLeft = _frequencies.PassbandDownlinkLeftText,
+            PassbandDownlinkCentre = _frequencies.PassbandDownlinkCentreText,
+            PassbandDownlinkRight = _frequencies.PassbandDownlinkRightText,
+            ShowPassbandUplinkScale = _frequencies.ShowPassbandUplinkScale,
+            PassbandUplinkLeft = _frequencies.PassbandUplinkLeftText,
+            PassbandUplinkCentre = _frequencies.PassbandUplinkCentreText,
+            PassbandUplinkRight = _frequencies.PassbandUplinkRightText,
+            ReceiveOffsetKHz = moon ? _frequencies.Moon.ReceiveOffsetKHz : _frequencies.ReceiveOffsetKHz,
+            TransmitOffsetKHz = moon ? _frequencies.Moon.TransmitOffsetKHz : _frequencies.TransmitOffsetKHz,
+            OffsetLeg = (moon ? _frequencies.Moon.IsTransmitOffsetSelected : _frequencies.IsTransmitOffsetSelected) ? "tx" : "rx",
+            ShowOffsetLegToggle = moon || _frequencies.ShowOffsetLegToggle,
+            OffsetHint = moon ? "" : _frequencies.OffsetAppliedHint,
+            Moon = moon ? ReadMoonOnUi() : null
+        };
+        return panel;
+    }
+
+    private RemoteLinkMoonPanel ReadMoonOnUi()
+    {
+        var moon = _frequencies.Moon;
+        return new RemoteLinkMoonPanel
+        {
+            BandId = moon.SelectedBand.Id,
+            BandLabel = moon.SelectedBand.Label,
+            Bands = moon.Bands.Select(band => new RemoteLinkMoonBand { Id = band.Id, Label = band.Label }).ToList(),
+            RadioMode = moon.SelectedRadioMode,
+            FrequencyText = moon.FrequencyText,
+            FrequencyError = moon.FrequencyError,
+            DxLocator = moon.DxLocatorText,
+            DxLocatorError = moon.DxLocatorError,
+            BeamwidthText = moon.BeamwidthText,
+            Circular = moon.IsCircular,
+            LargeDigits = moon.LargeDigits,
+            Tab = moon.SelectedTab,
+            MoonTransmitText = moon.MoonTransmitText,
+            MoonReceiveText = moon.MoonReceiveText,
+            RadioTransmitText = moon.RadioTransmitText,
+            RadioReceiveText = moon.RadioReceiveText,
+            OwnEchoText = moon.OwnEchoText,
+            DxSignalText = moon.DxSignalText,
+            ShowDxSignal = moon.ShowDxSignal,
+            RadioHeld = moon.RadioHeld,
+            RadioHeldText = moon.RadioHeldText,
+            NowAzElText = moon.NowAzElText,
+            ExtraLossValueText = moon.ExtraLossValueText,
+            ExtraLossClassText = moon.ExtraLossClassText,
+            ExtraLossLevel = moon.ExtraLossLevel,
+            ShowSkyNoise = moon.ShowSkyNoiseNow,
+            SkyNoiseText = moon.SkyNoiseNowText,
+            SkyNoiseLevel = moon.SkyNoiseLevel,
+            PolarisationLine1 = moon.PolarisationNowLine1,
+            PolarisationLine2 = moon.ShowPolarisationNowLine2 ? moon.PolarisationNowLine2 : "",
+            PathRows = Rows(moon.PathRows),
+            PolarisationRows = Rows(moon.PolarisationRows),
+            MoonRows = Rows(moon.MoonTabRows),
+            PlanSummaryText = moon.PlanSummaryText,
+            HomeWindows = Windows(moon.HomeWindows),
+            DxWindows = Windows(moon.DxWindows),
+            ReceiveOffsetKHz = moon.ReceiveOffsetKHz,
+            TransmitOffsetKHz = moon.TransmitOffsetKHz,
+            OffsetLeg = moon.IsTransmitOffsetSelected ? "tx" : "rx"
+        };
+    }
+
+    private bool TrySelectOffsetLeg(string? leg, out RemoteLinkResult error)
+    {
+        error = RemoteLinkResult.Ok();
+        if (string.IsNullOrWhiteSpace(leg))
+            return true;
+        if (!TryOffsetLeg(leg, out var transmit))
+        {
+            error = RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "leg must be rx or tx.");
+            return false;
+        }
+
+        if (_frequencies.IsMoonMode)
+            _frequencies.Moon.IsTransmitOffsetSelected = transmit;
+        else if (_frequencies.ShowOffsetLegToggle || !transmit)
+            _frequencies.IsTransmitOffsetSelected = transmit;
+        else
+        {
+            error = Unavailable("The offset leg cannot be changed for this transponder.");
+            return false;
+        }
+
+        return true;
+    }
+
+    private static bool IsMoonBeamwidth(string beamwidth)
+    {
+        var text = beamwidth.Trim();
+        if (text.Length == 0)
+            return true;
+        return (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var degrees)
+                || double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out degrees))
+            && degrees > 0
+            && degrees <= 180;
+    }
+
+    private static bool TryOffsetLeg(string? leg, out bool transmit)
+    {
+        transmit = false;
+        if (string.Equals(leg, "rx", StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (string.Equals(leg, "tx", StringComparison.OrdinalIgnoreCase))
+        {
+            transmit = true;
+            return true;
+        }
+
+        return false;
+    }
+
+    private static List<RemoteLinkMoonRow> Rows(IReadOnlyList<EarthViewStatusRow> rows) =>
+        rows.Select(row => new RemoteLinkMoonRow { Label = row.Label ?? "", Value = row.Value }).ToList();
+
+    private static List<RemoteLinkMoonWindow> Windows(IReadOnlyList<PassInfo> windows) =>
+        windows.Select(window => new RemoteLinkMoonWindow
+        {
+            StartUtc = RemoteLinkProtocol.FormatUtc(window.AosUtc),
+            EndUtc = RemoteLinkProtocol.FormatUtc(window.LosUtc)
+        }).ToList();
+
+    private static string FormatTone(CtcssToneOption? tone) =>
+        tone is null ? "" : $"{tone.Label} {FrequencyDisplayFormat.FormatCtcssHz(tone.Hz)}";
+
+    private static string StrategyName(DopplerStrategy strategy) => strategy switch
+    {
+        DopplerStrategy.DownlinkOnly => "tx",
+        DopplerStrategy.UplinkOnly => "rx",
+        DopplerStrategy.RxIsofrequency => "iso",
+        _ => "full"
+    };
+
+    private static string ZoneName(PassbandZone? zone) => zone switch
+    {
+        PassbandZone.NearEdge => "nearEdge",
+        PassbandZone.OutOfBand => "outOfBand",
+        PassbandZone.InBand => "inBand",
+        _ => ""
+    };
+
+    private static string CommunityKind(SatelliteCommunityStatusKind kind) => kind switch
+    {
+        SatelliteCommunityStatusKind.On => "on",
+        SatelliteCommunityStatusKind.Off => "off",
+        SatelliteCommunityStatusKind.TelemetryOnly => "telemetryOnly",
+        _ => "unknown"
+    };
+
+    private static RemoteLinkResult Unavailable(string message) =>
+        RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, message);
 
     private static T OnUi<T>(Func<T> work)
     {

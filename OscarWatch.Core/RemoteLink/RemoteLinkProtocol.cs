@@ -65,6 +65,27 @@ public static class RemoteLinkProtocol
         public const string SetCallAlert = "setCallAlert";
         public const string SetPassScheduled = "setPassScheduled";
         public const string SetStandby = "setStandby";
+        public const string Frequency = "frequency";
+        public const string SetOperatingStyle = "setOperatingStyle";
+        public const string SetDopplerStrategy = "setDopplerStrategy";
+        public const string SetOffsetLeg = "setOffsetLeg";
+        public const string SetOffset = "setOffset";
+        public const string NudgeOffset = "nudgeOffset";
+        public const string StoreOffset = "storeOffset";
+        public const string SelectCtcss = "selectCtcss";
+        public const string SetPassbandVisible = "setPassbandVisible";
+        public const string NudgePassband = "nudgePassband";
+        public const string TunePassband = "tunePassband";
+        public const string SetDualRadioSwap = "setDualRadioSwap";
+        public const string SetLeadTuningVisible = "setLeadTuningVisible";
+        public const string SetLeadTuning = "setLeadTuning";
+        public const string ReportSatelliteStatus = "reportSatelliteStatus";
+        public const string SetMoonMode = "setMoonMode";
+        public const string SetMoonBand = "setMoonBand";
+        public const string SetMoonRadioMode = "setMoonRadioMode";
+        public const string SetMoonTab = "setMoonTab";
+        public const string SetMoonSetup = "setMoonSetup";
+        public const string SetMoonLargeDigits = "setMoonLargeDigits";
     }
 
     public static class Errors
@@ -86,6 +107,7 @@ public static class RemoteLinkProtocol
         public const string TransponderNotFound = "transponderNotFound";
         public const string PassNotFound = "passNotFound";
         public const string LogFailed = "logFailed";
+        public const string Unavailable = "unavailable";
     }
 
     public static class Roles
@@ -170,7 +192,27 @@ public static class RemoteLinkProtocol
         Types.SetTxLevel or
         Types.SetCallAlert or
         Types.SetPassScheduled or
-        Types.SetStandby;
+        Types.SetStandby or
+        Types.SetOperatingStyle or
+        Types.SetDopplerStrategy or
+        Types.SetOffsetLeg or
+        Types.SetOffset or
+        Types.NudgeOffset or
+        Types.StoreOffset or
+        Types.SelectCtcss or
+        Types.SetPassbandVisible or
+        Types.NudgePassband or
+        Types.TunePassband or
+        Types.SetDualRadioSwap or
+        Types.SetLeadTuningVisible or
+        Types.SetLeadTuning or
+        Types.ReportSatelliteStatus or
+        Types.SetMoonMode or
+        Types.SetMoonBand or
+        Types.SetMoonRadioMode or
+        Types.SetMoonTab or
+        Types.SetMoonSetup or
+        Types.SetMoonLargeDigits;
 
     public static bool RequiresControl(string? type) => type is
         Types.StartSession or
@@ -200,7 +242,27 @@ public static class RemoteLinkProtocol
         Types.SetTxLevel or
         Types.SetCallAlert or
         Types.SetPassScheduled or
-        Types.SetStandby;
+        Types.SetStandby or
+        Types.SetOperatingStyle or
+        Types.SetDopplerStrategy or
+        Types.SetOffsetLeg or
+        Types.SetOffset or
+        Types.NudgeOffset or
+        Types.StoreOffset or
+        Types.SelectCtcss or
+        Types.SetPassbandVisible or
+        Types.NudgePassband or
+        Types.TunePassband or
+        Types.SetDualRadioSwap or
+        Types.SetLeadTuningVisible or
+        Types.SetLeadTuning or
+        Types.ReportSatelliteStatus or
+        Types.SetMoonMode or
+        Types.SetMoonBand or
+        Types.SetMoonRadioMode or
+        Types.SetMoonTab or
+        Types.SetMoonSetup or
+        Types.SetMoonLargeDigits;
 
     public static bool IsAudioHz(double hz) =>
         double.IsFinite(hz) && hz >= MinAudioHz && hz <= MaxAudioHz;
@@ -325,6 +387,23 @@ public sealed class RemoteLinkMessage
     public List<RemoteLinkSatellite>? Satellites { get; set; }
     public RemoteLinkPassAlert? Pass { get; set; }
     public List<RemoteLinkTransponder>? Transponders { get; set; }
+    public RemoteLinkFrequencyPanel? Panel { get; set; }
+    public string? Style { get; set; }
+    public string? Strategy { get; set; }
+    public string? Leg { get; set; }
+    public double? OffsetKHz { get; set; }
+    public int? DeltaHz { get; set; }
+    public double? ToneHz { get; set; }
+    public double? DownlinkKHz { get; set; }
+    public int? GainPercent { get; set; }
+    public int? LeadMs { get; set; }
+    public string? BandId { get; set; }
+    public string? RadioMode { get; set; }
+    public string? Tab { get; set; }
+    public string? Locator { get; set; }
+    public string? Beamwidth { get; set; }
+    public bool? Circular { get; set; }
+    public string? FrequencyText { get; set; }
 
     public double? Hz { get; set; }
     public bool? Enabled { get; set; }

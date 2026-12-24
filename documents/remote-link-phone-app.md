@@ -64,6 +64,7 @@ Show:
 - A schedule control for the next pass, sent with `setPassScheduled`
 - Decode highlights from `decodes[].highlight`
 - A satellite picker and a transponder picker. The transponder picker is how the operator chooses FT4 or FT8
+- The frequency panel from the `frequency` event: Sat and Radio frequencies, Voice or CW, Doppler strategy, offsets, CTCSS, passband, dual-radio swap, Doppler lead, status report, and Moon mode when Track Moon is on. The matching commands are listed in the protocol
 - The next pass for each satellite, from `satellites[].nextPass`. Show AOS, LOS and maximum elevation. When `inProgress` is true, show that the pass is in progress
 - An upcoming-pass alert when `passAlert` arrives. This is the same scheduled-pass reminder OscarWatch sends on Satellite Link. The phone should notify the operator and may play its own alert sound
 - FT4 or FT8, and the slot clock
@@ -113,9 +114,9 @@ Tap the waterfall to set RX Hz. A separate control sets TX Hz.
 
 Messages are UTF-8 JSON text frames. Each object has `type`, `version` (`1`), and `timestampUtc`. Property names are camelCase. Ignore unknown fields.
 
-Server events: `hello`, `station`, `satellites`, `transponders`, `passAlert`, `modem`, `decode`, `waterfall`, `callAlert`, `ok`, `error`, `pong`.
+Server events: `hello`, `station`, `satellites`, `transponders`, `frequency`, `passAlert`, `modem`, `decode`, `waterfall`, `callAlert`, `ok`, `error`, `pong`.
 
-Client commands: `auth`, `ping`, `claimControl`, `startSession`, `stopSession`, `selectSatellite`, `selectTransponder`, `setPassScheduled`, `setStandby`, `setRxHz`, `setTxHz`, `setHoldTx`, `answer`, `cq`, `enableTx`, `halt`, `setEvenSlot`, `setAutoReply`, `clearDecodes`, `setCqModifier`, `sendReport`, `send73`, `pounce`, `cancelPounce`, `tune`, `setTxMessage`, `setSkipRrr`, `logQso`, `decodeAgain`, `setBlockedCallsigns`, `setTxLevel`, `setCallAlert`.
+Client commands: `auth`, `ping`, `claimControl`, `startSession`, `stopSession`, `selectSatellite`, `selectTransponder`, `setPassScheduled`, `setStandby`, `setRxHz`, `setTxHz`, `setHoldTx`, `answer`, `cq`, `enableTx`, `halt`, `setEvenSlot`, `setAutoReply`, `clearDecodes`, `setCqModifier`, `sendReport`, `send73`, `pounce`, `cancelPounce`, `tune`, `setTxMessage`, `setSkipRrr`, `logQso`, `decodeAgain`, `setBlockedCallsigns`, `setTxLevel`, `setCallAlert`, `setOperatingStyle`, `setDopplerStrategy`, `setOffsetLeg`, `setOffset`, `nudgeOffset`, `storeOffset`, `selectCtcss`, `setPassbandVisible`, `nudgePassband`, `tunePassband`, `setDualRadioSwap`, `setLeadTuningVisible`, `setLeadTuning`, `reportSatelliteStatus`, `setMoonMode`, `setMoonBand`, `setMoonRadioMode`, `setMoonTab`, `setMoonSetup`, `setMoonLargeDigits`.
 
 On connect the server sends a snapshot of station, satellites, transponders, modem, recent decodes, and waterfall history.
 
@@ -158,7 +159,7 @@ To stop transmitting:
 
 1. With Remote Link off, the connection fails.
 2. With Remote Link on and a wrong token, the server returns `unauthorized` and closes.
-3. With the correct token, the phone receives `hello`, `station`, `modem`, `decode`, and `waterfall`.
+3. With the correct token, the phone receives `hello`, `station`, `satellites`, `transponders`, `frequency`, `modem`, `decode`, and `waterfall`.
 4. `startSession` starts the modem. `modem.running` becomes true.
 5. New decodes appear in `decode`.
 6. Waterfall rows decode to 400 levels.
@@ -177,3 +178,4 @@ To stop transmitting:
 19. `logQso` returns `ok` with `loggedCall` only after OscarWatch has written the contact. A failed log returns `logFailed`.
 20. `modem.manualPtt` shows when the operator at the shack must key or unkey the radio.
 21. `decodes[].highlight` matches the desktop decode highlight.
+22. The `frequency` event matches the shack frequency panel, and the frequency-panel commands change that panel.
