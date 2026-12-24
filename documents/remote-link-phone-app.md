@@ -1,6 +1,6 @@
 # Remote Link phone app brief
 
-This brief is for an agent building a phone app that operates OscarWatch FT4/FT8 remotely. The wire contract is [remote-link-protocol.md](remote-link-protocol.md). The phone agent does not need the Tracker source.
+This brief is for an agent building a phone app that operates OscarWatch FT4/FT8 and OscarWatch Terminal remotely. The wire contract is [remote-link-protocol.md](remote-link-protocol.md). The phone agent does not need the Tracker source.
 
 ## Role split
 
@@ -14,8 +14,9 @@ The shack PC owns:
 - PTT
 - TX audio tones
 - the transmit watchdog and Halt
+- Terminal modem, packet decode, macros, and Terminal PTT
 
-The phone shows what the shack reports and sends commands. The phone does not decode, generate FT4/FT8 audio, or talk to the radio.
+The phone shows what the shack reports and sends commands. The phone does not decode, generate FT4/FT8 or packet audio, or talk to the radio. Satellite selection, transponder selection and the frequency panel stay the same commands as FT4. Terminal does not have a second Doppler API.
 
 ## Name
 
@@ -78,6 +79,21 @@ Show:
 - Even or odd slot
 - CQ, Enable TX, and Halt
 
+### Terminal
+
+When `hello.capabilities.terminal` is true, add a Terminal operate screen:
+
+- Connect and Disconnect. Holding Remote Link does not start Terminal. Send `terminalConnect`.
+- Message log from `terminalMessage`
+- Packet waterfall from `terminalWaterfall`, plus `terminal.inputLevel` and `terminal.dcd`, even when the waterfall is idle
+- Send, F1 to F8 from `terminal.macros`, and Send position
+- QSO and Heard lists from `terminalStations`
+- Log QSO
+- Format (`aprs` or `plain`) and send wait (`txDelaySeconds`)
+- Halt
+
+Show the shack macro labels and send `terminalSendMacro`. Do not hard-code QSO text and do not edit macros. Leave the Terminal map and Terminal settings (modem, soundcard, PTT, macros editor, APRS-IS, UHM, colours) on the shack PC.
+
 Halt is always visible.
 
 Tap a decode to answer it with `answer` and that decode's `id`.
@@ -86,8 +102,9 @@ Tap the waterfall to set RX Hz. A separate control sets TX Hz.
 
 ## UI expectations
 
-- Draw the waterfall from the 400 bins over 200–3000 Hz.
-- Mark RX and TX on the waterfall.
+- Draw the FT4 waterfall from the 400 bins over 200–3000 Hz.
+- Draw the Terminal waterfall from the 400 bins over 300–3000 Hz, with marks at 1200 Hz and 2200 Hz.
+- Mark RX and TX on the FT4 waterfall.
 - Show whether this phone is the controller or a watcher.
 - If the socket drops, show disconnected. Do not assume transmit stopped unless a later `modem` event says `txArmed` is false.
 - If `modem.running` is false, offer Start session.
@@ -95,9 +112,9 @@ Tap the waterfall to set RX Hz. A separate control sets TX Hz.
 
 ## What the phone must not do
 
-- Do not generate FT4/FT8 audio.
+- Do not generate FT4/FT8 or Terminal packet audio.
 - Do not talk CAT.
-- Do not key PTT directly. Commands such as `answer`, `cq`, `enableTx`, `sendReport`, `send73`, and `tune` ask the shack modem to transmit, and the shack modem keys PTT.
+- Do not key PTT directly. Commands such as `answer`, `cq`, `enableTx`, `sendReport`, `send73`, `tune`, `terminalSend`, `terminalSendMacro`, and `terminalSendPosition` ask the shack modem to transmit, and the shack modem keys PTT.
 - Do not reuse Satellite Link.
 - Do not assume transmit has stopped after a dropped socket unless `modem.txArmed` is false.
 
@@ -108,21 +125,24 @@ Tap the waterfall to set RX Hz. A separate control sets TX Hz.
 - Voice
 - Radio setup
 - Logbook editing. `logQso` only logs the current contact
+- Terminal map and Terminal settings
 - Rotator jog
 
 ## Framing
 
 Messages are UTF-8 JSON text frames. Each object has `type`, `version` (`1`), and `timestampUtc`. Property names are camelCase. Ignore unknown fields.
 
-Server events: `hello`, `station`, `satellites`, `transponders`, `frequency`, `passAlert`, `modem`, `decode`, `waterfall`, `callAlert`, `ok`, `error`, `pong`.
+Server events: `hello`, `station`, `satellites`, `transponders`, `frequency`, `passAlert`, `modem`, `decode`, `waterfall`, `callAlert`, `terminal`, `terminalMessage`, `terminalStations`, `terminalWaterfall`, `ok`, `error`, `pong`.
 
-Client commands: `auth`, `ping`, `claimControl`, `startSession`, `stopSession`, `selectSatellite`, `selectTransponder`, `setPassScheduled`, `setStandby`, `setRxHz`, `setTxHz`, `setHoldTx`, `answer`, `cq`, `enableTx`, `halt`, `setEvenSlot`, `setAutoReply`, `clearDecodes`, `setCqModifier`, `sendReport`, `send73`, `pounce`, `cancelPounce`, `tune`, `setTxMessage`, `setSkipRrr`, `logQso`, `decodeAgain`, `setBlockedCallsigns`, `setTxLevel`, `setCallAlert`, `setOperatingStyle`, `setDopplerStrategy`, `setOffsetLeg`, `setOffset`, `nudgeOffset`, `storeOffset`, `selectCtcss`, `setPassbandVisible`, `nudgePassband`, `tunePassband`, `setDualRadioSwap`, `setLeadTuningVisible`, `setLeadTuning`, `reportSatelliteStatus`, `setMoonMode`, `setMoonBand`, `setMoonRadioMode`, `setMoonTab`, `setMoonSetup`, `setMoonLargeDigits`.
+Client commands: `auth`, `ping`, `claimControl`, `startSession`, `stopSession`, `selectSatellite`, `selectTransponder`, `setPassScheduled`, `setStandby`, `setRxHz`, `setTxHz`, `setHoldTx`, `answer`, `cq`, `enableTx`, `halt`, `setEvenSlot`, `setAutoReply`, `clearDecodes`, `setCqModifier`, `sendReport`, `send73`, `pounce`, `cancelPounce`, `tune`, `setTxMessage`, `setSkipRrr`, `logQso`, `decodeAgain`, `setBlockedCallsigns`, `setTxLevel`, `setCallAlert`, `setOperatingStyle`, `setDopplerStrategy`, `setOffsetLeg`, `setOffset`, `nudgeOffset`, `storeOffset`, `selectCtcss`, `setPassbandVisible`, `nudgePassband`, `tunePassband`, `setDualRadioSwap`, `setLeadTuningVisible`, `setLeadTuning`, `reportSatelliteStatus`, `setMoonMode`, `setMoonBand`, `setMoonRadioMode`, `setMoonTab`, `setMoonSetup`, `setMoonLargeDigits`, `terminalConnect`, `terminalDisconnect`, `terminalSend`, `terminalSendMacro`, `terminalSendPosition`, `terminalLogCall`, `setTerminalFormat`, `setTerminalTxDelay`.
 
-On connect the server sends a snapshot of station, satellites, transponders, modem, recent decodes, and waterfall history.
+On connect the server sends a snapshot of station, satellites, transponders, modem, recent decodes, and waterfall history. When Terminal is available it also sends Terminal state, recent Terminal messages, stations, and the Terminal waterfall.
 
 Decode fields: `id`, `slotUtc`, `text`, `freqHz`, `timeSec`, `dtSec`, `snrDb`, `callTo`, `callDe`, `extra`, `isOwnEcho`, `isTransmitted`, `isApriori`, `isRejected`, `addressedToMe`, `highlight`.
 
 Waterfall: 400 bins over 200–3000 Hz. `bins` is base64 of 400 unsigned bytes. 0 is the noise floor and 255 is 40 dB above it.
+
+Terminal waterfall: 400 bins over 300–3000 Hz, 25 dB range. `terminalSend` can wait up to 60 seconds of send delay plus channel wait. The matching `ok` or `error` arrives when the send finishes. Other commands, including `halt`, are still accepted meanwhile.
 
 Timing: FT4 slots are 7.5 s and FT8 slots are 15 s. Early decode is around 6.0 s for FT4 and 13.6 s for FT8. Waterfall rows arrive about 5 times a second.
 
@@ -179,3 +199,9 @@ To stop transmitting:
 20. `modem.manualPtt` shows when the operator at the shack must key or unkey the radio.
 21. `decodes[].highlight` matches the desktop decode highlight.
 22. The `frequency` event matches the shack frequency panel, and the frequency-panel commands change that panel.
+23. When Terminal is available, `hello.capabilities.terminal` is true and the snapshot includes `terminal`, `terminalMessage`, `terminalStations`, and `terminalWaterfall`.
+24. `terminal.macros` matches the shack F1 to F8 list. `terminalSendMacro` uses that shack text.
+25. The controller can `terminalConnect`, `terminalSend`, `terminalSendMacro`, and `terminalLogCall`.
+26. A watcher that sends `terminalSend` receives `notController`.
+27. A watcher can still `halt`, and that unkeys Terminal.
+28. `terminalDisconnect` is refused with `desktopWindowOpen` while the desktop Terminal window is open.

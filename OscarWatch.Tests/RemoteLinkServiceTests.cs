@@ -6,6 +6,7 @@ using System.Text.Json;
 using OscarWatch.Core.Ft4;
 using OscarWatch.Core.Models;
 using OscarWatch.Core.RemoteLink;
+using OscarWatch.Core.Terminal;
 using OscarWatch.RemoteLink;
 
 namespace OscarWatch.Tests;
@@ -406,6 +407,141 @@ public class RemoteLinkServiceTests
     }
 
     [Fact]
+    public async Task Terminal_snapshot_includes_state_messages_stations_and_macros()
+    {
+        var console = new FakeConsole();
+        var terminal = new FakeTerminalConsole { WaterfallAvailable = true, Connected = true, Running = true };
+        var port = FreePort();
+        await using var service = new RemoteLinkService(() => console, terminalFactory: () => terminal);
+        service.ApplySettings(new RemoteLinkSettings { Enabled = true, Port = port, Token = "secret-token" });
+        await WaitUntilAsync(() => service.IsListening);
+
+        using var client = new ClientWebSocket();
+        await client.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
+        await SendAsync(client, """{"type":"auth","version":1,"requestId":"a","token":"secret-token","wantControl":true}""");
+
+        var hello = await ReceiveAsync(client);
+        Assert.True(hello.GetProperty("capabilities").GetProperty("terminal").GetBoolean());
+
+        JsonElement? terminalState = null;
+        var seen = new HashSet<string>();
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (DateTime.UtcNow < deadline
+               && !(seen.Contains("terminal") && seen.Contains("terminalMessage")
+                    && seen.Contains("terminalStations") && seen.Contains("terminalWaterfall")))
+        {
+            var message = await ReceiveAsync(client);
+            var type = TypeOf(message);
+            seen.Add(type);
+            if (type == "terminal")
+                terminalState = message;
+        }
+
+        Assert.Contains("terminal", seen);
+        Assert.Contains("terminalMessage", seen);
+        Assert.Contains("terminalStations", seen);
+        Assert.Contains("terminalWaterfall", seen);
+        Assert.NotNull(terminalState);
+        var macros = terminalState.Value.GetProperty("terminal").GetProperty("macros");
+        Assert.Equal(8, macros.GetArrayLength());
+        Assert.Equal("CQ {MYGRID4}", macros[0].GetProperty("text").GetString());
+        Assert.True(macros[0].GetProperty("sendsToCq").GetBoolean());
+        Assert.Equal("{MYGRID4} 599", macros[1].GetProperty("text").GetString());
+        await service.StopAsync();
+    }
+
+    [Fact]
+    public async Task Controller_can_operate_terminal()
+    {
+        var console = new FakeConsole();
+        var terminal = new FakeTerminalConsole();
+        var port = FreePort();
+        await using var service = new RemoteLinkService(() => console, terminalFactory: () => terminal);
+        service.ApplySettings(new RemoteLinkSettings { Enabled = true, Port = port, Token = "secret-token" });
+        await WaitUntilAsync(() => service.IsListening);
+
+        using var client = new ClientWebSocket();
+        await client.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
+        await SendAsync(client, """{"type":"auth","version":1,"requestId":"a","token":"secret-token","wantControl":true}""");
+        await ReceiveUntilAsync(client, "terminal");
+
+        await SendAsync(client, """{"type":"terminalConnect","version":1,"requestId":"c"}""");
+        var ok = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal("c", ok.GetProperty("requestId").GetString());
+        Assert.True(terminal.Running);
+
+        await SendAsync(client, """{"type":"terminalSend","version":1,"requestId":"s","to":"CQ","text":"CQ IO85"}""");
+        ok = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal("s", ok.GetProperty("requestId").GetString());
+        Assert.Equal("CQ", terminal.LastTo);
+        Assert.Equal("CQ IO85", terminal.LastText);
+
+        await SendAsync(client, """{"type":"terminalSendMacro","version":1,"requestId":"m","index":1,"to":"G4ABC"}""");
+        ok = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal("m", ok.GetProperty("requestId").GetString());
+        Assert.Equal(1, terminal.LastMacroIndex);
+        Assert.Equal("IO85 599", terminal.LastText);
+
+        await SendAsync(client, """{"type":"terminalLogCall","version":1,"requestId":"l","call":"G4ABC"}""");
+        ok = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal("G4ABC", ok.GetProperty("loggedCall").GetString());
+        await service.StopAsync();
+    }
+
+    [Fact]
+    public async Task Watcher_cannot_send_terminal_but_can_halt_it()
+    {
+        var console = new FakeConsole { Running = true };
+        var terminal = new FakeTerminalConsole { Running = true, Connected = true, Transmitting = true };
+        var port = FreePort();
+        await using var service = new RemoteLinkService(() => console, terminalFactory: () => terminal);
+        service.ApplySettings(new RemoteLinkSettings { Enabled = true, Port = port, Token = "secret-token" });
+        await WaitUntilAsync(() => service.IsListening);
+
+        using var controller = new ClientWebSocket();
+        await controller.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
+        await SendAsync(controller, """{"type":"auth","version":1,"requestId":"a","token":"secret-token"}""");
+        Assert.Equal("control", (await ReceiveAsync(controller)).GetProperty("role").GetString());
+
+        using var watcher = new ClientWebSocket();
+        await watcher.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
+        await SendAsync(watcher, """{"type":"auth","version":1,"requestId":"b","token":"secret-token"}""");
+        Assert.Equal("watch", (await ReceiveAsync(watcher)).GetProperty("role").GetString());
+
+        await SendAsync(watcher, """{"type":"terminalSend","version":1,"requestId":"s","to":"CQ","text":"CQ"}""");
+        var refused = await ReceiveUntilAsync(watcher, "error");
+        Assert.Equal("notController", refused.GetProperty("code").GetString());
+
+        await SendAsync(watcher, """{"type":"halt","version":1,"requestId":"h"}""");
+        var halted = await ReceiveUntilAsync(watcher, "ok");
+        Assert.Equal("h", halted.GetProperty("requestId").GetString());
+        Assert.False(terminal.Transmitting);
+        await service.StopAsync();
+    }
+
+    [Fact]
+    public async Task Terminal_disconnect_is_refused_while_the_desktop_window_is_open()
+    {
+        var console = new FakeConsole();
+        var terminal = new FakeTerminalConsole { Running = true, DesktopWindowOpen = true };
+        var port = FreePort();
+        await using var service = new RemoteLinkService(() => console, terminalFactory: () => terminal);
+        service.ApplySettings(new RemoteLinkSettings { Enabled = true, Port = port, Token = "secret-token" });
+        await WaitUntilAsync(() => service.IsListening);
+
+        using var client = new ClientWebSocket();
+        await client.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
+        await SendAsync(client, """{"type":"auth","version":1,"requestId":"a","token":"secret-token","wantControl":true}""");
+        await ReceiveUntilAsync(client, "terminal");
+
+        await SendAsync(client, """{"type":"terminalDisconnect","version":1,"requestId":"d"}""");
+        var refused = await ReceiveUntilAsync(client, "error");
+        Assert.Equal("desktopWindowOpen", refused.GetProperty("code").GetString());
+        Assert.True(terminal.Running);
+        await service.StopAsync();
+    }
+
+    [Fact]
     public async Task Disabled_service_does_not_listen()
     {
         await using var service = new RemoteLinkService(() => new FakeConsole());
@@ -776,5 +912,131 @@ public class RemoteLinkServiceTests
         public RemoteLinkResult SetMoonTab(string tab) => RemoteLinkResult.Ok();
         public RemoteLinkResult SetMoonSetup(string? frequencyText, string? locator, string? beamwidth, bool? circular) => RemoteLinkResult.Ok();
         public RemoteLinkResult SetMoonLargeDigits(bool enabled) => RemoteLinkResult.Ok();
+    }
+
+    private sealed class FakeTerminalConsole : IRemoteTerminalConsole
+    {
+        public bool Running;
+        public bool Connected;
+        public bool DesktopWindowOpen;
+        public bool Transmitting;
+        public bool WaterfallAvailable;
+        public string LastTo = "";
+        public string LastText = "";
+        public int LastMacroIndex = -1;
+        public bool Held;
+
+        public void HoldRemoteSession() => Held = true;
+
+        public void ReleaseRemoteSession(bool haltRemoteTransmit)
+        {
+            Held = false;
+            if (haltRemoteTransmit)
+                Halt();
+            if (!DesktopWindowOpen)
+                Running = false;
+        }
+
+        public void RefreshProfile()
+        {
+        }
+
+        public RemoteLinkTerminalState ReadState()
+        {
+            var macros = TerminalSettings.DefaultMacros();
+            return new RemoteLinkTerminalState
+            {
+                Running = Running,
+                Connected = Connected,
+                Transmitting = Transmitting,
+                DesktopWindowOpen = DesktopWindowOpen,
+                WaterfallAvailable = WaterfallAvailable,
+                Callsign = "MM9SQL",
+                Grid = "IO85",
+                Format = "aprs",
+                Macros = macros.Select((m, i) => new RemoteLinkTerminalMacro
+                {
+                    Index = i,
+                    Label = m.Label,
+                    Text = m.Text,
+                    SendsToCq = m.SendsToCq
+                }).ToList()
+            };
+        }
+
+        public IReadOnlyList<RemoteLinkTerminalMessage> ReadMessages() =>
+        [
+            new RemoteLinkTerminalMessage { Id = 1, Utc = "2026-12-24T13:20:00.000Z", Kind = "Cq", From = "G4ABC", To = "CQ", Text = "CQ IO91" }
+        ];
+
+        public IReadOnlyList<RemoteLinkTerminalStation> ReadStations() =>
+        [
+            new RemoteLinkTerminalStation { Call = "G4ABC", Grid = "IO91", State = "Cq", InQso = false }
+        ];
+
+        public bool TryReadSpectrum(Span<float> binsDb)
+        {
+            if (!WaterfallAvailable)
+                return false;
+            binsDb.Fill(-80);
+            return true;
+        }
+
+        public RemoteLinkResult Connect()
+        {
+            Running = true;
+            Connected = true;
+            return RemoteLinkResult.Ok();
+        }
+
+        public Task<RemoteLinkResult> DisconnectAsync()
+        {
+            if (DesktopWindowOpen)
+            {
+                return Task.FromResult(RemoteLinkResult.Fail(
+                    RemoteLinkProtocol.Errors.DesktopWindowOpen,
+                    "The desktop Terminal window is open."));
+            }
+
+            Running = false;
+            Connected = false;
+            return Task.FromResult(RemoteLinkResult.Ok());
+        }
+
+        public Task<RemoteLinkResult> SendAsync(string? to, string text, CancellationToken cancellationToken = default)
+        {
+            LastTo = to ?? "";
+            LastText = text;
+            Transmitting = true;
+            return Task.FromResult(RemoteLinkResult.Ok());
+        }
+
+        public Task<RemoteLinkResult> SendMacroAsync(int index, string? to, CancellationToken cancellationToken = default)
+        {
+            LastMacroIndex = index;
+            var macros = TerminalSettings.DefaultMacros();
+            var macro = macros[index];
+            var destination = macro.SendsToCq ? TerminalMessageCodec.CqTo : to;
+            var theirCall = string.IsNullOrWhiteSpace(destination) || destination is "CQ" or "ALL" ? null : destination;
+            LastTo = destination ?? "";
+            LastText = TerminalMessageCodec.ExpandMacro(macro.Text, "MM9SQL", "IO85", theirCall);
+            return Task.FromResult(RemoteLinkResult.Ok());
+        }
+
+        public Task<RemoteLinkResult> SendPositionAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(RemoteLinkResult.Ok());
+
+        public Task<RemoteLinkResult> LogCallAsync(string call) =>
+            Task.FromResult(new RemoteLinkResult(true, LoggedCall: call));
+
+        public RemoteLinkResult SetFormat(string format) => RemoteLinkResult.Ok();
+
+        public RemoteLinkResult SetTxDelay(int seconds) => RemoteLinkResult.Ok();
+
+        public RemoteLinkResult Halt()
+        {
+            Transmitting = false;
+            return RemoteLinkResult.Ok();
+        }
     }
 }

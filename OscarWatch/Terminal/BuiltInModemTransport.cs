@@ -65,6 +65,7 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
     private long _dcdDroppedTimestamp;
     private volatile bool _dcd;
     private volatile bool _transmitting;
+    private volatile bool _abortTx;
     private volatile TerminalLinkType _linkType;
     private int _decoded;
     private int _fixed;
@@ -161,6 +162,24 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
 
     public bool IsTransmitting => _transmitting;
 
+    /// <summary>Drop queued frames, clear playback and unkey. The modem stays connected.</summary>
+    public void AbortTransmit()
+    {
+        _abortTx = true;
+        _audio.ClearPlayback();
+        _ptt.UnkeyNow();
+        _transmitting = false;
+        var pending = new List<TxItem>();
+        if (_carry.Count > 0)
+        {
+            pending.AddRange(_carry);
+            _carry.Clear();
+        }
+
+        DrainQueue(pending);
+        Complete(pending, new OperationCanceledException("Terminal transmit halted."));
+    }
+
     /// <summary>Data carrier detect from the decoder bank (not audio energy).</summary>
     public bool Dcd => _dcd;
 
@@ -239,6 +258,7 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
         if (State != TerminalTransportState.Connected)
             throw new InvalidOperationException("The built-in modem is not running.");
 
+        _abortTx = false;
         var item = new TxItem(ax25Frame.ToArray(), new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
         Interlocked.Increment(ref _queueDepth);
         if (!_queue.Writer.TryWrite(item))
@@ -401,12 +421,13 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
                 try
                 {
                     await TransmitBatchAsync(batch, ct).ConfigureAwait(false);
-                    Complete(batch, null);
+                    Complete(batch, _abortTx ? new OperationCanceledException("Terminal transmit halted.") : null);
                 }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                catch (OperationCanceledException ex)
                 {
-                    Complete(batch, new OperationCanceledException(ct));
-                    throw;
+                    Complete(batch, ex);
+                    if (ct.IsCancellationRequested)
+                        throw;
                 }
                 catch (TerminalTransmitException ex)
                 {
@@ -444,6 +465,8 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
         if ((half || modem.WaitForClearChannelInFullDuplex) && !await WaitForChannelAsync(modem, ct).ConfigureAwait(false))
         {
             DrainQueue(batch);
+            if (_abortTx)
+                throw new OperationCanceledException("Terminal transmit halted.");
             throw new TerminalTransmitException(TerminalTransmitFailure.ChannelBusy,
                 $"Channel busy for {modem.MaxChannelWaitMs} ms");
         }
@@ -505,8 +528,13 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
             }
             catch (TimeoutException)
             {
+                if (_abortTx)
+                    throw new OperationCanceledException("Terminal transmit halted.");
                 throw Watchdog(modem);
             }
+
+            if (_abortTx)
+                throw new OperationCanceledException("Terminal transmit halted.");
 
             // The last samples are still in the soundcard's buffer when the queue empties.
             var latency = TimeSpan.FromSeconds(Math.Clamp(_audio.OutputLatencySeconds, 0, 0.5));
@@ -552,6 +580,8 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
         var margin = (long)(_audio.PlaybackSampleRate * ChainMarginSeconds);
         while (true)
         {
+            if (_abortTx)
+                throw new OperationCanceledException("Terminal transmit halted.");
             if (Stopwatch.GetTimestamp() >= watchdogAt)
                 throw Watchdog(modem);
 
@@ -610,6 +640,8 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
         var last = Stopwatch.GetTimestamp();
         while (true)
         {
+            if (_abortTx)
+                return false;
             var now = Stopwatch.GetTimestamp();
             var blocked = _dcd || InGuard() || InDwait(modem.DwaitMs);
             // The guard is our own turnaround. Carrier inside the post-transmit grace is our digipeat.

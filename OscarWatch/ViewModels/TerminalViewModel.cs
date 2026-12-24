@@ -326,6 +326,7 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
     public void OnWindowOpened()
     {
         _windowOpen = true;
+        _service.SetDesktopWindowOpen(true);
         _uiTimer.Start();
         UpdateWaterfallTimer();
         try
@@ -345,8 +346,11 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
     public void OnWindowClosed()
     {
         _windowOpen = false;
+        _service.SetDesktopWindowOpen(false);
         _uiTimer.Stop();
         UpdateWaterfallTimer();
+        if (_service.RemoteSessionHeld)
+            return;
         _ = StopServiceAsync();
     }
 

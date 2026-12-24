@@ -73,7 +73,7 @@ The first client message must be `auth`, sent within 5 seconds of the WebSocket 
 
 If the token is wrong, the server sends `error` with code `unauthorized` and closes the socket. If `auth` does not arrive in time, the server sends `error` with code `authTimeout` and closes the socket. Any other first message is rejected the same way.
 
-On success the server sends `hello`, then a snapshot: `station`, `satellites`, `transponders`, `frequency`, `modem`, `decode`, and `waterfall`.
+On success the server sends `hello`, then a snapshot: `station`, `satellites`, `transponders`, `frequency`, `modem`, `decode`, and `waterfall`. When Terminal is available the snapshot also includes `terminal`, `terminalMessage`, `terminalStations`, and `terminalWaterfall`.
 
 ### Control lock
 
@@ -108,7 +108,8 @@ The client sends `ping` about every 5 seconds. The server answers `pong`. If an 
     "watch": true,
     "operate": true,
     "relay": false,
-    "audio": false
+    "audio": false,
+    "terminal": true
   },
   "waterfall": {
     "minHz": 200,
@@ -131,6 +132,7 @@ The client sends `ping` about every 5 seconds. The server answers `pong`. If an 
 | `capabilities.operate` | boolean | Operating commands |
 | `capabilities.relay` | boolean | `false` in version 1. Reserved for a later relay |
 | `capabilities.audio` | boolean | `false` in version 1. Reserved for later RX listen audio |
+| `capabilities.terminal` | boolean | `true` when OscarWatch Terminal can be operated over Remote Link |
 
 ### station
 
@@ -649,6 +651,170 @@ hz = minHz + (maxHz - minHz) * index / (columns - 1)
 
 Index 0 is 200 Hz. Index 399 is 3000 Hz. Rows arrive about 5 times a second. Keep up to 120 rows.
 
+### terminal
+
+OscarWatch Terminal operate state. Sent on connect and about 5 times a second while a Remote Link client is connected. Holding a Remote Link session does not start the Terminal modem. The phone sends `terminalConnect`.
+
+```json
+{
+  "type": "terminal",
+  "version": 1,
+  "timestampUtc": "2026-12-24T13:20:00.100Z",
+  "terminal": {
+    "running": true,
+    "connected": true,
+    "transport": "BuiltIn",
+    "modem": "OscarWatch 1200 AFSK",
+    "status": "Connected",
+    "profile": "ISS",
+    "format": "aprs",
+    "path": "ARISS",
+    "txDelaySeconds": 0,
+    "callsign": "MM9SQL",
+    "grid": "IO85",
+    "satelliteName": "ISS",
+    "belowHorizon": false,
+    "canTransmit": true,
+    "canSendPosition": true,
+    "desktopWindowOpen": false,
+    "transmitting": false,
+    "inputLevel": 0.42,
+    "dcd": true,
+    "decodedFrames": 18,
+    "waterfallAvailable": true,
+    "lastSendResult": "sent",
+    "lastSendFailure": "",
+    "uniqueCallsigns": 4,
+    "myTx": 3,
+    "myRx": 2,
+    "digipeatSuccessPercent": 66.7,
+    "digipeated": 2,
+    "medianDelaySeconds": 1.4,
+    "macros": [
+      { "index": 0, "label": "CQ", "text": "CQ {MYGRID4}", "sendsToCq": true },
+      { "index": 1, "label": "Report", "text": "{MYGRID4} 599", "sendsToCq": false },
+      { "index": 2, "label": "R73", "text": "R73", "sendsToCq": false },
+      { "index": 3, "label": "73", "text": "73 TU", "sendsToCq": false }
+    ]
+  }
+}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `running` | boolean | Terminal has been started |
+| `connected` | boolean | The modem is connected |
+| `transport` | string | `BuiltIn`, `Agwpe`, `KissTcp`, or `KissSerial` |
+| `modem` | string | Modem description from the shack |
+| `status` | string | Connection status or the last connection error |
+| `profile` | string | Resolved satellite profile name |
+| `format` | string | `aprs` or `plain` |
+| `path` | string | Digipeater path |
+| `txDelaySeconds` | integer | Send wait, 0 to 60 |
+| `callsign` | string | Terminal callsign |
+| `grid` | string | Station grid |
+| `satelliteName` | string | Focused satellite |
+| `belowHorizon` | boolean | Built-in modem will refuse transmit because the satellite is down |
+| `canTransmit` | boolean | A send can be attempted |
+| `canSendPosition` | boolean | APRS position send is available |
+| `desktopWindowOpen` | boolean | The desktop Terminal window is open |
+| `transmitting` | boolean | Built-in modem is keyed |
+| `inputLevel` | number | Receive peak, 0 to 1 |
+| `dcd` | boolean | Decoder carrier detect |
+| `decodedFrames` | integer | Frames copied since the modem started |
+| `waterfallAvailable` | boolean | Built-in modem is connected and a packet waterfall is available |
+| `lastSendResult` | string | `sent`, `failed`, or empty |
+| `lastSendFailure` | string | Shack failure text after a failed send |
+| `macros` | array | Shack F1 to F8 list. `index` is 0 to 7 |
+
+Macros are published from the shack. The phone does not edit them. A macro whose text is `{POSITION}` sends position.
+
+### terminalMessage
+
+Message log rows. The connect snapshot uses `replace: true` and the most recent 200 rows. Later events append new rows.
+
+```json
+{
+  "type": "terminalMessage",
+  "version": 1,
+  "timestampUtc": "2026-12-24T13:20:00.110Z",
+  "replace": true,
+  "terminalMessages": [
+    {
+      "id": 12,
+      "utc": "2026-12-24T13:19:58.000Z",
+      "kind": "Cq",
+      "from": "G4ABC",
+      "to": "CQ",
+      "text": "CQ IO91",
+      "delaySec": null,
+      "quality": 4,
+      "monitor": "1:Fm G4ABC To CQ <UI>"
+    }
+  ]
+}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | integer | Increasing row id |
+| `utc` | string | UTC time of the row |
+| `kind` | string | `Normal`, `ToMe`, `Cq`, `MyTx`, `MyDigipeated`, `Telemetry`, or `Beacon` |
+| `from` | string | Sending callsign |
+| `to` | string | Destination |
+| `text` | string | Message text |
+| `delaySec` | number or null | Digipeat delay when known |
+| `quality` | integer or null | Decoder copies, built-in modem only |
+| `monitor` | string | Raw frame monitor line |
+
+### terminalStations
+
+QSO and Heard stations.
+
+```json
+{
+  "type": "terminalStations",
+  "version": 1,
+  "timestampUtc": "2026-12-24T13:20:00.120Z",
+  "terminalStations": [
+    {
+      "call": "G4ABC",
+      "grid": "IO91",
+      "state": "Cq",
+      "inQso": false,
+      "logged": false,
+      "uhm": "NotChecked",
+      "cqCount": 2,
+      "txCount": 2,
+      "lastHeardUtc": "2026-12-24T13:19:58.000Z",
+      "elevationDeg": 18,
+      "distanceKm": 412.5
+    }
+  ]
+}
+```
+
+`inQso` true means the row belongs on the QSO list. Otherwise it belongs on Heard. `elevationDeg` and `distanceKm` are omitted when unknown.
+
+### terminalWaterfall
+
+Packet waterfall, separate from the FT4 `waterfall` event. 400 columns, 300 to 3000 Hz, `u8-db-base64`, 25 dB range. Mark 1200 Hz and 2200 Hz on the phone. Idle or external-modem sessions send no rows. Rows are droppable and arrive about 5 times a second while the built-in modem is connected.
+
+```json
+{
+  "type": "terminalWaterfall",
+  "version": 1,
+  "timestampUtc": "2026-12-24T13:20:00.130Z",
+  "replace": true,
+  "minHz": 300,
+  "maxHz": 3000,
+  "columns": 400,
+  "encoding": "u8-db-base64",
+  "rangeDb": 25,
+  "rows": []
+}
+```
+
 ### ok
 
 ```json
@@ -661,7 +827,7 @@ Index 0 is 200 Hz. Index 399 is 3000 Hz. Rows arrive about 5 times a second. Kee
 }
 ```
 
-A successful `logQso` also includes `loggedCall`, the callsign that was written to the logbook.
+A successful `logQso` or `terminalLogCall` also includes `loggedCall`, the callsign that was written to the logbook.
 
 ### error
 
@@ -689,7 +855,7 @@ A successful `logQso` also includes `loggedCall`, the callsign that was written 
 | `modemUnavailable` | The modem could not start |
 | `decodeNotFound` | `decodeId` is not in the current decode list |
 | `blocked` | The shack refused the command, for example transmit is not allowed on this transponder |
-| `desktopWindowOpen` | `stopSession` was refused because the desktop FT4 window is open |
+| `desktopWindowOpen` | `stopSession` or `terminalDisconnect` was refused because the matching desktop window is open |
 | `busy` | The server could not complete the command |
 | `disabled` | Remote Link was turned off |
 | `satelliteNotFound` | `noradId` is not a tracked satellite |
@@ -815,7 +981,7 @@ Arm or disarm transmit.
 
 ### halt
 
-Stop transmit immediately. Accepted from any authenticated client.
+Stop transmit immediately. Accepted from any authenticated client. Halt unkeys FT4/FT8 and Terminal, and drops a queued remote Terminal send.
 
 ```json
 { "type": "halt", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c10" }
@@ -982,6 +1148,70 @@ Clear the decode list.
 { "type": "clearDecodes", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c13" }
 ```
 
+### terminalConnect
+
+Start Terminal if it is not already running. The desktop Terminal window does not need to be open. Holding a Remote Link session does not start Terminal.
+
+```json
+{ "type": "terminalConnect", "version": 1, "timestampUtc": "2026-12-24T13:20:11.000Z", "requestId": "t1" }
+```
+
+### terminalDisconnect
+
+Stop Terminal. Refused with `desktopWindowOpen` while the desktop Terminal window is open.
+
+```json
+{ "type": "terminalDisconnect", "version": 1, "timestampUtc": "2026-12-24T13:20:11.000Z", "requestId": "t2" }
+```
+
+### terminalSend
+
+Send a Terminal message. `text` is at most 67 characters. `to` is the destination, for example a callsign or `CQ`. Send wait can take up to 60 seconds plus channel wait. The server does not hold later commands while that send finishes.
+
+```json
+{ "type": "terminalSend", "version": 1, "timestampUtc": "2026-12-24T13:20:11.000Z", "requestId": "t3", "to": "CQ", "text": "CQ IO85" }
+```
+
+### terminalSendMacro
+
+Send a shack macro. `index` is 0 to 7. Optional `to` is used when the macro does not send to CQ. The shack expands `{CALL}`, `{MYCALL}`, `{MYGRID}` and `{MYGRID4}`. A `{POSITION}` macro sends position.
+
+```json
+{ "type": "terminalSendMacro", "version": 1, "timestampUtc": "2026-12-24T13:20:11.000Z", "requestId": "t4", "index": 1, "to": "G4ABC" }
+```
+
+### terminalSendPosition
+
+Send the station APRS position.
+
+```json
+{ "type": "terminalSendPosition", "version": 1, "timestampUtc": "2026-12-24T13:20:11.000Z", "requestId": "t5" }
+```
+
+### terminalLogCall
+
+Log a Terminal contact. Success is `ok` with `loggedCall`.
+
+```json
+{ "type": "terminalLogCall", "version": 1, "timestampUtc": "2026-12-24T13:20:11.000Z", "requestId": "t6", "call": "G4ABC" }
+```
+
+### setTerminalFormat
+
+```json
+{ "type": "setTerminalFormat", "version": 1, "timestampUtc": "2026-12-24T13:20:11.000Z", "requestId": "t7", "format": "aprs" }
+```
+
+`format` is `aprs` or `plain`.
+
+### setTerminalTxDelay
+
+```json
+{ "type": "setTerminalTxDelay", "version": 1, "timestampUtc": "2026-12-24T13:20:11.000Z", "requestId": "t8", "seconds": 2 }
+```
+
+`seconds` is 0 to 60.
+
 ## Timing
 
 | Mode | Slot | Burst | Early decode |
@@ -991,7 +1221,9 @@ Clear the decode list.
 
 The modem protocol follows the transponder selected on the shack PC. The phone chooses FT4 or FT8 by selecting an FT4 or FT8 transponder with `selectTransponder`.
 
-Waterfall rows are about 5 a second.
+Waterfall rows are about 5 a second. Terminal packet waterfall rows are also about 5 a second while the built-in modem is connected.
+
+`terminalSend`, `terminalSendMacro` and `terminalSendPosition` can wait for send delay and a clear channel. The `ok` or `error` arrives when that send finishes. Other commands, including `halt` and `ping`, are still accepted meanwhile.
 
 ## Safety behaviour on the shack
 
@@ -1000,6 +1232,11 @@ Waterfall rows are about 5 a second.
 - If the controlling client disconnects after Remote Link armed transmit, the shack halts transmit.
 - Turning Remote Link off drops clients and halts transmit that Remote Link armed.
 - The shack FT4 watchdog still applies.
+- Terminal keeps its below-horizon block, radio TX timeout and transmit watchdog.
+- Halt unkeys Terminal and drops a queued remote Terminal send, even from a watcher.
+- If the controlling client disconnects, or Remote Link is turned off, OscarWatch unkeys Terminal only when Remote Link started that Terminal transmit.
+- Closing the desktop Terminal window does not stop a Terminal session that Remote Link is holding. The last Remote Link client, or turning Remote Link off, releases that hold. If the desktop window is closed, Terminal then stops.
+- FT4 and Terminal can both be running. They share the shack soundcard. Halt is the safety stop.
 
 ## Later extensions
 

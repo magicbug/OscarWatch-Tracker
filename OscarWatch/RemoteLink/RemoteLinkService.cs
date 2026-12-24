@@ -26,12 +26,15 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
     private const int MaxClients = 4;
 
     private readonly Func<IRemoteFt4Console> _consoleFactory;
+    private readonly Func<IRemoteTerminalConsole>? _terminalFactory;
     private readonly ISettingsService? _settingsService;
     private readonly object _gate = new();
     private readonly SemaphoreSlim _lifecycle = new(1, 1);
     private readonly ConcurrentDictionary<string, ClientSession> _clients = new();
     private readonly object _waterfallGate = new();
     private readonly Queue<RemoteLinkWaterfallRow> _waterfall = new();
+    private readonly object _terminalWaterfallGate = new();
+    private readonly Queue<RemoteLinkWaterfallRow> _terminalWaterfall = new();
 
     private RemoteLinkSettings _settings = new();
     private TcpListener? _listener;
@@ -39,22 +42,31 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
     private Task? _acceptLoop;
     private Task? _pump;
     private IRemoteFt4Console? _console;
+    private IRemoteTerminalConsole? _terminal;
     private string? _lastError;
     private string? _controllerId;
     private bool _remoteArmed;
     private bool _remotePounce;
     private bool _remoteHeld;
+    private bool _remoteTerminalArmed;
     private int _applyGeneration;
     private long _waterfallSeq;
+    private long _terminalWaterfallSeq;
+    private long _lastTerminalMessageId;
     private double _noiseFloorDb = double.NaN;
+    private double _terminalNoiseFloorDb = double.NaN;
     private string? _lastStationSignature;
     private string? _lastDecodeSignature;
     private DateTime _lastStationUtc = DateTime.MinValue;
 
-    public RemoteLinkService(Func<IRemoteFt4Console> consoleFactory, ISettingsService? settingsService = null)
+    public RemoteLinkService(
+        Func<IRemoteFt4Console> consoleFactory,
+        ISettingsService? settingsService = null,
+        Func<IRemoteTerminalConsole>? terminalFactory = null)
     {
         _consoleFactory = consoleFactory;
         _settingsService = settingsService;
+        _terminalFactory = terminalFactory;
     }
 
     public event Action? StateChanged;
@@ -348,7 +360,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         _clients.Clear();
 
         if (haltRemote)
-            ReleaseConsole(haltRemote: _remoteArmed || _remotePounce);
+            ReleaseConsole(haltRemote: _remoteArmed || _remotePounce || _remoteTerminalArmed);
 
         lock (_gate)
         {
@@ -356,6 +368,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             _remoteArmed = false;
             _remotePounce = false;
             _remoteHeld = false;
+            _remoteTerminalArmed = false;
         }
 
         lock (_waterfallGate)
@@ -363,6 +376,14 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             _waterfall.Clear();
             _noiseFloorDb = double.NaN;
         }
+
+        lock (_terminalWaterfallGate)
+        {
+            _terminalWaterfall.Clear();
+            _terminalNoiseFloorDb = double.NaN;
+        }
+
+        _lastTerminalMessageId = 0;
 
         _lastStationSignature = null;
         _lastDecodeSignature = null;
@@ -478,6 +499,8 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
 
             var console = Console();
             console.HoldRemoteSession();
+            TryTerminal()?.HoldRemoteSession();
+            TryTerminal()?.RefreshProfile();
             lock (_gate)
                 _remoteHeld = true;
 
@@ -501,7 +524,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
 
                 if (text is null)
                     break;
-                HandleClientMessage(session, text);
+                await HandleClientMessageAsync(session, text).ConfigureAwait(false);
             }
         }
         catch (Exception ex)
@@ -525,9 +548,10 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         {
             if (_controllerId == session.Id)
             {
-                halt = _remoteArmed || _remotePounce;
+                halt = _remoteArmed || _remotePounce || _remoteTerminalArmed;
                 _remoteArmed = false;
                 _remotePounce = false;
+                _remoteTerminalArmed = false;
                 _controllerId = _clients.Values.FirstOrDefault(c => c.Authenticated && c.WantControl)?.Id;
             }
             else
@@ -541,12 +565,15 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         }
 
         if (halt)
+        {
             SafeConsole(c => c.Halt());
+            SafeTerminal(t => t.Halt());
+        }
         if (release)
             ReleaseConsole(haltRemote: false);
     }
 
-    private void HandleClientMessage(ClientSession session, string text)
+    private async Task HandleClientMessageAsync(ClientSession session, string text)
     {
         if (!RemoteLinkProtocol.TryParse(text, out var message, out var error))
         {
@@ -595,18 +622,18 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             return;
         }
 
+        if (IsLongTerminalCommand(message.Type))
+        {
+            _ = FinishTerminalCommandAsync(session, message);
+            return;
+        }
+
         try
         {
             var result = Execute(session, message);
-            if (result.Success)
-            {
-                var reply = RemoteLinkProtocol.Ok(message.RequestId, message.Type);
-                reply.LoggedCall = result.LoggedCall;
-                session.Enqueue(RemoteLinkProtocol.Serialize(reply), droppable: false);
-            }
-            else
-                ReplyError(session, message, result.Code ?? RemoteLinkProtocol.Errors.Busy, result.Message ?? "Command failed.");
+            ReplyCommand(session, message, result);
             PublishModemToAll();
+            PublishTerminalToAll();
             if (result.Success)
             {
                 var console = Console();
@@ -622,6 +649,70 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         {
             Log.Debug(ex, "Remote Link command failed");
             ReplyError(session, message, RemoteLinkProtocol.Errors.Busy, "The command could not be completed.");
+        }
+    }
+
+    private async Task FinishTerminalCommandAsync(ClientSession session, RemoteLinkMessage message)
+    {
+        try
+        {
+            var result = await ExecuteTerminalAsync(message).ConfigureAwait(false);
+            ReplyCommand(session, message, result);
+            PublishModemToAll();
+            PublishTerminalToAll();
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Remote Link Terminal command failed");
+            ReplyError(session, message, RemoteLinkProtocol.Errors.Busy, "The command could not be completed.");
+        }
+    }
+
+    private static void ReplyCommand(ClientSession session, RemoteLinkMessage message, RemoteLinkResult result)
+    {
+        if (result.Success)
+        {
+            var reply = RemoteLinkProtocol.Ok(message.RequestId, message.Type);
+            reply.LoggedCall = result.LoggedCall;
+            session.Enqueue(RemoteLinkProtocol.Serialize(reply), droppable: false);
+        }
+        else
+            ReplyError(session, message, result.Code ?? RemoteLinkProtocol.Errors.Busy, result.Message ?? "Command failed.");
+    }
+
+    private static bool IsLongTerminalCommand(string? type) => type is
+        RemoteLinkProtocol.Types.TerminalDisconnect or
+        RemoteLinkProtocol.Types.TerminalSend or
+        RemoteLinkProtocol.Types.TerminalSendMacro or
+        RemoteLinkProtocol.Types.TerminalSendPosition or
+        RemoteLinkProtocol.Types.TerminalLogCall;
+
+    private async Task<RemoteLinkResult> ExecuteTerminalAsync(RemoteLinkMessage message)
+    {
+        var terminal = TryTerminal();
+        if (terminal is null)
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "Terminal is not available.");
+
+        switch (message.Type)
+        {
+            case RemoteLinkProtocol.Types.TerminalDisconnect:
+                return await terminal.DisconnectAsync().ConfigureAwait(false);
+            case RemoteLinkProtocol.Types.TerminalSend:
+                if (string.IsNullOrWhiteSpace(message.Text))
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "text is required.");
+                return await SendTerminalAsync(() => terminal.SendAsync(message.To, message.Text)).ConfigureAwait(false);
+            case RemoteLinkProtocol.Types.TerminalSendMacro:
+                if (message.Index is not int index)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "index is required.");
+                return await SendTerminalAsync(() => terminal.SendMacroAsync(index, message.To)).ConfigureAwait(false);
+            case RemoteLinkProtocol.Types.TerminalSendPosition:
+                return await SendTerminalAsync(() => terminal.SendPositionAsync()).ConfigureAwait(false);
+            case RemoteLinkProtocol.Types.TerminalLogCall:
+                if (string.IsNullOrWhiteSpace(message.Call))
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "call is required.");
+                return await terminal.LogCallAsync(message.Call).ConfigureAwait(false);
+            default:
+                return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.UnknownCommand, "Unknown command.");
         }
     }
 
@@ -657,7 +748,28 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
                     return Disarm(console.Halt());
                 return Arm(console.EnableTx(true));
             case RemoteLinkProtocol.Types.Halt:
+                SafeTerminal(t => t.Halt());
+                lock (_gate)
+                    _remoteTerminalArmed = false;
                 return Disarm(console.Halt());
+            case RemoteLinkProtocol.Types.TerminalConnect:
+            {
+                var terminal = TryTerminal();
+                if (terminal is null)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "Terminal is not available.");
+                terminal.RefreshProfile();
+                return terminal.Connect();
+            }
+            case RemoteLinkProtocol.Types.SetTerminalFormat:
+                if (string.IsNullOrWhiteSpace(message.Format))
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "format is required.");
+                return TryTerminal()?.SetFormat(message.Format)
+                    ?? RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "Terminal is not available.");
+            case RemoteLinkProtocol.Types.SetTerminalTxDelay:
+                if (message.Seconds is not int seconds)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "seconds is required.");
+                return TryTerminal()?.SetTxDelay(seconds)
+                    ?? RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "Terminal is not available.");
             case RemoteLinkProtocol.Types.SetEvenSlot:
                 if (message.EvenSlot is not bool even)
                     return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "evenSlot is required.");
@@ -857,10 +969,12 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
                 {
                     _remoteArmed = false;
                     _remotePounce = false;
+                    _remoteTerminalArmed = false;
                 }
             }
             return result;
         }
+
 
         RemoteLinkResult RememberPounce(RemoteLinkResult result)
         {
@@ -883,6 +997,19 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             _lastStationSignature = null;
             return result;
         }
+    }
+
+    private async Task<RemoteLinkResult> SendTerminalAsync(Func<Task<RemoteLinkResult>> send)
+    {
+        lock (_gate)
+            _remoteTerminalArmed = true;
+        var result = await send().ConfigureAwait(false);
+        if (!result.Success)
+        {
+            lock (_gate)
+                _remoteTerminalArmed = false;
+        }
+        return result;
     }
 
     private bool IsController(ClientSession session)
@@ -913,20 +1040,63 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         }
     }
 
-    private void ReleaseConsole(bool haltRemote)
+    private IRemoteTerminalConsole? TryTerminal()
     {
-        IRemoteFt4Console? console;
+        if (_terminalFactory is null)
+            return null;
         lock (_gate)
-            console = _console;
-        if (console is null)
-            return;
+        {
+            _terminal ??= _terminalFactory();
+            return _terminal;
+        }
+    }
+
+    private void SafeTerminal(Action<IRemoteTerminalConsole> action)
+    {
         try
         {
-            console.ReleaseRemoteSession(haltRemote);
+            var terminal = TryTerminal();
+            if (terminal is not null)
+                action(terminal);
         }
         catch (Exception ex)
         {
-            Log.Debug(ex, "Remote Link release failed");
+            Log.Debug(ex, "Remote Link Terminal console call failed");
+        }
+    }
+
+    private void ReleaseConsole(bool haltRemote)
+    {
+        IRemoteFt4Console? console;
+        IRemoteTerminalConsole? terminal;
+        lock (_gate)
+        {
+            console = _console;
+            terminal = _terminal;
+        }
+
+        if (console is not null)
+        {
+            try
+            {
+                console.ReleaseRemoteSession(haltRemote);
+            }
+            catch (Exception ex)
+            {
+                Log.Debug(ex, "Remote Link release failed");
+            }
+        }
+
+        if (terminal is not null)
+        {
+            try
+            {
+                terminal.ReleaseRemoteSession(haltRemote);
+            }
+            catch (Exception ex)
+            {
+                Log.Debug(ex, "Remote Link Terminal release failed");
+            }
         }
     }
 
@@ -953,6 +1123,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
                 }
                 PublishDecodes(console);
                 PublishWaterfall(console, bins);
+                PublishTerminal(bins, tick % 5 == 0);
             }
             catch (OperationCanceledException)
             {
@@ -977,6 +1148,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             session.Enqueue(RemoteLinkProtocol.Serialize(BuildModem(console.ReadModem(), session.Id)), droppable: false);
             session.Enqueue(RemoteLinkProtocol.Serialize(BuildDecodes(console.ReadDecodes())), droppable: false);
             session.Enqueue(RemoteLinkProtocol.Serialize(BuildWaterfallSnapshot()), droppable: false);
+            PublishTerminalSnapshot(session);
         }
         catch (Exception ex)
         {
@@ -1212,7 +1384,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             ClientId = session.Id,
             Role = controller == session.Id ? RemoteLinkProtocol.Roles.Control : RemoteLinkProtocol.Roles.Watch,
             ControllerClientId = controller,
-            Capabilities = new RemoteLinkCapabilities(),
+            Capabilities = new RemoteLinkCapabilities { Terminal = _terminalFactory is not null },
             Waterfall = new RemoteLinkWaterfallInfo()
         };
     }
@@ -1304,6 +1476,140 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         Replace = true,
         Decodes = decodes.ToList()
     };
+
+    private void PublishTerminalToAll()
+    {
+        var bins = new float[RemoteLinkProtocol.WaterfallColumns];
+        PublishTerminal(bins, includeStations: true);
+    }
+
+    private void PublishTerminal(float[] bins, bool includeStations)
+    {
+        var terminal = TryTerminal();
+        if (terminal is null)
+            return;
+
+        try
+        {
+            terminal.RefreshProfile();
+            Broadcast(RemoteLinkProtocol.Serialize(BuildTerminal(terminal.ReadState())), droppable: false, coalesce: RemoteLinkProtocol.Types.Terminal);
+            PublishTerminalMessages(terminal);
+            if (includeStations)
+            {
+                Broadcast(
+                    RemoteLinkProtocol.Serialize(BuildTerminalStations(terminal.ReadStations())),
+                    droppable: false,
+                    coalesce: RemoteLinkProtocol.Types.TerminalStations);
+            }
+
+            PublishTerminalWaterfall(terminal, bins);
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Remote Link Terminal publish failed");
+        }
+    }
+
+    private void PublishTerminalSnapshot(ClientSession session)
+    {
+        var terminal = TryTerminal();
+        if (terminal is null)
+            return;
+
+        terminal.RefreshProfile();
+        session.Enqueue(RemoteLinkProtocol.Serialize(BuildTerminal(terminal.ReadState())), droppable: false);
+        session.Enqueue(RemoteLinkProtocol.Serialize(BuildTerminalMessages(terminal.ReadMessages(), replace: true)), droppable: false);
+        session.Enqueue(RemoteLinkProtocol.Serialize(BuildTerminalStations(terminal.ReadStations())), droppable: false);
+        session.Enqueue(RemoteLinkProtocol.Serialize(BuildTerminalWaterfallSnapshot()), droppable: false);
+        var messages = terminal.ReadMessages();
+        if (messages.Count > 0)
+            _lastTerminalMessageId = messages[^1].Id;
+    }
+
+    private void PublishTerminalMessages(IRemoteTerminalConsole terminal)
+    {
+        var messages = terminal.ReadMessages();
+        var fresh = messages.Where(m => m.Id > _lastTerminalMessageId).ToList();
+        if (fresh.Count == 0)
+            return;
+        _lastTerminalMessageId = fresh[^1].Id;
+        Broadcast(RemoteLinkProtocol.Serialize(BuildTerminalMessages(fresh, replace: false)), droppable: false);
+    }
+
+    private void PublishTerminalWaterfall(IRemoteTerminalConsole terminal, float[] bins)
+    {
+        var state = terminal.ReadState();
+        if (!state.WaterfallAvailable || !terminal.TryReadSpectrum(bins))
+            return;
+
+        var floor = Ft4SpectrumAnalyzer.EstimateNoiseFloorDb(bins);
+        if (double.IsNaN(_terminalNoiseFloorDb))
+            _terminalNoiseFloorDb = floor;
+        else
+            _terminalNoiseFloorDb = Ft4SpectrumAnalyzer.FollowNoiseFloor(_terminalNoiseFloorDb, floor);
+
+        var row = new RemoteLinkWaterfallRow
+        {
+            Seq = Interlocked.Increment(ref _terminalWaterfallSeq),
+            TimestampUtc = RemoteLinkProtocol.FormatUtc(DateTime.UtcNow),
+            Bins = RemoteLinkWaterfallEncoder.Encode(bins, _terminalNoiseFloorDb, RemoteLinkProtocol.TerminalWaterfallRangeDb)
+        };
+        lock (_terminalWaterfallGate)
+        {
+            _terminalWaterfall.Enqueue(row);
+            while (_terminalWaterfall.Count > RemoteLinkProtocol.WaterfallHistoryRows)
+                _terminalWaterfall.Dequeue();
+        }
+
+        Broadcast(RemoteLinkProtocol.Serialize(new RemoteLinkMessage
+        {
+            Type = RemoteLinkProtocol.Types.TerminalWaterfall,
+            Replace = false,
+            MinHz = RemoteLinkProtocol.TerminalWaterfallMinHz,
+            MaxHz = RemoteLinkProtocol.TerminalWaterfallMaxHz,
+            Columns = RemoteLinkProtocol.WaterfallColumns,
+            Encoding = RemoteLinkProtocol.WaterfallEncoding,
+            RangeDb = RemoteLinkProtocol.TerminalWaterfallRangeDb,
+            Rows = [row]
+        }), droppable: true);
+    }
+
+    private static RemoteLinkMessage BuildTerminal(RemoteLinkTerminalState state) => new()
+    {
+        Type = RemoteLinkProtocol.Types.Terminal,
+        Terminal = state
+    };
+
+    private static RemoteLinkMessage BuildTerminalMessages(IReadOnlyList<RemoteLinkTerminalMessage> messages, bool replace) => new()
+    {
+        Type = RemoteLinkProtocol.Types.TerminalMessage,
+        Replace = replace,
+        TerminalMessages = messages.ToList()
+    };
+
+    private static RemoteLinkMessage BuildTerminalStations(IReadOnlyList<RemoteLinkTerminalStation> stations) => new()
+    {
+        Type = RemoteLinkProtocol.Types.TerminalStations,
+        TerminalStations = stations.ToList()
+    };
+
+    private RemoteLinkMessage BuildTerminalWaterfallSnapshot()
+    {
+        List<RemoteLinkWaterfallRow> rows;
+        lock (_terminalWaterfallGate)
+            rows = _terminalWaterfall.ToList();
+        return new RemoteLinkMessage
+        {
+            Type = RemoteLinkProtocol.Types.TerminalWaterfall,
+            Replace = true,
+            MinHz = RemoteLinkProtocol.TerminalWaterfallMinHz,
+            MaxHz = RemoteLinkProtocol.TerminalWaterfallMaxHz,
+            Columns = RemoteLinkProtocol.WaterfallColumns,
+            Encoding = RemoteLinkProtocol.WaterfallEncoding,
+            RangeDb = RemoteLinkProtocol.TerminalWaterfallRangeDb,
+            Rows = rows
+        };
+    }
 
     private RemoteLinkMessage BuildWaterfallSnapshot()
     {

@@ -15,6 +15,11 @@ public static class RemoteLinkProtocol
     public const double WaterfallMaxHz = 3000;
     public const double WaterfallRangeDb = 40;
     public const string WaterfallEncoding = "u8-db-base64";
+    public const double TerminalWaterfallMinHz = 300;
+    public const double TerminalWaterfallMaxHz = 3000;
+    public const double TerminalWaterfallRangeDb = 25;
+    public const int TerminalMessageSnapshotRows = 200;
+    public const int TerminalMessageMaxLength = 67;
     public const double MinAudioHz = 200;
     public const double MaxAudioHz = 3000;
 
@@ -66,6 +71,18 @@ public static class RemoteLinkProtocol
         public const string SetPassScheduled = "setPassScheduled";
         public const string SetStandby = "setStandby";
         public const string Frequency = "frequency";
+        public const string Terminal = "terminal";
+        public const string TerminalMessage = "terminalMessage";
+        public const string TerminalStations = "terminalStations";
+        public const string TerminalWaterfall = "terminalWaterfall";
+        public const string TerminalConnect = "terminalConnect";
+        public const string TerminalDisconnect = "terminalDisconnect";
+        public const string TerminalSend = "terminalSend";
+        public const string TerminalSendMacro = "terminalSendMacro";
+        public const string TerminalSendPosition = "terminalSendPosition";
+        public const string TerminalLogCall = "terminalLogCall";
+        public const string SetTerminalFormat = "setTerminalFormat";
+        public const string SetTerminalTxDelay = "setTerminalTxDelay";
         public const string SetOperatingStyle = "setOperatingStyle";
         public const string SetDopplerStrategy = "setDopplerStrategy";
         public const string SetOffsetLeg = "setOffsetLeg";
@@ -212,7 +229,15 @@ public static class RemoteLinkProtocol
         Types.SetMoonRadioMode or
         Types.SetMoonTab or
         Types.SetMoonSetup or
-        Types.SetMoonLargeDigits;
+        Types.SetMoonLargeDigits or
+        Types.TerminalConnect or
+        Types.TerminalDisconnect or
+        Types.TerminalSend or
+        Types.TerminalSendMacro or
+        Types.TerminalSendPosition or
+        Types.TerminalLogCall or
+        Types.SetTerminalFormat or
+        Types.SetTerminalTxDelay;
 
     public static bool RequiresControl(string? type) => type is
         Types.StartSession or
@@ -262,7 +287,15 @@ public static class RemoteLinkProtocol
         Types.SetMoonRadioMode or
         Types.SetMoonTab or
         Types.SetMoonSetup or
-        Types.SetMoonLargeDigits;
+        Types.SetMoonLargeDigits or
+        Types.TerminalConnect or
+        Types.TerminalDisconnect or
+        Types.TerminalSend or
+        Types.TerminalSendMacro or
+        Types.TerminalSendPosition or
+        Types.TerminalLogCall or
+        Types.SetTerminalFormat or
+        Types.SetTerminalTxDelay;
 
     public static bool IsAudioHz(double hz) =>
         double.IsFinite(hz) && hz >= MinAudioHz && hz <= MaxAudioHz;
@@ -388,6 +421,14 @@ public sealed class RemoteLinkMessage
     public RemoteLinkPassAlert? Pass { get; set; }
     public List<RemoteLinkTransponder>? Transponders { get; set; }
     public RemoteLinkFrequencyPanel? Panel { get; set; }
+    public RemoteLinkTerminalState? Terminal { get; set; }
+    public List<RemoteLinkTerminalMessage>? TerminalMessages { get; set; }
+    public List<RemoteLinkTerminalStation>? TerminalStations { get; set; }
+    public string? To { get; set; }
+    public string? Call { get; set; }
+    public string? Format { get; set; }
+    public int? Index { get; set; }
+    public int? Seconds { get; set; }
     public string? Style { get; set; }
     public string? Strategy { get; set; }
     public string? Leg { get; set; }
@@ -420,6 +461,7 @@ public sealed class RemoteLinkCapabilities
     public bool Operate { get; set; } = true;
     public bool Relay { get; set; }
     public bool Audio { get; set; }
+    public bool Terminal { get; set; }
 }
 
 public sealed class RemoteLinkWaterfallInfo

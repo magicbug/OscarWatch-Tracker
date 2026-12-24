@@ -88,7 +88,12 @@ public partial class App : Application
                     sp.GetRequiredService<ILiveTrackingService>(),
                     sp.GetRequiredService<FrequencyOverlayViewModel>(),
                     () => remote?.StationSelector),
-                sp.GetRequiredService<ISettingsService>());
+                sp.GetRequiredService<ISettingsService>(),
+                () => new OscarWatch.RemoteLink.RemoteTerminalConsole(
+                    sp.GetRequiredService<ISettingsService>(),
+                    sp.GetRequiredService<ILiveTrackerSnapshotProvider>(),
+                    sp.GetRequiredService<FrequencyOverlayViewModel>(),
+                    sp.GetRequiredService<OscarWatch.Terminal.TerminalService>()));
             return remote;
         });
         services.AddSingleton<IWsjtxUdpSender, UdpWsjtxSender>();

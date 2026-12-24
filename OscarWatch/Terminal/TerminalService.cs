@@ -124,6 +124,9 @@ public sealed class TerminalService : IAsyncDisposable
     private readonly UhmMatchTracker _uhmMatches = new();
     private readonly Dictionary<string, string> _lastTextSentTo = new(StringComparer.Ordinal);
     private readonly string _clientId = $"OscarWatch-Tracker/{OscarWatchHttpClients.GetProductVersion()}";
+    private readonly List<TerminalLogEntry> _log = [];
+    private bool _remoteSessionHeld;
+    private bool _desktopWindowOpen;
 
     private readonly IRigController? _rig;
     private readonly TerminalTransmitWindow _transmitWindow = new();
@@ -263,6 +266,19 @@ public sealed class TerminalService : IAsyncDisposable
     public event Action<QsoRecord, bool>? Logged;
 
     public bool IsRunning => _runCts is not null;
+    public bool RemoteSessionHeld => _remoteSessionHeld;
+    public bool DesktopWindowOpen => _desktopWindowOpen;
+
+    public void SetDesktopWindowOpen(bool open) => _desktopWindowOpen = open;
+
+    public void HoldRemoteSession() => _remoteSessionHeld = true;
+
+    /// <summary>Recent Terminal message rows, independent of the desktop window.</summary>
+    public IReadOnlyList<TerminalLogEntry> SnapshotLog()
+    {
+        lock (_gate)
+            return _log.ToList();
+    }
     public TerminalTransportState TransportState => _transport?.State ?? TerminalTransportState.Disconnected;
     public string? ModemDescription => _transport?.ModemDescription;
     public string? LastConnectionError { get; private set; }
@@ -340,6 +356,23 @@ public sealed class TerminalService : IAsyncDisposable
         _uhmTask = Task.Run(() => UhmLoopAsync(cts.Token));
         _aprsIs.Start(Settings.AprsIs, MyCall);
         Changed?.Invoke();
+    }
+
+    /// <summary>Unkey and drop a queued built-in transmission. External modems keep their own PTT.</summary>
+    public void AbortTransmit()
+    {
+        BuiltInModem?.AbortTransmit();
+        Changed?.Invoke();
+    }
+
+    public async Task ReleaseRemoteSessionAsync(bool haltRemoteTransmit)
+    {
+        _remoteSessionHeld = false;
+        if (haltRemoteTransmit)
+            AbortTransmit();
+        if (_desktopWindowOpen || !IsRunning)
+            return;
+        await StopAsync().ConfigureAwait(false);
     }
 
     public async Task StopAsync()
@@ -428,6 +461,11 @@ public sealed class TerminalService : IAsyncDisposable
             await HoldUplinkForFrameAsync(transport, bytes.Length).ConfigureAwait(false);
             await transport.SendAsync(bytes, Settings.ActiveRadioPort, cancellationToken).ConfigureAwait(false);
         }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            LastSendFailure = "Terminal transmit halted.";
+            return TerminalSendResult.Failed;
+        }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or ObjectDisposedException
                                        or UnauthorizedAccessException or System.Net.Sockets.SocketException)
         {
@@ -464,7 +502,7 @@ public sealed class TerminalService : IAsyncDisposable
                 outgoing.Frame.ToMonitorString());
         }
 
-        MessageAdded?.Invoke(entry);
+        PublishMessage(entry);
         Changed?.Invoke();
         qsoTrace?.Write(Log);
         if (station is not null)
@@ -540,6 +578,11 @@ public sealed class TerminalService : IAsyncDisposable
             await HoldUplinkForFrameAsync(transport, bytes.Length).ConfigureAwait(false);
             await transport.SendAsync(bytes, Settings.ActiveRadioPort, cancellationToken).ConfigureAwait(false);
         }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            LastSendFailure = "Terminal transmit halted.";
+            return (TerminalSendResult.Failed, fix);
+        }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or ObjectDisposedException
                                        or UnauthorizedAccessException or System.Net.Sockets.SocketException)
         {
@@ -566,7 +609,7 @@ public sealed class TerminalService : IAsyncDisposable
                 frame.ToMonitorString());
         }
 
-        MessageAdded?.Invoke(entry);
+        PublishMessage(entry);
         Changed?.Invoke();
         return (TerminalSendResult.Sent, fix);
     }
@@ -646,6 +689,18 @@ public sealed class TerminalService : IAsyncDisposable
         }
 
         Changed?.Invoke();
+    }
+
+    private void PublishMessage(TerminalLogEntry entry)
+    {
+        lock (_gate)
+        {
+            _log.Add(entry);
+            if (_log.Count > MaxLogEntries)
+                _log.RemoveAt(0);
+        }
+
+        MessageAdded?.Invoke(entry);
     }
 
     /// <summary>Satellite elevation seen from the centre of <paramref name="grid"/>, or null.</summary>
@@ -915,7 +970,7 @@ public sealed class TerminalService : IAsyncDisposable
                 received.Quality);
         }
 
-        MessageAdded?.Invoke(entry);
+        PublishMessage(entry);
         Changed?.Invoke();
         qsoTrace?.Write(Log);
 
