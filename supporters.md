@@ -50,6 +50,7 @@ Thank you to everyone who has donated to support OscarWatch development.
 | Gabriele                 | IK7FMQ         |
 | Gilles                   | F1EFW          |
 | Chris                    | KB3IAI         |
+| David                    | G0IIQ          |
 
 
 If you donate and would like to be listed here, let Peter know your name and callsign.
