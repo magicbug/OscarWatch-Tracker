@@ -152,6 +152,58 @@ public sealed class KenwoodTs790DriverTests
     }
 
     [Fact]
+    public void Forced_reselect_skips_dc_when_destination_is_already_sub()
+    {
+        var transport = new RecordingKenwoodCatTransport();
+        var driver = new KenwoodTs790Driver(transport);
+        driver.Open();
+        driver.SelectVfo(RigVfo.Main, force: true);
+        Assert.True(transport.DestinationIsSub);
+        transport.SentCommands.Clear();
+
+        driver.SelectVfo(RigVfo.Main, force: true);
+        Assert.Equal(145_900_000, driver.ReadFrequencyHz(RigVfo.Main));
+
+        Assert.Contains("DC;", transport.SentCommands);
+        Assert.DoesNotContain("DC1;", transport.SentCommands);
+        Assert.DoesNotContain("DC0;", transport.SentCommands);
+        Assert.Contains("FA;", transport.SentCommands);
+    }
+
+    [Fact]
+    public void Forced_reselect_sends_dc_again_when_the_radio_moved_to_main()
+    {
+        var transport = new RecordingKenwoodCatTransport();
+        var driver = new KenwoodTs790Driver(transport);
+        driver.Open();
+        driver.SelectVfo(RigVfo.Main, force: true);
+        transport.DestinationIsSub = false;
+        transport.SentCommands.Clear();
+
+        driver.SelectVfo(RigVfo.Main, force: true);
+
+        Assert.Contains("DC;", transport.SentCommands);
+        Assert.Contains("DC1;", transport.SentCommands);
+        Assert.True(transport.DestinationIsSub);
+    }
+
+    [Fact]
+    public void Forced_reselect_sets_destination_when_the_dc_query_fails()
+    {
+        var transport = new RecordingKenwoodCatTransport();
+        var driver = new KenwoodTs790Driver(transport);
+        driver.Open();
+        driver.SelectVfo(RigVfo.Main, force: true);
+        transport.FailDestinationQuery = true;
+        transport.SentCommands.Clear();
+
+        driver.SelectVfo(RigVfo.Main, force: true);
+
+        Assert.Contains("DC;", transport.SentCommands);
+        Assert.Contains("DC1;", transport.SentCommands);
+    }
+
+    [Fact]
     public void SetSplitOn_true_does_not_send_sp()
     {
         var transport = new RecordingKenwoodCatTransport();

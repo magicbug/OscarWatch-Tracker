@@ -37,7 +37,10 @@ internal sealed class RecordingKenwoodCatTransport : IKenwoodCatTransport
     public bool IsOpen { get; private set; }
 
     /// <summary>TS-790 destination: true when CTRL is on SUB (<c>DC1;</c>).</summary>
-    public bool DestinationIsSub { get; private set; }
+    public bool DestinationIsSub { get; set; }
+
+    /// <summary>When true, <c>DC;</c> returns no reply so a forced select falls back to a set.</summary>
+    public bool FailDestinationQuery { get; set; }
 
     private bool _ctrlOnSubReceiver;
 
@@ -89,7 +92,7 @@ internal sealed class RecordingKenwoodCatTransport : IKenwoodCatTransport
             "FB;" => KenwoodCatCodec.BuildSetFrequencyCommand('B', FbHz),
             "PC;" => $"PC{RfPowerWatts:D3};",
             "ID;" => $"ID{KenwoodTs790CatCodec.ModelId};",
-            "DC;" => DestinationIsSub ? "DC1;" : "DC0;",
+            "DC;" => FailDestinationQuery ? null : DestinationIsSub ? "DC1;" : "DC0;",
             _ when TryRememberPowerSet(normalized) => normalized,
             _ => KenwoodCatCodec.IsReadCommand(normalized) || KenwoodTs790CatCodec.IsReadCommand(normalized)
                 ? null

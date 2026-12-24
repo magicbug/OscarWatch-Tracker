@@ -72,7 +72,9 @@ public sealed class KenwoodTs790Driver : IRigDriver
         if (!_transport.IsOpen)
             return cached > 0 ? cached : null;
 
-        EnsureDestination(IsSubSide(vfo), force: true);
+        // The caller has usually just selected this side. Trust a matching cache so a
+        // dial poll does not send DC1; again after SelectVfo already confirmed SUB.
+        EnsureDestination(IsSubSide(vfo));
         EnsureVfoA();
         var reply = _transport.Transact(KenwoodTs790CatCodec.BuildReadFrequencyCommand(), _catDelayMs);
         if (reply is null || !KenwoodCatCodec.TryParseFrequencyHz(reply, out var hz) || hz <= 0)
@@ -313,10 +315,20 @@ public sealed class KenwoodTs790Driver : IRigDriver
             && RigSatModeHelper.AreDifferentMainSubBands(read.Value / 1000.0, targetHz / 1000.0);
     }
 
+    /// <summary>
+    /// Select MAIN or SUB. A forced call still confirms with <c>DC;</c> when the cache
+    /// already matches, and skips <c>DC0;</c> / <c>DC1;</c> if the radio is already there.
+    /// Repeating those set commands on every SSB dial poll makes the TS-790 beep.
+    /// </summary>
     private void EnsureDestination(bool sub, bool force = false)
     {
-        if (_destinationKnown && _destinationIsSub == sub && !force)
-            return;
+        if (_destinationKnown && _destinationIsSub == sub)
+        {
+            if (!force)
+                return;
+            if (TryReadDestination(out var current) && current == sub)
+                return;
+        }
 
         var cmd = sub
             ? KenwoodTs790CatCodec.BuildSelectSubCommand()
@@ -326,6 +338,21 @@ public sealed class KenwoodTs790Driver : IRigDriver
             _destinationIsSub = sub;
             _destinationKnown = true;
         }
+    }
+
+    private bool TryReadDestination(out bool isSub)
+    {
+        isSub = false;
+        if (!_transport.IsOpen)
+            return false;
+
+        var reply = _transport.Transact(KenwoodTs790CatCodec.BuildDestinationQuery(), _catDelayMs);
+        if (reply is null || !KenwoodTs790CatCodec.TryParseDestinationIsSub(reply, out isSub))
+            return false;
+
+        _destinationIsSub = isSub;
+        _destinationKnown = true;
+        return true;
     }
 
     private void EnsureVfoA()

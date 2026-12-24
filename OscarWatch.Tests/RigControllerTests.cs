@@ -416,6 +416,61 @@ public class RigControllerTests
     }
 
     [Fact]
+    public void Ts790_linear_dial_poll_does_not_resend_dc1_when_sub_is_already_selected()
+    {
+        var transport = new RecordingKenwoodCatTransport
+        {
+            FaHz = 145_950_000,
+            SubFaHz = 432_150_000
+        };
+        var driver = new KenwoodTs790Driver(transport, catDelayMs: 0);
+        var controller = new RigController(_ => driver);
+        var settings = new RigSettings
+        {
+            Enabled = true,
+            Type = RigType.KenwoodTs790,
+            Port = "COM1",
+            CatDelayMs = 0,
+            DopplerThresholdLinearHz = 50
+        };
+        var mode = new SatelliteTransponderMode
+        {
+            Type = "Mode B",
+            DownlinkKHz = 432_150,
+            UplinkKHz = 145_950,
+            DownlinkMode = "USB",
+            UplinkMode = "LSB",
+            Doppler = "REV"
+        };
+        var context = new RigTrackingContext
+        {
+            TrackState = new SatelliteTrackState
+            {
+                Name = "AO-07",
+                NoradId = "07530",
+                Subpoint = new GeoCoordinate(0, 0),
+                LookAngles = new LookAngles(180, 20, 800, 0)
+            },
+            Mode = mode,
+            Corrected = DopplerFrequencyCalculator.Compute(mode, 0, 0)
+        };
+
+        controller.Update(settings, context);
+        controller.DrainCommandQueueForTests();
+        Assert.True(transport.DestinationIsSub);
+        transport.SentCommands.Clear();
+
+        controller.Update(settings, context);
+        controller.DrainCommandQueueForTests();
+
+        Assert.Contains("FA;", transport.SentCommands);
+        Assert.Contains("DC;", transport.SentCommands);
+        Assert.DoesNotContain("DC1;", transport.SentCommands);
+        Assert.DoesNotContain("DC0;", transport.SentCommands);
+        controller.Dispose();
+    }
+
+    [Fact]
     public void Ts790_cross_band_pass_still_writes_main_and_sub()
     {
         var transport = new RecordingKenwoodCatTransport
