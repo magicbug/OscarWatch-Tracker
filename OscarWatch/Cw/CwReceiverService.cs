@@ -88,6 +88,7 @@ public sealed class CwReceiverService : ICwProbeReceiver, IDisposable
 
     private readonly CwAudioService _audio;
     private readonly Queue<float[]> _spectrumRows = new();
+    private float[]? _latestSpectrum;
     private readonly Queue<float[]> _baselineRows = new();
     private readonly object _probeGate = new();
     private readonly object _modelGate = new();
@@ -241,6 +242,18 @@ public sealed class CwReceiverService : ICwProbeReceiver, IDisposable
         }
     }
 
+    /// <summary>Copy the newest spectrum row without taking it from the desktop waterfall.</summary>
+    public bool TryCopyLatestSpectrum(Span<float> destination)
+    {
+        lock (_spectrumRows)
+        {
+            if (_latestSpectrum is null || destination.Length < _latestSpectrum.Length)
+                return false;
+            _latestSpectrum.CopyTo(destination);
+            return true;
+        }
+    }
+
     /// <summary>Forget the text decoded so far and start the next letter afresh.</summary>
     public void ResetDecoder() => _resetRequested = true;
 
@@ -284,6 +297,8 @@ public sealed class CwReceiverService : ICwProbeReceiver, IDisposable
         cts.Dispose();
         _cts = null;
         _worker = null;
+        lock (_spectrumRows)
+            _latestSpectrum = null;
     }
 
     private CwOnnxModel LoadModel()
@@ -585,7 +600,10 @@ public sealed class CwReceiverService : ICwProbeReceiver, IDisposable
         lock (_spectrumRows)
         {
             foreach (var row in rows)
+            {
                 _spectrumRows.Enqueue(row);
+                _latestSpectrum = row;
+            }
             while (_spectrumRows.Count > MaxQueuedSpectrumRows)
                 _spectrumRows.Dequeue();
         }

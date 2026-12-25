@@ -54,6 +54,7 @@ public partial class CwViewModel : ViewModelBase, IDisposable
     private bool _loadingDevices;
     private bool _syncingKeyerSettings;
     private bool _windowOpen;
+    private bool _remoteSessionHeld;
     private bool _disposed;
     private string? _lastError;
     private bool _startedByAuto;
@@ -248,6 +249,13 @@ public partial class CwViewModel : ViewModelBase, IDisposable
     [NotifyPropertyChangedFor(nameof(HasTelemetry))]
     private string _speedText = "";
 
+    /// <summary>Averaged sending speed in words per minute, or null when none is heard.</summary>
+    public double? SpeedWpm => double.IsFinite(_wpm) ? _wpm : null;
+
+    public bool DesktopWindowOpen => _windowOpen;
+
+    public bool RemoteSessionHeld => _remoteSessionHeld;
+
     public bool CanStart => !IsRunning;
 
     /// <summary>Start while stopped, Stop while listening.</summary>
@@ -355,11 +363,66 @@ public partial class CwViewModel : ViewModelBase, IDisposable
     public void OnWindowClosed()
     {
         _windowOpen = false;
-        _uiTimer.Stop();
         UpdateWaterfallTimerState();
         _cwKeyer.DetachHost(CwKeyerHost.Decoder);
-        StopReceiver();
+        if (!_remoteSessionHeld)
+        {
+            _uiTimer.Stop();
+            StopReceiver();
+        }
+
         _settings.RequestSave();
+    }
+
+    /// <summary>Keep CW listening and the keyer available while a Remote Link client is connected.</summary>
+    public void HoldRemoteSession()
+    {
+        if (_disposed)
+            return;
+
+        _remoteSessionHeld = true;
+        SyncKeyerSettingsFromConfig();
+        UpdateOwnStation();
+        if (!_watchingLogbook)
+        {
+            _watchingLogbook = true;
+            _logbookRepository.QsosChanged += OnLogbookQsosChanged;
+            _activeLogbook.Changed += OnActiveLogbookChanged;
+        }
+
+        _cwKeyer.AttachHost(CwKeyerHost.Remote);
+        _cwKeyer.Refresh(_tracker.GetCurrent());
+        _ = RefreshWorkedAsync();
+        if (!_uiTimer.IsEnabled)
+            _uiTimer.Start();
+    }
+
+    /// <summary>Drop the Remote Link hold. Listening stops only when the desktop window is also closed.</summary>
+    public void ReleaseRemoteSession(bool haltRemoteTransmit)
+    {
+        _remoteSessionHeld = false;
+        if (haltRemoteTransmit)
+            _cwKeyer.HaltFromRemote();
+        _cwKeyer.DetachHost(CwKeyerHost.Remote);
+        if (_windowOpen)
+            return;
+
+        _uiTimer.Stop();
+        if (IsRunning)
+            StopReceiver();
+    }
+
+    /// <summary>Start listening without opening the desktop CW window.</summary>
+    public void StartRemoteListen() => StartSession(automatic: false);
+
+    /// <summary>Stop listening. The desktop window owns Stop while it is open.</summary>
+    public bool TryStopRemoteListen()
+    {
+        if (_windowOpen)
+            return false;
+        if (IsRunning)
+            StopReceiver();
+        return true;
     }
 
     [RelayCommand(CanExecute = nameof(CanStart))]
@@ -1058,6 +1121,7 @@ public partial class CwViewModel : ViewModelBase, IDisposable
                 _wpm = double.IsFinite(_wpm) ? _wpm + SpeedAverageAlpha * (wpm - _wpm) : wpm;
                 _lastSpeedUtc = DateTime.UtcNow;
                 SpeedText = _l.Get("Cw.Speed", Math.Round(_wpm));
+                OnPropertyChanged(nameof(SpeedWpm));
             }
         });
 
@@ -1066,6 +1130,7 @@ public partial class CwViewModel : ViewModelBase, IDisposable
         _wpm = double.NaN;
         _lastSpeedUtc = DateTime.MinValue;
         SpeedText = "";
+        OnPropertyChanged(nameof(SpeedWpm));
     }
 
     private void OnReceiverFaulted(object? sender, Exception ex) =>

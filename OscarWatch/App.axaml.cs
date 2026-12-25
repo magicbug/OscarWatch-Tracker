@@ -93,7 +93,12 @@ public partial class App : Application
                     sp.GetRequiredService<ISettingsService>(),
                     sp.GetRequiredService<ILiveTrackerSnapshotProvider>(),
                     sp.GetRequiredService<FrequencyOverlayViewModel>(),
-                    sp.GetRequiredService<OscarWatch.Terminal.TerminalService>()));
+                    sp.GetRequiredService<OscarWatch.Terminal.TerminalService>()),
+                cwFactory: () => new OscarWatch.RemoteLink.RemoteCwConsole(
+                    sp.GetRequiredService<CwViewModel>(),
+                    sp.GetRequiredService<CwKeyerPanelViewModel>(),
+                    sp.GetRequiredService<OscarWatch.Cw.CwReceiverService>(),
+                    sp.GetRequiredService<OscarWatch.Services.QsoLogbookEntryBridge>()));
             return remote;
         });
         services.AddSingleton<IWsjtxUdpSender, UdpWsjtxSender>();

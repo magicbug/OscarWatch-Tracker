@@ -1,6 +1,6 @@
 # Remote Link phone app brief
 
-This brief is for an agent building a phone app that operates OscarWatch FT4/FT8 and OscarWatch Terminal remotely. The wire contract is [remote-link-protocol.md](remote-link-protocol.md). The phone agent does not need the Tracker source.
+This brief is for an agent building a phone app that operates OscarWatch FT4/FT8, OscarWatch Terminal and OscarWatch CW remotely. The wire contract is [remote-link-protocol.md](remote-link-protocol.md). The phone agent does not need the Tracker source.
 
 ## Role split
 
@@ -15,8 +15,9 @@ The shack PC owns:
 - TX audio tones
 - the transmit watchdog and Halt
 - Terminal modem, packet decode, macros, and Terminal PTT
+- CW decode, the CW keyer, and CW keying
 
-The phone shows what the shack reports and sends commands. The phone does not decode, generate FT4/FT8 or packet audio, or talk to the radio. Satellite selection, transponder selection and the frequency panel stay the same commands as FT4. Terminal does not have a second Doppler API.
+The phone shows what the shack reports and sends commands. The phone does not decode, generate FT4/FT8, packet or CW audio, or talk to the radio. Satellite selection, transponder selection and the frequency panel stay the same commands as FT4. Terminal and CW do not have a second Doppler API.
 
 ## Name
 
@@ -94,6 +95,24 @@ When `hello.capabilities.terminal` is true, add a Terminal operate screen:
 
 Show the shack macro labels and send `terminalSendMacro`. Do not hard-code QSO text and do not edit macros. Leave the Terminal map and Terminal settings (modem, soundcard, PTT, macros editor, APRS-IS, UHM, colours) on the shack PC.
 
+### CW
+
+When `hello.capabilities.cw` is true, add a CW operate screen:
+
+- Start and Stop. Holding Remote Link does not start CW. Send `cwStart`. Stop is refused while the desktop CW window is open.
+- Status, input level, tone, speed, Doppler, and the pending letters
+- Copy from `cwCopy`, with the same highlights as the shack: new call, new grid, worked, and your own call
+- CW waterfall from `cwWaterfall`. Shade the decode band and mark the tone. Tap a trace to send `cwTune` with that hertz. A reset control sends `cwResetTune`.
+- Keyer memories F1 to F12 from `cw.macros`, sent with `cwSendMacro` and `index`
+- Free text with `cwSendText`
+- Stop send with `cwStopSend`
+- Align and Undo when `canAlign` or `canUndoAlign` is true
+- WPM with `cwSetWpm`
+- Tap a callsign or locator to send `cwFill`. Log with `cwLogQso` when `canLog` is true. Filling a call may open the shack logbook.
+- Halt
+
+Show the shack macro labels. Do not hard-code QSO text and do not edit memories. Leave CW settings (input device, noise filter, keying route, memories editor) on the shack PC.
+
 Halt is always visible.
 
 Tap a decode to answer it with `answer` and that decode's `id`.
@@ -104,6 +123,7 @@ Tap the waterfall to set RX Hz. A separate control sets TX Hz.
 
 - Draw the FT4 waterfall from the 400 bins over 200–3000 Hz.
 - Draw the Terminal waterfall from the 400 bins over 300–3000 Hz, with marks at 1200 Hz and 2200 Hz.
+- Draw the CW waterfall from the 400 bins over 0–2000 Hz.
 - Mark RX and TX on the FT4 waterfall.
 - Show whether this phone is the controller or a watcher.
 - If the socket drops, show disconnected. Do not assume transmit stopped unless a later `modem` event says `txArmed` is false.
@@ -112,9 +132,9 @@ Tap the waterfall to set RX Hz. A separate control sets TX Hz.
 
 ## What the phone must not do
 
-- Do not generate FT4/FT8 or Terminal packet audio.
+- Do not generate FT4/FT8, Terminal packet or CW audio.
 - Do not talk CAT.
-- Do not key PTT directly. Commands such as `answer`, `cq`, `enableTx`, `sendReport`, `send73`, `tune`, `terminalSend`, `terminalSendMacro`, and `terminalSendPosition` ask the shack modem to transmit, and the shack modem keys PTT.
+- Do not key PTT directly. Commands such as `answer`, `cq`, `enableTx`, `sendReport`, `send73`, `tune`, `terminalSend`, `terminalSendMacro`, `terminalSendPosition`, `cwSendMacro`, `cwSendText`, and `cwAlign` ask the shack to transmit, and the shack keys the radio.
 - Do not reuse Satellite Link.
 - Do not assume transmit has stopped after a dropped socket unless `modem.txArmed` is false.
 
@@ -126,17 +146,18 @@ Tap the waterfall to set RX Hz. A separate control sets TX Hz.
 - Radio setup
 - Logbook editing. `logQso` only logs the current contact
 - Terminal map and Terminal settings
+- CW settings, the input device, and the keyer memories editor
 - Rotator jog
 
 ## Framing
 
 Messages are UTF-8 JSON text frames. Each object has `type`, `version` (`1`), and `timestampUtc`. Property names are camelCase. Ignore unknown fields.
 
-Server events: `hello`, `station`, `satellites`, `transponders`, `frequency`, `passAlert`, `modem`, `decode`, `waterfall`, `callAlert`, `terminal`, `terminalMessage`, `terminalStations`, `terminalWaterfall`, `ok`, `error`, `pong`.
+Server events: `hello`, `station`, `satellites`, `transponders`, `frequency`, `passAlert`, `modem`, `decode`, `waterfall`, `callAlert`, `terminal`, `terminalMessage`, `terminalStations`, `terminalWaterfall`, `cw`, `cwCopy`, `cwWaterfall`, `ok`, `error`, `pong`.
 
-Client commands: `auth`, `ping`, `claimControl`, `startSession`, `stopSession`, `selectSatellite`, `selectTransponder`, `setPassScheduled`, `setStandby`, `setRxHz`, `setTxHz`, `setHoldTx`, `answer`, `cq`, `enableTx`, `halt`, `setEvenSlot`, `setAutoReply`, `clearDecodes`, `setCqModifier`, `sendReport`, `send73`, `pounce`, `cancelPounce`, `tune`, `setTxMessage`, `setSkipRrr`, `logQso`, `decodeAgain`, `setBlockedCallsigns`, `setTxLevel`, `setCallAlert`, `setOperatingStyle`, `setDopplerStrategy`, `setOffsetLeg`, `setOffset`, `nudgeOffset`, `storeOffset`, `selectCtcss`, `setPassbandVisible`, `nudgePassband`, `tunePassband`, `setDualRadioSwap`, `setLeadTuningVisible`, `setLeadTuning`, `reportSatelliteStatus`, `setMoonMode`, `setMoonBand`, `setMoonRadioMode`, `setMoonTab`, `setMoonSetup`, `setMoonLargeDigits`, `terminalConnect`, `terminalDisconnect`, `terminalSend`, `terminalSendMacro`, `terminalSendPosition`, `terminalLogCall`, `setTerminalFormat`, `setTerminalTxDelay`.
+Client commands: `auth`, `ping`, `claimControl`, `startSession`, `stopSession`, `selectSatellite`, `selectTransponder`, `setPassScheduled`, `setStandby`, `setRxHz`, `setTxHz`, `setHoldTx`, `answer`, `cq`, `enableTx`, `halt`, `setEvenSlot`, `setAutoReply`, `clearDecodes`, `setCqModifier`, `sendReport`, `send73`, `pounce`, `cancelPounce`, `tune`, `setTxMessage`, `setSkipRrr`, `logQso`, `decodeAgain`, `setBlockedCallsigns`, `setTxLevel`, `setCallAlert`, `setOperatingStyle`, `setDopplerStrategy`, `setOffsetLeg`, `setOffset`, `nudgeOffset`, `storeOffset`, `selectCtcss`, `setPassbandVisible`, `nudgePassband`, `tunePassband`, `setDualRadioSwap`, `setLeadTuningVisible`, `setLeadTuning`, `reportSatelliteStatus`, `setMoonMode`, `setMoonBand`, `setMoonRadioMode`, `setMoonTab`, `setMoonSetup`, `setMoonLargeDigits`, `terminalConnect`, `terminalDisconnect`, `terminalSend`, `terminalSendMacro`, `terminalSendPosition`, `terminalLogCall`, `setTerminalFormat`, `setTerminalTxDelay`, `cwStart`, `cwStop`, `cwClear`, `cwTune`, `cwResetTune`, `cwSendMacro`, `cwSendText`, `cwStopSend`, `cwAlign`, `cwUndoAlign`, `cwSetWpm`, `cwFill`, `cwLogQso`.
 
-On connect the server sends a snapshot of station, satellites, transponders, modem, recent decodes, and waterfall history. When Terminal is available it also sends Terminal state, recent Terminal messages, stations, and the Terminal waterfall.
+On connect the server sends a snapshot of station, satellites, transponders, modem, recent decodes, and waterfall history. When Terminal is available it also sends Terminal state, recent Terminal messages, stations, and the Terminal waterfall. When CW is available it also sends CW state, the copy, and the CW waterfall.
 
 Decode fields: `id`, `slotUtc`, `text`, `freqHz`, `timeSec`, `dtSec`, `snrDb`, `callTo`, `callDe`, `extra`, `isOwnEcho`, `isTransmitted`, `isApriori`, `isRejected`, `addressedToMe`, `highlight`.
 

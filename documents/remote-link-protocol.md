@@ -73,7 +73,7 @@ The first client message must be `auth`, sent within 5 seconds of the WebSocket 
 
 If the token is wrong, the server sends `error` with code `unauthorized` and closes the socket. If `auth` does not arrive in time, the server sends `error` with code `authTimeout` and closes the socket. Any other first message is rejected the same way.
 
-On success the server sends `hello`, then a snapshot: `station`, `satellites`, `transponders`, `frequency`, `modem`, `decode`, and `waterfall`. When Terminal is available the snapshot also includes `terminal`, `terminalMessage`, `terminalStations`, and `terminalWaterfall`.
+On success the server sends `hello`, then a snapshot: `station`, `satellites`, `transponders`, `frequency`, `modem`, `decode`, and `waterfall`. When Terminal is available the snapshot also includes `terminal`, `terminalMessage`, `terminalStations`, and `terminalWaterfall`. When CW is available the snapshot also includes `cw`, `cwCopy`, and `cwWaterfall`.
 
 ### Control lock
 
@@ -109,7 +109,8 @@ The client sends `ping` about every 5 seconds. The server answers `pong`. If an 
     "operate": true,
     "relay": false,
     "audio": false,
-    "terminal": true
+    "terminal": true,
+    "cw": true
   },
   "waterfall": {
     "minHz": 200,
@@ -133,6 +134,7 @@ The client sends `ping` about every 5 seconds. The server answers `pong`. If an 
 | `capabilities.relay` | boolean | `false` in version 1. Reserved for a later relay |
 | `capabilities.audio` | boolean | `false` in version 1. Reserved for later RX listen audio |
 | `capabilities.terminal` | boolean | `true` when OscarWatch Terminal can be operated over Remote Link |
+| `capabilities.cw` | boolean | `true` when OscarWatch CW can be operated over Remote Link |
 
 ### station
 
@@ -824,6 +826,46 @@ Packet waterfall, separate from the FT4 `waterfall` event. 400 columns, 300 to 3
 }
 ```
 
+### cw
+
+OscarWatch CW operate state. Sent on connect and when the state changes. Holding a Remote Link session does not start CW. The phone sends `cwStart`. Connecting a phone does not open the desktop CW window.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `running` | boolean | The CW decoder is listening |
+| `desktopWindowOpen` | boolean | The desktop CW window is open |
+| `status` | string | Status line |
+| `pendingText` | string | Letters the decoder may still revise |
+| `inputLevel` | number | Input level, 0 to 1 |
+| `toneHz` | number | Strongest steady note, hertz |
+| `toneOutOfBand` | boolean | The note is outside the decode band |
+| `speedWpm` | number | Sending speed heard, words per minute |
+| `dopplerText` | string | Doppler line |
+| `bandOffsetHz` | number | Decode-band offset from 400 to 1200 Hz |
+| `bandMinHz` | number | Home decode-band low edge, currently 400 |
+| `bandMaxHz` | number | Home decode-band high edge, currently 1200 |
+| `waterfallAvailable` | boolean | CW waterfall rows are being produced |
+| `keyerEnabled` | boolean | The CW keyer is enabled in settings |
+| `keyerVisible` | boolean | The keyer can send now: enabled, and the station is in CW |
+| `wpm` | integer | Keyer speed |
+| `sending` | boolean | A macro, keyboard text, or alignment is transmitting |
+| `aligning` | boolean | Uplink alignment is running |
+| `canAlign` | boolean | Align can start |
+| `canUndoAlign` | boolean | The last alignment can be undone |
+| `alignStatus` | string | Align button status or refusal |
+| `theirCall` | string | Callsign in the logbook entry |
+| `theirGrid` | string | Grid in the logbook entry |
+| `canLog` | boolean | The current entry can be logged |
+| `macros` | array | Twelve keyer memories: `index` 0 to 11, `label`, `text` |
+
+### cwCopy
+
+The settled CW copy. Sent on connect with `replace` true, and again with `replace` true when the copy changes. Each line has `stamp` and `words`. Each word has `text` and `highlight`: `none`, `newCall`, `workedCall`, `newGrid`, `workedGrid`, or `you`. A callsign or locator also has `link` (`call` or `grid`) and `value`.
+
+### cwWaterfall
+
+CW waterfall, separate from the FT4 `waterfall` event. 400 columns, 0 to 2000 Hz, `u8-db-base64`, 40 dB range. Shade the decode band from `bandMinHz + bandOffsetHz` to `bandMaxHz + bandOffsetHz`, and mark `toneHz`. Rows are droppable and arrive about 5 times a second while CW is listening.
+
 ### ok
 
 ```json
@@ -836,7 +878,7 @@ Packet waterfall, separate from the FT4 `waterfall` event. 400 columns, 300 to 3
 }
 ```
 
-A successful `logQso` or `terminalLogCall` also includes `loggedCall`, the callsign that was written to the logbook.
+A successful `logQso`, `terminalLogCall`, or `cwLogQso` also includes `loggedCall`, the callsign that was written to the logbook.
 
 ### error
 
@@ -864,7 +906,7 @@ A successful `logQso` or `terminalLogCall` also includes `loggedCall`, the calls
 | `modemUnavailable` | The modem could not start |
 | `decodeNotFound` | `decodeId` is not in the current decode list |
 | `blocked` | The shack refused the command, for example transmit is not allowed on this transponder |
-| `desktopWindowOpen` | `stopSession` or `terminalDisconnect` was refused because the matching desktop window is open |
+| `desktopWindowOpen` | `stopSession`, `terminalDisconnect`, or `cwStop` was refused because the matching desktop window is open |
 | `busy` | The server could not complete the command |
 | `disabled` | Remote Link was turned off |
 | `satelliteNotFound` | `noradId` is not a tracked satellite |
@@ -1221,6 +1263,110 @@ Log a Terminal contact. Success is `ok` with `loggedCall`.
 
 `seconds` is 0 to 60.
 
+### cwStart
+
+Start CW listening if it is not already running. The desktop CW window does not need to be open. Holding a Remote Link session does not start CW.
+
+```json
+{ "type": "cwStart", "version": 1, "timestampUtc": "2026-12-25T13:20:11.000Z", "requestId": "c1" }
+```
+
+### cwStop
+
+Stop CW listening. Refused with `desktopWindowOpen` while the desktop CW window is open.
+
+```json
+{ "type": "cwStop", "version": 1, "timestampUtc": "2026-12-25T13:20:11.000Z", "requestId": "c2" }
+```
+
+### cwClear
+
+Clear the copy.
+
+```json
+{ "type": "cwClear", "version": 1, "timestampUtc": "2026-12-25T13:20:11.000Z", "requestId": "c3" }
+```
+
+### cwTune
+
+Decode the note at `hz` on the CW waterfall. `hz` is 0 to 2000.
+
+```json
+{ "type": "cwTune", "version": 1, "timestampUtc": "2026-12-25T13:20:11.000Z", "requestId": "c4", "hz": 800 }
+```
+
+### cwResetTune
+
+Put the decode band back to 400 to 1200 Hz.
+
+```json
+{ "type": "cwResetTune", "version": 1, "timestampUtc": "2026-12-25T13:20:11.000Z", "requestId": "c5" }
+```
+
+### cwSendMacro
+
+Send keyer memory `index`, 0 for F1 and 11 for F12. The shack expands the macros from the logbook entry.
+
+```json
+{ "type": "cwSendMacro", "version": 1, "timestampUtc": "2026-12-25T13:20:11.000Z", "requestId": "c6", "index": 0 }
+```
+
+### cwSendText
+
+Type free text on the shared CW keyboard. The desktop keyboard window does not open. `text` is 200 characters or fewer.
+
+```json
+{ "type": "cwSendText", "version": 1, "timestampUtc": "2026-12-25T13:20:11.000Z", "requestId": "c7", "text": "TU" }
+```
+
+### cwStopSend
+
+Stop a macro, keyboard send, or alignment.
+
+```json
+{ "type": "cwStopSend", "version": 1, "timestampUtc": "2026-12-25T13:20:11.000Z", "requestId": "c8" }
+```
+
+### cwAlign
+
+Start automatic uplink alignment. The same safety caps as the shack Align button apply.
+
+```json
+{ "type": "cwAlign", "version": 1, "timestampUtc": "2026-12-25T13:20:11.000Z", "requestId": "c9" }
+```
+
+### cwUndoAlign
+
+Undo the last uplink alignment.
+
+```json
+{ "type": "cwUndoAlign", "version": 1, "timestampUtc": "2026-12-25T13:20:11.000Z", "requestId": "c10" }
+```
+
+### cwSetWpm
+
+Set the keyer speed. `wpm` is 5 to 60.
+
+```json
+{ "type": "cwSetWpm", "version": 1, "timestampUtc": "2026-12-25T13:20:11.000Z", "requestId": "c11", "wpm": 22 }
+```
+
+### cwFill
+
+Put a callsign or locator into the logbook entry. If the logbook is closed, OscarWatch opens it. `call` and `locator` may be sent together or alone.
+
+```json
+{ "type": "cwFill", "version": 1, "timestampUtc": "2026-12-25T13:20:11.000Z", "requestId": "c12", "call": "G4ABC", "locator": "IO91" }
+```
+
+### cwLogQso
+
+Log the current logbook entry. The `ok` includes `loggedCall` only after OscarWatch has written the contact.
+
+```json
+{ "type": "cwLogQso", "version": 1, "timestampUtc": "2026-12-25T13:20:11.000Z", "requestId": "c13" }
+```
+
 ## Timing
 
 | Mode | Slot | Burst | Early decode |
@@ -1230,7 +1376,7 @@ Log a Terminal contact. Success is `ok` with `loggedCall`.
 
 The modem protocol follows the transponder selected on the shack PC. The phone chooses FT4 or FT8 by selecting an FT4 or FT8 transponder with `selectTransponder`.
 
-Waterfall rows are about 5 a second. Terminal packet waterfall rows are also about 5 a second while the built-in modem is connected.
+Waterfall rows are about 5 a second. Terminal packet waterfall rows are also about 5 a second while the built-in modem is connected. CW waterfall rows are also about 5 a second while CW is listening.
 
 `terminalSend`, `terminalSendMacro` and `terminalSendPosition` can wait for send delay and a clear channel. The `ok` or `error` arrives when that send finishes. Other commands, including `halt` and `ping`, are still accepted meanwhile.
 
@@ -1243,9 +1389,12 @@ Waterfall rows are about 5 a second. Terminal packet waterfall rows are also abo
 - The shack FT4 watchdog still applies.
 - Terminal keeps its below-horizon block, radio TX timeout and transmit watchdog.
 - Halt unkeys Terminal and drops a queued remote Terminal send, even from a watcher.
+- Halt also stops a CW macro, keyboard send, or alignment, even from a watcher.
 - If the controlling client disconnects, or Remote Link is turned off, OscarWatch unkeys Terminal only when Remote Link started that Terminal transmit.
+- If the controlling client disconnects after Remote Link started a CW send or alignment, OscarWatch stops that CW transmit.
 - Closing the desktop Terminal window does not stop a Terminal session that Remote Link is holding. The last Remote Link client, or turning Remote Link off, releases that hold. If the desktop window is closed, Terminal then stops.
-- FT4 and Terminal can both be running. They share the shack soundcard. Halt is the safety stop.
+- Closing the desktop CW window does not stop CW listening that Remote Link is holding. The last Remote Link client, or turning Remote Link off, releases that hold. If the desktop window is closed, CW then stops.
+- FT4, Terminal and CW can share the shack soundcard. Halt is the safety stop.
 
 ## Later extensions
 

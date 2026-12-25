@@ -19,7 +19,8 @@ namespace OscarWatch.ViewModels;
 public enum CwKeyerHost
 {
     Logbook,
-    Decoder
+    Decoder,
+    Remote
 }
 
 /// <summary>
@@ -58,7 +59,7 @@ public sealed partial class CwKeyerPanelViewModel : ObservableObject
         _uplinkAlign = uplinkAlign;
 
         for (var i = 0; i < CwKeyerSettings.MessageCount; i++)
-            CwButtons.Add(new CwMacroButtonViewModel(i, SendCwMacro));
+            CwButtons.Add(new CwMacroButtonViewModel(i, slot => { SendCwMacro(slot); }));
 
         _cwKeyer.Finished += OnCwKeyerFinished;
         if (_uplinkAlign is not null)
@@ -141,6 +142,85 @@ public sealed partial class CwKeyerPanelViewModel : ObservableObject
             StopCw();
         else
             _cwKeyer.ReleasePort();
+    }
+
+    /// <summary>Send one macro slot for Remote Link. Index is 0 for F1.</summary>
+    public string? SendMacroFromRemote(int slot)
+    {
+        Refresh(_tracker.GetCurrent());
+        if (!ShowCwKeyer)
+            return "The CW keyer is not available. Enable it and put the frequency panel on CW.";
+        if (slot < 0 || slot >= CwButtons.Count)
+            return "index must be from 0 to 11.";
+        if (!CwButtons[slot].HasMessage)
+            return $"F{slot + 1} is empty.";
+
+        return SendCwMacro(slot)
+            ? null
+            : (string.IsNullOrWhiteSpace(StatusText) ? "The CW message was not sent." : StatusText);
+    }
+
+    /// <summary>Type free text on the shared CW keyboard without opening the desktop keyboard window.</summary>
+    public string? TypeFromRemote(string text)
+    {
+        Refresh(_tracker.GetCurrent());
+        if (!ShowCwKeyer)
+            return "The CW keyer is not available. Enable it and put the frequency panel on CW.";
+        if (string.IsNullOrWhiteSpace(text))
+            return "text is required.";
+
+        if (_keyboard is null)
+        {
+            _keyboard = new CwKeyboardViewModel(_cwKeyer, BuildCwContext, _l);
+            _keyboard.CloseRequested += OnKeyboardCloseRequested;
+            _keyboard.SaveQsoRequested += OnKeyboardSaveQsoRequested;
+            _keyboard.SessionActive += OnKeyboardSessionActive;
+            KeyboardOpen = true;
+        }
+
+        var started = _keyboard.EnsureSession();
+        if (started != CwKeyerStartResult.Started)
+            return DescribeCwStartFailure(started);
+
+        _keyboard.TypeText(text);
+        CwSending = true;
+        return null;
+    }
+
+    /// <summary>Stop a remote or desktop CW send, keyboard, or alignment.</summary>
+    public void HaltFromRemote()
+    {
+        if (IsAligning)
+            _uplinkAlign?.Abort();
+        if (KeyboardOpen && _keyboard is not null)
+            _keyboard.Abort();
+        if (_cwKeyer.IsSending)
+            _cwKeyer.Stop();
+        CwSending = false;
+        SetActiveCwSlot(-1);
+        StatusText = _l.Get("Logbook.Cw.Status.Stopped");
+    }
+
+    public string? AlignFromRemote()
+    {
+        Refresh(_tracker.GetCurrent());
+        if (!CanAlignUplink())
+            return string.IsNullOrWhiteSpace(AlignButtonToolTip) ? "Uplink alignment is not available." : AlignButtonToolTip;
+        AlignUplink();
+        return IsAligning ? null : (string.IsNullOrWhiteSpace(StatusText) ? "Uplink alignment did not start." : StatusText);
+    }
+
+    public string? UndoAlignFromRemote()
+    {
+        if (!CanUndoAlign)
+            return "There is no uplink alignment to undo.";
+        UndoAlign();
+        return null;
+    }
+
+    public void SetWpmFromRemote(int wpm)
+    {
+        CwWpm = CwKeyerSettings.ClampWpm(wpm);
     }
 
     /// <summary>
@@ -566,10 +646,10 @@ public sealed partial class CwKeyerPanelViewModel : ObservableObject
                 string.Join(", ", expansion.UnknownTokens.Select(t => "{" + t + "}")));
     }
 
-    private void SendCwMacro(int slot)
+    private bool SendCwMacro(int slot)
     {
         if (slot < 0 || slot >= CwButtons.Count)
-            return;
+            return false;
 
         if (IsAligning)
             _uplinkAlign?.Abort();
@@ -577,7 +657,7 @@ public sealed partial class CwKeyerPanelViewModel : ObservableObject
         if (KeyboardOpen)
         {
             AppendMacroToKeyboard(slot);
-            return;
+            return _cwKeyer.IsSending || CwSending;
         }
 
         var button = CwButtons[slot];
@@ -589,10 +669,11 @@ public sealed partial class CwKeyerPanelViewModel : ObservableObject
                 if (CwSending)
                     StopCw();
                 _ = SaveQsoFromCwAsync(showResult: true);
+                return true;
             }
-            else
-                StatusText = _l.Get("Logbook.Cw.Status.Empty", button.KeyName);
-            return;
+
+            StatusText = _l.Get("Logbook.Cw.Status.Empty", button.KeyName);
+            return false;
         }
 
         var result = _cwKeyer.Send(slot, expansion.Message, expansion.SaveQso);
@@ -601,7 +682,7 @@ public sealed partial class CwKeyerPanelViewModel : ObservableObject
             CwSending = false;
             SetActiveCwSlot(-1);
             StatusText = DescribeCwStartFailure(result);
-            return;
+            return false;
         }
 
         CwSending = true;
@@ -613,6 +694,7 @@ public sealed partial class CwKeyerPanelViewModel : ObservableObject
                 button.KeyName,
                 expansion.Message.DisplayText,
                 string.Join(", ", expansion.UnknownTokens.Select(t => "{" + t + "}")));
+        return true;
     }
 
     private string DescribeCwStartFailure(CwKeyerStartResult result)

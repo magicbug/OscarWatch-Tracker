@@ -20,6 +20,10 @@ public static class RemoteLinkProtocol
     public const double TerminalWaterfallRangeDb = 25;
     public const int TerminalMessageSnapshotRows = 200;
     public const int TerminalMessageMaxLength = 67;
+    public const double CwWaterfallMinHz = 0;
+    public const double CwWaterfallMaxHz = 2000;
+    public const double CwWaterfallRangeDb = 40;
+    public const int CwTextMaxLength = 200;
     public const double MinAudioHz = 200;
     public const double MaxAudioHz = 3000;
 
@@ -103,6 +107,22 @@ public static class RemoteLinkProtocol
         public const string SetMoonTab = "setMoonTab";
         public const string SetMoonSetup = "setMoonSetup";
         public const string SetMoonLargeDigits = "setMoonLargeDigits";
+        public const string Cw = "cw";
+        public const string CwCopy = "cwCopy";
+        public const string CwWaterfall = "cwWaterfall";
+        public const string CwStart = "cwStart";
+        public const string CwStop = "cwStop";
+        public const string CwClear = "cwClear";
+        public const string CwTune = "cwTune";
+        public const string CwResetTune = "cwResetTune";
+        public const string CwSendMacro = "cwSendMacro";
+        public const string CwSendText = "cwSendText";
+        public const string CwStopSend = "cwStopSend";
+        public const string CwAlign = "cwAlign";
+        public const string CwUndoAlign = "cwUndoAlign";
+        public const string CwSetWpm = "cwSetWpm";
+        public const string CwFill = "cwFill";
+        public const string CwLogQso = "cwLogQso";
     }
 
     public static class Errors
@@ -237,7 +257,20 @@ public static class RemoteLinkProtocol
         Types.TerminalSendPosition or
         Types.TerminalLogCall or
         Types.SetTerminalFormat or
-        Types.SetTerminalTxDelay;
+        Types.SetTerminalTxDelay or
+        Types.CwStart or
+        Types.CwStop or
+        Types.CwClear or
+        Types.CwTune or
+        Types.CwResetTune or
+        Types.CwSendMacro or
+        Types.CwSendText or
+        Types.CwStopSend or
+        Types.CwAlign or
+        Types.CwUndoAlign or
+        Types.CwSetWpm or
+        Types.CwFill or
+        Types.CwLogQso;
 
     public static bool RequiresControl(string? type) => type is
         Types.StartSession or
@@ -295,7 +328,20 @@ public static class RemoteLinkProtocol
         Types.TerminalSendPosition or
         Types.TerminalLogCall or
         Types.SetTerminalFormat or
-        Types.SetTerminalTxDelay;
+        Types.SetTerminalTxDelay or
+        Types.CwStart or
+        Types.CwStop or
+        Types.CwClear or
+        Types.CwTune or
+        Types.CwResetTune or
+        Types.CwSendMacro or
+        Types.CwSendText or
+        Types.CwStopSend or
+        Types.CwAlign or
+        Types.CwUndoAlign or
+        Types.CwSetWpm or
+        Types.CwFill or
+        Types.CwLogQso;
 
     public static bool IsAudioHz(double hz) =>
         double.IsFinite(hz) && hz >= MinAudioHz && hz <= MaxAudioHz;
@@ -424,11 +470,14 @@ public sealed class RemoteLinkMessage
     public RemoteLinkTerminalState? Terminal { get; set; }
     public List<RemoteLinkTerminalMessage>? TerminalMessages { get; set; }
     public List<RemoteLinkTerminalStation>? TerminalStations { get; set; }
+    public RemoteLinkCwState? Cw { get; set; }
+    public List<RemoteLinkCwCopyLine>? CwCopy { get; set; }
     public string? To { get; set; }
     public string? Call { get; set; }
     public string? Format { get; set; }
     public int? Index { get; set; }
     public int? Seconds { get; set; }
+    public int? Wpm { get; set; }
     public string? Style { get; set; }
     public string? Strategy { get; set; }
     public string? Leg { get; set; }
@@ -462,6 +511,7 @@ public sealed class RemoteLinkCapabilities
     public bool Relay { get; set; }
     public bool Audio { get; set; }
     public bool Terminal { get; set; }
+    public bool Cw { get; set; }
 }
 
 public sealed class RemoteLinkWaterfallInfo

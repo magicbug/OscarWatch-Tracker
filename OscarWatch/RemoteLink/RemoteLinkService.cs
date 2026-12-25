@@ -27,6 +27,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
 
     private readonly Func<IRemoteFt4Console> _consoleFactory;
     private readonly Func<IRemoteTerminalConsole>? _terminalFactory;
+    private readonly Func<IRemoteCwConsole>? _cwFactory;
     private readonly ISettingsService? _settingsService;
     private readonly object _gate = new();
     private readonly SemaphoreSlim _lifecycle = new(1, 1);
@@ -35,6 +36,8 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
     private readonly Queue<RemoteLinkWaterfallRow> _waterfall = new();
     private readonly object _terminalWaterfallGate = new();
     private readonly Queue<RemoteLinkWaterfallRow> _terminalWaterfall = new();
+    private readonly object _cwWaterfallGate = new();
+    private readonly Queue<RemoteLinkWaterfallRow> _cwWaterfall = new();
 
     private RemoteLinkSettings _settings = new();
     private TcpListener? _listener;
@@ -43,18 +46,24 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
     private Task? _pump;
     private IRemoteFt4Console? _console;
     private IRemoteTerminalConsole? _terminal;
+    private IRemoteCwConsole? _cw;
     private string? _lastError;
     private string? _controllerId;
     private bool _remoteArmed;
     private bool _remotePounce;
     private bool _remoteHeld;
     private bool _remoteTerminalArmed;
+    private bool _remoteCwArmed;
     private int _applyGeneration;
     private long _waterfallSeq;
     private long _terminalWaterfallSeq;
     private long _lastTerminalMessageId;
     private double _noiseFloorDb = double.NaN;
     private double _terminalNoiseFloorDb = double.NaN;
+    private double _cwNoiseFloorDb = double.NaN;
+    private long _cwWaterfallSeq;
+    private string? _lastCwSignature;
+    private string? _lastCwCopySignature;
     private string? _lastStationSignature;
     private string? _lastDecodeSignature;
     private DateTime _lastStationUtc = DateTime.MinValue;
@@ -62,11 +71,13 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
     public RemoteLinkService(
         Func<IRemoteFt4Console> consoleFactory,
         ISettingsService? settingsService = null,
-        Func<IRemoteTerminalConsole>? terminalFactory = null)
+        Func<IRemoteTerminalConsole>? terminalFactory = null,
+        Func<IRemoteCwConsole>? cwFactory = null)
     {
         _consoleFactory = consoleFactory;
         _settingsService = settingsService;
         _terminalFactory = terminalFactory;
+        _cwFactory = cwFactory;
     }
 
     public event Action? StateChanged;
@@ -360,7 +371,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         _clients.Clear();
 
         if (haltRemote)
-            ReleaseConsole(haltRemote: _remoteArmed || _remotePounce || _remoteTerminalArmed);
+            ReleaseConsole(haltRemote: _remoteArmed || _remotePounce || _remoteTerminalArmed || _remoteCwArmed);
 
         lock (_gate)
         {
@@ -369,6 +380,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             _remotePounce = false;
             _remoteHeld = false;
             _remoteTerminalArmed = false;
+            _remoteCwArmed = false;
         }
 
         lock (_waterfallGate)
@@ -384,6 +396,14 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         }
 
         _lastTerminalMessageId = 0;
+        lock (_cwWaterfallGate)
+        {
+            _cwWaterfall.Clear();
+            _cwNoiseFloorDb = double.NaN;
+        }
+
+        _lastCwSignature = null;
+        _lastCwCopySignature = null;
 
         _lastStationSignature = null;
         _lastDecodeSignature = null;
@@ -501,6 +521,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             console.HoldRemoteSession();
             TryTerminal()?.HoldRemoteSession();
             TryTerminal()?.RefreshProfile();
+            TryCw()?.HoldRemoteSession();
             lock (_gate)
                 _remoteHeld = true;
 
@@ -548,10 +569,11 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         {
             if (_controllerId == session.Id)
             {
-                halt = _remoteArmed || _remotePounce || _remoteTerminalArmed;
+                halt = _remoteArmed || _remotePounce || _remoteTerminalArmed || _remoteCwArmed;
                 _remoteArmed = false;
                 _remotePounce = false;
                 _remoteTerminalArmed = false;
+                _remoteCwArmed = false;
                 _controllerId = _clients.Values.FirstOrDefault(c => c.Authenticated && c.WantControl)?.Id;
             }
             else
@@ -568,6 +590,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         {
             SafeConsole(c => c.Halt());
             SafeTerminal(t => t.Halt());
+            SafeCw(c => c.Halt());
         }
         if (release)
             ReleaseConsole(haltRemote: false);
@@ -628,12 +651,19 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             return;
         }
 
+        if (message.Type == RemoteLinkProtocol.Types.CwLogQso)
+        {
+            _ = FinishCwLogAsync(session, message);
+            return;
+        }
+
         try
         {
             var result = Execute(session, message);
             ReplyCommand(session, message, result);
             PublishModemToAll();
             PublishTerminalToAll();
+            PublishCwToAll();
             if (result.Success)
             {
                 var console = Console();
@@ -660,6 +690,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             ReplyCommand(session, message, result);
             PublishModemToAll();
             PublishTerminalToAll();
+            PublishCwToAll();
         }
         catch (Exception ex)
         {
@@ -749,8 +780,12 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
                 return Arm(console.EnableTx(true));
             case RemoteLinkProtocol.Types.Halt:
                 SafeTerminal(t => t.Halt());
+                SafeCw(c => c.Halt());
                 lock (_gate)
+                {
                     _remoteTerminalArmed = false;
+                    _remoteCwArmed = false;
+                }
                 return Disarm(console.Halt());
             case RemoteLinkProtocol.Types.TerminalConnect:
             {
@@ -770,6 +805,52 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
                     return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "seconds is required.");
                 return TryTerminal()?.SetTxDelay(seconds)
                     ?? RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "Terminal is not available.");
+            case RemoteLinkProtocol.Types.CwStart:
+                return TryCw()?.Start()
+                    ?? RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "CW is not available.");
+            case RemoteLinkProtocol.Types.CwStop:
+                return TryCw()?.Stop()
+                    ?? RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "CW is not available.");
+            case RemoteLinkProtocol.Types.CwClear:
+                return TryCw()?.Clear()
+                    ?? RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "CW is not available.");
+            case RemoteLinkProtocol.Types.CwTune:
+                if (message.Hz is not double cwHz)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "hz is required.");
+                return TryCw()?.Tune(cwHz)
+                    ?? RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "CW is not available.");
+            case RemoteLinkProtocol.Types.CwResetTune:
+                return TryCw()?.ResetTune()
+                    ?? RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "CW is not available.");
+            case RemoteLinkProtocol.Types.CwSendMacro:
+                if (message.Index is not int cwIndex)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "index is required.");
+                return ArmCw(TryCw()?.SendMacro(cwIndex)
+                    ?? RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "CW is not available."));
+            case RemoteLinkProtocol.Types.CwSendText:
+                if (string.IsNullOrWhiteSpace(message.Text))
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "text is required.");
+                return ArmCw(TryCw()?.SendText(message.Text)
+                    ?? RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "CW is not available."));
+            case RemoteLinkProtocol.Types.CwStopSend:
+                lock (_gate)
+                    _remoteCwArmed = false;
+                return TryCw()?.StopSend()
+                    ?? RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "CW is not available.");
+            case RemoteLinkProtocol.Types.CwAlign:
+                return ArmCw(TryCw()?.Align()
+                    ?? RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "CW is not available."));
+            case RemoteLinkProtocol.Types.CwUndoAlign:
+                return TryCw()?.UndoAlign()
+                    ?? RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "CW is not available.");
+            case RemoteLinkProtocol.Types.CwSetWpm:
+                if (message.Wpm is not int wpm)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "wpm is required.");
+                return TryCw()?.SetWpm(wpm)
+                    ?? RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "CW is not available.");
+            case RemoteLinkProtocol.Types.CwFill:
+                return TryCw()?.Fill(message.Call, message.Locator)
+                    ?? RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "CW is not available.");
             case RemoteLinkProtocol.Types.SetEvenSlot:
                 if (message.EvenSlot is not bool even)
                     return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "evenSlot is required.");
@@ -1065,14 +1146,70 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         }
     }
 
+    private IRemoteCwConsole? TryCw()
+    {
+        if (_cwFactory is null)
+            return null;
+        lock (_gate)
+        {
+            _cw ??= _cwFactory();
+            return _cw;
+        }
+    }
+
+    private void SafeCw(Action<IRemoteCwConsole> action)
+    {
+        try
+        {
+            var cw = TryCw();
+            if (cw is not null)
+                action(cw);
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Remote Link CW console call failed");
+        }
+    }
+
+    private RemoteLinkResult ArmCw(RemoteLinkResult result)
+    {
+        if (result.Success)
+        {
+            lock (_gate)
+                _remoteCwArmed = true;
+        }
+
+        return result;
+    }
+
+    private async Task FinishCwLogAsync(ClientSession session, RemoteLinkMessage message)
+    {
+        try
+        {
+            var cw = TryCw();
+            var result = cw is null
+                ? RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "CW is not available.")
+                : await cw.LogAsync().ConfigureAwait(false);
+            ReplyCommand(session, message, result);
+            PublishCwToAll();
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Remote Link CW log failed");
+            ReplyError(session, message, RemoteLinkProtocol.Errors.Busy, "The command could not be completed.");
+        }
+    }
+
     private void ReleaseConsole(bool haltRemote)
     {
         IRemoteFt4Console? console;
         IRemoteTerminalConsole? terminal;
+        IRemoteCwConsole? cw;
         lock (_gate)
         {
             console = _console;
             terminal = _terminal;
+            cw = _cw;
         }
 
         if (console is not null)
@@ -1096,6 +1233,18 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             catch (Exception ex)
             {
                 Log.Debug(ex, "Remote Link Terminal release failed");
+            }
+        }
+
+        if (cw is not null)
+        {
+            try
+            {
+                cw.ReleaseRemoteSession(haltRemote);
+            }
+            catch (Exception ex)
+            {
+                Log.Debug(ex, "Remote Link CW release failed");
             }
         }
     }
@@ -1124,6 +1273,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
                 PublishDecodes(console);
                 PublishWaterfall(console, bins);
                 PublishTerminal(bins, tick % 5 == 0);
+                PublishCw(bins, tick % 5 == 0);
             }
             catch (OperationCanceledException)
             {
@@ -1149,6 +1299,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             session.Enqueue(RemoteLinkProtocol.Serialize(BuildDecodes(console.ReadDecodes())), droppable: false);
             session.Enqueue(RemoteLinkProtocol.Serialize(BuildWaterfallSnapshot()), droppable: false);
             PublishTerminalSnapshot(session);
+            PublishCwSnapshot(session);
         }
         catch (Exception ex)
         {
@@ -1384,7 +1535,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             ClientId = session.Id,
             Role = controller == session.Id ? RemoteLinkProtocol.Roles.Control : RemoteLinkProtocol.Roles.Watch,
             ControllerClientId = controller,
-            Capabilities = new RemoteLinkCapabilities { Terminal = _terminalFactory is not null },
+            Capabilities = new RemoteLinkCapabilities { Terminal = _terminalFactory is not null, Cw = _cwFactory is not null },
             Waterfall = new RemoteLinkWaterfallInfo()
         };
     }
@@ -1592,6 +1743,134 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         Type = RemoteLinkProtocol.Types.TerminalStations,
         TerminalStations = stations.ToList()
     };
+
+    private void PublishCwToAll()
+    {
+        var bins = new float[RemoteLinkProtocol.WaterfallColumns];
+        PublishCw(bins, includeCopy: true);
+    }
+
+    private void PublishCw(float[] bins, bool includeCopy)
+    {
+        var cw = TryCw();
+        if (cw is null)
+            return;
+
+        try
+        {
+            var state = cw.ReadState();
+            var signature = System.Text.Json.JsonSerializer.Serialize(state, RemoteLinkProtocol.JsonOptions);
+            if (signature != _lastCwSignature)
+            {
+                _lastCwSignature = signature;
+                Broadcast(RemoteLinkProtocol.Serialize(new RemoteLinkMessage
+                {
+                    Type = RemoteLinkProtocol.Types.Cw,
+                    Cw = state
+                }), droppable: false, coalesce: RemoteLinkProtocol.Types.Cw);
+            }
+
+            if (includeCopy)
+                PublishCwCopy(cw);
+            PublishCwWaterfall(cw, bins);
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Remote Link CW publish failed");
+        }
+    }
+
+    private void PublishCwSnapshot(ClientSession session)
+    {
+        var cw = TryCw();
+        if (cw is null)
+            return;
+
+        var state = cw.ReadState();
+        session.Enqueue(RemoteLinkProtocol.Serialize(new RemoteLinkMessage
+        {
+            Type = RemoteLinkProtocol.Types.Cw,
+            Cw = state
+        }), droppable: false);
+        session.Enqueue(RemoteLinkProtocol.Serialize(new RemoteLinkMessage
+        {
+            Type = RemoteLinkProtocol.Types.CwCopy,
+            Replace = true,
+            CwCopy = cw.ReadCopy().ToList()
+        }), droppable: false);
+        session.Enqueue(RemoteLinkProtocol.Serialize(BuildCwWaterfallSnapshot()), droppable: false);
+    }
+
+    private void PublishCwCopy(IRemoteCwConsole cw)
+    {
+        var copy = cw.ReadCopy();
+        var signature = System.Text.Json.JsonSerializer.Serialize(copy, RemoteLinkProtocol.JsonOptions);
+        if (signature == _lastCwCopySignature)
+            return;
+        _lastCwCopySignature = signature;
+        Broadcast(RemoteLinkProtocol.Serialize(new RemoteLinkMessage
+        {
+            Type = RemoteLinkProtocol.Types.CwCopy,
+            Replace = true,
+            CwCopy = copy.ToList()
+        }), droppable: false, coalesce: RemoteLinkProtocol.Types.CwCopy);
+    }
+
+    private void PublishCwWaterfall(IRemoteCwConsole cw, float[] bins)
+    {
+        var state = cw.ReadState();
+        if (!state.WaterfallAvailable || !cw.TryReadSpectrum(bins))
+            return;
+
+        var floor = Ft4SpectrumAnalyzer.EstimateNoiseFloorDb(bins);
+        if (double.IsNaN(_cwNoiseFloorDb))
+            _cwNoiseFloorDb = floor;
+        else
+            _cwNoiseFloorDb = Ft4SpectrumAnalyzer.FollowNoiseFloor(_cwNoiseFloorDb, floor);
+
+        var row = new RemoteLinkWaterfallRow
+        {
+            Seq = Interlocked.Increment(ref _cwWaterfallSeq),
+            TimestampUtc = RemoteLinkProtocol.FormatUtc(DateTime.UtcNow),
+            Bins = RemoteLinkWaterfallEncoder.Encode(bins, _cwNoiseFloorDb, RemoteLinkProtocol.CwWaterfallRangeDb)
+        };
+        lock (_cwWaterfallGate)
+        {
+            _cwWaterfall.Enqueue(row);
+            while (_cwWaterfall.Count > RemoteLinkProtocol.WaterfallHistoryRows)
+                _cwWaterfall.Dequeue();
+        }
+
+        Broadcast(RemoteLinkProtocol.Serialize(new RemoteLinkMessage
+        {
+            Type = RemoteLinkProtocol.Types.CwWaterfall,
+            Replace = false,
+            MinHz = RemoteLinkProtocol.CwWaterfallMinHz,
+            MaxHz = RemoteLinkProtocol.CwWaterfallMaxHz,
+            Columns = RemoteLinkProtocol.WaterfallColumns,
+            Encoding = RemoteLinkProtocol.WaterfallEncoding,
+            RangeDb = RemoteLinkProtocol.CwWaterfallRangeDb,
+            Rows = [row]
+        }), droppable: true);
+    }
+
+    private RemoteLinkMessage BuildCwWaterfallSnapshot()
+    {
+        List<RemoteLinkWaterfallRow> rows;
+        lock (_cwWaterfallGate)
+            rows = _cwWaterfall.ToList();
+        return new RemoteLinkMessage
+        {
+            Type = RemoteLinkProtocol.Types.CwWaterfall,
+            Replace = true,
+            MinHz = RemoteLinkProtocol.CwWaterfallMinHz,
+            MaxHz = RemoteLinkProtocol.CwWaterfallMaxHz,
+            Columns = RemoteLinkProtocol.WaterfallColumns,
+            Encoding = RemoteLinkProtocol.WaterfallEncoding,
+            RangeDb = RemoteLinkProtocol.CwWaterfallRangeDb,
+            Rows = rows
+        };
+    }
 
     private RemoteLinkMessage BuildTerminalWaterfallSnapshot()
     {

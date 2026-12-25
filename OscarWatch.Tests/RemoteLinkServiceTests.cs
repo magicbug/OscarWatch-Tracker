@@ -546,6 +546,137 @@ public class RemoteLinkServiceTests
     }
 
     [Fact]
+    public async Task Cw_snapshot_includes_state_copy_and_macros()
+    {
+        var console = new FakeConsole();
+        var cw = new FakeCwConsole { Running = true, WaterfallAvailable = true };
+        var port = FreePort();
+        await using var service = new RemoteLinkService(() => console, cwFactory: () => cw);
+        service.ApplySettings(new RemoteLinkSettings { Enabled = true, Port = port, Token = "secret-token" });
+        await WaitUntilAsync(() => service.IsListening);
+
+        using var client = new ClientWebSocket();
+        await client.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
+        await SendAsync(client, """{"type":"auth","version":1,"requestId":"a","token":"secret-token","wantControl":true}""");
+
+        var hello = await ReceiveAsync(client);
+        Assert.True(hello.GetProperty("capabilities").GetProperty("cw").GetBoolean());
+
+        JsonElement? cwState = null;
+        var seen = new HashSet<string>();
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (DateTime.UtcNow < deadline
+               && !(seen.Contains("cw") && seen.Contains("cwCopy") && seen.Contains("cwWaterfall")))
+        {
+            var message = await ReceiveAsync(client);
+            var type = TypeOf(message);
+            seen.Add(type);
+            if (type == "cw")
+                cwState = message;
+        }
+
+        Assert.Contains("cw", seen);
+        Assert.Contains("cwCopy", seen);
+        Assert.Contains("cwWaterfall", seen);
+        Assert.NotNull(cwState);
+        var macros = cwState.Value.GetProperty("cw").GetProperty("macros");
+        Assert.Equal(12, macros.GetArrayLength());
+        Assert.Equal("CQ SAT DE {MYCALL} {MYCALL}", macros[0].GetProperty("text").GetString());
+        await service.StopAsync();
+    }
+
+    [Fact]
+    public async Task Controller_can_operate_cw()
+    {
+        var console = new FakeConsole();
+        var cw = new FakeCwConsole();
+        var port = FreePort();
+        await using var service = new RemoteLinkService(() => console, cwFactory: () => cw);
+        service.ApplySettings(new RemoteLinkSettings { Enabled = true, Port = port, Token = "secret-token" });
+        await WaitUntilAsync(() => service.IsListening);
+
+        using var client = new ClientWebSocket();
+        await client.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
+        await SendAsync(client, """{"type":"auth","version":1,"requestId":"a","token":"secret-token","wantControl":true}""");
+        await ReceiveUntilAsync(client, "cw");
+
+        await SendAsync(client, """{"type":"cwStart","version":1,"requestId":"c"}""");
+        var ok = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal("c", ok.GetProperty("requestId").GetString());
+        Assert.True(cw.Running);
+
+        await SendAsync(client, """{"type":"cwSendMacro","version":1,"requestId":"m","index":0}""");
+        ok = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal(0, cw.LastMacroIndex);
+
+        await SendAsync(client, """{"type":"cwSendText","version":1,"requestId":"t","text":"TU"}""");
+        ok = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal("TU", cw.LastText);
+
+        await SendAsync(client, """{"type":"cwFill","version":1,"requestId":"f","call":"G4ABC","locator":"IO91"}""");
+        ok = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal("G4ABC", cw.TheirCall);
+
+        await SendAsync(client, """{"type":"cwLogQso","version":1,"requestId":"l"}""");
+        ok = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal("G4ABC", ok.GetProperty("loggedCall").GetString());
+        await service.StopAsync();
+    }
+
+    [Fact]
+    public async Task Watcher_cannot_send_cw_but_can_halt_it()
+    {
+        var console = new FakeConsole();
+        var cw = new FakeCwConsole { Running = true, Sending = true };
+        var port = FreePort();
+        await using var service = new RemoteLinkService(() => console, cwFactory: () => cw);
+        service.ApplySettings(new RemoteLinkSettings { Enabled = true, Port = port, Token = "secret-token" });
+        await WaitUntilAsync(() => service.IsListening);
+
+        using var controller = new ClientWebSocket();
+        await controller.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
+        await SendAsync(controller, """{"type":"auth","version":1,"requestId":"a","token":"secret-token"}""");
+        Assert.Equal("control", (await ReceiveAsync(controller)).GetProperty("role").GetString());
+
+        using var watcher = new ClientWebSocket();
+        await watcher.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
+        await SendAsync(watcher, """{"type":"auth","version":1,"requestId":"b","token":"secret-token"}""");
+        Assert.Equal("watch", (await ReceiveAsync(watcher)).GetProperty("role").GetString());
+
+        await SendAsync(watcher, """{"type":"cwSendText","version":1,"requestId":"s","text":"CQ"}""");
+        var refused = await ReceiveUntilAsync(watcher, "error");
+        Assert.Equal("notController", refused.GetProperty("code").GetString());
+
+        await SendAsync(watcher, """{"type":"halt","version":1,"requestId":"h"}""");
+        var halted = await ReceiveUntilAsync(watcher, "ok");
+        Assert.Equal("h", halted.GetProperty("requestId").GetString());
+        Assert.False(cw.Sending);
+        await service.StopAsync();
+    }
+
+    [Fact]
+    public async Task Cw_stop_is_refused_while_the_desktop_window_is_open()
+    {
+        var console = new FakeConsole();
+        var cw = new FakeCwConsole { Running = true, DesktopWindowOpen = true };
+        var port = FreePort();
+        await using var service = new RemoteLinkService(() => console, cwFactory: () => cw);
+        service.ApplySettings(new RemoteLinkSettings { Enabled = true, Port = port, Token = "secret-token" });
+        await WaitUntilAsync(() => service.IsListening);
+
+        using var client = new ClientWebSocket();
+        await client.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
+        await SendAsync(client, """{"type":"auth","version":1,"requestId":"a","token":"secret-token","wantControl":true}""");
+        await ReceiveUntilAsync(client, "cw");
+
+        await SendAsync(client, """{"type":"cwStop","version":1,"requestId":"d"}""");
+        var refused = await ReceiveUntilAsync(client, "error");
+        Assert.Equal("desktopWindowOpen", refused.GetProperty("code").GetString());
+        Assert.True(cw.Running);
+        await service.StopAsync();
+    }
+
+    [Fact]
     public async Task Disabled_service_does_not_listen()
     {
         await using var service = new RemoteLinkService(() => new FakeConsole());
@@ -1058,6 +1189,129 @@ public class RemoteLinkServiceTests
         public RemoteLinkResult Halt()
         {
             Transmitting = false;
+            return RemoteLinkResult.Ok();
+        }
+    }
+
+    private sealed class FakeCwConsole : IRemoteCwConsole
+    {
+        public bool Running;
+        public bool DesktopWindowOpen;
+        public bool Sending;
+        public bool WaterfallAvailable;
+        public int LastMacroIndex = -1;
+        public string LastText = "";
+        public string TheirCall = "";
+        public bool Held;
+
+        public void HoldRemoteSession() => Held = true;
+
+        public void ReleaseRemoteSession(bool haltRemoteTransmit)
+        {
+            Held = false;
+            if (haltRemoteTransmit)
+                Halt();
+            if (!DesktopWindowOpen)
+                Running = false;
+        }
+
+        public RemoteLinkCwState ReadState() => new()
+        {
+            Running = Running,
+            DesktopWindowOpen = DesktopWindowOpen,
+            Sending = Sending,
+            WaterfallAvailable = WaterfallAvailable,
+            Wpm = 20,
+            KeyerVisible = true,
+            Macros = Enumerable.Range(0, 12).Select(i => new RemoteLinkCwMacro
+            {
+                Index = i,
+                Label = i == 0 ? "CQ" : "",
+                Text = i == 0 ? "CQ SAT DE {MYCALL} {MYCALL}" : ""
+            }).ToList()
+        };
+
+        public IReadOnlyList<RemoteLinkCwCopyLine> ReadCopy() =>
+        [
+            new RemoteLinkCwCopyLine
+            {
+                Stamp = "13:20:00",
+                Words = [new RemoteLinkCwCopyWord { Text = "CQ", Highlight = "none" }]
+            }
+        ];
+
+        public bool TryReadSpectrum(Span<float> binsDb)
+        {
+            if (!WaterfallAvailable)
+                return false;
+            binsDb.Fill(-80);
+            return true;
+        }
+
+        public RemoteLinkResult Start()
+        {
+            Running = true;
+            WaterfallAvailable = true;
+            return RemoteLinkResult.Ok();
+        }
+
+        public RemoteLinkResult Stop()
+        {
+            if (DesktopWindowOpen)
+            {
+                return RemoteLinkResult.Fail(
+                    RemoteLinkProtocol.Errors.DesktopWindowOpen,
+                    "The desktop CW window is open.");
+            }
+
+            Running = false;
+            return RemoteLinkResult.Ok();
+        }
+
+        public RemoteLinkResult Clear() => RemoteLinkResult.Ok();
+
+        public RemoteLinkResult Tune(double hz) => RemoteLinkResult.Ok();
+
+        public RemoteLinkResult ResetTune() => RemoteLinkResult.Ok();
+
+        public RemoteLinkResult SendMacro(int index)
+        {
+            LastMacroIndex = index;
+            Sending = true;
+            return RemoteLinkResult.Ok();
+        }
+
+        public RemoteLinkResult SendText(string text)
+        {
+            LastText = text;
+            Sending = true;
+            return RemoteLinkResult.Ok();
+        }
+
+        public RemoteLinkResult StopSend()
+        {
+            Sending = false;
+            return RemoteLinkResult.Ok();
+        }
+
+        public RemoteLinkResult Align() => RemoteLinkResult.Ok();
+
+        public RemoteLinkResult UndoAlign() => RemoteLinkResult.Ok();
+
+        public RemoteLinkResult SetWpm(int wpm) => RemoteLinkResult.Ok();
+
+        public RemoteLinkResult Fill(string? call, string? grid)
+        {
+            TheirCall = call ?? "";
+            return RemoteLinkResult.Ok();
+        }
+
+        public Task<RemoteLinkResult> LogAsync() =>
+            Task.FromResult(new RemoteLinkResult(true, LoggedCall: TheirCall));
+
+        public RemoteLinkResult Halt()
+        {
+            Sending = false;
             return RemoteLinkResult.Ok();
         }
     }
