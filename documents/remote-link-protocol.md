@@ -356,6 +356,15 @@ The frequency panel. Sent on connect and when the panel changes. The server comp
 | `passbandUplinkKHz` | number | Satellite uplink in the passband, kilohertz |
 | `passbandDownlinkMinKHz` | number | Passband downlink minimum, kilohertz |
 | `passbandDownlinkMaxKHz` | number | Passband downlink maximum, kilohertz |
+| `passbandUplinkMinKHz` | number | Passband uplink minimum, kilohertz |
+| `passbandUplinkMaxKHz` | number | Passband uplink maximum, kilohertz |
+| `passbandInverting` | boolean | The transponder is inverting. The uplink scale then runs from maximum on the left to minimum on the right |
+| `passbandWidthKHz` | number | Passband width, kilohertz |
+| `passbandMarkerPosition` | number | Tuning marker, 0 to 1 across the bar, including the gutters |
+| `passbandGutterFraction` | number | Fraction of the bar reserved at each end for the out-of-band gutters. Currently `0.12` |
+| `passbandOffsetFromCentreKHz` | number | Downlink offset from the passband centre, kilohertz |
+| `passbandOutOfBandDeltaKHz` | number | How far the downlink sits outside the passband, kilohertz. Zero when in band |
+| `passbandSpots` | array | Sibling modes drawn on the bar: `label`, `downlinkKHz`, `normalizedPosition`, `spanNormalized`, `isBeacon` |
 | `passbandDownlinkLeft` | string | Downlink scale left label |
 | `passbandDownlinkCentre` | string | Downlink scale centre label |
 | `passbandDownlinkRight` | string | Downlink scale right label |
@@ -1033,8 +1042,8 @@ These commands change the same controls as the shack frequency panel. They need 
 | `storeOffset` | none |
 | `selectCtcss` | `toneHz` |
 | `setPassbandVisible` | `enabled` |
-| `nudgePassband` | `deltaHz` |
-| `tunePassband` | `downlinkKHz` |
+| `nudgePassband` | `deltaHz`. The desktop fine step is 100 and the coarse step is 1000 |
+| `tunePassband` | `downlinkKHz`, satellite-frame downlink. A click on the bar maps to this frequency: clamp the horizontal position to the passband, between `passbandGutterFraction` and `1 - passbandGutterFraction`, then interpolate from `passbandDownlinkMinKHz` to `passbandDownlinkMaxKHz` |
 | `setDualRadioSwap` | `enabled` |
 | `setLeadTuningVisible` | `enabled` |
 | `setLeadTuning` | `gainPercent` and/or `leadMs` |

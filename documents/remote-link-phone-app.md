@@ -65,7 +65,7 @@ Show:
 - A schedule control for the next pass, sent with `setPassScheduled`
 - Decode highlights from `decodes[].highlight`
 - A satellite picker and a transponder picker. The transponder picker is how the operator chooses FT4 or FT8
-- The frequency panel from the `frequency` event: Sat and Radio frequencies, Voice or CW, Doppler strategy, offsets, CTCSS, passband, dual-radio swap, Doppler lead, status report, and Moon mode when Track Moon is on. The matching commands are listed in the protocol
+- The frequency panel from the `frequency` event: Sat and Radio frequencies, Voice or CW, Doppler strategy, offsets, CTCSS, passband, dual-radio swap, Doppler lead, status report, and Moon mode when Track Moon is on. Draw the passband diagram from the marker, gutters, zone, scale labels and `passbandSpots`. Hide it with `setPassbandVisible`. Nudge it with `nudgePassband`, or tap the bar and send `tunePassband` with the mapped downlink. The matching commands are listed in the protocol
 - The next pass for each satellite, from `satellites[].nextPass`. Show AOS, LOS and maximum elevation. When `inProgress` is true, show that the pass is in progress
 - An upcoming-pass alert when `passAlert` arrives. This is the same scheduled-pass reminder OscarWatch sends on Satellite Link. The phone should notify the operator and may play its own alert sound
 - FT4 or FT8, and the slot clock

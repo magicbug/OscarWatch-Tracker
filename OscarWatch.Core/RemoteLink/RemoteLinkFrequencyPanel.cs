@@ -50,6 +50,15 @@ public sealed class RemoteLinkFrequencyPanel
     public double? PassbandUplinkKHz { get; set; }
     public double? PassbandDownlinkMinKHz { get; set; }
     public double? PassbandDownlinkMaxKHz { get; set; }
+    public double? PassbandUplinkMinKHz { get; set; }
+    public double? PassbandUplinkMaxKHz { get; set; }
+    public bool? PassbandInverting { get; set; }
+    public double? PassbandWidthKHz { get; set; }
+    public double? PassbandMarkerPosition { get; set; }
+    public double? PassbandGutterFraction { get; set; }
+    public double? PassbandOffsetFromCentreKHz { get; set; }
+    public double? PassbandOutOfBandDeltaKHz { get; set; }
+    public List<RemoteLinkPassbandSpot>? PassbandSpots { get; set; }
     public string PassbandDownlinkLeft { get; set; } = "";
     public string PassbandDownlinkCentre { get; set; } = "";
     public string PassbandDownlinkRight { get; set; } = "";
@@ -71,6 +80,16 @@ public sealed class RemoteLinkCtcssTone
     public string Label { get; set; } = "";
     public double Hz { get; set; }
     public bool Selected { get; set; }
+}
+
+/// <summary>A sibling mode plotted on the passband diagram.</summary>
+public sealed class RemoteLinkPassbandSpot
+{
+    public string Label { get; set; } = "";
+    public double DownlinkKHz { get; set; }
+    public double NormalizedPosition { get; set; }
+    public double? SpanNormalized { get; set; }
+    public bool IsBeacon { get; set; }
 }
 
 public sealed class RemoteLinkMoonPanel

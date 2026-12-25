@@ -985,6 +985,22 @@ public sealed class RemoteFt4Console : IRemoteFt4Console
             PassbandUplinkKHz = _frequencies.PassbandState?.SatelliteUplinkKHz,
             PassbandDownlinkMinKHz = _frequencies.PassbandState?.DownlinkMinKHz,
             PassbandDownlinkMaxKHz = _frequencies.PassbandState?.DownlinkMaxKHz,
+            PassbandUplinkMinKHz = _frequencies.PassbandState?.UplinkMinKHz,
+            PassbandUplinkMaxKHz = _frequencies.PassbandState?.UplinkMaxKHz,
+            PassbandInverting = _frequencies.PassbandState?.IsInverting,
+            PassbandWidthKHz = _frequencies.PassbandState?.WidthKHz,
+            PassbandMarkerPosition = _frequencies.PassbandState?.DownlinkMarkerPosition,
+            PassbandGutterFraction = _frequencies.PassbandState is null ? null : PassbandIndicatorCalculator.GutterFraction,
+            PassbandOffsetFromCentreKHz = _frequencies.PassbandState?.OffsetFromCentreKHz,
+            PassbandOutOfBandDeltaKHz = _frequencies.PassbandState?.OutOfBandDeltaKHz,
+            PassbandSpots = _frequencies.PassbandState?.Spots.Select(spot => new RemoteLinkPassbandSpot
+            {
+                Label = spot.Label,
+                DownlinkKHz = spot.DownlinkKHz,
+                NormalizedPosition = spot.NormalizedPosition,
+                SpanNormalized = spot.SpanNormalized,
+                IsBeacon = spot.IsBeacon
+            }).ToList(),
             PassbandDownlinkLeft = _frequencies.PassbandDownlinkLeftText,
             PassbandDownlinkCentre = _frequencies.PassbandDownlinkCentreText,
             PassbandDownlinkRight = _frequencies.PassbandDownlinkRightText,

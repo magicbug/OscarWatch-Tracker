@@ -249,6 +249,10 @@ public class RemoteLinkServiceTests
         Assert.Equal("tx", console.Doppler);
         var frequency = await ReceiveUntilAsync(client, "frequency");
         Assert.Equal("tx", frequency.GetProperty("panel").GetProperty("dopplerStrategy").GetString());
+        var panel = frequency.GetProperty("panel");
+        Assert.Equal(0.5, panel.GetProperty("passbandMarkerPosition").GetDouble());
+        Assert.Equal(0.12, panel.GetProperty("passbandGutterFraction").GetDouble());
+        Assert.Equal("FT4", panel.GetProperty("passbandSpots")[0].GetProperty("label").GetString());
 
         await SendAsync(client, """{"type":"setOffset","version":1,"requestId":"o","leg":"rx","offsetKHz":1.25}""");
         ok = await ReceiveUntilAsync(client, "ok");
@@ -877,7 +881,25 @@ public class RemoteLinkServiceTests
         {
             SatelliteName = "RS-44",
             DopplerStrategy = Doppler,
-            ReceiveOffsetKHz = OffsetKHz
+            ReceiveOffsetKHz = OffsetKHz,
+            ShowPassband = true,
+            PassbandZone = "inBand",
+            PassbandDownlinkKHz = 145960,
+            PassbandDownlinkMinKHz = 145950,
+            PassbandDownlinkMaxKHz = 145970,
+            PassbandMarkerPosition = 0.5,
+            PassbandGutterFraction = 0.12,
+            PassbandSpots =
+            [
+                new RemoteLinkPassbandSpot
+                {
+                    Label = "FT4",
+                    DownlinkKHz = 145960,
+                    NormalizedPosition = 0.5,
+                    SpanNormalized = 0.04,
+                    IsBeacon = false
+                }
+            ]
         };
 
         public RemoteLinkResult SetOperatingStyle(string style) => RemoteLinkResult.Ok();
