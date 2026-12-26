@@ -196,6 +196,9 @@
   <data name="Main.Passes.DetachedStatus">
     <value>显示在单独窗口中</value>
   </data>
+  <data name="Main.Passes.ResizeGrip">
+    <value>拖动以调整过境列表大小</value>
+  </data>
   <data name="Body.Moon">
     <value>月球</value>
   </data>

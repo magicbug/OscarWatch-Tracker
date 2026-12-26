@@ -196,6 +196,9 @@
   <data name="Main.Passes.DetachedStatus">
     <value>แสดงในหน้าต่างแยก</value>
   </data>
+  <data name="Main.Passes.ResizeGrip">
+    <value>ลากเพื่อปรับขนาดรายการผ่านดาวเทียม</value>
+  </data>
   <data name="Body.Moon">
     <value>ดวงจันทร์</value>
   </data>
