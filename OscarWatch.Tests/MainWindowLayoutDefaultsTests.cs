@@ -31,4 +31,29 @@ public sealed class MainWindowLayoutDefaultsTests
         Assert.Equal(120, x);
         Assert.Equal(80, y);
     }
+
+    [Fact]
+    public void ShouldClampSavedPositionOnOpen_skips_when_restoring_maximised()
+    {
+        var settings = new AppSettings { MainWindowX = 10, MainWindowY = 20, MainWindowMaximized = true };
+        Assert.False(MainWindowLayoutDefaults.ShouldClampSavedPositionOnOpen(settings, windowIsMaximized: false));
+        Assert.False(MainWindowLayoutDefaults.ShouldClampSavedPositionOnOpen(settings, windowIsMaximized: true));
+    }
+
+    [Fact]
+    public void ShouldClampSavedPositionOnOpen_skips_when_window_already_maximised()
+    {
+        var settings = new AppSettings { MainWindowX = 10, MainWindowY = 20 };
+        Assert.False(MainWindowLayoutDefaults.ShouldClampSavedPositionOnOpen(settings, windowIsMaximized: true));
+    }
+
+    [Fact]
+    public void ShouldClampSavedPositionOnOpen_when_saved_position_and_normal_restore()
+    {
+        var settings = new AppSettings { MainWindowX = 10, MainWindowY = 20 };
+        Assert.True(MainWindowLayoutDefaults.ShouldClampSavedPositionOnOpen(settings, windowIsMaximized: false));
+
+        settings.MainWindowX = null;
+        Assert.False(MainWindowLayoutDefaults.ShouldClampSavedPositionOnOpen(settings, windowIsMaximized: false));
+    }
 }

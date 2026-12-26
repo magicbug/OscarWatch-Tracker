@@ -33,4 +33,20 @@ public static class MainWindowLayoutDefaults
         y = savedY;
         return true;
     }
+
+    /// <summary>
+    /// Saved position is re-clamped when the window opens so it stays on a visible monitor.
+    /// Skip when restoring maximised: assigning window position to an already maximised window on
+    /// Windows can leave a thin strip of desktop along the screen edge.
+    /// </summary>
+    public static bool ShouldClampSavedPositionOnOpen(AppSettings? settings, bool windowIsMaximized)
+    {
+        if (!TryGetSavedPosition(settings, out _, out _))
+            return false;
+
+        if (settings?.MainWindowMaximized == true)
+            return false;
+
+        return !windowIsMaximized;
+    }
 }
