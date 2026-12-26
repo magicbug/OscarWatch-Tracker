@@ -19,10 +19,17 @@ public partial class MainWindow : Window
 {
     private const double HamsAtRovesMinPanelHeight = 80;
     private const double HamsAtRovesMaxPanelHeight = 400;
+    private const double PassesMinPanelHeight = 80;
+    private const double PassesMaxPanelHeight = 400;
     private const double HamsAtRovesResizeGripHeight = 14;
+    private const double PassesResizeGripHeight = 14;
     private const double TimelineResizeGripHeight = 10;
     private const double MapMinHeightForTimelineResize = 200;
 
+    private bool _isResizingPasses;
+    private double _passesResizeStartY;
+    private double _passesResizeStartHeight;
+    private IPointer? _passesResizePointer;
     private bool _isResizingHamsAtRoves;
     private double _hamsAtRovesResizeStartY;
     private double _hamsAtRovesResizeStartHeight;
@@ -167,16 +174,10 @@ public partial class MainWindow : Window
         if (SidebarLayoutGrid is null)
             return;
 
-        // Default to the star row (docked list) until MainViewModel is available. Treating a
-        // missing DataContext as "not docked" made the passes row Auto and let the list grow
-        // over the Live / sky plot section.
-        var docked = DataContext is not MainViewModel vm || vm.IsPassesDockedVisible;
-        var row = SidebarLayoutGrid.RowDefinitions[1];
-        row.Height = docked ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+        SidebarLayoutGrid.RowDefinitions[0].Height = new GridLength(1, GridUnitType.Star);
+        SidebarLayoutGrid.RowDefinitions[1].Height = GridLength.Auto;
         if (PassesExpander is not null)
-            PassesExpander.VerticalAlignment = docked
-                ? Avalonia.Layout.VerticalAlignment.Stretch
-                : Avalonia.Layout.VerticalAlignment.Top;
+            PassesExpander.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
     }
 
     private void UpdateSidebarTopMaxHeight(double sidebarHeight)
@@ -192,11 +193,10 @@ public partial class MainWindow : Window
 
     private double GetPassesReserve()
     {
-        const double minPassesListHeight = 140;
         const double expanderHeaderHeight = 32;
         var reserve = expanderHeaderHeight + 8;
         if (DataContext is MainViewModel vm && vm.IsPassesDockedVisible)
-            reserve += minPassesListHeight;
+            reserve += vm.PassesPanelHeight + PassesResizeGripHeight + 16;
         else if (DataContext is MainViewModel { IsPassesDetached: true, IsPassesExpanded: true })
             reserve += 28;
 
@@ -216,6 +216,22 @@ public partial class MainWindow : Window
             reserve += 28;
 
         return reserve;
+    }
+
+    private void OnPassesResizePointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm || !vm.IsPassesDockedVisible)
+            return;
+
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            return;
+
+        _isResizingPasses = true;
+        _passesResizePointer = e.Pointer;
+        _passesResizeStartY = e.GetPosition(this).Y;
+        _passesResizeStartHeight = vm.PassesPanelHeight;
+        e.Pointer.Capture((IInputElement)sender!);
+        e.Handled = true;
     }
 
     private void OnHamsAtRovesResizePointerPressed(object? sender, PointerPressedEventArgs e)
@@ -238,6 +254,18 @@ public partial class MainWindow : Window
     {
         if (DataContext is not MainViewModel vm)
             return;
+
+        if (_isResizingPasses)
+        {
+            if (_passesResizePointer is not null && !ReferenceEquals(e.Pointer, _passesResizePointer))
+                return;
+
+            var passesDeltaY = e.GetPosition(this).Y - _passesResizeStartY;
+            var nextPassesHeight = _passesResizeStartHeight - passesDeltaY;
+            vm.SetPassesPanelHeight(nextPassesHeight, GetMaxPassesPanelHeight());
+            e.Handled = true;
+            return;
+        }
 
         if (_isResizingHamsAtRoves)
         {
@@ -265,6 +293,16 @@ public partial class MainWindow : Window
 
     private void OnResizePointerReleased(object? sender, PointerReleasedEventArgs e)
     {
+        if (_isResizingPasses)
+        {
+            if (_passesResizePointer is not null && !ReferenceEquals(e.Pointer, _passesResizePointer))
+                return;
+
+            EndPassesResize(persist: true);
+            e.Handled = true;
+            return;
+        }
+
         if (_isResizingHamsAtRoves)
         {
             if (_hamsAtRovesResizePointer is not null && !ReferenceEquals(e.Pointer, _hamsAtRovesResizePointer))
@@ -287,6 +325,15 @@ public partial class MainWindow : Window
 
     private void OnResizePointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
     {
+        if (_isResizingPasses)
+        {
+            if (_passesResizePointer is not null && !ReferenceEquals(e.Pointer, _passesResizePointer))
+                return;
+
+            EndPassesResize(persist: true);
+            return;
+        }
+
         if (_isResizingHamsAtRoves)
         {
             if (_hamsAtRovesResizePointer is not null && !ReferenceEquals(e.Pointer, _hamsAtRovesResizePointer))
@@ -303,6 +350,15 @@ public partial class MainWindow : Window
             return;
 
         EndTimelineResize(persist: true);
+    }
+
+    private void EndPassesResize(bool persist)
+    {
+        _isResizingPasses = false;
+        _passesResizePointer = null;
+
+        if (persist && DataContext is MainViewModel vm)
+            vm.PersistPassesPanelHeight();
     }
 
     private void EndHamsAtRovesResize(bool persist)
@@ -346,6 +402,18 @@ public partial class MainWindow : Window
 
         var computed = MapColumn.Bounds.Height - MapMinHeightForTimelineResize - TimelineResizeGripHeight;
         return Math.Clamp(computed, MainViewModel.TimelineMinPanelHeight, MainViewModel.TimelineMaxPanelHeight);
+    }
+
+    private double GetMaxPassesPanelHeight()
+    {
+        if (SidebarLayoutGrid is null)
+            return PassesMaxPanelHeight;
+
+        const double expanderHeaderHeight = 32;
+        const double topSectionFloor = 120;
+        var sidebarHeight = SidebarLayoutGrid.Bounds.Height;
+        var computed = sidebarHeight - GetRovesReserve() - expanderHeaderHeight - PassesResizeGripHeight - topSectionFloor - 16;
+        return Math.Clamp(computed, PassesMinPanelHeight, PassesMaxPanelHeight);
     }
 
     private double GetMaxHamsAtRovesPanelHeight()

@@ -178,6 +178,9 @@
   <data name="Main.Passes.DetachedStatus">
     <value>別ウィンドウに表示中</value>
   </data>
+  <data name="Main.Passes.ResizeGrip">
+    <value>ドラッグしてパス一覧の高さを変更</value>
+  </data>
   <data name="Body.Moon">
     <value>月</value>
   </data>

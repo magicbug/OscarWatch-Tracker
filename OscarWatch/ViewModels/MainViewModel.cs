@@ -475,6 +475,9 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     private double _hamsAtRovesPanelHeight = 180;
 
     [ObservableProperty]
+    private double _passesPanelHeight = 200;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowHamsAtRovesStatus))]
     private string _hamsAtRovesStatusText = "";
 
@@ -982,6 +985,24 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     public const double HamsAtRovesMinPanelHeight = 80;
     public const double HamsAtRovesMaxPanelHeight = 400;
 
+    public const double PassesMinPanelHeight = 80;
+    public const double PassesMaxPanelHeight = 400;
+
+    public void SetPassesPanelHeight(double height, double? maxHeight = null)
+    {
+        var max = maxHeight ?? PassesMaxPanelHeight;
+        PassesPanelHeight = Math.Clamp(height, PassesMinPanelHeight, max);
+    }
+
+    public void PersistPassesPanelHeight()
+    {
+        _settings.Current.PassesPanelHeightPx = (int)Math.Round(PassesPanelHeight);
+        _settings.RequestSave();
+    }
+
+    partial void OnPassesPanelHeightChanged(double value) =>
+        SidebarLayoutInvalidated?.Invoke();
+
     private void ApplyHamsAtSidebarSettings()
     {
         IsHamsAtRovesExpanded = _settings.Current.HamsAtRovesExpanded;
@@ -1164,6 +1185,10 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             IsSkyPlotExpanded = _settings.Current.SkyPlotExpanded;
             IsPassesExpanded = _settings.Current.PassesExpanded;
             IsPassesDetached = _settings.Current.IsPassesDetached;
+            PassesPanelHeight = Math.Clamp(
+                _settings.Current.PassesPanelHeightPx,
+                PassesMinPanelHeight,
+                PassesMaxPanelHeight);
             IsTimelineExpanded = _settings.Current.IsTimelineExpanded;
             IsTimelineDetached = _settings.Current.IsTimelineDetached && IsTimelineExpanded;
             TimelineWindowMinutes = TimelineWindowLimits.Clamp(_settings.Current.TimelineWindowMinutes);

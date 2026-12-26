@@ -9,5 +9,6 @@
         Width="420" Height="640"
         MinWidth="320" MinHeight="280"
         WindowStartupLocation="CenterOwner">
-  <ctrl:UpcomingPassesListControl Margin="8" />
+  <ctrl:UpcomingPassesListControl Margin="8"
+                                 ShowResizeGrip="False" />
 </Window>

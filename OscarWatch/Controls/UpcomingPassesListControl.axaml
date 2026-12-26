@@ -7,7 +7,26 @@
              x:DataType="vm:MainViewModel"
              MinHeight="0"
              ClipToBounds="True">
-  <ListBox x:Name="PassesListBox"
+  <Grid x:Name="RootGrid" RowDefinitions="Auto,*" MinWidth="0" MinHeight="0">
+    <!-- Grip is content chrome under the expander header, not part of the title bar. -->
+    <Border x:Name="PassesResizeGrip"
+            Grid.Row="0"
+            Height="8"
+            Margin="0,2,0,4"
+            Background="Transparent"
+            Cursor="SizeNorthSouth"
+            PointerPressed="OnPassesResizePointerPressed"
+            HorizontalAlignment="Stretch"
+            ToolTip.Tip="{loc:Localize Key=Main.Passes.ResizeGrip}">
+      <Border Height="3"
+              Width="36"
+              CornerRadius="2"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              Background="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+    </Border>
+    <ListBox x:Name="PassesListBox"
+             Grid.Row="1"
            ItemsSource="{Binding Passes}"
            TabIndex="3"
            Padding="0"
@@ -158,4 +177,5 @@
       </DataTemplate>
     </ListBox.DataTemplates>
   </ListBox>
+  </Grid>
 </UserControl>

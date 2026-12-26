@@ -596,7 +596,7 @@
             </Style>
         </Border.Styles>
         <Grid x:Name="SidebarLayoutGrid"
-              RowDefinitions="Auto,*,Auto"
+              RowDefinitions="*,Auto,Auto"
               MinHeight="0"
               SizeChanged="OnSidebarLayoutSizeChanged">
           <ScrollViewer x:Name="SidebarTopScrollViewer"
@@ -907,7 +907,7 @@
                     Padding="0"
                     MinHeight="0"
                     ClipToBounds="True"
-                    VerticalAlignment="Stretch">
+                    VerticalAlignment="Top">
             <Expander.Header>
               <DockPanel LastChildFill="True"
                          MinWidth="0"
@@ -946,9 +946,12 @@
             </Expander.Header>
             <Grid MinHeight="0" MinWidth="0" ClipToBounds="True">
               <ctrl:UpcomingPassesListControl IsVisible="{Binding IsPassesDockedVisible}"
+                                              ShowResizeGrip="True"
+                                              FixedListHeight="{Binding PassesPanelHeight}"
                                               HorizontalAlignment="Stretch"
-                                              VerticalAlignment="Stretch"
-                                              MinHeight="0" />
+                                              VerticalAlignment="Top"
+                                              MinHeight="0"
+                                              ResizeGripPressed="OnPassesResizePointerPressed" />
               <TextBlock Text="{loc:Localize Key=Main.Passes.DetachedStatus}"
                          FontSize="13"
                          TextWrapping="Wrap"

@@ -196,6 +196,9 @@
   <data name="Main.Passes.DetachedStatus">
     <value>Mostrato in una finestra separata</value>
   </data>
+  <data name="Main.Passes.ResizeGrip">
+    <value>Trascina per ridimensionare l'elenco dei passaggi</value>
+  </data>
   <data name="Body.Moon">
     <value>Luna</value>
   </data>
