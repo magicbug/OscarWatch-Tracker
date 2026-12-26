@@ -365,7 +365,8 @@ public partial class MainWindow : Window
         base.OnOpened(e);
 
         var settings = App.Services.GetRequiredService<ISettingsService>();
-        if (MainWindowLayoutDefaults.TryGetSavedPosition(settings.Current, out _, out _))
+        if (MainWindowLayoutDefaults.ShouldClampSavedPositionOnOpen(
+                settings.Current, WindowState == WindowState.Maximized))
         {
             WindowStartupLocation = WindowStartupLocation.Manual;
             Position = QsoLogbookWindowBounds.ClampToVisibleArea(this, Position);
