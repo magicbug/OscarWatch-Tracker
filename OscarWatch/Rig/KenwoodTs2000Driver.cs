@@ -82,6 +82,15 @@ public sealed class KenwoodTs2000Driver : IRigDriver
     public bool UsesFaFbSatelliteTracking => _faFbSatelliteTracking;
     public bool SupportsVfoExchange => true;
     public bool SupportsRfPowerRead => true;
+    public bool SupportsCatPtt => true;
+
+    public void SetPtt(bool transmit)
+    {
+        if (!_transport.IsOpen)
+            return;
+
+        _transport.SendFireAndForget(KenwoodCatCodec.BuildPttCommand(transmit), _catDelayMs);
+    }
 
     public void Open()
     {

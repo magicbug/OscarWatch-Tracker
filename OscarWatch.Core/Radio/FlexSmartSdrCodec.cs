@@ -31,6 +31,10 @@ public static class FlexSmartSdrCodec
     public static string BuildFullDuplexCommand(uint sequence, bool enabled) =>
         BuildCommand(sequence, $"radio set full_duplex_enabled={(enabled ? "1" : "0")}");
 
+    /// <summary>CAT PTT: <c>xmit 1</c> keys, <c>xmit 0</c> unkeys.</summary>
+    public static string BuildTransmitCommand(uint sequence, bool transmit) =>
+        BuildCommand(sequence, transmit ? "xmit 1" : "xmit 0");
+
     public static string BuildSliceCreateCommand(
         uint sequence,
         double freqMhz,

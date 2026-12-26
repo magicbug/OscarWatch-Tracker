@@ -50,6 +50,11 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     private readonly Ft4ModemService _ft4Modem;
     private readonly IRotatorController _rotator;
     private readonly IRigController _rig;
+    private PttSessionMarker? _frequencyPanelPttMarker;
+    private DateTime _frequencyPanelPttKeyedAtUtc;
+    private string? _frequencyPanelPttContext;
+    private static readonly TimeSpan FrequencyPanelPttWatchdog = TimeSpan.FromMinutes(3);
+    private static readonly TimeSpan FrequencyPanelSameBandHold = TimeSpan.FromSeconds(4);
     private readonly IGpsService _gps;
     private readonly ICloudlogRadioSyncService _cloudlog;
     private readonly ICloudlogLookupService _cloudlogLookup;
@@ -622,6 +627,8 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         Frequencies.CtcssChanged += (_, _) => OnCtcssSelectorChanged();
         Frequencies.LeadTuningChanged += (_, _) => RefreshRigFromOverlay(reinitializePass: false);
         Frequencies.DualRadioSwapRequested += (_, _) => ToggleDualRadioLegSwap();
+        Frequencies.PttRequested += (_, key) => SetFrequencyPanelPtt(key);
+        _frequencyPanelPttMarker = PttSessionMarker.ForFrequencyPanel(_settings.SettingsPath);
         Frequencies.ReportSatelliteStatusRequested += (_, _) => _ = OpenSatelliteStatusReportAsync();
         Frequencies.MoonModeRequested += (_, enterMoon) =>
         {
@@ -1398,12 +1405,14 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         if (ShowComPortConflict || !_settings.Current.Rig.Enabled)
         {
             Frequencies.Update(focusedForDisplay, MapDisplayUtc);
+            RefreshFrequencyPanelPtt();
             return;
         }
 
         SyncOverlayPassbandFromRig();
         Frequencies.Update(focusedForDisplay, MapDisplayUtc);
         UpdateRigDisplay();
+        RefreshFrequencyPanelPtt();
         if (IsMapTimeScrubbing)
         {
             var liveFocused = GetFocusedTrackState(_liveTracking.GetLiveNowSnapshot(), FocusedNoradId);
@@ -2272,6 +2281,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
 
         try
         {
+            ReleaseFrequencyPanelPtt();
             _cwUplinkAlign?.AbortForStandby();
             _cwKeyer?.Stop();
         }
@@ -2484,6 +2494,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
 
         if (IsStandby)
         {
+            ReleaseFrequencyPanelPtt();
             _cwUplinkAlign?.AbortForStandby();
             _cwKeyer?.Stop();
             _rigCatPausedBeforeStandby = RigCatPaused;
@@ -2576,6 +2587,103 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         RigTransmitText = FormatSidebarFrequency(status.LastTransmitHz, Frequencies.RadioTransmitText, status.IsConnected);
         TryShowTs2000SatlWarning(status);
     }
+
+    private void SetFrequencyPanelPtt(bool key)
+    {
+        if (!key)
+        {
+            ReleaseFrequencyPanelPtt();
+            return;
+        }
+
+        RefreshFrequencyPanelPtt();
+        if (!Frequencies.ShowPttButton || Frequencies.PttBlocked || FrequencyPanelTransmitBusy())
+            return;
+
+        if (_rig.RequiresSameBandTransmitHold
+            && !_rig.TryHoldSameBandTransmit(FrequencyPanelSameBandHold, TimeSpan.FromSeconds(1)))
+        {
+            Log.Warning("Frequency panel PTT refused: same-band uplink hold did not start");
+            return;
+        }
+
+        _rig.SetPtt(true);
+        _frequencyPanelPttKeyedAtUtc = DateTime.UtcNow;
+        _frequencyPanelPttContext = FrequencyPanelPttContext();
+        _frequencyPanelPttMarker?.MarkKeyed("Frequency panel", PttMethod.Cat);
+        Frequencies.SetPttKeyed(true);
+    }
+
+    private void ReleaseFrequencyPanelPtt()
+    {
+        if (!Frequencies.IsPttKeyed && _frequencyPanelPttMarker?.Exists != true)
+            return;
+
+        _rig.SetPtt(false);
+        _frequencyPanelPttMarker?.Clear();
+        _frequencyPanelPttKeyedAtUtc = default;
+        _frequencyPanelPttContext = null;
+        Frequencies.SetPttKeyed(false);
+    }
+
+    private void RefreshFrequencyPanelPtt()
+    {
+        var status = _rig.GetStatus();
+        var available = _settings.Current.Rig.Enabled
+            && !IsStandby
+            && !ShowComPortConflict
+            && status.IsConnected
+            && _rig.UplinkSupportsCatPtt
+            && status.StatusKind != RigStatusKind.Ts790SameBandDownlinkOnly;
+        var blocked = FrequencyPanelTransmitBusy();
+
+        if (Frequencies.IsPttKeyed)
+        {
+            var expired = _frequencyPanelPttKeyedAtUtc != default
+                && DateTime.UtcNow - _frequencyPanelPttKeyedAtUtc >= FrequencyPanelPttWatchdog;
+            var contextChanged = !string.Equals(_frequencyPanelPttContext, FrequencyPanelPttContext(), StringComparison.Ordinal);
+            if (!available || blocked || expired || contextChanged || !Frequencies.ShowPttButton)
+            {
+                if (expired)
+                    Log.Warning("Frequency panel PTT watchdog unkeyed the radio after {Seconds} s", FrequencyPanelPttWatchdog.TotalSeconds);
+                ReleaseFrequencyPanelPtt();
+            }
+            else if (_rig.RequiresSameBandTransmitHold)
+            {
+                _rig.TryHoldSameBandTransmit(FrequencyPanelSameBandHold, TimeSpan.FromMilliseconds(250));
+            }
+        }
+
+        Frequencies.SetPttAvailability(available, blocked);
+        if (Frequencies.IsPttKeyed)
+            Frequencies.SetPttKeyed(true);
+    }
+
+    private bool FrequencyPanelTransmitBusy()
+    {
+        if (_ft4Modem.IsRunning || _ft4Modem.IsTransmissionActive)
+            return true;
+        if (_cwKeyer?.IsSending == true)
+            return true;
+
+        try
+        {
+            var terminal = App.Services?.GetService<OscarWatch.Terminal.TerminalService>();
+            if (terminal?.BuiltInModem?.IsTransmitting == true)
+                return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Frequency panel PTT could not read Terminal transmit state");
+        }
+
+        return false;
+    }
+
+    private string FrequencyPanelPttContext() =>
+        Frequencies.IsMoonMode
+            ? "moon"
+            : $"{Frequencies.SatelliteName}|{Frequencies.SelectedMode?.Type}";
 
     private void TryShowTs2000SatlWarning(RigConnectionStatus status)
     {
@@ -3818,6 +3926,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         }
 
         UpdateMoonDxMarker();
+        ReleaseFrequencyPanelPtt();
         Frequencies.SetMoonMode(true);
         UpdateMoonLiveTelemetry();
         OpenFt4Command.NotifyCanExecuteChanged();
@@ -3842,6 +3951,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         CancelMoonSkyArcSearch();
         _settings.RequestSave();
 
+        ReleaseFrequencyPanelPtt();
         Frequencies.SetMoonMode(false);
         OpenFt4Command.NotifyCanExecuteChanged();
         OpenFt8Command.NotifyCanExecuteChanged();
@@ -3872,6 +3982,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         _moonSkyArcKey = "";
         CancelMoonSkyArcSearch();
         _settings.RequestSave();
+        ReleaseFrequencyPanelPtt();
         Frequencies.SetMoonMode(false);
         OpenFt4Command.NotifyCanExecuteChanged();
         OpenFt8Command.NotifyCanExecuteChanged();

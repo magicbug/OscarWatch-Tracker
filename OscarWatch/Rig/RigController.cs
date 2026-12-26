@@ -209,6 +209,8 @@ public sealed class RigController : IRigController, IDisposable
     private RigTrackingContext? _cachedContext;
     private bool? _cachedCatPausedOverride;
     private RigConnectionStatus _status = new(false, false, RigStatusKind.None, null, null, null, null, false, 0, 0);
+    private volatile bool _uplinkSupportsCatPtt;
+    private volatile bool _requiresSameBandTransmitHold;
 
     public RigController(
         Func<RigSettings, IRigDriver>? driverFactory = null,
@@ -333,6 +335,10 @@ public sealed class RigController : IRigController, IDisposable
 
         Enqueue(command);
     }
+
+    public bool UplinkSupportsCatPtt => _uplinkSupportsCatPtt;
+
+    public bool RequiresSameBandTransmitHold => _requiresSameBandTransmitHold;
 
     public void SetHandshakePtt(bool useRts, bool assert)
     {
@@ -807,6 +813,11 @@ public sealed class RigController : IRigController, IDisposable
 
     private void RefreshStatusSnapshot()
     {
+        var tx = TxDriver();
+        _uplinkSupportsCatPtt = tx is { IsConnected: true, SupportsCatPtt: true };
+        _requiresSameBandTransmitHold = _ic821SameBandMain
+            || tx is YaesuFt847Driver { UsesSameBandTransmitHold: true };
+
         var snapshot = new RigConnectionStatus(
             IsRigConnected(),
             _isTracking,

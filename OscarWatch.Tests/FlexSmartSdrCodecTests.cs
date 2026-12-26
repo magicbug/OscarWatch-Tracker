@@ -12,6 +12,13 @@ public class FlexSmartSdrCodecTests
     }
 
     [Fact]
+    public void BuildTransmitCommand_keys_and_unkeys()
+    {
+        Assert.Equal("C3|xmit 1\n", FlexSmartSdrCodec.BuildTransmitCommand(3, true));
+        Assert.Equal("C3|xmit 0\n", FlexSmartSdrCodec.BuildTransmitCommand(3, false));
+    }
+
+    [Fact]
     public void BuildCommand_DebugPrefix()
     {
         var cmd = FlexSmartSdrCodec.BuildCommand(1, "ping", debug: true);

@@ -18,6 +18,12 @@ public static class YaesuFt817CatCodec
     public static ReadOnlySpan<byte> PollFreqMode => [0x00, 0x00, 0x00, 0x00, 0x03];
     public static ReadOnlySpan<byte> ToggleVfo => [0x00, 0x00, 0x00, 0x00, 0x81];
 
+    /// <summary>CAT PTT on (opcode 0x08).</summary>
+    public static ReadOnlySpan<byte> PttOn => [0x00, 0x00, 0x00, 0x00, 0x08];
+
+    /// <summary>CAT PTT off (opcode 0x88).</summary>
+    public static ReadOnlySpan<byte> PttOff => [0x00, 0x00, 0x00, 0x00, 0x88];
+
     private static readonly int[] CtcssTonesHz =
     [
         670, 693, 719, 744, 770, 797, 825, 854, 885, 915,

@@ -66,6 +66,15 @@ public class YaesuFt991Driver : IRigDriver
     public bool IsConnected => _transport.IsOpen;
     public bool SupportsTracking => true;
     public bool SupportsVfoExchange => false;
+    public bool SupportsCatPtt => true;
+
+    public void SetPtt(bool transmit)
+    {
+        if (!_transport.IsOpen)
+            return;
+
+        _transport.SendCommand(YaesuFt991CatCodec.BuildPttCommand(transmit), _catDelayMs);
+    }
     public bool SupportsRfPowerRead => true;
 
     public void Open()

@@ -39,6 +39,15 @@ public sealed class KenwoodHfDriver : IRigDriver
     public RigType RigType => _profile.Type;
     public bool SupportsTracking => true;
     public bool SupportsVfoExchange => false;
+    public bool SupportsCatPtt => true;
+
+    public void SetPtt(bool transmit)
+    {
+        if (!_transport.IsOpen)
+            return;
+
+        _transport.SendCommand(KenwoodCatCodec.BuildPttCommand(transmit), _catDelayMs);
+    }
 
     /// <summary>True when the last transverter read reported transverter mode on.</summary>
     internal bool TransverterOn => _transverterOn;

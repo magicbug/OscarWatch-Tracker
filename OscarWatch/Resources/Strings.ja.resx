@@ -7864,6 +7864,21 @@ LOS: {2} UTC
   <data name="Freq.PassbandTuneHint">
     <value>マーカーをドラッグするか、バーにフォーカスがあるとき左右キー（Shift で 1 kHz）。</value>
   </data>
+  <data name="Freq.Ptt">
+    <value>PTT</value>
+  </data>
+  <data name="Freq.PttTx">
+    <value>TX</value>
+  </data>
+  <data name="Freq.PttToolTip">
+    <value>アップリンク無線機を送信にします。もう一度押すと受信に戻ります。3 分後に自動で受信に戻ります。</value>
+  </data>
+  <data name="Freq.PttOnToolTip">
+    <value>無線機は送信中です。押すと受信に戻ります。</value>
+  </data>
+  <data name="Freq.PttBusyToolTip">
+    <value>FT4、Terminal、または CW が送信中は PTT を使えません。</value>
+  </data>
   <data name="Menu.Window.Moon">
     <value>月 (EME)(_M)</value>
   </data>

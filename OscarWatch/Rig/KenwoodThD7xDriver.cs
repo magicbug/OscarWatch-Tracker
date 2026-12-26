@@ -38,6 +38,16 @@ public sealed class KenwoodThD7xDriver : IRigDriver
     public RigType RigType => _rigType;
     public bool SupportsTracking => true;
     public bool SupportsVfoExchange => false;
+    public bool SupportsCatPtt => true;
+
+    public void SetPtt(bool transmit)
+    {
+        if (!_transport.IsOpen || !EnsureSession())
+            return;
+
+        if (!_transport.SendCommand(KenwoodThD7xCatCodec.BuildPttCommand(transmit), _catDelayMs))
+            Log.Warning("{RigType} rejected CAT PTT {State}", _rigType, transmit ? "on" : "off");
+    }
 
     public void Open()
     {

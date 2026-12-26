@@ -63,6 +63,15 @@ public sealed class YaesuFt847Driver : IRigDriver
     }
     public bool SupportsTracking => true;
     public bool SupportsVfoExchange => false;
+    public bool SupportsCatPtt => true;
+
+    public void SetPtt(bool transmit)
+    {
+        if (!_transport.IsOpen)
+            return;
+
+        _transport.SendFrame(transmit ? YaesuFt847CatCodec.PttOn : YaesuFt847CatCodec.PttOff, _catDelayMs);
+    }
 
     public void Open()
     {

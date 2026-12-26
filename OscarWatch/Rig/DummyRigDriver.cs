@@ -11,6 +11,12 @@ public sealed class DummyRigDriver : IRigDriver
     public RigType RigType => RigType.Dummy;
     public bool IsConnected => true;
     public bool SupportsTracking => true;
+    public bool SupportsCatPtt => true;
+
+    public void SetPtt(bool transmit) => IsTransmitting = transmit;
+
+    /// <summary>Last CAT PTT state, for tests and the dummy radio.</summary>
+    public bool IsTransmitting { get; private set; }
 
     public void Open() { }
 

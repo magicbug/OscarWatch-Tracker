@@ -7864,6 +7864,21 @@
   <data name="Freq.PassbandTuneHint">
     <value>拖动标记，或在条带有焦点时用左右键（Shift 为 1 kHz）。</value>
   </data>
+  <data name="Freq.Ptt">
+    <value>PTT</value>
+  </data>
+  <data name="Freq.PttTx">
+    <value>TX</value>
+  </data>
+  <data name="Freq.PttToolTip">
+    <value>使上行电台发射。再按一次恢复接收。3 分钟后会自动恢复接收。</value>
+  </data>
+  <data name="Freq.PttOnToolTip">
+    <value>电台正在发射。按下以恢复接收。</value>
+  </data>
+  <data name="Freq.PttBusyToolTip">
+    <value>FT4、Terminal 或 CW 正在发射时无法使用 PTT。</value>
+  </data>
   <data name="Menu.Window.Moon">
     <value>月球 (EME)(_M)</value>
   </data>

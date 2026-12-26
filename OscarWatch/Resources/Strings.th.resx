@@ -7864,6 +7864,21 @@ LOS: {2}
   <data name="Freq.PassbandTuneHint">
     <value>ลากตัวทำเครื่องหมาย หรือซ้าย / ขวาเมื่อแถบมีโฟกัส (Shift สำหรับ 1 kHz)</value>
   </data>
+  <data name="Freq.Ptt">
+    <value>PTT</value>
+  </data>
+  <data name="Freq.PttTx">
+    <value>TX</value>
+  </data>
+  <data name="Freq.PttToolTip">
+    <value>คีย์วิทยุอัปลิงก์ กดอีกครั้งเพื่อปล่อย จะปล่อยเองหลัง 3 นาที</value>
+  </data>
+  <data name="Freq.PttOnToolTip">
+    <value>วิทยุกำลังส่ง กดเพื่อปล่อย</value>
+  </data>
+  <data name="Freq.PttBusyToolTip">
+    <value>ใช้ PTT ไม่ได้ขณะที่ FT4, Terminal หรือ CW กำลังส่ง</value>
+  </data>
   <data name="Menu.Window.Moon">
     <value>ดวงจันทร์ (EME)(_M)</value>
   </data>

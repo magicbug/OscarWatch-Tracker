@@ -7864,6 +7864,21 @@ Terbaru: {1} ({2})</value>
   <data name="Freq.PassbandTuneHint">
     <value>Seret penanda, atau Kiri / Kanan saat bilah fokus (Shift untuk 1 kHz).</value>
   </data>
+  <data name="Freq.Ptt">
+    <value>PTT</value>
+  </data>
+  <data name="Freq.PttTx">
+    <value>TX</value>
+  </data>
+  <data name="Freq.PttToolTip">
+    <value>Kunci radio uplink. Tekan lagi untuk melepas. Lepas sendiri setelah 3 menit.</value>
+  </data>
+  <data name="Freq.PttOnToolTip">
+    <value>Radio sedang memancar. Tekan untuk melepas.</value>
+  </data>
+  <data name="Freq.PttBusyToolTip">
+    <value>PTT tidak tersedia saat FT4, Terminal, atau CW sedang memancar.</value>
+  </data>
   <data name="Menu.Window.Moon">
     <value>_Bulan (EME)</value>
   </data>

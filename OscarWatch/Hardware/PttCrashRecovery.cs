@@ -5,7 +5,7 @@ using Serilog;
 namespace OscarWatch.Hardware;
 
 /// <summary>
-/// At startup, finds the Terminal PTT marker left by a crash while transmitting. A radio keyed over
+/// At startup, finds a PTT marker left by a crash while transmitting. A radio keyed over
 /// CAT stays on the air after OscarWatch stops, so this sends a CAT unkey as soon as the rig
 /// connects. Handshake and separate COM port lines drop by themselves when the port closes.
 /// </summary>
@@ -17,13 +17,15 @@ public sealed class PttCrashRecovery : IDisposable
 
     private readonly IRigController _rig;
     private readonly PttSessionMarker _marker;
+    private readonly PttSessionMarker? _extraMarker;
     private readonly CancellationTokenSource _cts = new();
     private volatile bool _hasNotice;
 
-    public PttCrashRecovery(IRigController rig, PttSessionMarker marker)
+    public PttCrashRecovery(IRigController rig, PttSessionMarker marker, PttSessionMarker? extraMarker = null)
     {
         _rig = rig;
         _marker = marker;
+        _extraMarker = extraMarker;
     }
 
     public PttSessionMarker Marker => _marker;
@@ -38,18 +40,32 @@ public sealed class PttCrashRecovery : IDisposable
 
     public void Start()
     {
-        if (!_marker.Exists)
-            return;
-
-        var method = _marker.RecordedMethod;
-        Log.Warning("OscarWatch stopped while the Terminal modem was transmitting (PTT {Method})", method);
-        if (method != PttMethod.Cat)
+        var staleCat = false;
+        foreach (var marker in Markers())
         {
-            _marker.Clear();
-            return;
+            if (!marker.Exists)
+                continue;
+
+            var method = marker.RecordedMethod;
+            Log.Warning("OscarWatch stopped while transmitting (PTT {Method}, marker {Marker})", method, marker.Path);
+            if (method != PttMethod.Cat)
+            {
+                marker.Clear();
+                continue;
+            }
+
+            staleCat = true;
         }
 
-        _ = Task.Run(() => UnkeyWhenConnectedAsync(_cts.Token));
+        if (staleCat)
+            _ = Task.Run(() => UnkeyWhenConnectedAsync(_cts.Token));
+    }
+
+    private IEnumerable<PttSessionMarker> Markers()
+    {
+        yield return _marker;
+        if (_extraMarker is not null)
+            yield return _extraMarker;
     }
 
     private async Task UnkeyWhenConnectedAsync(CancellationToken cancellationToken)
@@ -62,7 +78,8 @@ public sealed class PttCrashRecovery : IDisposable
                 if (_rig.GetStatus().IsConnected)
                 {
                     _rig.SetPtt(false);
-                    _marker.Clear();
+                    foreach (var marker in Markers())
+                        marker.Clear();
                     _hasNotice = true;
                     Log.Warning("Sent a CAT unkey to the radio left transmitting by the last session");
                     Recovered?.Invoke(this, EventArgs.Empty);

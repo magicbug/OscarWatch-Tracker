@@ -12,6 +12,9 @@ public static class KenwoodThD7xCatCodec
     public const int CoarseStepHz = 5_000;
     public const int FineStepHz = 20;
 
+    /// <summary>CAT PTT: <c>TX</c> keys, <c>RX</c> unkeys. Terminated by CR like the other HT commands.</summary>
+    public static string BuildPttCommand(bool transmit) => transmit ? "TX\r" : "RX\r";
+
     public static string BuildVfoModeCommand() => $"VM {SatelliteBand},0\r";
     public static string BuildControlBandCommand() => $"BC {SatelliteBand}\r";
     public static string BuildReadFrequencyCommand() => $"FO {SatelliteBand}\r";

@@ -302,4 +302,7 @@ public static class KenwoodCatCodec
         return true;
     }
 
+    /// <summary>CAT PTT: <c>TX;</c> keys, <c>RX;</c> unkeys.</summary>
+    public static string BuildPttCommand(bool transmit) => transmit ? "TX;" : "RX;";
+
 }

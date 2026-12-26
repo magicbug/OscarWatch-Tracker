@@ -7864,6 +7864,21 @@ Está utilizando la versión {0}.
   <data name="Freq.PassbandTuneHint">
     <value>Arrastre el marcador, o Izquierda / Derecha con la barra enfocada (Mayús para 1 kHz).</value>
   </data>
+  <data name="Freq.Ptt">
+    <value>PTT</value>
+  </data>
+  <data name="Freq.PttTx">
+    <value>TX</value>
+  </data>
+  <data name="Freq.PttToolTip">
+    <value>Ponga en transmisión la radio de subida. Pulse de nuevo para volver a recepción. Se suelta sola a los 3 minutos.</value>
+  </data>
+  <data name="Freq.PttOnToolTip">
+    <value>La radio está transmitiendo. Pulse para volver a recepción.</value>
+  </data>
+  <data name="Freq.PttBusyToolTip">
+    <value>PTT no está disponible mientras FT4, Terminal o CW están transmitiendo.</value>
+  </data>
   <data name="Menu.Window.Moon">
     <value>_Luna (EME)</value>
   </data>

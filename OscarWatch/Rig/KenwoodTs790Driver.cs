@@ -46,6 +46,15 @@ public sealed class KenwoodTs790Driver : IRigDriver
     public bool SupportsTracking => true;
     public bool IsSatelliteModeActive => _satelliteTracking;
     public bool SupportsVfoExchange => false;
+    public bool SupportsCatPtt => true;
+
+    public void SetPtt(bool transmit)
+    {
+        if (!_transport.IsOpen)
+            return;
+
+        _transport.SendFireAndForget(KenwoodCatCodec.BuildPttCommand(transmit), _catDelayMs);
+    }
 
     public void Open() => _transport.Open();
 

@@ -11,6 +11,13 @@ public sealed class YaesuFt991CatCodecTests
     }
 
     [Fact]
+    public void BuildPttCommand_keys_and_unkeys()
+    {
+        Assert.Equal("TX1;", YaesuFt991CatCodec.BuildPttCommand(true));
+        Assert.Equal("TX0;", YaesuFt991CatCodec.BuildPttCommand(false));
+    }
+
+    [Fact]
     public void TryParseFrequencyHz_reads_fa_response()
     {
         Assert.True(YaesuFt991CatCodec.TryParseFrequencyHz("FA014250000;", out var hz));

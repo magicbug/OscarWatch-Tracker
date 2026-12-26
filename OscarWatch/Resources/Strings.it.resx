@@ -7864,6 +7864,21 @@ Ultima versione: {1} ({2})</value>
   <data name="Freq.PassbandTuneHint">
     <value>Trascina il cursore, oppure Sinistra / Destra con la barra in focus (Maiusc per 1 kHz).</value>
   </data>
+  <data name="Freq.Ptt">
+    <value>PTT</value>
+  </data>
+  <data name="Freq.PttTx">
+    <value>TX</value>
+  </data>
+  <data name="Freq.PttToolTip">
+    <value>Metti in trasmissione la radio di uplink. Premi di nuovo per tornare in ricezione. Si rilascia da sola dopo 3 minuti.</value>
+  </data>
+  <data name="Freq.PttOnToolTip">
+    <value>La radio sta trasmettendo. Premi per tornare in ricezione.</value>
+  </data>
+  <data name="Freq.PttBusyToolTip">
+    <value>Il PTT non è disponibile mentre FT4, Terminal o CW stanno trasmettendo.</value>
+  </data>
   <data name="Menu.Window.Moon">
     <value>_Luna (EME)</value>
   </data>

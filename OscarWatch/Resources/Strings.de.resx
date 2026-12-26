@@ -7864,6 +7864,21 @@ Aktuell: {1} ({2})</value>
   <data name="Freq.PassbandTuneHint">
     <value>Markierung ziehen, oder Links / Rechts bei Fokus auf der Leiste (Umschalt für 1 kHz).</value>
   </data>
+  <data name="Freq.Ptt">
+    <value>PTT</value>
+  </data>
+  <data name="Freq.PttTx">
+    <value>TX</value>
+  </data>
+  <data name="Freq.PttToolTip">
+    <value>Uplink-Funkgerät tasten. Erneut drücken zum Enttasten. Nach 3 Minuten wird selbstständig enttastet.</value>
+  </data>
+  <data name="Freq.PttOnToolTip">
+    <value>Das Funkgerät sendet. Drücken zum Enttasten.</value>
+  </data>
+  <data name="Freq.PttBusyToolTip">
+    <value>PTT ist nicht verfügbar, während FT4, Terminal oder CW sendet.</value>
+  </data>
   <data name="Menu.Window.Moon">
     <value>_Mond (EME)</value>
   </data>

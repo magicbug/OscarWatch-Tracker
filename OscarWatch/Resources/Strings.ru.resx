@@ -7864,6 +7864,21 @@ LOS: {2}
   <data name="Freq.PassbandTuneHint">
     <value>Перетащите маркер или Влево / Вправо при фокусе на полоске (Shift для 1 кГц).</value>
   </data>
+  <data name="Freq.Ptt">
+    <value>PTT</value>
+  </data>
+  <data name="Freq.PttTx">
+    <value>TX</value>
+  </data>
+  <data name="Freq.PttToolTip">
+    <value>Включить передачу на радиолинии вверх. Нажмите ещё раз, чтобы вернуться на приём. Через 3 минуты передача снимается сама.</value>
+  </data>
+  <data name="Freq.PttOnToolTip">
+    <value>Радиостанция передаёт. Нажмите, чтобы вернуться на приём.</value>
+  </data>
+  <data name="Freq.PttBusyToolTip">
+    <value>PTT недоступен, пока передают FT4, Terminal или CW.</value>
+  </data>
   <data name="Menu.Window.Moon">
     <value>_Луна (EME)</value>
   </data>

@@ -3103,6 +3103,21 @@ Continue?</value>
   <data name="Freq.PassbandTuneHint">
     <value>Drag the marker, or Left / Right while the bar is focused (Shift for 1 kHz).</value>
   </data>
+  <data name="Freq.Ptt">
+    <value>PTT</value>
+  </data>
+  <data name="Freq.PttTx">
+    <value>TX</value>
+  </data>
+  <data name="Freq.PttToolTip">
+    <value>Key the uplink radio. Press again to unkey. Unkeys by itself after 3 minutes.</value>
+  </data>
+  <data name="Freq.PttOnToolTip">
+    <value>The radio is transmitting. Press to unkey.</value>
+  </data>
+  <data name="Freq.PttBusyToolTip">
+    <value>PTT is not available while FT4, Terminal, or CW is transmitting.</value>
+  </data>
   <data name="Settings.Station.DisplayName">
     <value>Display name</value>
   </data>

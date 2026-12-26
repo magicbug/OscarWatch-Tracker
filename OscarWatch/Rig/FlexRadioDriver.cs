@@ -47,6 +47,23 @@ public sealed class FlexRadioDriver : IRigDriver
     public bool IsConnected => _client.IsConnected;
     public bool SupportsTracking => true;
     public bool SupportsVfoExchange => false;
+    public bool SupportsCatPtt => true;
+
+    public void SetPtt(bool transmit)
+    {
+        if (!_client.IsConnected)
+            return;
+
+        try
+        {
+            if (!_client.SetTransmit(transmit))
+                Log.Warning("FlexRadio CAT PTT {State} failed", transmit ? "on" : "off");
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "FlexRadio CAT PTT {State} failed", transmit ? "on" : "off");
+        }
+    }
     public bool IsSatelliteModeActive => _satelliteMode;
 
     /// <summary>RX (downlink) slice index after satellite setup.</summary>

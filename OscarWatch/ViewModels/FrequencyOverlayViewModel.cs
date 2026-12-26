@@ -83,9 +83,11 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(ShowPassbandIndicator))]
     [NotifyPropertyChangedFor(nameof(ShowPassbandReveal))]
     [NotifyPropertyChangedFor(nameof(ShowPassbandTuneControls))]
+    [NotifyPropertyChangedFor(nameof(ShowPttButton))]
     private bool _hasTransponderData;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowPttButton))]
     private bool _isBeaconOnly;
 
     [ObservableProperty]
@@ -237,6 +239,7 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowLeadTuningPanelVisible))]
+    [NotifyPropertyChangedFor(nameof(ShowPttButton))]
     private bool _isCollapsed;
 
     [ObservableProperty]
@@ -298,6 +301,7 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(ShowDualRadioSwap))]
     [NotifyPropertyChangedFor(nameof(ShowDualRadioLegLabels))]
     [NotifyPropertyChangedFor(nameof(FrequencyColumnSpacing))]
+    [NotifyPropertyChangedFor(nameof(ShowPttButton))]
     private bool _isMoonMode;
 
     public bool IsSatelliteMode => !IsMoonMode;
@@ -395,6 +399,60 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
 
     /// <summary>Raised when the operator asks to exchange the dual-radio downlink and uplink radios.</summary>
     public event EventHandler? DualRadioSwapRequested;
+
+    /// <summary>Raised when the operator presses the frequency-panel PTT button. The argument is the requested keyed state.</summary>
+    public event EventHandler<bool>? PttRequested;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowPttButton))]
+    private bool _pttAvailable;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PttButtonText))]
+    [NotifyPropertyChangedFor(nameof(PttToolTip))]
+    private bool _isPttKeyed;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PttToolTip))]
+    private bool _pttBlocked;
+
+    /// <summary>
+    /// PTT sits under the frequency table and passband controls. Hidden until the connected uplink
+    /// radio can be keyed over CAT, and while the panel is collapsed.
+    /// </summary>
+    public bool ShowPttButton =>
+        PttAvailable
+        && !IsCollapsed
+        && (IsMoonMode || (HasTransponderData && !IsBeaconOnly));
+
+    public string PttButtonText => IsPttKeyed ? _l.Get("Freq.PttTx") : _l.Get("Freq.Ptt");
+
+    public string PttToolTip =>
+        PttBlocked
+            ? _l.Get("Freq.PttBusyToolTip")
+            : IsPttKeyed
+                ? _l.Get("Freq.PttOnToolTip")
+                : _l.Get("Freq.PttToolTip");
+
+    public void SetPttAvailability(bool available, bool blocked)
+    {
+        PttAvailable = available;
+        PttBlocked = blocked;
+        if ((!available || blocked) && IsPttKeyed)
+            IsPttKeyed = false;
+        OnPropertyChanged(nameof(ShowPttButton));
+    }
+
+    public void SetPttKeyed(bool keyed) => IsPttKeyed = keyed;
+
+    [RelayCommand]
+    private void TogglePtt()
+    {
+        if (!ShowPttButton || PttBlocked)
+            return;
+
+        PttRequested?.Invoke(this, !IsPttKeyed);
+    }
 
     public bool ShowDualRadioSwap =>
         !IsMoonMode && DualRadioLegSwap.CanSwap(_settings.Current.Rig);

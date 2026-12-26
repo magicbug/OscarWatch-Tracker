@@ -1115,6 +1115,30 @@ public class FrequencyOverlayViewModelTests
         Assert.False(vm.CanReportSatelliteStatus);
     }
 
+    [Fact]
+    public void Ptt_button_shows_only_when_the_radio_can_key_and_changes_text_when_keyed()
+    {
+        var vm = CreateRs44ViewModel(new TestSettingsService());
+        Assert.False(vm.ShowPttButton);
+        Assert.Equal("PTT", vm.PttButtonText);
+
+        vm.SetPttAvailability(available: true, blocked: false);
+        Assert.True(vm.ShowPttButton);
+
+        bool? requested = null;
+        vm.PttRequested += (_, key) => requested = key;
+        vm.TogglePttCommand.Execute(null);
+        Assert.True(requested);
+
+        vm.SetPttKeyed(true);
+        Assert.Equal("TX", vm.PttButtonText);
+        Assert.True(vm.IsPttKeyed);
+
+        vm.SetPttAvailability(available: false, blocked: false);
+        Assert.False(vm.ShowPttButton);
+        Assert.False(vm.IsPttKeyed);
+    }
+
     private static SatelliteTransponderMode ReverseSsbMode() => new()
     {
         Type = "SSB Transponder",

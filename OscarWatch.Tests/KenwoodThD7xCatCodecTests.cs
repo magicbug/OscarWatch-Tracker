@@ -12,6 +12,8 @@ public sealed class KenwoodThD7xCatCodecTests
         Assert.Equal("FO 1\r", KenwoodThD7xCatCodec.BuildReadFrequencyCommand());
         Assert.Equal("FQ 1,0145745000\r", KenwoodThD7xCatCodec.BuildSetFrequencyCommand(145_745_000));
         Assert.Equal("MD 1,4\r", KenwoodThD7xCatCodec.BuildSetModeCommand("USB"));
+        Assert.Equal("TX\r", KenwoodThD7xCatCodec.BuildPttCommand(true));
+        Assert.Equal("RX\r", KenwoodThD7xCatCodec.BuildPttCommand(false));
     }
 
     [Theory]

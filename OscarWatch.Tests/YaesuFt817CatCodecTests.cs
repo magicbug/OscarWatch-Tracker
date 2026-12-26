@@ -32,6 +32,15 @@ public sealed class YaesuFt817CatCodecTests
         Assert.Equal(0x07, cmd[4]);
     }
 
+    [Fact]
+    public void Ptt_frames_use_manual_opcodes()
+    {
+        Assert.Equal(new byte[] { 0x00, 0x00, 0x00, 0x00, 0x08 }, YaesuFt817CatCodec.PttOn.ToArray());
+        Assert.Equal(new byte[] { 0x00, 0x00, 0x00, 0x00, 0x88 }, YaesuFt817CatCodec.PttOff.ToArray());
+        Assert.Equal(new byte[] { 0x00, 0x00, 0x00, 0x00, 0x08 }, YaesuFt847CatCodec.PttOn.ToArray());
+        Assert.Equal(new byte[] { 0x00, 0x00, 0x00, 0x00, 0x88 }, YaesuFt847CatCodec.PttOff.ToArray());
+    }
+
     [Theory]
     [InlineData("USB", 0x01)]
     [InlineData("LSB", 0x00)]

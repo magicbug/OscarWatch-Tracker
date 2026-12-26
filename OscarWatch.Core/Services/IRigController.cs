@@ -53,6 +53,15 @@ public interface IRigController
     /// <summary>Key or unkey via CAT on the uplink (or single) radio.</summary>
     void SetPtt(bool transmit);
 
+    /// <summary>True when the connected uplink radio can be keyed over CAT.</summary>
+    bool UplinkSupportsCatPtt => false;
+
+    /// <summary>
+    /// True when this pass keeps one VFO on the downlink until transmit, then moves it to the uplink
+    /// (IC-821H or FT-847 same-band).
+    /// </summary>
+    bool RequiresSameBandTransmitHold => false;
+
     /// <summary>Assert or release RTS/DTR on the CAT serial port.</summary>
     void SetHandshakePtt(bool useRts, bool assert);
 

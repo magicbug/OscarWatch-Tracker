@@ -247,6 +247,16 @@ internal sealed class FlexSmartSdrClient : IDisposable
         }
     }
 
+    /// <summary>Keys or unkeys the radio with <c>xmit 1</c> / <c>xmit 0</c>.</summary>
+    public bool SetTransmit(bool transmit)
+    {
+        lock (_gate)
+        {
+            EnsureConnectedUnlocked();
+            return SendAndWaitUnlocked(seq => FlexSmartSdrCodec.BuildTransmitCommand(seq, transmit));
+        }
+    }
+
     /// <summary>
     /// Sets SmartSDR slice focus (<c>active=1</c>). When enabling, clears active on other slices.
     /// </summary>

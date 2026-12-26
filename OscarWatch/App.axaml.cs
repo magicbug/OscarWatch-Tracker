@@ -172,9 +172,14 @@ public partial class App : Application
         services.AddTransient<PassRecordingPlayerViewModel>();
         services.AddSingleton<LiveQsoLogger>();
         services.AddSingleton<Ft4ModemService>();
-        services.AddSingleton(sp => new OscarWatch.Hardware.PttCrashRecovery(
-            sp.GetRequiredService<IRigController>(),
-            OscarWatch.Hardware.PttSessionMarker.ForTerminal(sp.GetRequiredService<ISettingsService>().SettingsPath)));
+        services.AddSingleton(sp =>
+        {
+            var settingsPath = sp.GetRequiredService<ISettingsService>().SettingsPath;
+            return new OscarWatch.Hardware.PttCrashRecovery(
+                sp.GetRequiredService<IRigController>(),
+                OscarWatch.Hardware.PttSessionMarker.ForTerminal(settingsPath),
+                OscarWatch.Hardware.PttSessionMarker.ForFrequencyPanel(settingsPath));
+        });
         services.AddSingleton(sp => new OscarWatch.Terminal.TerminalService(
             sp.GetRequiredService<ISettingsService>(),
             sp.GetRequiredService<LiveQsoLogger>(),

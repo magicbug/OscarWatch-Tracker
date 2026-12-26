@@ -36,6 +36,9 @@ public static class YaesuFt991CatCodec
     /// <summary>FT P1=2 TX on VFO-A, P1=3 TX on VFO-B (split).</summary>
     public static string BuildSetTxVfoCommand(bool txOnVfoB) => txOnVfoB ? "FT3;" : "FT2;";
 
+    /// <summary>CAT PTT: <c>TX1;</c> keys, <c>TX0;</c> unkeys.</summary>
+    public static string BuildPttCommand(bool transmit) => transmit ? "TX1;" : "TX0;";
+
     /// <summary>Copy VFO-A frequency and mode to VFO-B.</summary>
     public static string BuildCopyVfoAToBCommand() => "AB;";
 

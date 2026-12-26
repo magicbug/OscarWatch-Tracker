@@ -12,6 +12,13 @@ public sealed class KenwoodCatCodecTests
     }
 
     [Fact]
+    public void BuildPttCommand_keys_and_unkeys()
+    {
+        Assert.Equal("TX;", KenwoodCatCodec.BuildPttCommand(true));
+        Assert.Equal("RX;", KenwoodCatCodec.BuildPttCommand(false));
+    }
+
+    [Fact]
     public void BuildSetSatelliteMode_commands_match_manual_layout()
     {
         Assert.Equal("SA1010110;", KenwoodCatCodec.BuildSetSatelliteModeOnCommand());

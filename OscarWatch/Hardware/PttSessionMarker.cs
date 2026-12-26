@@ -19,6 +19,10 @@ public sealed class PttSessionMarker
     public static PttSessionMarker ForTerminal(string settingsPath) =>
         new(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(settingsPath) ?? ".", "terminal-ptt-keyed.marker"));
 
+    /// <summary>Marker for the frequency-panel PTT button, beside settings.json.</summary>
+    public static PttSessionMarker ForFrequencyPanel(string settingsPath) =>
+        new(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(settingsPath) ?? ".", "frequency-panel-ptt-keyed.marker"));
+
     public bool Exists => File.Exists(Path);
 
     /// <summary>The PTT method recorded when the marker was written, or null.</summary>

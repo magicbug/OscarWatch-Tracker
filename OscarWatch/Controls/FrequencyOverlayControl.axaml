@@ -428,6 +428,53 @@
       <Setter Property="BorderBrush" Value="#FF5A5A5A" />
       <Setter Property="Foreground" Value="#FFFFFFFF" />
     </Style>
+    <Style Selector="Button.freq-ptt">
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="Padding" Value="12,0" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Background" Value="#FF1E1E1E" />
+      <Setter Property="BorderBrush" Value="#FF505050" />
+      <Setter Property="Foreground" Value="#FFFFFFFF" />
+    </Style>
+    <Style Selector="Button.freq-ptt /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.freq-ptt:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#FF2A2A2A" />
+      <Setter Property="BorderBrush" Value="#FF707070" />
+      <Setter Property="Foreground" Value="#FFFFFFFF" />
+    </Style>
+    <Style Selector="Button.freq-ptt:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#FF3A1A1A" />
+      <Setter Property="BorderBrush" Value="#FFC05050" />
+      <Setter Property="Foreground" Value="#FFFFE0E0" />
+    </Style>
+    <Style Selector="Button.freq-ptt.keyed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#FF8B1E1E" />
+      <Setter Property="BorderBrush" Value="#FFE05050" />
+      <Setter Property="Foreground" Value="#FFFFFFFF" />
+    </Style>
+    <Style Selector="Button.freq-ptt.keyed:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#FFA82828" />
+      <Setter Property="BorderBrush" Value="#FFFF7070" />
+      <Setter Property="Foreground" Value="#FFFFFFFF" />
+    </Style>
+    <Style Selector="Button.freq-ptt.keyed:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#FF6E1616" />
+      <Setter Property="BorderBrush" Value="#FFE05050" />
+      <Setter Property="Foreground" Value="#FFFFFFFF" />
+    </Style>
+    <Style Selector="Button.freq-ptt:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#FF1E1E1E" />
+      <Setter Property="BorderBrush" Value="#FF404040" />
+      <Setter Property="Foreground" Value="#FF808080" />
+    </Style>
   </UserControl.Styles>
 
   <ThemeVariantScope RequestedThemeVariant="Dark">
@@ -1092,6 +1139,14 @@
                      Foreground="#FF90C090" />
         </StackPanel>
         </StackPanel>
+        <Button Classes="freq-ptt"
+                Classes.keyed="{Binding IsPttKeyed}"
+                Content="{Binding PttButtonText}"
+                Command="{Binding TogglePttCommand}"
+                IsVisible="{Binding ShowPttButton}"
+                IsEnabled="{Binding !PttBlocked}"
+                ToolTip.Tip="{Binding PttToolTip}"
+                AutomationProperties.Name="{Binding PttButtonText}" />
       </StackPanel>
     </StackPanel>
   </Border>
