@@ -3727,6 +3727,12 @@
   <data name="Settings.Radio.RxIsofrequencyDopplerNote">
     <value>在下行为 USB、LSB 或 CW 的线性转发器上增加第四个多普勒按钮 ISO。接收机停在你调谐的频率，上行随之调整，自己的信号在整个过境期间都回到该频率（类似 PstRotator 的 UP 和 UP-DV）。FT4、FT8 和其他数据模式保持标准多普勒控制。默认关闭。</value>
   </data>
+  <data name="Settings.Radio.FrequencyPanelPtt">
+    <value>频率面板 PTT</value>
+  </data>
+  <data name="Settings.Radio.FrequencyPanelPttNote">
+    <value>当上行电台可通过 CAT 发射时，在频率面板上显示 PTT 按钮。默认关闭。该按钮留在这台电脑上。</value>
+  </data>
   <data name="Settings.Radio.UplinkResume">
     <value>旋钮停止后上行 CAT 等待（毫秒）</value>
   </data>

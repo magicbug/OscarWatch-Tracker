@@ -417,13 +417,20 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
     private bool _pttBlocked;
 
     /// <summary>
-    /// PTT sits under the frequency table and passband controls. Hidden until the connected uplink
-    /// radio can be keyed over CAT, and while the panel is collapsed.
+    /// Frequency-panel PTT is offered. Settings, Radio must turn it on, the connected uplink
+    /// radio must be able to key over CAT, and the current mode must be able to transmit.
+    /// Collapse is a desktop layout choice and does not hide this from Remote Link.
     /// </summary>
-    public bool ShowPttButton =>
-        PttAvailable
-        && !IsCollapsed
+    public bool CanUseRemotePtt =>
+        _settings.Current.Rig.FrequencyPanelPttEnabled
+        && PttAvailable
         && (IsMoonMode || (HasTransponderData && !IsBeaconOnly));
+
+    /// <summary>
+    /// PTT sits under the frequency table and passband controls. Hidden until Settings, Radio
+    /// turns it on, the connected uplink radio can be keyed over CAT, and the panel is expanded.
+    /// </summary>
+    public bool ShowPttButton => CanUseRemotePtt && !IsCollapsed;
 
     public string PttButtonText => IsPttKeyed ? _l.Get("Freq.PttTx") : _l.Get("Freq.Ptt");
 
@@ -440,6 +447,7 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         PttBlocked = blocked;
         if ((!available || blocked) && IsPttKeyed)
             IsPttKeyed = false;
+        OnPropertyChanged(nameof(CanUseRemotePtt));
         OnPropertyChanged(nameof(ShowPttButton));
     }
 
@@ -739,8 +747,11 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         OnPropertyChanged(nameof(OverlayMinWidth));
         OnPropertyChanged(nameof(OverlayMaxWidth));
         OnPropertyChanged(nameof(ShowHeaderOperatingStyle));
+        OnPropertyChanged(nameof(ShowPttButton));
         NotifyOperatingStyleSelectionChanged();
         RequestOverlayReclamp();
+        if (value && IsPttKeyed)
+            PttRequested?.Invoke(this, false);
     }
 
     partial void OnShowPassbandVisualChanged(bool value)
@@ -778,6 +789,8 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         SetMoonMode(_settings.Current.Eme.TrackMoon);
         OnPropertyChanged(nameof(OverlayMargin));
         OnPropertyChanged(nameof(ShowPassbandTuneControls));
+        OnPropertyChanged(nameof(CanUseRemotePtt));
+        OnPropertyChanged(nameof(ShowPttButton));
         RefreshRxIsofrequencyFromSettings();
         RequestOverlayReclamp();
     }

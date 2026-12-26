@@ -3727,6 +3727,12 @@ LOS: {2}
   <data name="Settings.Radio.RxIsofrequencyDopplerNote">
     <value>เพิ่มปุ่มดอปเปลอร์ปุ่มที่สี่ ISO สำหรับทรานสพอนเดอร์เชิงเส้นที่มี downlink แบบ USB, LSB หรือ CW เครื่องรับอยู่ที่ความถี่ที่คุณปรับไว้ และ uplink ปรับตาม สัญญาณของคุณจึงกลับมาที่ความถี่นั้นตลอดการผ่าน (เหมือน UP และ UP-DV ใน PstRotator) FT4, FT8 และโหมดข้อมูลอื่นยังใช้การควบคุมดอปเปลอร์มาตรฐาน ปิดอยู่โดยค่าเริ่มต้น</value>
   </data>
+  <data name="Settings.Radio.FrequencyPanelPtt">
+    <value>PTT ของแผงความถี่</value>
+  </data>
+  <data name="Settings.Radio.FrequencyPanelPttNote">
+    <value>แสดงปุ่ม PTT บนแผงความถี่เมื่อวิทยุอัปลิงก์คีย์ผ่าน CAT ได้ ปิดอยู่โดยค่าเริ่มต้น ปุ่มอยู่บนพีซีนี้</value>
+  </data>
   <data name="Settings.Radio.UplinkResume">
     <value>รอ CAT อัปลิงก์หลังหมุนลูกบิด (ms)</value>
   </data>

@@ -251,6 +251,12 @@ public sealed class RigSettings
     public bool RxIsofrequencyDopplerEnabled { get; set; }
 
     /// <summary>
+    /// When true, the frequency panel shows a PTT button for radios that can be keyed over CAT.
+    /// Off by default.
+    /// </summary>
+    public bool FrequencyPanelPttEnabled { get; set; }
+
+    /// <summary>
     /// Lead time in ms (0 = automatic: half CAT delay, capped internally).
     /// Does not change CAT pacing delay.
     /// </summary>
@@ -390,6 +396,7 @@ public sealed class RigSettings
         DopplerPassLogEnabled = DopplerPassLogEnabled,
         PassbandOnScreenTuneEnabled = PassbandOnScreenTuneEnabled,
         RxIsofrequencyDopplerEnabled = RxIsofrequencyDopplerEnabled,
+        FrequencyPanelPttEnabled = FrequencyPanelPttEnabled,
         DopplerCatLeadMs = DopplerCatLeadMs,
         DopplerCatLeadGainPercent = DopplerCatLeadGainPercent,
         CatUpdatesPaused = CatUpdatesPaused,

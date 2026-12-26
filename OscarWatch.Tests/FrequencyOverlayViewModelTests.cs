@@ -1118,11 +1118,16 @@ public class FrequencyOverlayViewModelTests
     [Fact]
     public void Ptt_button_shows_only_when_the_radio_can_key_and_changes_text_when_keyed()
     {
-        var vm = CreateRs44ViewModel(new TestSettingsService());
+        var settings = new TestSettingsService();
+        var vm = CreateRs44ViewModel(settings);
         Assert.False(vm.ShowPttButton);
         Assert.Equal("PTT", vm.PttButtonText);
 
         vm.SetPttAvailability(available: true, blocked: false);
+        Assert.False(vm.ShowPttButton);
+
+        settings.Current.Rig.FrequencyPanelPttEnabled = true;
+        vm.ReloadLayoutFromSettings();
         Assert.True(vm.ShowPttButton);
 
         bool? requested = null;

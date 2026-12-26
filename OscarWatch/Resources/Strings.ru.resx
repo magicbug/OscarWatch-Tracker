@@ -3727,6 +3727,12 @@ LOS: {2}
   <data name="Settings.Radio.RxIsofrequencyDopplerNote">
     <value>Добавляет четвёртую кнопку доплера, ISO, на линейных транспондерах с даунлинком USB, LSB или CW. Приёмник остаётся там, где вы его настроили, а аплинк следует за ним, поэтому свой сигнал возвращается на эту частоту весь пролёт (как UP и UP-DV в PstRotator). FT4, FT8 и другие цифровые режимы сохраняют обычное управление доплером. По умолчанию выключено.</value>
   </data>
+  <data name="Settings.Radio.FrequencyPanelPtt">
+    <value>PTT панели частот</value>
+  </data>
+  <data name="Settings.Radio.FrequencyPanelPttNote">
+    <value>Показывает кнопку PTT на панели частот, если радиоканал вверх можно включить на передачу по CAT. По умолчанию выключено. Кнопка остаётся на этом ПК.</value>
+  </data>
   <data name="Settings.Radio.UplinkResume">
     <value>Пауза CAT аплинка после диска (мс)</value>
   </data>

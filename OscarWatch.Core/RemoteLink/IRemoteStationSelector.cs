@@ -27,6 +27,19 @@ public interface IRemoteStationSelector
     /// A null return means the report was accepted. Otherwise the string is the failure message.
     /// </summary>
     Task<string?> ReportSatelliteStatusAsync(string status);
+
+    /// <summary>Key or unkey frequency-panel CAT PTT.</summary>
+    RemoteLinkPttResult TrySetFrequencyPanelPtt(bool keyed);
+
+    /// <summary>Unkey frequency-panel PTT if it is keyed.</summary>
+    void ReleaseFrequencyPanelPtt();
+}
+
+public enum RemoteLinkPttResult
+{
+    Ok,
+    Unavailable,
+    Blocked
 }
 
 public enum RemoteLinkScheduleResult

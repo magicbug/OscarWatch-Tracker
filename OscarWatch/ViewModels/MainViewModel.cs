@@ -1900,6 +1900,40 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         return IsStandby == enabled;
     }
 
+    OscarWatch.Core.RemoteLink.RemoteLinkPttResult OscarWatch.Core.RemoteLink.IRemoteStationSelector.TrySetFrequencyPanelPtt(bool keyed)
+    {
+        if (!keyed)
+        {
+            ReleaseFrequencyPanelPtt();
+            return OscarWatch.Core.RemoteLink.RemoteLinkPttResult.Ok;
+        }
+
+        RefreshFrequencyPanelPtt();
+        if (!Frequencies.CanUseRemotePtt)
+            return OscarWatch.Core.RemoteLink.RemoteLinkPttResult.Unavailable;
+        if (Frequencies.PttBlocked || FrequencyPanelTransmitBusy())
+            return OscarWatch.Core.RemoteLink.RemoteLinkPttResult.Blocked;
+        if (Frequencies.IsPttKeyed)
+            return OscarWatch.Core.RemoteLink.RemoteLinkPttResult.Ok;
+
+        if (_rig.RequiresSameBandTransmitHold
+            && !_rig.TryHoldSameBandTransmit(FrequencyPanelSameBandHold, TimeSpan.FromSeconds(1)))
+        {
+            Log.Warning("Frequency panel PTT refused: same-band uplink hold did not start");
+            return OscarWatch.Core.RemoteLink.RemoteLinkPttResult.Unavailable;
+        }
+
+        _rig.SetPtt(true);
+        _frequencyPanelPttKeyedAtUtc = DateTime.UtcNow;
+        _frequencyPanelPttContext = FrequencyPanelPttContext();
+        _frequencyPanelPttMarker?.MarkKeyed("Frequency panel", PttMethod.Cat);
+        Frequencies.SetPttKeyed(true);
+        return OscarWatch.Core.RemoteLink.RemoteLinkPttResult.Ok;
+    }
+
+    void OscarWatch.Core.RemoteLink.IRemoteStationSelector.ReleaseFrequencyPanelPtt() =>
+        ReleaseFrequencyPanelPtt();
+
     OscarWatch.Core.RemoteLink.RemoteLinkScheduleResult OscarWatch.Core.RemoteLink.IRemoteStationSelector.TrySetPassScheduled(
         string noradId,
         DateTime? aosUtc,
@@ -2596,22 +2630,10 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             return;
         }
 
-        RefreshFrequencyPanelPtt();
-        if (!Frequencies.ShowPttButton || Frequencies.PttBlocked || FrequencyPanelTransmitBusy())
+        if (!Frequencies.ShowPttButton)
             return;
 
-        if (_rig.RequiresSameBandTransmitHold
-            && !_rig.TryHoldSameBandTransmit(FrequencyPanelSameBandHold, TimeSpan.FromSeconds(1)))
-        {
-            Log.Warning("Frequency panel PTT refused: same-band uplink hold did not start");
-            return;
-        }
-
-        _rig.SetPtt(true);
-        _frequencyPanelPttKeyedAtUtc = DateTime.UtcNow;
-        _frequencyPanelPttContext = FrequencyPanelPttContext();
-        _frequencyPanelPttMarker?.MarkKeyed("Frequency panel", PttMethod.Cat);
-        Frequencies.SetPttKeyed(true);
+        ((OscarWatch.Core.RemoteLink.IRemoteStationSelector)this).TrySetFrequencyPanelPtt(true);
     }
 
     private void ReleaseFrequencyPanelPtt()
@@ -2630,6 +2652,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     {
         var status = _rig.GetStatus();
         var available = _settings.Current.Rig.Enabled
+            && _settings.Current.Rig.FrequencyPanelPttEnabled
             && !IsStandby
             && !ShowComPortConflict
             && status.IsConnected
@@ -2642,7 +2665,9 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             var expired = _frequencyPanelPttKeyedAtUtc != default
                 && DateTime.UtcNow - _frequencyPanelPttKeyedAtUtc >= FrequencyPanelPttWatchdog;
             var contextChanged = !string.Equals(_frequencyPanelPttContext, FrequencyPanelPttContext(), StringComparison.Ordinal);
-            if (!available || blocked || expired || contextChanged || !Frequencies.ShowPttButton)
+            var offered = available
+                && (Frequencies.IsMoonMode || (Frequencies.HasTransponderData && !Frequencies.IsBeaconOnly));
+            if (!offered || blocked || expired || contextChanged)
             {
                 if (expired)
                     Log.Warning("Frequency panel PTT watchdog unkeyed the radio after {Seconds} s", FrequencyPanelPttWatchdog.TotalSeconds);
@@ -4735,6 +4760,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         }
         Frequencies.RefreshSatelliteStatusReportAvailability();
         Frequencies.RefreshRxIsofrequencyFromSettings();
+        Frequencies.ReloadLayoutFromSettings();
         _liveDisplayTimer?.Start();
         Tick();
         if (_settings.Current.Rig.Enabled && !ShowComPortConflict)

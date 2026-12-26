@@ -129,6 +129,10 @@ public interface IRemoteFt4Console
     RemoteLinkResult SetMoonSetup(string? frequencyText, string? locator, string? beamwidth, bool? circular);
 
     RemoteLinkResult SetMoonLargeDigits(bool enabled);
+
+    RemoteLinkResult SetPtt(bool keyed);
+
+    void ReleasePanelPtt();
 }
 
 public readonly record struct RemoteLinkResult(bool Success, string? Code = null, string? Message = null, string? LoggedCall = null)

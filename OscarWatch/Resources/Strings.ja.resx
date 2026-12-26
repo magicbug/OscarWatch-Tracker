@@ -2038,6 +2038,12 @@ LOS: {2} UTC
   <data name="Settings.Radio.RxIsofrequencyDopplerNote">
     <value>USB、LSB、CWダウンリンクのリニアトランスポンダーに4つ目のドップラーボタン「ISO」を追加します。受信機は合わせた周波数のまま、アップリンクが追従するので、自局の信号はパス全体でその周波数に戻ります（PstRotatorのUP、UP-DVと同様）。FT4、FT8などのデータモードは標準のドップラー制御のままです。既定ではオフ。</value>
   </data>
+  <data name="Settings.Radio.FrequencyPanelPtt">
+    <value>周波数パネルの PTT</value>
+  </data>
+  <data name="Settings.Radio.FrequencyPanelPttNote">
+    <value>アップリンク無線機を CAT で送信できるとき、周波数パネルに PTT ボタンを表示します。既定ではオフ。ボタンはこの PC に残ります。</value>
+  </data>
   <data name="Settings.Radio.UplinkResume">
     <value>ダイヤル後のアップリンクCAT待ち（ms）</value>
   </data>

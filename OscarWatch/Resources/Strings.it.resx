@@ -3727,6 +3727,12 @@ Continuare?</value>
   <data name="Settings.Radio.RxIsofrequencyDopplerNote">
     <value>Aggiunge un quarto tasto Doppler, ISO, sui transponder lineari con downlink USB, LSB o CW. Il ricevitore resta dove lo sintonizzi e l'uplink lo segue, così il proprio segnale torna su quella frequenza per tutto il passaggio (come UP e UP-DV di PstRotator). FT4, FT8 e gli altri modi dati mantengono il controllo Doppler standard. Disattivato per impostazione predefinita.</value>
   </data>
+  <data name="Settings.Radio.FrequencyPanelPtt">
+    <value>PTT del pannello frequenze</value>
+  </data>
+  <data name="Settings.Radio.FrequencyPanelPttNote">
+    <value>Mostra un tasto PTT sul pannello frequenze quando la radio di uplink può essere messa in trasmissione via CAT. Disattivato per impostazione predefinita. Il tasto resta su questo PC.</value>
+  </data>
   <data name="Settings.Radio.UplinkResume">
     <value>Attesa CAT uplink dopo la manopola (ms)</value>
   </data>

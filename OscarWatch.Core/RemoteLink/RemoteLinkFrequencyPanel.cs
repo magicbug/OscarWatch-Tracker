@@ -71,6 +71,9 @@ public sealed class RemoteLinkFrequencyPanel
     public string OffsetLeg { get; set; } = "rx";
     public bool ShowOffsetLegToggle { get; set; }
     public string OffsetHint { get; set; } = "";
+    public bool ShowPtt { get; set; }
+    public bool PttKeyed { get; set; }
+    public bool PttBlocked { get; set; }
     public RemoteLinkMoonPanel? Moon { get; set; }
 }
 

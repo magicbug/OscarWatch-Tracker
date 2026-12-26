@@ -704,6 +704,27 @@ public sealed class RemoteFt4Console : IRemoteFt4Console
         return RemoteLinkResult.Ok();
     });
 
+    public RemoteLinkResult SetPtt(bool keyed) => OnUi(() =>
+    {
+        var selector = _selector();
+        if (selector is null)
+            return Unavailable("PTT is not available.");
+        return selector.TrySetFrequencyPanelPtt(keyed) switch
+        {
+            RemoteLinkPttResult.Ok => RemoteLinkResult.Ok(),
+            RemoteLinkPttResult.Blocked => RemoteLinkResult.Fail(
+                RemoteLinkProtocol.Errors.Blocked,
+                "PTT is unavailable while FT4/FT8, Terminal, or CW is transmitting."),
+            _ => Unavailable("Frequency panel PTT is not available.")
+        };
+    });
+
+    public void ReleasePanelPtt() => OnUi(() =>
+    {
+        _selector()?.ReleaseFrequencyPanelPtt();
+        return true;
+    });
+
     public IReadOnlyList<string> TakeCallAlerts() => OnUi(() =>
     {
         var modem = _ft4.RemoteModem;
@@ -1013,6 +1034,9 @@ public sealed class RemoteFt4Console : IRemoteFt4Console
             OffsetLeg = (moon ? _frequencies.Moon.IsTransmitOffsetSelected : _frequencies.IsTransmitOffsetSelected) ? "tx" : "rx",
             ShowOffsetLegToggle = moon || _frequencies.ShowOffsetLegToggle,
             OffsetHint = moon ? "" : _frequencies.OffsetAppliedHint,
+            ShowPtt = _frequencies.CanUseRemotePtt,
+            PttKeyed = _frequencies.IsPttKeyed,
+            PttBlocked = _frequencies.PttBlocked,
             Moon = moon ? ReadMoonOnUi() : null
         };
         return panel;

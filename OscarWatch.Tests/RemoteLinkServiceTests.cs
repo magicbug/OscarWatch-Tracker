@@ -367,6 +367,95 @@ public class RemoteLinkServiceTests
     }
 
     [Fact]
+    public async Task Controller_can_key_and_unkey_panel_ptt()
+    {
+        var console = new FakeConsole { ShowPtt = true };
+        var port = FreePort();
+        await using var service = new RemoteLinkService(() => console);
+        service.ApplySettings(new RemoteLinkSettings { Enabled = true, Port = port, Token = "secret-token" });
+        await WaitUntilAsync(() => service.IsListening);
+
+        using var client = new ClientWebSocket();
+        await client.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
+        await SendAsync(client, """{"type":"auth","version":1,"requestId":"a","token":"secret-token"}""");
+        Assert.Equal("hello", TypeOf(await ReceiveAsync(client)));
+
+        var frequency = await ReceiveUntilAsync(client, "frequency");
+        Assert.True(frequency.GetProperty("panel").GetProperty("showPtt").GetBoolean());
+        Assert.False(frequency.GetProperty("panel").GetProperty("pttKeyed").GetBoolean());
+
+        await SendAsync(client, """{"type":"setPtt","version":1,"requestId":"p","keyed":true}""");
+        var keyed = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal("p", keyed.GetProperty("requestId").GetString());
+        Assert.True(console.PttKeyed);
+        frequency = await ReceiveUntilAsync(client, "frequency");
+        Assert.True(frequency.GetProperty("panel").GetProperty("pttKeyed").GetBoolean());
+
+        await SendAsync(client, """{"type":"setPtt","version":1,"requestId":"u","keyed":false}""");
+        var unkeyed = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal("u", unkeyed.GetProperty("requestId").GetString());
+        Assert.False(console.PttKeyed);
+        await service.StopAsync();
+    }
+
+    [Fact]
+    public async Task Watcher_cannot_set_ptt_but_halt_unkeys_it()
+    {
+        var console = new FakeConsole { ShowPtt = true, PttKeyed = true };
+        var port = FreePort();
+        await using var service = new RemoteLinkService(() => console);
+        service.ApplySettings(new RemoteLinkSettings { Enabled = true, Port = port, Token = "secret-token" });
+        await WaitUntilAsync(() => service.IsListening);
+
+        using var controller = new ClientWebSocket();
+        await controller.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
+        await SendAsync(controller, """{"type":"auth","version":1,"requestId":"a","token":"secret-token"}""");
+        Assert.Equal("control", (await ReceiveAsync(controller)).GetProperty("role").GetString());
+
+        using var watcher = new ClientWebSocket();
+        await watcher.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
+        await SendAsync(watcher, """{"type":"auth","version":1,"requestId":"b","token":"secret-token"}""");
+        Assert.Equal("watch", (await ReceiveAsync(watcher)).GetProperty("role").GetString());
+
+        await SendAsync(watcher, """{"type":"setPtt","version":1,"requestId":"p","keyed":true}""");
+        var refused = await ReceiveUntilAsync(watcher, "error");
+        Assert.Equal("notController", refused.GetProperty("code").GetString());
+        Assert.True(console.PttKeyed);
+
+        await SendAsync(watcher, """{"type":"halt","version":1,"requestId":"h"}""");
+        var halted = await ReceiveUntilAsync(watcher, "ok");
+        Assert.Equal("h", halted.GetProperty("requestId").GetString());
+        Assert.False(console.PttKeyed);
+        await service.StopAsync();
+    }
+
+    [Fact]
+    public async Task Controller_disconnect_unkeys_remote_panel_ptt()
+    {
+        var console = new FakeConsole { ShowPtt = true };
+        var port = FreePort();
+        await using var service = new RemoteLinkService(() => console);
+        service.ApplySettings(new RemoteLinkSettings { Enabled = true, Port = port, Token = "secret-token" });
+        await WaitUntilAsync(() => service.IsListening);
+
+        using (var client = new ClientWebSocket())
+        {
+            await client.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
+            await SendAsync(client, """{"type":"auth","version":1,"requestId":"a","token":"secret-token"}""");
+            Assert.Equal("hello", TypeOf(await ReceiveAsync(client)));
+            await SendAsync(client, """{"type":"setPtt","version":1,"requestId":"p","keyed":true}""");
+            var ok = await ReceiveUntilAsync(client, "ok");
+            Assert.Equal("p", ok.GetProperty("requestId").GetString());
+            Assert.True(console.PttKeyed);
+            await client.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", CancellationToken.None);
+        }
+
+        await WaitUntilAsync(() => !console.PttKeyed);
+        Assert.False(console.PttKeyed);
+        await service.StopAsync();
+    }
+
+    [Fact]
     public async Task Controller_can_choose_satellite_and_transponder()
     {
         var console = new FakeConsole();
@@ -1007,12 +1096,18 @@ public class RemoteLinkServiceTests
 
         public string Doppler = "full";
         public double OffsetKHz;
+        public bool ShowPtt;
+        public bool PttKeyed;
+        public bool PttBlocked = false;
 
         public RemoteLinkFrequencyPanel ReadFrequency() => new()
         {
             SatelliteName = "RS-44",
             DopplerStrategy = Doppler,
             ReceiveOffsetKHz = OffsetKHz,
+            ShowPtt = ShowPtt,
+            PttKeyed = PttKeyed,
+            PttBlocked = PttBlocked,
             ShowPassband = true,
             PassbandZone = "inBand",
             PassbandDownlinkKHz = 145960,
@@ -1065,6 +1160,18 @@ public class RemoteLinkServiceTests
         public RemoteLinkResult SetMoonTab(string tab) => RemoteLinkResult.Ok();
         public RemoteLinkResult SetMoonSetup(string? frequencyText, string? locator, string? beamwidth, bool? circular) => RemoteLinkResult.Ok();
         public RemoteLinkResult SetMoonLargeDigits(bool enabled) => RemoteLinkResult.Ok();
+
+        public RemoteLinkResult SetPtt(bool keyed)
+        {
+            if (!ShowPtt)
+                return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "Frequency panel PTT is not available.");
+            if (keyed && PttBlocked)
+                return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Blocked, "PTT is unavailable while FT4/FT8, Terminal, or CW is transmitting.");
+            PttKeyed = keyed;
+            return RemoteLinkResult.Ok();
+        }
+
+        public void ReleasePanelPtt() => PttKeyed = false;
     }
 
     private sealed class FakeTerminalConsole : IRemoteTerminalConsole

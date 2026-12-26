@@ -107,6 +107,7 @@ public static class RemoteLinkProtocol
         public const string SetMoonTab = "setMoonTab";
         public const string SetMoonSetup = "setMoonSetup";
         public const string SetMoonLargeDigits = "setMoonLargeDigits";
+        public const string SetPtt = "setPtt";
         public const string Cw = "cw";
         public const string CwCopy = "cwCopy";
         public const string CwWaterfall = "cwWaterfall";
@@ -250,6 +251,7 @@ public static class RemoteLinkProtocol
         Types.SetMoonTab or
         Types.SetMoonSetup or
         Types.SetMoonLargeDigits or
+        Types.SetPtt or
         Types.TerminalConnect or
         Types.TerminalDisconnect or
         Types.TerminalSend or
@@ -321,6 +323,7 @@ public static class RemoteLinkProtocol
         Types.SetMoonTab or
         Types.SetMoonSetup or
         Types.SetMoonLargeDigits or
+        Types.SetPtt or
         Types.TerminalConnect or
         Types.TerminalDisconnect or
         Types.TerminalSend or
@@ -497,6 +500,7 @@ public sealed class RemoteLinkMessage
 
     public double? Hz { get; set; }
     public bool? Enabled { get; set; }
+    public bool? Keyed { get; set; }
     public string? DecodeId { get; set; }
     public bool? EvenSlot { get; set; }
 

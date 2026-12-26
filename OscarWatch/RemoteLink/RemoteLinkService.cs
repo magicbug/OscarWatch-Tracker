@@ -54,6 +54,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
     private bool _remoteHeld;
     private bool _remoteTerminalArmed;
     private bool _remoteCwArmed;
+    private bool _remotePttArmed;
     private int _applyGeneration;
     private long _waterfallSeq;
     private long _terminalWaterfallSeq;
@@ -371,7 +372,11 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         _clients.Clear();
 
         if (haltRemote)
+        {
             ReleaseConsole(haltRemote: _remoteArmed || _remotePounce || _remoteTerminalArmed || _remoteCwArmed);
+            if (_remotePttArmed)
+                SafeConsole(c => c.ReleasePanelPtt());
+        }
 
         lock (_gate)
         {
@@ -381,6 +386,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             _remoteHeld = false;
             _remoteTerminalArmed = false;
             _remoteCwArmed = false;
+            _remotePttArmed = false;
         }
 
         lock (_waterfallGate)
@@ -565,20 +571,24 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         _clients.TryRemove(session.Id, out _);
         bool release;
         bool halt;
+        bool unkeyPtt;
         lock (_gate)
         {
             if (_controllerId == session.Id)
             {
                 halt = _remoteArmed || _remotePounce || _remoteTerminalArmed || _remoteCwArmed;
+                unkeyPtt = _remotePttArmed;
                 _remoteArmed = false;
                 _remotePounce = false;
                 _remoteTerminalArmed = false;
                 _remoteCwArmed = false;
+                _remotePttArmed = false;
                 _controllerId = _clients.Values.FirstOrDefault(c => c.Authenticated && c.WantControl)?.Id;
             }
             else
             {
                 halt = false;
+                unkeyPtt = false;
             }
 
             release = !_clients.Values.Any(c => c.Authenticated) && _remoteHeld;
@@ -592,6 +602,8 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             SafeTerminal(t => t.Halt());
             SafeCw(c => c.Halt());
         }
+        if (unkeyPtt)
+            SafeConsole(c => c.ReleasePanelPtt());
         if (release)
             ReleaseConsole(haltRemote: false);
     }
@@ -781,12 +793,14 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             case RemoteLinkProtocol.Types.Halt:
                 SafeTerminal(t => t.Halt());
                 SafeCw(c => c.Halt());
+                SafeConsole(c => c.ReleasePanelPtt());
                 lock (_gate)
                 {
                     _remoteTerminalArmed = false;
                     _remoteCwArmed = false;
+                    _remotePttArmed = false;
                 }
-                return Disarm(console.Halt());
+                return Disarm(FrequencyChanged(console.Halt()));
             case RemoteLinkProtocol.Types.TerminalConnect:
             {
                 var terminal = TryTerminal();
@@ -1028,6 +1042,16 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
                 if (message.Enabled is not bool large)
                     return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "enabled is required.");
                 return FrequencyChanged(console.SetMoonLargeDigits(large));
+            case RemoteLinkProtocol.Types.SetPtt:
+                if (message.Keyed is not bool keyed)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "keyed is required.");
+                var pttResult = console.SetPtt(keyed);
+                if (pttResult.Success)
+                {
+                    lock (_gate)
+                        _remotePttArmed = keyed;
+                }
+                return FrequencyChanged(pttResult);
             default:
                 return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.UnknownCommand, "Unknown command.");
         }

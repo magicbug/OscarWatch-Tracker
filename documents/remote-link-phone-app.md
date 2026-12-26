@@ -66,7 +66,8 @@ Show:
 - A schedule control for the next pass, sent with `setPassScheduled`
 - Decode highlights from `decodes[].highlight`
 - A satellite picker and a transponder picker. The transponder picker is how the operator chooses FT4 or FT8
-- The frequency panel from the `frequency` event: Sat and Radio frequencies, Voice or CW, Doppler strategy, offsets, CTCSS, passband, dual-radio swap, Doppler lead, status report, and Moon mode when Track Moon is on. Draw the passband diagram from the marker, gutters, zone, scale labels and `passbandSpots`. Hide it with `setPassbandVisible`. Nudge it with `nudgePassband`, or tap the bar and send `tunePassband` with the mapped downlink. The matching commands are listed in the protocol
+- The frequency panel from the `frequency` event: Sat and Radio frequencies, Voice or CW, Doppler strategy, offsets, CTCSS, passband, dual-radio swap, Doppler lead, status report, Moon mode when Track Moon is on, and PTT when `panel.showPtt` is true. Draw the passband diagram from the marker, gutters, zone, scale labels and `passbandSpots`. Hide it with `setPassbandVisible`. Nudge it with `nudgePassband`, or tap the bar and send `tunePassband` with the mapped downlink. The matching commands are listed in the protocol
+- A PTT control on the frequency panel when `panel.showPtt` is true. Idle label **PTT**. While `panel.pttKeyed` is true, show **TX** in a transmit colour. Disable the control while `panel.pttBlocked` is true. Press sends `setPtt` with `keyed` true to transmit, and `keyed` false to receive. Hide the control when `showPtt` is false. The shack operator must have turned on **Settings → Radio → Frequency panel PTT**. The phone does not key the radio itself
 - The next pass for each satellite, from `satellites[].nextPass`. Show AOS, LOS and maximum elevation. When `inProgress` is true, show that the pass is in progress
 - An upcoming-pass alert when `passAlert` arrives. This is the same scheduled-pass reminder OscarWatch sends on Satellite Link. The phone should notify the operator and may play its own alert sound
 - FT4 or FT8, and the slot clock
@@ -134,15 +135,14 @@ Tap the waterfall to set RX Hz. A separate control sets TX Hz.
 
 - Do not generate FT4/FT8, Terminal packet or CW audio.
 - Do not talk CAT.
-- Do not key PTT directly. Commands such as `answer`, `cq`, `enableTx`, `sendReport`, `send73`, `tune`, `terminalSend`, `terminalSendMacro`, `terminalSendPosition`, `cwSendMacro`, `cwSendText`, and `cwAlign` ask the shack to transmit, and the shack keys the radio.
+- Do not key PTT over CAT. Commands such as `answer`, `cq`, `enableTx`, `sendReport`, `send73`, `tune`, `terminalSend`, `terminalSendMacro`, `terminalSendPosition`, `cwSendMacro`, `cwSendText`, `cwAlign`, and `setPtt` ask the shack to transmit, and the shack keys the radio.
 - Do not reuse Satellite Link.
-- Do not assume transmit has stopped after a dropped socket unless `modem.txArmed` is false.
+- Do not assume transmit has stopped after a dropped socket unless a later event says so. `modem.txArmed` covers FT4/FT8. `panel.pttKeyed` covers frequency-panel PTT. If the controlling phone drops after it keyed panel PTT, the shack unkeys.
 
 ## Out of scope for the first phone app
 
 - Relay
 - Listen audio
-- Voice
 - Radio setup
 - Logbook editing. `logQso` only logs the current contact
 - Terminal map and Terminal settings
@@ -155,7 +155,7 @@ Messages are UTF-8 JSON text frames. Each object has `type`, `version` (`1`), an
 
 Server events: `hello`, `station`, `satellites`, `transponders`, `frequency`, `passAlert`, `modem`, `decode`, `waterfall`, `callAlert`, `terminal`, `terminalMessage`, `terminalStations`, `terminalWaterfall`, `cw`, `cwCopy`, `cwWaterfall`, `ok`, `error`, `pong`.
 
-Client commands: `auth`, `ping`, `claimControl`, `startSession`, `stopSession`, `selectSatellite`, `selectTransponder`, `setPassScheduled`, `setStandby`, `setRxHz`, `setTxHz`, `setHoldTx`, `answer`, `cq`, `enableTx`, `halt`, `setEvenSlot`, `setAutoReply`, `clearDecodes`, `setCqModifier`, `sendReport`, `send73`, `pounce`, `cancelPounce`, `tune`, `setTxMessage`, `setSkipRrr`, `logQso`, `decodeAgain`, `setBlockedCallsigns`, `setTxLevel`, `setCallAlert`, `setOperatingStyle`, `setDopplerStrategy`, `setOffsetLeg`, `setOffset`, `nudgeOffset`, `storeOffset`, `selectCtcss`, `setPassbandVisible`, `nudgePassband`, `tunePassband`, `setDualRadioSwap`, `setLeadTuningVisible`, `setLeadTuning`, `reportSatelliteStatus`, `setMoonMode`, `setMoonBand`, `setMoonRadioMode`, `setMoonTab`, `setMoonSetup`, `setMoonLargeDigits`, `terminalConnect`, `terminalDisconnect`, `terminalSend`, `terminalSendMacro`, `terminalSendPosition`, `terminalLogCall`, `setTerminalFormat`, `setTerminalTxDelay`, `cwStart`, `cwStop`, `cwClear`, `cwTune`, `cwResetTune`, `cwSendMacro`, `cwSendText`, `cwStopSend`, `cwAlign`, `cwUndoAlign`, `cwSetWpm`, `cwFill`, `cwLogQso`.
+Client commands: `auth`, `ping`, `claimControl`, `startSession`, `stopSession`, `selectSatellite`, `selectTransponder`, `setPassScheduled`, `setStandby`, `setRxHz`, `setTxHz`, `setHoldTx`, `answer`, `cq`, `enableTx`, `halt`, `setEvenSlot`, `setAutoReply`, `clearDecodes`, `setCqModifier`, `sendReport`, `send73`, `pounce`, `cancelPounce`, `tune`, `setTxMessage`, `setSkipRrr`, `logQso`, `decodeAgain`, `setBlockedCallsigns`, `setTxLevel`, `setCallAlert`, `setOperatingStyle`, `setDopplerStrategy`, `setOffsetLeg`, `setOffset`, `nudgeOffset`, `storeOffset`, `selectCtcss`, `setPassbandVisible`, `nudgePassband`, `tunePassband`, `setDualRadioSwap`, `setLeadTuningVisible`, `setLeadTuning`, `reportSatelliteStatus`, `setMoonMode`, `setMoonBand`, `setMoonRadioMode`, `setMoonTab`, `setMoonSetup`, `setMoonLargeDigits`, `setPtt`, `terminalConnect`, `terminalDisconnect`, `terminalSend`, `terminalSendMacro`, `terminalSendPosition`, `terminalLogCall`, `setTerminalFormat`, `setTerminalTxDelay`, `cwStart`, `cwStop`, `cwClear`, `cwTune`, `cwResetTune`, `cwSendMacro`, `cwSendText`, `cwStopSend`, `cwAlign`, `cwUndoAlign`, `cwSetWpm`, `cwFill`, `cwLogQso`.
 
 On connect the server sends a snapshot of station, satellites, transponders, modem, recent decodes, and waterfall history. When Terminal is available it also sends Terminal state, recent Terminal messages, stations, and the Terminal waterfall. When CW is available it also sends CW state, the copy, and the CW waterfall.
 
@@ -226,3 +226,16 @@ To stop transmitting:
 26. A watcher that sends `terminalSend` receives `notController`.
 27. A watcher can still `halt`, and that unkeys Terminal.
 28. `terminalDisconnect` is refused with `desktopWindowOpen` while the desktop Terminal window is open.
+29. When frequency-panel PTT is offered, `frequency.panel.showPtt` is true. The controller can `setPtt` with `keyed` true and false. `panel.pttKeyed` follows the shack.
+30. A watcher that sends `setPtt` receives `notController`.
+31. A watcher can still `halt`, and that unkeys frequency-panel PTT.
+32. If the controlling phone disconnects after it keyed panel PTT, the shack unkeys.
+
+## Agent handoff for the Android app
+
+This Tracker repository does not contain the Android app. Give the phone agent these two files:
+
+- `documents/remote-link-phone-app.md`
+- `documents/remote-link-protocol.md`
+
+Ask it to add frequency-panel PTT to the existing Remote Link frequency panel. The phone shows **PTT** when `frequency.panel.showPtt` is true, shows **TX** while `panel.pttKeyed` is true, disables the control while `panel.pttBlocked` is true, and sends `setPtt` with `keyed`. Halt already exists and now also unkeys panel PTT. The phone must not talk CAT, and it must not invent a local PTT path.
