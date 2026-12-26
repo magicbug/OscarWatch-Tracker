@@ -385,6 +385,20 @@
                        FontSize="11"
                        TextWrapping="Wrap"
                        Text="{loc:Localize Key=Settings.Theme.Note}" />
+            <TextBlock Text="{loc:Localize Key=Settings.UiScale}" />
+            <ComboBox ItemsSource="{Binding UiScaleOptions}"
+                      SelectedItem="{Binding SelectedUiScaleOption, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:UiScaleOption">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Text="{loc:Localize Key=Settings.UiScale.Note}" />
 
             <TextBlock Text="{loc:Localize Key=Settings.Appearance.Section.Updates}"
                        Margin="0,12,0,0" FontWeight="SemiBold" FontSize="13" />

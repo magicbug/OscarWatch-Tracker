@@ -1153,6 +1153,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         if (settingsLoaded)
         {
             AppThemeManager.Apply(_settings.Current.Theme);
+            UiScaleManager.Apply(_settings.Current.UiScalePercent);
             RefreshGroundStationFromSettings();
             ShowFootprintMotionArrows = _settings.Current.ShowFootprintMotionArrows;
             ShowGreylineOverlay = _settings.Current.ShowGreylineOverlay;
@@ -4047,6 +4048,10 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
                     AppRestart.Request();
                 }
             }
+            else
+            {
+                UiScaleManager.Apply(_settings.Current.UiScalePercent);
+            }
 
             RefreshProfileStatus();
         }
@@ -4571,6 +4576,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
 
     private async Task ApplyPersistedSettingsAsync()
     {
+        UiScaleManager.Apply(_settings.Current.UiScalePercent);
         ConfigureTleAutoUpdateTimer();
         ConfigureAppUpdateCheckTimer();
         ApplyHamsAtSidebarSettings();

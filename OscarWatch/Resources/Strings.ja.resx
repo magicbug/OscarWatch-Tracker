@@ -898,6 +898,18 @@ LOS: {2} UTC
   <data name="Settings.Theme.Note">
     <value>システムはOSに従います。世界地図画像は現時点ですべてのモードでライトのままです。</value>
   </data>
+  <data name="Settings.UiScale">
+    <value>UIの拡大縮小</value>
+  </data>
+  <data name="Settings.UiScale.Note">
+    <value>すべてのウィンドウに適用されます。80%と90%は小さな画面で使いやすくなります。大きな値は文字と操作部品を大きくします。</value>
+  </data>
+  <data name="Settings.UiScale.Percent">
+    <value>{0}%</value>
+  </data>
+  <data name="Settings.UiScale.Default">
+    <value>100%（既定）</value>
+  </data>
   <data name="Status.LoadingSettings">
     <value>起動中…</value>
   </data>

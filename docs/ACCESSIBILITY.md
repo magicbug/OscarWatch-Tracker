@@ -42,6 +42,7 @@ The app supports **System / Light / Dark** (`AppThemeManager`). Any new UI must 
 - Map/sky markers: dark + white outline; dashed outline below minimum elevation on sky plot
 - Ground station: theme-aware blue marker with dark halo
 - Automation names and keyboard selection on map/sky plot
+- **UI scale** (80% to 150%) under Settings → Appearance
 
 Tools: [WebAIM Contrast Checker](https://webaim.org/resources/contrastchecker/), or APCA for very small text.
 
@@ -54,6 +55,8 @@ Tools: [WebAIM Contrast Checker](https://webaim.org/resources/contrastchecker/),
 | Map labels | **≥11px**, high-contrast fill behind text (`MapLabelBackground`) |
 
 Respect OS **text scaling**; avoid clipping in fixed-height sidebars when possible.
+
+**Settings → Appearance → UI scale** shrinks or enlarges every window together (80%, 90%, 100%, 110%, 125%, 150%). Use 80% or 90% on smaller screens.
 
 ## Keyboard and focus
 
@@ -75,7 +78,6 @@ Implementation: Avalonia `AutomationProperties` on `WorldMapControl` and `SkyPlo
 Planned improvements (not required for every PR):
 
 - **High contrast** theme variant
-- **UI scale** setting (125% / 150%)
 - **Shape or pattern** per satellite in addition to color
 - Full WCAG audit of every dialog
 

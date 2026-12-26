@@ -955,6 +955,18 @@
   <data name="Settings.Theme.Note">
     <value>系统跟随操作系统。目前世界地图在所有模式下保持浅色。</value>
   </data>
+  <data name="Settings.UiScale">
+    <value>界面缩放</value>
+  </data>
+  <data name="Settings.UiScale.Note">
+    <value>应用于所有窗口。80% 和 90% 适合较小屏幕。较大的值会放大文字和控件。</value>
+  </data>
+  <data name="Settings.UiScale.Percent">
+    <value>{0}%</value>
+  </data>
+  <data name="Settings.UiScale.Default">
+    <value>100%（默认）</value>
+  </data>
   <data name="Settings.Title">
     <value>设置</value>
   </data>

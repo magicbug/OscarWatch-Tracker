@@ -50,6 +50,44 @@ public sealed class SettingsServiceTests
     }
 
     [Fact]
+    public void TryParse_round_trips_ui_scale_percent()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"oscarwatch-ui-scale-{Guid.NewGuid():N}.json");
+        var service = new SettingsService(path);
+        service.Current.UiScalePercent = 80;
+
+        var json = service.SerializeCurrent();
+        Assert.True(SettingsService.TryParse(json, out var parsed, out var error));
+        Assert.Null(error);
+        Assert.Equal(80, parsed.UiScalePercent);
+        Assert.Contains("\"uiScalePercent\": 80", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TryParse_clamps_unknown_ui_scale_percent_to_nearest_allowed()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"oscarwatch-ui-scale-clamp-{Guid.NewGuid():N}.json");
+        var service = new SettingsService(path);
+        var json = service.SerializeCurrent().Replace("\"uiScalePercent\": 100", "\"uiScalePercent\": 95", StringComparison.Ordinal);
+
+        Assert.True(SettingsService.TryParse(json, out var parsed, out var error));
+        Assert.Null(error);
+        Assert.Equal(100, parsed.UiScalePercent);
+    }
+
+    [Fact]
+    public void TryParse_defaults_ui_scale_percent_when_the_setting_is_absent()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"oscarwatch-ui-scale-old-{Guid.NewGuid():N}.json");
+        var service = new SettingsService(path);
+        var json = service.SerializeCurrent().Replace("\"uiScalePercent\": 100,", "", StringComparison.Ordinal);
+
+        Assert.True(SettingsService.TryParse(json, out var parsed, out var error));
+        Assert.Null(error);
+        Assert.Equal(UiScale.DefaultPercent, parsed.UiScalePercent);
+    }
+
+    [Fact]
     public void TryParse_leaves_wsjtx_udp_off_when_the_setting_is_absent()
     {
         var path = Path.Combine(Path.GetTempPath(), $"oscarwatch-wsjtx-old-{Guid.NewGuid():N}.json");

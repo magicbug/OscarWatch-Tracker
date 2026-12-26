@@ -1399,6 +1399,18 @@ Continuare?</value>
   <data name="Settings.Theme.Note">
     <value>Sistema segue il tuo sistema operativo. L'immagine della mappa del mondo per ora resta chiara in tutte le modalità.</value>
   </data>
+  <data name="Settings.UiScale">
+    <value>Scala dell'interfaccia</value>
+  </data>
+  <data name="Settings.UiScale.Note">
+    <value>Si applica a ogni finestra. 80% e 90% aiutano sugli schermi più piccoli. I valori più alti ingrandiscono testo e controlli.</value>
+  </data>
+  <data name="Settings.UiScale.Percent">
+    <value>{0}%</value>
+  </data>
+  <data name="Settings.UiScale.Default">
+    <value>100% (predefinito)</value>
+  </data>
   <data name="Settings.Title">
     <value>Impostazioni</value>
   </data>

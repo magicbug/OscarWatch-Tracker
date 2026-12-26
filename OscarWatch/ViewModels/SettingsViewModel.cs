@@ -115,6 +115,9 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     private AppThemePreference _themePreference = AppThemePreference.System;
 
     [ObservableProperty]
+    private int _uiScalePercent = UiScale.DefaultPercent;
+
+    [ObservableProperty]
     private bool _showFootprintMotionArrows = true;
 
     [ObservableProperty]
@@ -318,10 +321,15 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
     public IReadOnlyList<ThemeOption> ThemeOptions { get; }
 
+    public IReadOnlyList<UiScaleOption> UiScaleOptions { get; }
+
     public IReadOnlyList<MapCentreModeOption> MapCentreModeOptions { get; }
 
     [ObservableProperty]
     private ThemeOption? _selectedThemeOption;
+
+    [ObservableProperty]
+    private UiScaleOption? _selectedUiScaleOption;
 
     [ObservableProperty]
     private MapCentreModeOption? _selectedMapCentreModeOption;
@@ -1136,6 +1144,13 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             new(AppThemePreference.Light, _l.Get("Settings.Theme.Light")),
             new(AppThemePreference.Dark, _l.Get("Settings.Theme.Dark"))
         ];
+        UiScaleOptions = UiScale.AllowedPercents
+            .Select(percent => new UiScaleOption(
+                percent,
+                percent == UiScale.DefaultPercent
+                    ? _l.Get("Settings.UiScale.Default")
+                    : _l.Get("Settings.UiScale.Percent", percent)))
+            .ToArray();
         MapCentreModeOptions =
         [
             new(MapCentreMode.Greenwich, _l.Get("Settings.MapCentre.Greenwich")),
@@ -1492,6 +1507,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         _settings.Current.Eme.ManualSolarFluxSfu = ManualSolarFluxSfu;
         _settings.Current.Eme.Normalise();
         _settings.Current.Theme = ThemePreference;
+        _settings.Current.UiScalePercent = UiScale.ClampPercent(UiScalePercent);
         _settings.Current.UiLanguage = newLanguage;
         _settings.Current.ShowFootprintMotionArrows = ShowFootprintMotionArrows;
         _settings.Current.ShowGreylineOverlay = ShowGreylineOverlay;
@@ -1711,6 +1727,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         _cloudlog.ResetThrottle();
         _settings.SyncActiveStationFromGroundStation();
         AppThemeManager.Apply(ThemePreference);
+        UiScaleManager.Apply(_settings.Current.UiScalePercent);
         await _settings.SaveAsync().ConfigureAwait(true);
         if (languageChanged)
             _uiLanguageAtOpen = newLanguage;
@@ -1982,6 +1999,9 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             ThemePreference = _settings.Current.Theme;
             SelectedThemeOption = ThemeOptions.FirstOrDefault(o => o.Value == ThemePreference)
                 ?? ThemeOptions[0];
+            UiScalePercent = UiScale.ClampPercent(_settings.Current.UiScalePercent);
+            SelectedUiScaleOption = UiScaleOptions.FirstOrDefault(o => o.Percent == UiScalePercent)
+                ?? UiScaleOptions.First(o => o.Percent == UiScale.DefaultPercent);
             ShowFootprintMotionArrows = _settings.Current.ShowFootprintMotionArrows;
             ShowGreylineOverlay = _settings.Current.ShowGreylineOverlay;
             ShowMultiTrackOverlay = _settings.Current.ShowMultiTrackOverlay;
@@ -3588,6 +3608,33 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             SelectedThemeOption = option;
     }
 
+    partial void OnSelectedUiScaleOptionChanged(UiScaleOption? value)
+    {
+        if (_isSynchronizing || value is null)
+            return;
+
+        if (UiScalePercent != value.Percent)
+            UiScalePercent = value.Percent;
+    }
+
+    partial void OnUiScalePercentChanged(int value)
+    {
+        if (_isSynchronizing)
+            return;
+
+        var clamped = UiScale.ClampPercent(value);
+        if (clamped != value)
+        {
+            UiScalePercent = clamped;
+            return;
+        }
+
+        UiScaleManager.Apply(clamped);
+        var option = UiScaleOptions.FirstOrDefault(o => o.Percent == clamped);
+        if (option is not null && !ReferenceEquals(SelectedUiScaleOption, option))
+            SelectedUiScaleOption = option;
+    }
+
     partial void OnShowFootprintMotionArrowsChanged(bool value)
     {
         if (_isSynchronizing)
@@ -3746,6 +3793,8 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 }
 
 public sealed record ThemeOption(AppThemePreference Value, string Label);
+
+public sealed record UiScaleOption(int Percent, string Label);
 
 public sealed record MapCentreModeOption(MapCentreMode Value, string Label);
 

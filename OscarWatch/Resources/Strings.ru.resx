@@ -1399,6 +1399,18 @@ LOS: {2}
   <data name="Settings.Theme.Note">
     <value>«Система» следует за ОС. Карта мира пока светлая во всех режимах.</value>
   </data>
+  <data name="Settings.UiScale">
+    <value>Масштаб интерфейса</value>
+  </data>
+  <data name="Settings.UiScale.Note">
+    <value>Применяется ко всем окнам. 80% и 90% удобны на небольших экранах. Большие значения увеличивают текст и элементы управления.</value>
+  </data>
+  <data name="Settings.UiScale.Percent">
+    <value>{0}%</value>
+  </data>
+  <data name="Settings.UiScale.Default">
+    <value>100% (по умолчанию)</value>
+  </data>
   <data name="Settings.Title">
     <value>Настройки</value>
   </data>

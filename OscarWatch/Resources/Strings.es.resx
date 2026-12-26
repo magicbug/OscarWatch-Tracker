@@ -955,6 +955,18 @@ Duración: {4}</value>
   <data name="Settings.Theme.Note">
     <value>El sistema sigue el SO. El mapa mundial permanece claro en todas las modalidades.</value>
   </data>
+  <data name="Settings.UiScale">
+    <value>Escala de la interfaz</value>
+  </data>
+  <data name="Settings.UiScale.Note">
+    <value>Se aplica a todas las ventanas. El 80 % y el 90 % ayudan en pantallas pequeñas. Los valores mayores agrandan el texto y los controles.</value>
+  </data>
+  <data name="Settings.UiScale.Percent">
+    <value>{0} %</value>
+  </data>
+  <data name="Settings.UiScale.Default">
+    <value>100 % (predeterminado)</value>
+  </data>
   <data name="Settings.Title">
     <value>Configuración</value>
   </data>

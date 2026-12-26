@@ -1399,6 +1399,18 @@ Lanjutkan?</value>
   <data name="Settings.Theme.Note">
     <value>Sistem mengikuti OS Anda. Gambar peta dunia untuk saat ini tetap terang di semua mode.</value>
   </data>
+  <data name="Settings.UiScale">
+    <value>Skala antarmuka</value>
+  </data>
+  <data name="Settings.UiScale.Note">
+    <value>Berlaku untuk setiap jendela. 80% dan 90% membantu layar yang lebih kecil. Nilai yang lebih besar memperbesar teks dan kontrol.</value>
+  </data>
+  <data name="Settings.UiScale.Percent">
+    <value>{0}%</value>
+  </data>
+  <data name="Settings.UiScale.Default">
+    <value>100% (bawaan)</value>
+  </data>
   <data name="Settings.Title">
     <value>Pengaturan</value>
   </data>

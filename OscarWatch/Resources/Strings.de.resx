@@ -1399,6 +1399,18 @@ Fortfahren?</value>
   <data name="Settings.Theme.Note">
     <value>System folgt Ihrem Betriebssystem. Das Weltkartenbild bleibt vorerst in allen Modi hell.</value>
   </data>
+  <data name="Settings.UiScale">
+    <value>UI-Skalierung</value>
+  </data>
+  <data name="Settings.UiScale.Note">
+    <value>Gilt für jedes Fenster. 80 % und 90 % helfen auf kleineren Bildschirmen. Größere Werte vergrößern Text und Steuerelemente.</value>
+  </data>
+  <data name="Settings.UiScale.Percent">
+    <value>{0} %</value>
+  </data>
+  <data name="Settings.UiScale.Default">
+    <value>100 % (Standard)</value>
+  </data>
   <data name="Settings.Title">
     <value>Einstellungen</value>
   </data>

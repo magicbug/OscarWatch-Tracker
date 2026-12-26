@@ -1399,6 +1399,18 @@ Continue?</value>
   <data name="Settings.Theme.Note">
     <value>System follows your OS. The world map image stays light in all modes for now.</value>
   </data>
+  <data name="Settings.UiScale">
+    <value>UI scale</value>
+  </data>
+  <data name="Settings.UiScale.Note">
+    <value>Applies to every window. 80% and 90% help smaller screens. Larger values enlarge text and controls.</value>
+  </data>
+  <data name="Settings.UiScale.Percent">
+    <value>{0}%</value>
+  </data>
+  <data name="Settings.UiScale.Default">
+    <value>100% (default)</value>
+  </data>
   <data name="Settings.Title">
     <value>Settings</value>
   </data>

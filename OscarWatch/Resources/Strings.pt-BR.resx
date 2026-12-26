@@ -955,6 +955,18 @@ Continuar?</value>
   <data name="Settings.Theme.Note">
     <value>Sistema segue o SO. O mapa-múndi permanece claro em todos os modos por enquanto.</value>
   </data>
+  <data name="Settings.UiScale">
+    <value>Escala da interface</value>
+  </data>
+  <data name="Settings.UiScale.Note">
+    <value>Aplica-se a todas as janelas. 80% e 90% ajudam em telas menores. Valores maiores aumentam o texto e os controles.</value>
+  </data>
+  <data name="Settings.UiScale.Percent">
+    <value>{0}%</value>
+  </data>
+  <data name="Settings.UiScale.Default">
+    <value>100% (predefinição)</value>
+  </data>
   <data name="Settings.Title">
     <value>Configurações</value>
   </data>

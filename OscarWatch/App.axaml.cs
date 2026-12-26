@@ -231,6 +231,7 @@ public partial class App : Application
 
         LocalizationCulture.ApplyFromSettings(settingsService);
         AppThemeManager.Apply(AppThemeManager.ReadPreferenceFromDisk());
+        UiScaleManager.Install();
         AccessibilityThemeResources.Install();
 
         AppLogging.RegisterAvaloniaHandlers();
@@ -245,6 +246,7 @@ public partial class App : Application
                 (_, _) => mainVm.OpenQsoLogbookCommand.Execute(null);
             MainWindow = new MainWindow { DataContext = mainVm };
             MainWindowBounds.Apply(MainWindow, settingsService.Current);
+            UiScaleManager.ApplyToWindow(MainWindow);
             desktop.MainWindow = MainWindow;
             desktop.ShutdownRequested += OnDesktopShutdownRequested;
             Log.Information("Main window created in {ElapsedMs} ms", startupStopwatch.ElapsedMilliseconds);

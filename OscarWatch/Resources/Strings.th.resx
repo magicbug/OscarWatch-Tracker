@@ -1399,6 +1399,18 @@ LOS: {2}
   <data name="Settings.Theme.Note">
     <value>ตามระบบจะตามระบบปฏิบัติการ ภาพแผนที่โลกยังเป็นโหมดสว่างในทุกธีมในตอนนี้</value>
   </data>
+  <data name="Settings.UiScale">
+    <value>ขนาดส่วนติดต่อ</value>
+  </data>
+  <data name="Settings.UiScale.Note">
+    <value>ใช้กับทุกหน้าต่าง 80% และ 90% ช่วยหน้าจอขนาดเล็ก ค่าที่ใหญ่ขึ้นจะขยายข้อความและส่วนควบคุม</value>
+  </data>
+  <data name="Settings.UiScale.Percent">
+    <value>{0}%</value>
+  </data>
+  <data name="Settings.UiScale.Default">
+    <value>100% (ค่าเริ่มต้น)</value>
+  </data>
   <data name="Settings.Title">
     <value>การตั้งค่า</value>
   </data>
