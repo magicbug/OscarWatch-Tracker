@@ -418,6 +418,11 @@ public sealed class SettingsService : ISettingsService, IDisposable
             selection.CwUplinkByMode ??= new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
             selection.CwReceiveOffsetKHzByMode ??= new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
             selection.DopplerStrategyByMode ??= new Dictionary<string, DopplerStrategy>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (mode, strategy) in selection.DopplerStrategyByMode)
+            {
+                if (strategy == DopplerStrategy.RxIsofrequency)
+                    selection.DopplerStrategyByMode[mode] = DopplerStrategy.UplinkOnly;
+            }
         }
 
         settings.Rotator ??= new RotatorSettings();

@@ -24,7 +24,8 @@ public sealed class RemoteLinkFrequencyPanel
     public string DopplerShiftText { get; set; } = "";
     public bool ShowDopplerStrategy { get; set; }
     public string DopplerStrategy { get; set; } = "";
-    public bool RxIsofrequencyAvailable { get; set; }
+    // Older clients use this flag to decide whether to show a fourth button.
+    public bool RxIsofrequencyAvailable => false;
     public bool ShowDopplerLead { get; set; }
     public bool DopplerLeadActive { get; set; }
     public bool ShowLeadTuning { get; set; }

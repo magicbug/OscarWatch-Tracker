@@ -313,7 +313,8 @@ public sealed class RigControllerDualRadioTests
         for (var i = 0; i < 4; i++)
             controller.RunTrackingLoopOnce();
 
-        Assert.NotEqual(rxAfterInit, downRig.MainHz);
+        // Inverting 70 cm up, 2 m down: at +4.2 km/s the return rises by 4,053 Hz.
+        Assert.InRange(downRig.MainHz - rxAfterInit, 4_052, 4_054);
         Assert.Equal(txAfterInit, upRig.MainHz);
 
         Thread.Sleep(400);
@@ -401,13 +402,14 @@ public sealed class RigControllerDualRadioTests
 
         Assert.Equal(expectedParkedRx, downRig.MainHz);
         var txAfterPark = upRig.MainHz;
+        Assert.InRange(txAfterPark - 435_250_000, 4_052, 4_054);
 
         controller.PublishContext(settings, Build(6.0, DopplerStrategy.UplinkOnly), reinitializePass: false);
         for (var i = 0; i < 4; i++)
             controller.RunTrackingLoopOnce();
 
         Assert.Equal(expectedParkedRx, downRig.MainHz);
-        Assert.NotEqual(txAfterPark, upRig.MainHz);
+        Assert.InRange(upRig.MainHz - 435_250_000, 5_789, 5_791);
 
         controller.PublishContext(
             settings,

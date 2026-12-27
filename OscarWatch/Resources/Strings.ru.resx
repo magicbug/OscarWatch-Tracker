@@ -2911,20 +2911,14 @@ LOS: {2}
   <data name="Freq.DopplerRx">
     <value>RX</value>
   </data>
-  <data name="Freq.DopplerRxIsofrequency">
-    <value>ISO</value>
-  </data>
   <data name="Freq.DopplerFullToolTip">
     <value>Корректировать аплинк и даунлинк по Доплеру. Частоты на спутнике остаются постоянными.</value>
   </data>
   <data name="Freq.DopplerTxFixedToolTip">
-    <value>TX фиксирован: зафиксировать аплинк без Доплера. Даунлинк продолжает следить. Удобно, когда держите точку CQ и настраиваете приём.</value>
+    <value>TX фиксирован: частота передачи постоянна, меняется частота приёма. На линейных транспондерах SSB/CW приёмник отслеживает ваш сигнал, вернувшийся со спутника.</value>
   </data>
   <data name="Freq.DopplerRxFixedToolTip">
-    <value>RX фиксирован: зафиксировать даунлинк без Доплера. Аплинк продолжает следить.</value>
-  </data>
-  <data name="Freq.DopplerRxIsofrequencyToolTip">
-    <value>RX изочастота: даунлинк стоит без доплера. Аплинк компенсирует и доплер даунлинка, поэтому свой сигнал остаётся на частоте приёма.</value>
+    <value>RX фиксирован: частота приёма постоянна, меняется частота передачи. На линейных транспондерах SSB/CW ваш сигнал возвращается на частоту приёма.</value>
   </data>
   <data name="Freq.Ctcss">
     <value>CTCSS</value>
@@ -3026,13 +3020,10 @@ LOS: {2}
     <value>Смещения только на даунлинке.</value>
   </data>
   <data name="Freq.TxFixedOffsetHint">
-    <value>TX фиксирован (только Доплер даунлинка). {0}</value>
+    <value>TX фиксирован (меняется только RX). {0}</value>
   </data>
   <data name="Freq.RxFixedOffsetHint">
-    <value>RX фиксирован (только Доплер аплинка). {0}</value>
-  </data>
-  <data name="Freq.RxIsofrequencyOffsetHint">
-    <value>RX изочастота (аплинк учитывает оба доплера). {0}</value>
+    <value>RX фиксирован (меняется только TX). {0}</value>
   </data>
   <data name="Freq.DopplerFullHint">
     <value>Полный: и аплинк, и даунлинк следят за Доплером.</value>
@@ -3042,9 +3033,6 @@ LOS: {2}
   </data>
   <data name="Freq.DopplerRxFixedHint">
     <value>RX фиксирован: даунлинк стоит, аплинк следит за Доплером.</value>
-  </data>
-  <data name="Freq.DopplerRxIsofrequencyHint">
-    <value>RX изочастота: даунлинк неподвижен; аплинк держит на нём свой сигнал.</value>
   </data>
   <data name="Freq.OperatingCwSideband">
     <value>CW на аплинке; приём остаётся USB/LSB. Ctrl+W переключает.</value>
@@ -3720,12 +3708,6 @@ LOS: {2}
   </data>
   <data name="Settings.Radio.PassbandOnScreenTuneNote">
     <value>Показывает минус и плюс под диаграммой полосы и позволяет перетаскивать маркер или использовать Влево и Вправо, пока полоска в фокусе. Тот же парный подстрой, что и у приёмного диска. По умолчанию выключено.</value>
-  </data>
-  <data name="Settings.Radio.RxIsofrequencyDoppler">
-    <value>Кнопка доплера RX изочастота</value>
-  </data>
-  <data name="Settings.Radio.RxIsofrequencyDopplerNote">
-    <value>Добавляет четвёртую кнопку доплера, ISO, на линейных транспондерах с даунлинком USB, LSB или CW. Приёмник остаётся там, где вы его настроили, а аплинк следует за ним, поэтому свой сигнал возвращается на эту частоту весь пролёт (как UP и UP-DV в PstRotator). FT4, FT8 и другие цифровые режимы сохраняют обычное управление доплером. По умолчанию выключено.</value>
   </data>
   <data name="Settings.Radio.FrequencyPanelPtt">
     <value>PTT панели частот</value>

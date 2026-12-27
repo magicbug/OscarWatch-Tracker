@@ -42,7 +42,7 @@ public static class DopplerDiagnostics
         if (propagator is not null && look is not null && context.FixedRangeRates is null)
         {
             // Same inputs as the CAT adaptive threshold, so the pass log reports the slew CAT works to.
-            var (slewUplinkKHz, slewStrategy) = DopplerFrequencyCalculator.ResolveSlewInputs(
+            var (slewDownlinkKHz, slewUplinkKHz) = DopplerFrequencyCalculator.ResolveSlewInputs(
                 context.Mode,
                 context.DopplerStrategy);
             slope = DopplerCatLead.ComputeRangeRateSlopeKmPerSec2(
@@ -57,9 +57,9 @@ public static class DopplerDiagnostics
                 site,
                 utc,
                 rangeRate,
-                context.Mode.DownlinkKHz,
+                slewDownlinkKHz,
                 slewUplinkKHz,
-                slewStrategy,
+                context.DopplerStrategy,
                 context.Mode.IsBeaconOnly);
             lead = DopplerCatLead.ResolveRangeRates(
                 propagator,

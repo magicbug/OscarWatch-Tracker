@@ -2,7 +2,7 @@
 
 Thank you to everyone who has donated. Your support keeps OscarWatch moving.
 
-Welcome to version 1.1.14. This build adds named settings profiles, so you can keep separate radio, callsign and QTH setups, and open a second OscarWatch window on another profile. OscarWatch SSDV can decode pictures from IO-86, HADES, Geoscan, Erminaz and AO-123. Linear birds get an optional ISO Doppler button that keeps your own signal on the parked receive frequency. There are also radio fixes for the IC-821H, the TS-790 and Dual radio, plus CO-128 in the catalogue.
+Welcome to version 1.1.14. This build adds named settings profiles, so you can keep separate radio, callsign and QTH setups, and open a second OscarWatch window on another profile. OscarWatch SSDV can decode pictures from IO-86, HADES, Geoscan, Erminaz and AO-123. On linear SSB/CW satellites, TX fixed and RX fixed now keep your own return in tune. There are also radio fixes for the IC-821H, the TS-790 and Dual radio, plus CO-128 in the catalogue.
 
 ## Settings profiles
 
@@ -15,7 +15,7 @@ Welcome to version 1.1.14. This build adds named settings profiles, so you can k
 
 ## Radio and Doppler
 
-* **RX isofrequency.** Turn on **Settings → Radio → RX isofrequency Doppler button** to add **ISO** beside Full, TX and RX. On a linear USB, LSB or CW transponder the receiver stays where you tune it and the uplink follows, so your own signal returns on that frequency for the whole pass. FT4, FT8, FM and other data modes keep the three existing buttons. (#327)
+* **Fixed-frequency Doppler.** On linear SSB/CW transponders, **TX** holds your transmit frequency and tunes the receiver to your return. **RX** holds your receive frequency and adjusts the transmitter so your signal returns there. Saved ISO choices now use **RX** automatically. **Full**, FM, FT4, FT8 and other data modes are unchanged. (#327)
 * **IC-821H same-band.** When uplink and downlink are on the same band, Main stays on the Doppler downlink while you receive. Terminal moves Main to the Doppler uplink for the frame, then returns. Leave satellite mode off for those modes. Cross-band passes still use satellite Main and Sub. (#358)
 * **TS-790 same-band.** The TS-790 cannot split or put MAIN and SUB on one band, so same-band passes now track the downlink on MAIN only. (#356)
 * **Dual radio swap.** In Dual radio, an icon between the uplink and downlink frequencies exchanges the two radios for the current session. Settings stay as they are. The icon shows only when both legs are ordinary dual-capable radios. (#357)

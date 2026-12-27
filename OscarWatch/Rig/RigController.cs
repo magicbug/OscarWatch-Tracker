@@ -1855,7 +1855,7 @@ public sealed class RigController : IRigController, IDisposable
         var forceApply = _forceFrequencyApply;
         _forceFrequencyApply = false;
         var thresholdHz = ResolveWriteThresholdHz(settings, context);
-        var strategy = WriteStrategy(context);
+        var strategy = context.DopplerStrategy;
         var catPaused = _cachedCatPausedOverride ?? settings.CatUpdatesPaused;
         // TX fixed omits uplink Doppler from the computed frequency, so satellite motion does not
         // move it. Dial trim, an offset, or switching into TX fixed does change it, and that new
@@ -3726,7 +3726,7 @@ public sealed class RigController : IRigController, IDisposable
             return 0;
 
         var site = _settingsService?.Current.GroundStation ?? new GroundStation();
-        var (slewUplinkKHz, slewStrategy) = DopplerFrequencyCalculator.ResolveSlewInputs(
+        var (slewDownlinkKHz, slewUplinkKHz) = DopplerFrequencyCalculator.ResolveSlewInputs(
             context.Mode,
             context.DopplerStrategy);
         return DopplerAdaptiveThreshold.EstimateMaxSlewHzPerSec(
@@ -3735,21 +3735,11 @@ public sealed class RigController : IRigController, IDisposable
             site,
             DateTime.UtcNow,
             context.TrackState.LookAngles.RangeRateKmPerSec,
-            context.Mode.DownlinkKHz,
+            slewDownlinkKHz,
             slewUplinkKHz,
-            slewStrategy,
+            context.DopplerStrategy,
             _isBeaconOnly);
     }
-
-    /// <summary>
-    /// Strategy for CAT write decisions and the pass log. RX isofrequency writes like RX fixed:
-    /// the RX leg is parked and only the TX leg follows Doppler.
-    /// </summary>
-    private static DopplerStrategy WriteStrategy(RigTrackingContext context) =>
-        ResolveWriteStrategy(context.DopplerStrategy);
-
-    internal static DopplerStrategy ResolveWriteStrategy(DopplerStrategy selected) =>
-        selected == DopplerStrategy.RxIsofrequency ? DopplerStrategy.UplinkOnly : selected;
 
     private GroundStation CurrentSite() =>
         _settingsService?.Current.GroundStation ?? new GroundStation();
@@ -3789,7 +3779,7 @@ public sealed class RigController : IRigController, IDisposable
             effectiveThreshold,
             ToHz(corrected.RadioReceiveKHz),
             ToHz(corrected.RadioTransmitKHz),
-            WriteStrategy(context));
+            context.DopplerStrategy);
         LogDopplerEvent(
             settings,
             context,

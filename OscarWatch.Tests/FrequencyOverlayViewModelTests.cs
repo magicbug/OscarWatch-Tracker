@@ -133,121 +133,51 @@ public class FrequencyOverlayViewModelTests
     }
 
     [Fact]
-    public void Rx_isofrequency_button_appears_only_when_enabled_and_never_on_ft4()
+    public void Legacy_iso_settings_load_as_rx_fixed_and_save_without_the_removed_option()
     {
+        const string json = """
+            {
+              "rig": { "rxIsofrequencyDopplerEnabled": true },
+              "frequencySelections": {
+                "RS-44": {
+                  "modeType": "SSB Transponder",
+                  "dopplerStrategyByMode": {
+                    "SSB Transponder": "rxIsofrequency",
+                    "FT4": "downlinkOnly",
+                    "CW": 3
+                  }
+                }
+              }
+            }
+            """;
+        Assert.True(SettingsService.TryParse(json, out var imported, out var error), error);
+        var selection = imported.FrequencySelections["RS-44"];
+        Assert.Equal(DopplerStrategy.UplinkOnly, selection.GetDopplerStrategyForMode("CW"));
+        Assert.DoesNotContain("rxIsofrequency", SettingsService.Serialize(imported), StringComparison.OrdinalIgnoreCase);
+
         var settings = new TestSettingsService();
-        var vm = CreateRs44ViewModel(settings);
-
-        Assert.False(vm.ShowRxIsofrequencyDopplerButton);
-        vm.SetDopplerStrategy(DopplerStrategy.RxIsofrequency);
-        Assert.True(vm.IsFullDopplerSelected);
-
-        settings.Current.Rig.RxIsofrequencyDopplerEnabled = true;
-        vm.RefreshRxIsofrequencyFromSettings();
-        Assert.True(vm.ShowRxIsofrequencyDopplerButton);
-
-        vm.SetDopplerStrategy(DopplerStrategy.RxIsofrequency);
-        Assert.True(vm.IsRxIsofrequencyDopplerSelected);
-        Assert.False(vm.IsRxFixedDopplerSelected);
-
-        vm.SelectedMode = vm.AvailableModes.First(m => m.Type == "FT4");
-        Assert.False(vm.ShowRxIsofrequencyDopplerButton);
-        Assert.True(vm.IsFullDopplerSelected);
-        vm.SetDopplerStrategy(DopplerStrategy.RxIsofrequency);
-        Assert.True(vm.IsFullDopplerSelected);
-
-        vm.SelectedMode = vm.AvailableModes.First(m => m.Type == "SSB Transponder");
-        Assert.True(vm.IsRxIsofrequencyDopplerSelected);
-
-        var stored = settings.Current.FrequencySelections["RS-44"];
-        Assert.Equal(DopplerStrategy.RxIsofrequency, stored.GetDopplerStrategyForMode("SSB Transponder"));
-        Assert.Equal(DopplerStrategy.Full, stored.GetDopplerStrategyForMode("FT4"));
-    }
-
-    [Fact]
-    public void Turning_rx_isofrequency_off_runs_rx_fixed_and_keeps_the_saved_choice()
-    {
-        var settings = new TestSettingsService();
-        settings.Current.Rig.RxIsofrequencyDopplerEnabled = true;
-        var vm = CreateRs44ViewModel(settings);
-        vm.SetDopplerStrategy(DopplerStrategy.RxIsofrequency);
-        Assert.True(vm.IsRxIsofrequencyDopplerSelected);
-
-        settings.Current.Rig.RxIsofrequencyDopplerEnabled = false;
-        vm.RefreshRxIsofrequencyFromSettings();
-
-        Assert.False(vm.ShowRxIsofrequencyDopplerButton);
-        Assert.True(vm.IsRxFixedDopplerSelected);
-        Assert.Equal(DopplerStrategy.UplinkOnly, vm.DopplerStrategy);
-        Assert.Equal(
-            DopplerStrategy.RxIsofrequency,
-            settings.Current.FrequencySelections["RS-44"].GetDopplerStrategyForMode("SSB Transponder"));
-
-        settings.Current.Rig.RxIsofrequencyDopplerEnabled = true;
-        vm.RefreshRxIsofrequencyFromSettings();
-
-        Assert.True(vm.ShowRxIsofrequencyDopplerButton);
-        Assert.True(vm.IsRxIsofrequencyDopplerSelected);
-        Assert.Equal(DopplerStrategy.RxIsofrequency, vm.DopplerStrategy);
-    }
-
-    [Fact]
-    public void Saved_rx_isofrequency_loads_as_rx_fixed_while_the_option_is_off()
-    {
-        var settings = new TestSettingsService();
-        var selection = new SatelliteFrequencySelection { ModeType = "SSB Transponder" };
-        selection.SetDopplerStrategyForMode("SSB Transponder", DopplerStrategy.RxIsofrequency);
-        settings.Current.FrequencySelections["RS-44"] = selection;
-
-        var vm = CreateRs44ViewModel(settings);
-
-        Assert.True(vm.IsRxFixedDopplerSelected);
-        Assert.Equal(
-            DopplerStrategy.RxIsofrequency,
-            settings.Current.FrequencySelections["RS-44"].GetDopplerStrategyForMode("SSB Transponder"));
-
-        settings.Current.Rig.RxIsofrequencyDopplerEnabled = true;
-        vm.RefreshRxIsofrequencyFromSettings();
-        Assert.True(vm.IsRxIsofrequencyDopplerSelected);
-    }
-
-    [Fact]
-    public void Unrelated_panel_saves_keep_a_saved_rx_isofrequency_while_the_option_is_off()
-    {
-        var settings = new TestSettingsService();
-        var selection = new SatelliteFrequencySelection { ModeType = "SSB Transponder" };
-        selection.SetDopplerStrategyForMode("SSB Transponder", DopplerStrategy.RxIsofrequency);
         settings.Current.FrequencySelections["RS-44"] = selection;
         var vm = CreateRs44ViewModel(settings);
         Assert.True(vm.IsRxFixedDopplerSelected);
 
-        // Mode changes and the CW toggle both save the selection.
         vm.SelectedMode = vm.AvailableModes.First(m => m.Type == "FT4");
+        Assert.True(vm.IsTxFixedDopplerSelected);
         vm.SelectedMode = vm.AvailableModes.First(m => m.Type == "SSB Transponder");
-        vm.SetCwUplink(!vm.IsCwUplink);
-        vm.SetCwUplink(!vm.IsCwUplink);
-
         Assert.True(vm.IsRxFixedDopplerSelected);
-        Assert.Equal(
-            DopplerStrategy.RxIsofrequency,
-            settings.Current.FrequencySelections["RS-44"].GetDopplerStrategyForMode("SSB Transponder"));
+        Assert.Equal(DopplerStrategy.UplinkOnly, selection.GetDopplerStrategyForMode("SSB Transponder"));
     }
 
     [Theory]
     [InlineData(DopplerStrategy.Full)]
     [InlineData(DopplerStrategy.DownlinkOnly)]
     [InlineData(DopplerStrategy.UplinkOnly)]
-    public void Toggling_the_option_leaves_standard_choices_untouched(DopplerStrategy choice)
+    public void Reloading_settings_preserves_the_selected_doppler_strategy(DopplerStrategy choice)
     {
         var settings = new TestSettingsService();
         var vm = CreateRs44ViewModel(settings);
         vm.SetDopplerStrategy(choice);
 
-        settings.Current.Rig.RxIsofrequencyDopplerEnabled = true;
-        vm.RefreshRxIsofrequencyFromSettings();
-        Assert.Equal(choice, vm.DopplerStrategy);
-        settings.Current.Rig.RxIsofrequencyDopplerEnabled = false;
-        vm.RefreshRxIsofrequencyFromSettings();
+        vm.ReloadLayoutFromSettings();
 
         Assert.Equal(choice, vm.DopplerStrategy);
         Assert.Equal(

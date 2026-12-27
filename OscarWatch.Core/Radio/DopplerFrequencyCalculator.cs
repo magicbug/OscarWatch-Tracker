@@ -7,9 +7,8 @@ public static class DopplerFrequencyCalculator
     private const double SpeedOfLightKmPerSec = 299792.458;
 
     /// <summary>
-    /// Applies the same doppler formula to downlink and uplink for NOR and REV.
-    /// REV passband coupling is handled outside this type (Main dial mutates passband baselines).
-    /// Receive/transmit offsets and passband trim adjust satellite nominals; doppler is applied on the radio row only.
+    /// Full corrects each leg independently. On a linear transponder, a fixed radio dial
+    /// lets the signal move in the passband, so the other dial must follow both shifts.
     /// </summary>
     public static CorrectedFrequencies Compute(
         SatelliteTransponderMode mode,
@@ -27,19 +26,12 @@ public static class DopplerFrequencyCalculator
         var downlinkBase = mode.DownlinkKHz + receiveOffsetKHz + passbandDownlinkAdjustKHz;
         var uplinkBase = mode.UplinkKHz + transmitOffsetKHz + passbandUplinkAdjustKHz;
 
-        if (strategy == DopplerStrategy.RxIsofrequency)
+        if (strategy is DopplerStrategy.DownlinkOnly or DopplerStrategy.UplinkOnly
+            && SupportsTwoWayDoppler(mode))
         {
-            if (SupportsRxIsofrequency(mode))
-            {
-                return ComputeRxIsofrequency(
-                    mode,
-                    downlinkBase,
-                    uplinkBase,
-                    rangeRateKmPerSec,
-                    txRangeRate);
-            }
-
-            strategy = DopplerStrategy.UplinkOnly;
+            return strategy == DopplerStrategy.DownlinkOnly
+                ? ComputeTxFixed(mode, downlinkBase, uplinkBase, rangeRateKmPerSec)
+                : ComputeRxFixed(mode, downlinkBase, uplinkBase, rangeRateKmPerSec, txRangeRate);
         }
 
         var applyRxDoppler = strategy != DopplerStrategy.UplinkOnly;
@@ -61,12 +53,12 @@ public static class DopplerFrequencyCalculator
     }
 
     /// <summary>
-    /// True when <see cref="DopplerStrategy.RxIsofrequency"/> applies to this mode: a translating linear
+    /// True when either fixed dial can use two-way Doppler: a translating linear
     /// transponder with USB, LSB or CW on both the downlink and the uplink. Data modes (FT4, FT8 and other
     /// DATA-USB/DATA-LSB entries) stay on the standard Doppler methods, as do FM, beacons, fixed-frequency
     /// digipeaters and cross-mode rows with an FM or data uplink.
     /// </summary>
-    public static bool SupportsRxIsofrequency(SatelliteTransponderMode mode)
+    public static bool SupportsTwoWayDoppler(SatelliteTransponderMode mode)
     {
         if (mode.IsBeaconOnly
             || !SetupVfosPolicy.IsLinearMode(mode.DownlinkMode)
@@ -83,30 +75,49 @@ public static class DopplerFrequencyCalculator
     }
 
     /// <summary>
-    /// Centre frequency whose Doppler rate matches the uplink slew in RX isofrequency, for the adaptive
-    /// CAT threshold. The uplink carries both legs: uplink plus downlink on NOR, their difference on REV.
+    /// The moving dial carries both legs: their sum on NOR, their separation on REV.
     /// </summary>
-    public static double RxIsofrequencyUplinkSlewCentreKHz(SatelliteTransponderMode mode) =>
+    public static double FixedDialSlewCentreKHz(SatelliteTransponderMode mode) =>
         mode.DopplerCorrection == DopplerCorrection.Reverse
             ? Math.Abs(mode.UplinkKHz - mode.DownlinkKHz)
             : mode.UplinkKHz + mode.DownlinkKHz;
 
     /// <summary>
-    /// Inputs for <see cref="DopplerAdaptiveThreshold.EstimateMaxSlewHzPerSec"/> under the strategy actually
-    /// in effect. RX isofrequency writes like RX fixed (only the TX leg moves), but that leg slews at the
-    /// combined rate of <see cref="RxIsofrequencyUplinkSlewCentreKHz"/>. Shared by the CAT adaptive threshold
-    /// and the Doppler pass log, so both report the same slew.
+    /// Use the combined centre on the moving leg for both the CAT threshold and the pass log.
     /// </summary>
-    public static (double UplinkCentreKHz, DopplerStrategy Strategy) ResolveSlewInputs(
+    public static (double DownlinkCentreKHz, double UplinkCentreKHz) ResolveSlewInputs(
         SatelliteTransponderMode mode,
         DopplerStrategy strategy)
     {
-        if (strategy != DopplerStrategy.RxIsofrequency)
-            return (mode.UplinkKHz, strategy);
+        if (strategy == DopplerStrategy.Full || !SupportsTwoWayDoppler(mode))
+            return (mode.DownlinkKHz, mode.UplinkKHz);
 
-        return SupportsRxIsofrequency(mode)
-            ? (RxIsofrequencyUplinkSlewCentreKHz(mode), DopplerStrategy.UplinkOnly)
-            : (mode.UplinkKHz, DopplerStrategy.UplinkOnly);
+        var combined = FixedDialSlewCentreKHz(mode);
+        return strategy == DopplerStrategy.DownlinkOnly
+            ? (combined, mode.UplinkKHz)
+            : (mode.DownlinkKHz, combined);
+    }
+
+    private static CorrectedFrequencies ComputeTxFixed(
+        SatelliteTransponderMode mode,
+        double downlinkBase,
+        double uplinkBase,
+        double rxRangeRate)
+    {
+        // TX is stationary. Predict the whole return path at the instant the RX write takes effect.
+        var uplinkShift = ComputeShiftKHz(uplinkBase, rxRangeRate);
+        var satelliteDownlink = mode.DopplerCorrection == DopplerCorrection.Reverse
+            ? downlinkBase - uplinkShift
+            : downlinkBase + uplinkShift;
+        var radioRx = satelliteDownlink + ComputeShiftKHz(satelliteDownlink, rxRangeRate);
+
+        return new CorrectedFrequencies(
+            RadioTransmitKHz: uplinkBase,
+            RadioReceiveKHz: radioRx,
+            SatelliteTransmitKHz: uplinkBase + uplinkShift,
+            SatelliteReceiveKHz: satelliteDownlink,
+            DopplerShiftKHz: radioRx - downlinkBase,
+            IsBeaconOnly: false);
     }
 
     /// <summary>
@@ -118,7 +129,7 @@ public static class DopplerFrequencyCalculator
     /// one at which the TX VFO write takes effect) when CAT lead gives the RX and TX legs different rates.
     /// The RX rate is used only for the heard frequency shown on the panel.
     /// </summary>
-    private static CorrectedFrequencies ComputeRxIsofrequency(
+    private static CorrectedFrequencies ComputeRxFixed(
         SatelliteTransponderMode mode,
         double downlinkBase,
         double uplinkBase,

@@ -244,13 +244,6 @@ public sealed class RigSettings
     public bool PassbandOnScreenTuneEnabled { get; set; }
 
     /// <summary>
-    /// When true, the frequency panel offers a fourth Doppler button, RX isofrequency: the RX stays parked
-    /// and the uplink also absorbs the downlink Doppler, so the operator's own signal returns on the RX
-    /// frequency. Linear transponders with a USB, LSB or CW downlink only. Off by default.
-    /// </summary>
-    public bool RxIsofrequencyDopplerEnabled { get; set; }
-
-    /// <summary>
     /// When true, the frequency panel shows a PTT button for radios that can be keyed over CAT.
     /// Off by default.
     /// </summary>
@@ -395,7 +388,6 @@ public sealed class RigSettings
         DopplerAdaptiveThresholdEnabled = DopplerAdaptiveThresholdEnabled,
         DopplerPassLogEnabled = DopplerPassLogEnabled,
         PassbandOnScreenTuneEnabled = PassbandOnScreenTuneEnabled,
-        RxIsofrequencyDopplerEnabled = RxIsofrequencyDopplerEnabled,
         FrequencyPanelPttEnabled = FrequencyPanelPttEnabled,
         DopplerCatLeadMs = DopplerCatLeadMs,
         DopplerCatLeadGainPercent = DopplerCatLeadGainPercent,

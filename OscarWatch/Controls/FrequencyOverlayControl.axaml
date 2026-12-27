@@ -865,13 +865,6 @@
                         ToolTip.Tip="{loc:Localize Key=Freq.DopplerRxFixedToolTip}"
                         Command="{Binding SelectRxFixedDopplerCommand}" />
               </Grid>
-              <Button Width="48"
-                      Classes="doppler-strategy-header"
-                      Classes.operating-style-active="{Binding IsRxIsofrequencyDopplerSelected}"
-                      IsVisible="{Binding ShowRxIsofrequencyDopplerButton}"
-                      Content="{loc:Localize Key=Freq.DopplerRxIsofrequency}"
-                      ToolTip.Tip="{loc:Localize Key=Freq.DopplerRxIsofrequencyToolTip}"
-                      Command="{Binding SelectRxIsofrequencyDopplerCommand}" />
             </StackPanel>
             <StackPanel Grid.Column="1"
                         Orientation="Horizontal"

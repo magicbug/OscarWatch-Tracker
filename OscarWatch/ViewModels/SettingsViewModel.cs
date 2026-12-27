@@ -492,9 +492,6 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     private bool _rigPassbandOnScreenTuneEnabled;
 
     [ObservableProperty]
-    private bool _rigRxIsofrequencyDopplerEnabled;
-
-    [ObservableProperty]
     private bool _rigFrequencyPanelPttEnabled;
 
     [ObservableProperty]
@@ -1642,7 +1639,6 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             DopplerAdaptiveThresholdEnabled = RigDopplerAdaptiveThresholdEnabled,
             DopplerPassLogEnabled = RigDopplerPassLogEnabled,
             PassbandOnScreenTuneEnabled = RigPassbandOnScreenTuneEnabled,
-            RxIsofrequencyDopplerEnabled = RigRxIsofrequencyDopplerEnabled,
             FrequencyPanelPttEnabled = RigFrequencyPanelPttEnabled,
             CatDelayMs = RigCatDelayMs,
             KenwoodHardwareRtsEnabled = RigKenwoodHardwareRtsEnabled,
@@ -2166,7 +2162,6 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             RigDopplerAdaptiveThresholdEnabled = rig.DopplerAdaptiveThresholdEnabled;
             RigDopplerPassLogEnabled = rig.DopplerPassLogEnabled;
             RigPassbandOnScreenTuneEnabled = rig.PassbandOnScreenTuneEnabled;
-            RigRxIsofrequencyDopplerEnabled = rig.RxIsofrequencyDopplerEnabled;
             RigFrequencyPanelPttEnabled = rig.FrequencyPanelPttEnabled;
             RigCatDelayMs = rig.CatDelayMs;
             RigKenwoodHardwareRtsEnabled = rig.KenwoodHardwareRtsEnabled;

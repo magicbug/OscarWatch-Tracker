@@ -2911,20 +2911,14 @@ Fortfahren?</value>
   <data name="Freq.DopplerRx">
     <value>RX</value>
   </data>
-  <data name="Freq.DopplerRxIsofrequency">
-    <value>ISO</value>
-  </data>
   <data name="Freq.DopplerFullToolTip">
     <value>Uplink und Downlink für Doppler korrigieren. Die Frequenzen am Satelliten bleiben stehen.</value>
   </data>
   <data name="Freq.DopplerTxFixedToolTip">
-    <value>TX fest: Uplink ohne Doppler parken. Downlink folgt weiter. Nützlich, wenn Sie einen CQ-Punkt halten und den Empfang abstimmen.</value>
+    <value>TX fest: Die Sendefrequenz bleibt fest, die Empfangsfrequenz wird nachgeführt. Bei linearen SSB/CW-Transpondern folgt RX Ihrem eigenen zurückgesendeten Signal.</value>
   </data>
   <data name="Freq.DopplerRxFixedToolTip">
-    <value>RX fest: Downlink ohne Doppler parken. Uplink folgt weiter.</value>
-  </data>
-  <data name="Freq.DopplerRxIsofrequencyToolTip">
-    <value>RX-Isofrequenz: Downlink ohne Doppler festhalten. Der Uplink übernimmt auch den Downlink-Doppler, sodass das eigene Signal auf der RX-Frequenz bleibt.</value>
+    <value>RX fest: Die Empfangsfrequenz bleibt fest, die Sendefrequenz wird nachgeführt. Bei linearen SSB/CW-Transpondern bleibt Ihr eigenes Signal auf der Empfangsfrequenz.</value>
   </data>
   <data name="Freq.Ctcss">
     <value>CTCSS</value>
@@ -3026,13 +3020,10 @@ Fortfahren?</value>
     <value>Offsets nur Downlink.</value>
   </data>
   <data name="Freq.TxFixedOffsetHint">
-    <value>TX fest (nur Downlink-Doppler). {0}</value>
+    <value>TX fest (nur RX wird nachgeführt). {0}</value>
   </data>
   <data name="Freq.RxFixedOffsetHint">
-    <value>RX fest (nur Uplink-Doppler). {0}</value>
-  </data>
-  <data name="Freq.RxIsofrequencyOffsetHint">
-    <value>RX-Isofrequenz (Uplink trägt beide Doppleranteile). {0}</value>
+    <value>RX fest (nur TX wird nachgeführt). {0}</value>
   </data>
   <data name="Freq.DopplerFullHint">
     <value>Voll: Uplink und Downlink folgen beide dem Doppler.</value>
@@ -3042,9 +3033,6 @@ Fortfahren?</value>
   </data>
   <data name="Freq.DopplerRxFixedHint">
     <value>RX fest: Downlink bleibt stehen; Uplink folgt dem Doppler.</value>
-  </data>
-  <data name="Freq.DopplerRxIsofrequencyHint">
-    <value>RX-Isofrequenz: Downlink bleibt stehen; der Uplink hält das eigene Signal darauf.</value>
   </data>
   <data name="Freq.OperatingCwSideband">
     <value>CW auf Uplink; Empfang bleibt USB/LSB. Strg+W zum Umschalten.</value>
@@ -3720,12 +3708,6 @@ Fortfahren?</value>
   </data>
   <data name="Settings.Radio.PassbandOnScreenTuneNote">
     <value>Zeigt Minus und Plus unter dem Passband-Diagramm und lässt die Markierung ziehen oder Links und Rechts nutzen, solange die Leiste Fokus hat. Dieselbe gekoppelte Trim-Einstellung wie am Empfangs-VFO. Standardmäßig aus.</value>
-  </data>
-  <data name="Settings.Radio.RxIsofrequencyDoppler">
-    <value>Doppler-Taste RX-Isofrequenz</value>
-  </data>
-  <data name="Settings.Radio.RxIsofrequencyDopplerNote">
-    <value>Fügt auf linearen Transpondern mit USB-, LSB- oder CW-Downlink eine vierte Doppler-Taste, ISO, hinzu. Der Empfänger bleibt, wo Sie ihn abstimmen, und der Uplink folgt, sodass das eigene Signal während des ganzen Überflugs auf dieser Frequenz zurückkommt (wie UP und UP-DV in PstRotator). FT4, FT8 und andere Datenbetriebsarten behalten die normale Dopplersteuerung. Standardmäßig aus.</value>
   </data>
   <data name="Settings.Radio.FrequencyPanelPtt">
     <value>PTT im Frequenzfeld</value>

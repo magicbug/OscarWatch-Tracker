@@ -230,7 +230,8 @@ public class DopplerPhysicsTests
         var full = DopplerFrequencyCalculator.Compute(mode, 2.5, 0, strategy: DopplerStrategy.Full);
         var txFixed = DopplerFrequencyCalculator.Compute(mode, 2.5, 0, strategy: DopplerStrategy.DownlinkOnly);
 
-        Assert.Equal(full.RadioReceiveKHz, txFixed.RadioReceiveKHz, 3);
+        // REV: the uplink shift partially cancels the downlink shift.
+        Assert.InRange(txFixed.RadioReceiveKHz, full.RadioReceiveKHz + 1.216, full.RadioReceiveKHz + 1.218);
         Assert.Equal(mode.UplinkKHz, txFixed.RadioTransmitKHz, 3);
         Assert.NotEqual(full.RadioTransmitKHz, txFixed.RadioTransmitKHz);
     }
@@ -251,7 +252,8 @@ public class DopplerPhysicsTests
         var rxFixed = DopplerFrequencyCalculator.Compute(mode, 2.5, 0, strategy: DopplerStrategy.UplinkOnly);
 
         Assert.Equal(mode.DownlinkKHz, rxFixed.RadioReceiveKHz, 3);
-        Assert.Equal(full.RadioTransmitKHz, rxFixed.RadioTransmitKHz, 3);
+        // REV with a higher downlink: TX moves below nominal on recession, unlike Full.
+        Assert.InRange(rxFixed.RadioTransmitKHz, mode.UplinkKHz - 2.417, mode.UplinkKHz - 2.415);
         Assert.NotEqual(full.RadioReceiveKHz, rxFixed.RadioReceiveKHz);
     }
 

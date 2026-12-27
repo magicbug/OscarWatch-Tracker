@@ -4759,7 +4759,6 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             RigCatPaused = _settings.Current.Rig.CatUpdatesPaused;
         }
         Frequencies.RefreshSatelliteStatusReportAvailability();
-        Frequencies.RefreshRxIsofrequencyFromSettings();
         Frequencies.ReloadLayoutFromSettings();
         _liveDisplayTimer?.Start();
         Tick();

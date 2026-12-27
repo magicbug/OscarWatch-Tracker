@@ -468,14 +468,11 @@ public sealed class RemoteFt4Console : IRemoteFt4Console
         {
             "full" => DopplerStrategy.Full,
             "tx" => DopplerStrategy.DownlinkOnly,
-            "rx" => DopplerStrategy.UplinkOnly,
-            "iso" => DopplerStrategy.RxIsofrequency,
+            "rx" or "iso" => DopplerStrategy.UplinkOnly,
             _ => (DopplerStrategy?)null
         };
         if (mapped is null)
-            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "strategy must be full, tx, rx, or iso.");
-        if (mapped == DopplerStrategy.RxIsofrequency && !_frequencies.IsRxIsofrequencyDopplerAvailable)
-            return Unavailable("RX isofrequency is not available for this transponder.");
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "strategy must be full, tx or rx.");
         _frequencies.SetDopplerStrategy(mapped.Value);
         return RemoteLinkResult.Ok();
     });
@@ -972,7 +969,6 @@ public sealed class RemoteFt4Console : IRemoteFt4Console
             DopplerShiftText = _frequencies.DopplerShiftText,
             ShowDopplerStrategy = _frequencies.ShowDopplerStrategyRow,
             DopplerStrategy = StrategyName(_frequencies.DopplerStrategy),
-            RxIsofrequencyAvailable = _frequencies.IsRxIsofrequencyDopplerAvailable,
             ShowDopplerLead = _frequencies.ShowDopplerLeadIndicator,
             DopplerLeadActive = _frequencies.IsDopplerLeadActive,
             ShowLeadTuning = _frequencies.ShowLeadTuningPanel,
@@ -1155,7 +1151,6 @@ public sealed class RemoteFt4Console : IRemoteFt4Console
     {
         DopplerStrategy.DownlinkOnly => "tx",
         DopplerStrategy.UplinkOnly => "rx",
-        DopplerStrategy.RxIsofrequency => "iso",
         _ => "full"
     };
 
