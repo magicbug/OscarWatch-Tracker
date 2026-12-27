@@ -85,6 +85,7 @@ Per-radio subclasses only override what differs, usually **`SetSatelliteMode`**:
 | [`IcomIc7300Driver`](../OscarWatch/Rig/IcomIc7300Driver.cs) | `IcomIc7300` | no-op (dual-radio VFO A only) |
 | [`IcomIc905Driver`](../OscarWatch/Rig/IcomIc905Driver.cs) | `IcomIc905` | no-op (dual-radio VFO A only) |
 | [`IcomIc7100Driver`](../OscarWatch/Rig/IcomIc7100Driver.cs) | `IcomIc7100` | no-op (dual-radio VFO A only) |
+| [`IcomId5200Driver`](../OscarWatch/Rig/IcomId5200Driver.cs) | `IcomId5200` | no-op (dual-radio MAIN band only). VFO select is bare `07` because `07 D0`/`D1` also move the TX band; split off sends simplex `0F 10`; 250 Hz frequency rounding; FM/FM-N/DV with filter byte |
 | [`IcomIc706SeriesDriver`](../OscarWatch/Rig/IcomIc706SeriesDriver.cs) | `IcomIc706`, `IcomIc706Mkii`, `IcomIc706MkiiG` | no-op (dual-radio VFO A only) |
 
 **ICOM digital modes:** drivers that override `SupportsDataMode` (IC-9700, IC-9100, IC-705, IC-7300, IC-905, IC-7100) send the base mode then DATA on with FIL1 (`1A 06 01 01`) for database `DATA-USB` / `DATA-LSB` / `DATA-FM`, giving USB-D / LSB-D / FM-D. Plain `USB` / `LSB` send DATA off (`1A 06 00 00`) so a previous data mode is cleared. Command `26` is unavailable in IC-9700 SAT mode, so all of them use `1A 06`. The IC-910, IC-821H, and IC-706 series have no data sideband and keep voice modes for `DATA-*` strings.

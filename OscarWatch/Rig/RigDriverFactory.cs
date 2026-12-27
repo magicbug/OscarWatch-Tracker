@@ -109,6 +109,8 @@ public static class RigDriverFactory
             endpoint.Port, endpoint.BaudRate, ResolveEndpointCivAddress(endpoint), endpoint.CatDelayMs),
         RigType.IcomIc7100 => new IcomIc7100Driver(
             endpoint.Port, endpoint.BaudRate, ResolveEndpointCivAddress(endpoint), endpoint.CatDelayMs),
+        RigType.IcomId5200 => new IcomId5200Driver(
+            endpoint.Port, endpoint.BaudRate, ResolveEndpointCivAddress(endpoint), endpoint.CatDelayMs),
         RigType.IcomIc706 or RigType.IcomIc706Mkii or RigType.IcomIc706MkiiG =>
             CreateIc706SeriesDriver(endpoint),
         RigType.KenwoodThD74 or RigType.KenwoodThD75 => new KenwoodThD7xDriver(
@@ -216,6 +218,8 @@ public static class RigDriverFactory
                 throw new InvalidOperationException("IC-905 requires Settings → Radio → Dual radio."),
             RigType.IcomIc7100 =>
                 throw new InvalidOperationException("IC-7100 requires Settings → Radio → Dual radio."),
+            RigType.IcomId5200 =>
+                throw new InvalidOperationException("ID-5200 requires Settings → Radio → Dual radio."),
             RigType.IcomIc706 or RigType.IcomIc706Mkii or RigType.IcomIc706MkiiG =>
                 throw new InvalidOperationException("IC-706 series radios require Settings → Radio → Dual radio."),
             RigType.YaesuFt847 => new YaesuFt847Driver(port, baudRate, catDelayMs, ft847OneWayCat),

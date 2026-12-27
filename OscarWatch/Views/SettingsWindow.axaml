@@ -933,6 +933,11 @@
                     <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
                                FontSize="11"
                                TextWrapping="Wrap"
+                               IsVisible="{Binding ShowDownlinkId5200CivHint}"
+                               Text="{loc:Localize Key=Settings.Radio.Id5200CivHint}" />
+                    <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                               FontSize="11"
+                               TextWrapping="Wrap"
                                IsVisible="{Binding ShowDownlinkIc706CivHint}"
                                Text="{loc:Localize Key=Settings.Radio.Ic706CivHint}" />
                     <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
@@ -1135,6 +1140,11 @@
                       <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
                                  FontSize="11"
                                  TextWrapping="Wrap"
+                                 IsVisible="{Binding ShowUplinkId5200CivHint}"
+                                 Text="{loc:Localize Key=Settings.Radio.Id5200CivHint}" />
+                      <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                 FontSize="11"
+                                 TextWrapping="Wrap"
                                  IsVisible="{Binding ShowUplinkIc706CivHint}"
                                  Text="{loc:Localize Key=Settings.Radio.Ic706CivHint}" />
                       <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
@@ -1236,6 +1246,11 @@
                        TextWrapping="Wrap"
                        IsVisible="{Binding ShowRigIc7100CatHint}"
                        Text="{loc:Localize Key=Settings.Radio.Ic7100Hint}" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding ShowRigId5200CatHint}"
+                       Text="{loc:Localize Key=Settings.Radio.Id5200Hint}" />
             <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
                        FontSize="11"
                        TextWrapping="Wrap"

@@ -3603,6 +3603,12 @@ LOS: {2}
   <data name="Settings.Radio.Ic7100Hint">
     <value>IC-7100: วิทยุคู่เท่านั้น ตั้ง CI-V Output (USB) เป็น On (หรือใช้แจ็ค REMOTE) ให้ที่อยู่ CI-V (ค่าเริ่มต้น 88H) และบอด (ค่าเริ่มต้น 19200) ตรงกับเมนู CI-V หนึ่งพอร์ต COM ต่อขา: ครอบคลุม HF/6 ม., 2 ม. และ 70 ซม. (AO-07 Mode A ดาวน์ลิงก์ที่ 10 ม.); ไม่รองรับ 23 ซม.</value>
   </data>
+  <data name="Settings.Radio.Id5200CivHint">
+    <value>ID-5200 ค่าโรงงานเริ่มต้น B8H ต้องตรงกับเมนู CI-V ของวิทยุ</value>
+  </data>
+  <data name="Settings.Radio.Id5200Hint">
+    <value>ID-5200: วิทยุคู่เท่านั้น FM, FM-N และ DV บน 2 ม. และ 70 ซม. (ไม่มี SSB) ตั้งที่อยู่ CI-V (ค่าเริ่มต้น B8H) ใน MENU &gt; SET &gt; Connectors &gt; CI-V หากใช้แจ็ค DATA ให้บอดตรงกับ CI-V DATA Baud Rate OscarWatch ปรับแบนด์ MAIN ในโหมด VFO และตั้งเป็นซิมเพล็กซ์ วิทยุส่งและรับพร้อมกันไม่ได้ จึงใช้เป็นขาหนึ่งและใช้วิทยุอีกเครื่องเป็นอีกขา</value>
+  </data>
   <data name="Settings.Radio.Ic706Hint">
     <value>IC-706: CI-V ผ่านแจ็ค REMOTE (หรือ CT-17) HF/6 ม. และ 2ม. (ไม่มี 70ซม.) ตั้งที่อยู่ CI-V และบอดใน Initial Set Mode (LOCK เมื่อเปิดเครื่อง) ให้ตรงกับการตั้งค่า (ค่าเริ่มต้น 48H / 19200) แนะนำ CI-V TRN On รองรับดาวน์ลิงก์ AO-07 Mode A บน 10 ม.</value>
   </data>

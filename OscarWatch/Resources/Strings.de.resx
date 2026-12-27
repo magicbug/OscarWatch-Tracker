@@ -3603,6 +3603,12 @@ Die Anzeige zeigt Sollwerte, keine ausgelesenen Frequenzen. Die Nachführung kan
   <data name="Settings.Radio.Ic7100Hint">
     <value>IC-7100: nur Dual-Funkgerät. CI-V Output (USB) auf On stellen (oder REMOTE-Buchse nutzen). CI-V-Adresse (Standard 88H) und Baud (Standard 19200) im CI-V-Menü des Funkgeräts abgleichen. Ein COM-Port pro Strecke: KW/6 m, 2 m und 70 cm (AO-07 Mode A Downlink auf 10 m); 23 cm wird nicht unterstützt.</value>
   </data>
+  <data name="Settings.Radio.Id5200CivHint">
+    <value>ID-5200 Werksvorgabe B8H. Muss mit dem CI-V-Menü des Funkgeräts übereinstimmen.</value>
+  </data>
+  <data name="Settings.Radio.Id5200Hint">
+    <value>ID-5200: nur Dual-Funkgerät. FM, FM-N und DV auf 2 m und 70 cm (kein SSB). CI-V-Adresse (Standard B8H) unter MENU &gt; SET &gt; Connectors &gt; CI-V einstellen. Über die DATA-Buchse die Baudrate an CI-V DATA Baud Rate anpassen. OscarWatch stimmt das MAIN-Band im VFO-Modus ab und schaltet auf Simplex. Das Gerät kann nicht gleichzeitig senden und empfangen, daher für eine Strecke verwenden und ein zweites Funkgerät für die andere.</value>
+  </data>
   <data name="Settings.Radio.Ic706Hint">
     <value>IC-706: CI-V über die REMOTE-Buchse (oder CT-17). KW/6 m und 2 m (kein 70 cm). CI-V-Adresse und Baud im Initial Set Mode (LOCK beim Einschalten) an die Einstellungen anpassen (Standard 48H / 19200). CI-V TRN On empfohlen. AO-07 Mode A Downlink auf 10 m wird unterstützt.</value>
   </data>

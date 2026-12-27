@@ -3603,6 +3603,12 @@ LOS: {2}
   <data name="Settings.Radio.Ic7100Hint">
     <value>IC-7100: только двойная рация. Включите CI-V Output (USB) (или используйте разъём REMOTE). Совпадите адрес CI-V (по умолчанию 88H) и скорость (по умолчанию 19200) в меню CI-V. Один COM на ветвь: КВ/6 м, 2 м и 70 см (AO-07 Mode A даунлинк на 10 м); 23 см не поддерживается.</value>
   </data>
+  <data name="Settings.Radio.Id5200CivHint">
+    <value>ID-5200 заводской адрес B8H. Должен совпадать с меню CI-V рации.</value>
+  </data>
+  <data name="Settings.Radio.Id5200Hint">
+    <value>ID-5200: только двойная рация. FM, FM-N и DV на 2 м и 70 см (без SSB). Задайте адрес CI-V (по умолчанию B8H) в MENU &gt; SET &gt; Connectors &gt; CI-V. При подключении через разъём DATA установите скорость, совпадающую с CI-V DATA Baud Rate. OscarWatch настраивает диапазон MAIN в режиме VFO и включает симплекс. Рация не может одновременно передавать и принимать, поэтому используйте её для одной ветви, а другую рацию для второй.</value>
+  </data>
   <data name="Settings.Radio.Ic706Hint">
     <value>IC-706: CI-V через разъём REMOTE (или CT-17). КВ/6 м и 2 м (без 70 см). Задайте адрес и скорость CI-V в Initial Set Mode (LOCK при включении), чтобы совпали с настройками (по умолчанию 48H / 19200). Рекомендуется CI-V TRN On. Даунлинк AO-07 Mode A на 10 м поддерживается.</value>
   </data>

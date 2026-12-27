@@ -38,6 +38,7 @@ public static class DualRadioLegSwap
         RigType.IcomIc7300 => "IC-7300",
         RigType.IcomIc905 => "IC-905",
         RigType.IcomIc7100 => "IC-7100",
+        RigType.IcomId5200 => "ID-5200",
         RigType.IcomIc706 => "IC-706",
         RigType.IcomIc706Mkii => "IC-706MkII",
         RigType.IcomIc706MkiiG => "IC-706MkIIG",

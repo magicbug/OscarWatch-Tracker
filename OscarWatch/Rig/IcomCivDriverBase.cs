@@ -228,6 +228,7 @@ public abstract class IcomCivDriverBase : IRigDriver
 
     public bool SetFrequencyHz(long hz)
     {
+        hz = NormalizeFrequencyHz(hz);
         if (!IsFrequencyAllowedHz(hz))
             return false;
 
@@ -254,6 +255,19 @@ public abstract class IcomCivDriverBase : IRigDriver
     protected virtual bool IsFrequencyAllowedHz(long hz) =>
         IcomCivCodec.IsValidSatelliteFrequencyHz(hz);
 
+    /// <summary>Per-model rounding to the radio's tuning resolution before a CI-V frequency write.</summary>
+    protected virtual long NormalizeFrequencyHz(long hz) => hz;
+
+    /// <summary>CI-V 0x07 body that selects the operational VFO (after <see cref="MapOperationalVfo"/>).</summary>
+    protected virtual byte[] VfoSelectCommand(RigVfo operational) => operational switch
+    {
+        RigVfo.VfoA => [0x07, 0x00],
+        RigVfo.VfoB => [0x07, 0x01],
+        RigVfo.Main => [0x07, 0xD0],
+        RigVfo.Sub => [0x07, 0xD1],
+        _ => [0x07, 0x00]
+    };
+
     private void SelectVfoInternal(RigVfo vfo, bool force)
     {
         if (!force && _vfoSelectionValid && _currentVfo == vfo && _transport is { IsOpen: true })
@@ -266,15 +280,7 @@ public abstract class IcomCivDriverBase : IRigDriver
             return;
         }
 
-        var operational = MapOperationalVfo(vfo);
-        var cmd = operational switch
-        {
-            RigVfo.VfoA => new byte[] { 0x07, 0x00 },
-            RigVfo.VfoB => new byte[] { 0x07, 0x01 },
-            RigVfo.Main => new byte[] { 0x07, 0xD0 },
-            RigVfo.Sub => new byte[] { 0x07, 0xD1 },
-            _ => new byte[] { 0x07, 0x00 }
-        };
+        var cmd = VfoSelectCommand(MapOperationalVfo(vfo));
 
         var wasInvalid = !_vfoSelectionValid;
         var previousVfo = _currentVfo;

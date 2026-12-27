@@ -11,6 +11,7 @@ public static class DeviceIdentityNames
         RigType.IcomIc706Mkii => "IC-706MkII",
         RigType.IcomIc706MkiiG => "IC-706MkIIG",
         RigType.IcomIc7100 => "IC-7100",
+        RigType.IcomId5200 => "ID-5200",
         RigType.IcomIc7300 => "IC-7300",
         RigType.IcomIc705 => "IC-705",
         RigType.IcomIc821h => "IC-821H",

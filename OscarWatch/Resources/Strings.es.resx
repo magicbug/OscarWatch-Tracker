@@ -3603,6 +3603,12 @@ Las frecuencias mostradas son órdenes, no lecturas. El seguimiento puede sobres
   <data name="Settings.Radio.Ic7100Hint">
     <value>IC-7100: Solo doble radio. Activa CI-V Output (USB) (o usa el conector REMOTE). Iguala la dirección CI-V (predeterminado 88H) y el baud (predeterminado 19200) en el menú CI-V. Un COM por tramo: cubre HF/6 m, 2 m y 70 cm (AO-07 Modo A en bajada en 10 m); 23 cm no está soportado.</value>
   </data>
+  <data name="Settings.Radio.Id5200CivHint">
+    <value>ID-5200 predeterminado de fábrica B8H. Debe coincidir con el menú CI-V de la radio.</value>
+  </data>
+  <data name="Settings.Radio.Id5200Hint">
+    <value>ID-5200: Solo doble radio. FM, FM-N y DV en 2 m y 70 cm (sin SSB). Ajusta la dirección CI-V (predeterminado B8H) en MENU &gt; SET &gt; Connectors &gt; CI-V. Por el conector DATA, iguala el baud con CI-V DATA Baud Rate. OscarWatch sintoniza la banda MAIN en modo VFO y activa símplex. La radio no puede transmitir y recibir a la vez, así que úsala para un tramo y otra radio para el otro.</value>
+  </data>
   <data name="Settings.Radio.Ic706Hint">
     <value>IC-706: CI-V por la toma REMOTE (o CT-17). HF/6 m y 2 m (sin 70 cm). Configura dirección y velocidad CI-V en Initial Set Mode (LOCK al encender) para que coincida con Configuración (predeterminado 48H / 19200). CI-V TRN On recomendado. Bajada AO-07 Modo A en 10 m compatible.</value>
   </data>

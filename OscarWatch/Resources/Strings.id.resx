@@ -3603,6 +3603,12 @@ Frekuensi yang ditampilkan adalah perintah, bukan hasil pembacaan. Pelacakan dap
   <data name="Settings.Radio.Ic7100Hint">
     <value>IC-7100: Hanya radio ganda. Setel CI-V Output (USB) On (atau pakai jack REMOTE). Samakan alamat CI-V (bawaan 88H) dan baud (bawaan 19200) di menu CI-V radio. Satu port COM per kaki: mencakup HF/6 m, 2 m, dan 70 cm (AO-07 Mode A downlink di 10 m); 23 cm tidak didukung.</value>
   </data>
+  <data name="Settings.Radio.Id5200CivHint">
+    <value>Bawaan pabrik ID-5200 B8H. Harus cocok dengan menu CI-V radio.</value>
+  </data>
+  <data name="Settings.Radio.Id5200Hint">
+    <value>ID-5200: Hanya radio ganda. FM, FM-N, dan DV di 2 m dan 70 cm (tanpa SSB). Setel alamat CI-V (bawaan B8H) di MENU &gt; SET &gt; Connectors &gt; CI-V. Melalui jack DATA, samakan baud dengan CI-V DATA Baud Rate. OscarWatch menala band MAIN dalam mode VFO dan menyetel simpleks. Radio tidak dapat memancar dan menerima bersamaan, jadi pakai untuk satu kaki dan radio lain untuk kaki lainnya.</value>
+  </data>
   <data name="Settings.Radio.Ic706Hint">
     <value>IC-706: CI-V lewat jack REMOTE (atau CT-17). HF/6 m dan 2m (tanpa 70cm). Setel alamat dan baud CI-V di Initial Set Mode (LOCK saat power-on) agar cocok dengan Pengaturan (bawaan 48H / 19200). CI-V TRN On disarankan. Downlink AO-07 Mode A di 10 m didukung.</value>
   </data>

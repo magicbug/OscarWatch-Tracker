@@ -41,5 +41,7 @@ public enum RigType
     /// <summary>Kenwood TS-590SG (dual-radio leg; COM only).</summary>
     KenwoodTs590sg,
     /// <summary>SDR Console receiver 1 via serial Kenwood CAT, standalone or dual downlink.</summary>
-    SdrConsole
+    SdrConsole,
+    /// <summary>Icom ID-5200 (dual-radio leg; FM/DV on 2 m and 70 cm, no full duplex).</summary>
+    IcomId5200
 }

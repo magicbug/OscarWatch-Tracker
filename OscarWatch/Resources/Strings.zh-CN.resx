@@ -3603,6 +3603,12 @@
   <data name="Settings.Radio.Ic7100Hint">
     <value>IC-7100：仅双电台。将 CI-V Output (USB) 设为 On（或使用 REMOTE 接口）。在电台 CI-V 菜单中匹配地址（默认 88H）和波特率（默认 19200）。每台电台一个 COM: 覆盖 HF/6 m、2 m 和 70 cm（AO-07 Mode A 下行在 10 m）；不支持 23 cm。</value>
   </data>
+  <data name="Settings.Radio.Id5200CivHint">
+    <value>ID-5200 出厂默认 B8H。必须与电台 CI-V 菜单匹配。</value>
+  </data>
+  <data name="Settings.Radio.Id5200Hint">
+    <value>ID-5200：仅双电台。2 m 和 70 cm 的 FM、FM-N 和 DV（无 SSB）。在 MENU &gt; SET &gt; Connectors &gt; CI-V 中设置 CI-V 地址（默认 B8H）。使用 DATA 接口时，波特率需与 CI-V DATA Baud Rate 一致。OscarWatch 在 VFO 模式下调谐 MAIN 频段并设为单工。电台无法同时收发，因此用作一条腿，另一条腿使用另一台电台。</value>
+  </data>
   <data name="Settings.Radio.Ic706Hint">
     <value>IC-706：通过 REMOTE 接口（或 CT-17）进行 CI-V 控制。HF/6 m 和 2m（无 70cm）。在 Initial Set Mode（开机时按 LOCK）中将地址/波特率与设置匹配（默认 48H / 19200）。建议 CI-V TRN 设为 On。支持 AO-07 Mode A 10m 下行。</value>
   </data>

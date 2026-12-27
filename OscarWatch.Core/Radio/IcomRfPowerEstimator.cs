@@ -101,6 +101,7 @@ public static class IcomRfPowerEstimator
                 RfBand.Uhf70cm => 35,
                 _ => null
             },
+            RigType.IcomId5200 => band is RfBand.Vhf2m or RfBand.Uhf70cm ? 50 : null,
             RigType.IcomIc706 or RigType.IcomIc706Mkii => band switch
             {
                 RfBand.Hf or RfBand.SixMetres => 100,
