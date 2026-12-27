@@ -88,6 +88,10 @@ public static class AppDataFileCommands
                 return (false, null);
             }
 
+            // An exported COM port may address a different device on this computer.
+            imported.Rig.Ft847OneWayPort = null;
+            imported.Rig.Downlink.Ft847OneWayPort = null;
+            imported.Rig.Uplink.Ft847OneWayPort = null;
             await settings.ReplaceAndSaveAsync(imported).ConfigureAwait(true);
             return (true, l.Get("File.Import.Settings.Success"));
         }

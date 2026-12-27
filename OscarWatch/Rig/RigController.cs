@@ -828,7 +828,11 @@ public sealed class RigController : IRigController, IDisposable
             DisplayHz(_displayTxHz, _lastRigTxHz),
             _catUpdatesPaused,
             _passbandDownlinkAdjustKHz,
-            _passbandUplinkAdjustKHz);
+            _passbandUplinkAdjustKHz)
+        {
+            OneWayDownlink = RxDriver() is YaesuFt847Driver { OneWayCat: true },
+            OneWayUplink = tx is YaesuFt847Driver { OneWayCat: true }
+        };
 
         lock (_statusLock)
             _status = snapshot;
@@ -2048,7 +2052,7 @@ public sealed class RigController : IRigController, IDisposable
             ? $"{settings.Type}|{settings.NetworkHost}|{settings.NetworkPort}|{settings.FlexRadioSerial}|{settings.CatDelayMs}"
             : settings.UsesIcomLan
                 ? $"{settings.Type}|lan|{settings.NetworkHost}|{settings.NetworkPort}|{settings.NetworkUser}|{settings.NetworkPassword.GetHashCode()}|{settings.CivAddress}|{settings.CatDelayMs}"
-                : $"{settings.Type}|{settings.Port}|{settings.BaudRate}|{settings.CivAddress}";
+                : $"{settings.Type}|{settings.Port}|{settings.BaudRate}|{settings.CivAddress}|{settings.UsesFt847OneWayCat}";
         if (_forceIdentityRecheck)
         {
             _forceIdentityRecheck = false;
@@ -2252,6 +2256,13 @@ public sealed class RigController : IRigController, IDisposable
 
     private bool ConfirmDriver(IRigDriver driver, string? port, string? endpointLabel, RigType type)
     {
+        // Only a port-approved FT-847 is created in this mode. Never infer it from a failed poll.
+        if (type == RigType.YaesuFt847 && driver is YaesuFt847Driver { OneWayCat: true, IsConnected: true })
+        {
+            Log.Warning("FT-847 one-way CAT on {Port}: device identity unverified", port);
+            return true;
+        }
+
         bool confirmed;
         try
         {
@@ -2331,7 +2342,7 @@ public sealed class RigController : IRigController, IDisposable
                     ? $"{endpoint.Type}|lan|{endpoint.NetworkHost}|{endpoint.NetworkPort}|{endpoint.NetworkUser}|{endpoint.NetworkPassword.GetHashCode()}|{endpoint.NetworkUserIsAdministrator}|{endpoint.CatDelayMs}"
                     : endpoint.UsesIcomLan
                         ? $"{endpoint.Type}|lan|{endpoint.NetworkHost}|{endpoint.NetworkPort}|{endpoint.NetworkUser}|{endpoint.NetworkPassword.GetHashCode()}|{endpoint.CivAddress}|{endpoint.CatDelayMs}"
-                        : $"{endpoint.Type}|{endpoint.Port}|{endpoint.BaudRate}|{endpoint.CatDelayMs}|{endpoint.CivAddress}|{endpoint.KenwoodHardwareRtsEnabled}";
+                        : $"{endpoint.Type}|{endpoint.Port}|{endpoint.BaudRate}|{endpoint.CatDelayMs}|{endpoint.CivAddress}|{endpoint.KenwoodHardwareRtsEnabled}|{endpoint.UsesFt847OneWayCat}";
 
     private void RunPassInit(RigSettings settings, RigTrackingContext context)
     {
@@ -2482,7 +2493,7 @@ public sealed class RigController : IRigController, IDisposable
             settings.DopplerThresholdFmHz,
             settings.DopplerThresholdLinearHz);
         _thresholdHz = setup.ThresholdHz;
-        _interactive = setup.Interactive;
+        _interactive = setup.Interactive && _driver is not YaesuFt847Driver { OneWayCat: true };
         _knobTuneThresholdHz = KnobTuneCapturePolicy.Resolve(context.EffectiveDownlinkMode);
 
         // FT-847 can revert to narrow FM when SAT frequencies or the CTCSS tone are programmed after mode.
@@ -2636,7 +2647,7 @@ public sealed class RigController : IRigController, IDisposable
             settings.DopplerThresholdFmHz,
             settings.DopplerThresholdLinearHz);
         _thresholdHz = setup.ThresholdHz;
-        _interactive = setup.Interactive;
+        _interactive = setup.Interactive && _downlinkDriver is not YaesuFt847Driver { OneWayCat: true };
         _knobTuneThresholdHz = KnobTuneCapturePolicy.Resolve(context.EffectiveDownlinkMode);
 
         var corrected = ComputeDoppler(context);

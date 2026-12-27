@@ -8,6 +8,8 @@ internal sealed class RecordingYaesuCatTransport : IYaesuCatTransport
     public List<byte[]> SentFrames { get; } = [];
     public List<(bool UseRts, bool Assert)> HandshakeLines { get; } = [];
     public bool IsOpen { get; private set; }
+    public bool Silent { get; init; }
+    public int QueryCount { get; private set; }
 
     /// <summary>Returned once by the next <see cref="QueryFrame"/> call, ahead of the default identity reply.</summary>
     public byte[]? NextQueryResponse { get; set; }
@@ -24,7 +26,11 @@ internal sealed class RecordingYaesuCatTransport : IYaesuCatTransport
 
     public byte[]? QueryFrame(ReadOnlySpan<byte> pollFrame, int postDelayMs = 50)
     {
+        QueryCount++;
         SentFrames.Add(pollFrame.ToArray());
+        if (Silent)
+            return null;
+
         if (NextQueryResponse is not null)
         {
             var scripted = NextQueryResponse;

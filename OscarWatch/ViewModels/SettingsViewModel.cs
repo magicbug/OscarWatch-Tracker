@@ -524,6 +524,10 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private RigTypeOption? _selectedRigTypeChoice;
 
+    public Ft847OneWayOption RigFt847 { get; } = new();
+    public Ft847OneWayOption DownlinkFt847 { get; } = new();
+    public Ft847OneWayOption UplinkFt847 { get; } = new();
+
     [ObservableProperty]
     private Ic910PowerClassOption? _selectedIc910PowerClassChoice;
 
@@ -1437,6 +1441,9 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         var downlinkPort = SelectedDownlinkComPort;
         var uplinkPort = SelectedUplinkComPort;
         var gpsPort = SelectedGpsComPort;
+        var rigOneWay = RigFt847.ConfirmedPort;
+        var downOneWay = DownlinkFt847.ConfirmedPort;
+        var upOneWay = UplinkFt847.ConfirmedPort;
 
         AvailableComPorts.Clear();
         foreach (var port in SerialPortDiscovery.GetAvailablePorts(forceRefresh: true))
@@ -1455,6 +1462,9 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         SelectedDownlinkComPort = downlinkPort;
         SelectedUplinkComPort = uplinkPort;
         SelectedGpsComPort = gpsPort;
+        RigFt847.Select(SelectedRigTypeChoice?.Value, rigPort, rigOneWay != null);
+        DownlinkFt847.Select(SelectedDownlinkRigTypeChoice?.Value, downlinkPort, downOneWay != null);
+        UplinkFt847.Select(SelectedUplinkRigTypeChoice?.Value, uplinkPort, upOneWay != null);
     }
 
     private void EnsureSavedPortListed(string? port)
@@ -1600,6 +1610,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             {
                 Type = SelectedDownlinkRigTypeChoice?.Value ?? RigType.YaesuFt817,
                 Port = SelectedDownlinkComPort ?? "",
+                Ft847OneWayPort = DownlinkFt847.ConfirmedPort,
                 BaudRate = DownlinkBaudRate,
                 Region = SelectedDownlinkRegionChoice?.Value ?? RigRegion.EU,
                 CatDelayMs = DownlinkCatDelayMs,
@@ -1611,6 +1622,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             {
                 Type = SelectedUplinkRigTypeChoice?.Value ?? RigType.YaesuFt818,
                 Port = SelectedUplinkComPort ?? "",
+                Ft847OneWayPort = UplinkFt847.ConfirmedPort,
                 BaudRate = UplinkBaudRate,
                 Region = SelectedUplinkRegionChoice?.Value ?? RigRegion.EU,
                 CatDelayMs = UplinkCatDelayMs,
@@ -1620,6 +1632,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             Ic910PowerClass = SelectedIc910PowerClassChoice?.Value ?? Ic910PowerClass.H,
             Ic9700PowerClass = SelectedIc9700PowerClassChoice?.Value ?? Ic9700PowerClass.Export,
             Port = SelectedRigComPort ?? "",
+            Ft847OneWayPort = RigFt847.ConfirmedPort,
             BaudRate = RigBaudRate,
             CivAddress = RigCivAddress.Trim(),
             NetworkHost = RigNetworkHost.Trim(),
@@ -2126,6 +2139,9 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
                 ?? RigDualUplinkTypeChoices[1];
             SelectedDownlinkComPort = string.IsNullOrWhiteSpace(down.Port) ? null : down.Port;
             SelectedUplinkComPort = string.IsNullOrWhiteSpace(up.Port) ? null : up.Port;
+            RigFt847.Select(rig.Type, SelectedRigComPort, rig.UsesFt847OneWayCat);
+            DownlinkFt847.Select(down.Type, SelectedDownlinkComPort, down.UsesFt847OneWayCat);
+            UplinkFt847.Select(up.Type, SelectedUplinkComPort, up.UsesFt847OneWayCat);
             DownlinkKenwood.Load(down);
             UplinkKenwood.Load(up);
             DownlinkIcomLan.Load(down);
@@ -3138,9 +3154,23 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
     partial void OnSelectedComPortChanged(string? value) => RefreshComPortConflictIfReady();
     partial void OnSelectedElevationComPortChanged(string? value) => RefreshComPortConflictIfReady();
-    partial void OnSelectedRigComPortChanged(string? value) => RefreshComPortConflictIfReady();
-    partial void OnSelectedDownlinkComPortChanged(string? value) => RefreshComPortConflictIfReady();
-    partial void OnSelectedUplinkComPortChanged(string? value) => RefreshComPortConflictIfReady();
+    partial void OnSelectedRigComPortChanged(string? value)
+    {
+        RigFt847.Select(SelectedRigTypeChoice?.Value, value);
+        RefreshComPortConflictIfReady();
+    }
+
+    partial void OnSelectedDownlinkComPortChanged(string? value)
+    {
+        DownlinkFt847.Select(SelectedDownlinkRigTypeChoice?.Value, value);
+        RefreshComPortConflictIfReady();
+    }
+
+    partial void OnSelectedUplinkComPortChanged(string? value)
+    {
+        UplinkFt847.Select(SelectedUplinkRigTypeChoice?.Value, value);
+        RefreshComPortConflictIfReady();
+    }
 
     private IReadOnlyList<FlexAntennaPortOption> BuildFlexAntennaPortChoices()
     {
@@ -3165,6 +3195,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
     partial void OnSelectedRigTypeChoiceChanged(RigTypeOption? value)
     {
+        RigFt847.Select(value?.Value, SelectedRigComPort);
         RigIcomLan.RigType = value?.Value ?? RigType.None;
         OnPropertyChanged(nameof(ShowRigCivAddress));
         OnPropertyChanged(nameof(ShowIc910PowerClass));
@@ -3220,6 +3251,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
     partial void OnSelectedDownlinkRigTypeChoiceChanged(RigTypeOption? value)
     {
+        DownlinkFt847.Select(value?.Value, SelectedDownlinkComPort);
         OnPropertyChanged(nameof(ShowRigFt817CatHint));
         OnPropertyChanged(nameof(ShowRigFt847CatHint));
         OnPropertyChanged(nameof(ShowRigTs2000CatHint));
@@ -3308,6 +3340,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
     partial void OnSelectedUplinkRigTypeChoiceChanged(RigTypeOption? value)
     {
+        UplinkFt847.Select(value?.Value, SelectedUplinkComPort);
         if (!_isSynchronizing && value?.Value == RigType.SdrRigCtlTcp)
         {
             SelectedUplinkRigTypeChoice = RigDualUplinkTypeChoices.First(o => o.Value == RigType.YaesuFt818);

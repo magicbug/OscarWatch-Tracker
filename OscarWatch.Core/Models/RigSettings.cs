@@ -132,6 +132,16 @@ public sealed class RigSettings
 
     public string Port { get; set; } = "";
 
+    /// <summary>Exact serial port explicitly approved for an early, send-only FT-847.</summary>
+    public string? Ft847OneWayPort { get; set; }
+
+    [JsonIgnore]
+    public bool UsesFt847OneWayCat => IsFt847OneWayPort(Type, Port, Ft847OneWayPort);
+
+    internal static bool IsFt847OneWayPort(RigType type, string port, string? confirmedPort) =>
+        type == RigType.YaesuFt847 && !string.IsNullOrWhiteSpace(port)
+        && string.Equals(port, confirmedPort, StringComparison.Ordinal);
+
     public int BaudRate { get; set; } = 19200;
 
     /// <summary>
@@ -364,6 +374,7 @@ public sealed class RigSettings
         Ic910PowerClass = Ic910PowerClass,
         Ic9700PowerClass = Ic9700PowerClass,
         Port = Port,
+        Ft847OneWayPort = Ft847OneWayPort,
         BaudRate = BaudRate,
         KenwoodHardwareRtsEnabled = KenwoodHardwareRtsEnabled,
         KenwoodTraceEnabled = KenwoodTraceEnabled,

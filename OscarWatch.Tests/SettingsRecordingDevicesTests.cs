@@ -116,7 +116,7 @@ public sealed class SettingsRecordingDevicesTests
             await Task.Delay(50);
     }
 
-    private sealed class CountingAudioRecordingService : IAudioRecordingService
+    internal sealed class CountingAudioRecordingService : IAudioRecordingService
     {
         public bool IsAvailable => true;
         public string? UnavailableReason => null;

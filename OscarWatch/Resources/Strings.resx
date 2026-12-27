@@ -3454,6 +3454,26 @@ Continue?</value>
   <data name="Settings.Radio.Ic9700PowerClassHint">
     <value>CI-V cannot tell these apart. Choose the 144 MHz rating on the radio. A saved IC-9700 stays on 100 W / 75 W. 1200 MHz is 10 W on all three.</value>
   </data>
+  <data name="Settings.Radio.Ft847OneWay">
+    <value>Legacy FT-847 (one-way CAT)</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayHint">
+    <value>Only for early radios without two-way CAT. Select the port first. OscarWatch cannot verify the radio or follow the tuning dial.</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayConfirm">
+    <value>Is your one-way FT-847 connected to {0}? OscarWatch will send commands without checking which device is connected.
+
+Displayed frequencies are commands, not readings. Tracking can overwrite manual tuning. PTT via this CAT port is disabled.</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayEnable">
+    <value>Enable one-way CAT</value>
+  </data>
+  <data name="Rig.OneWayCat">
+    <value>{0}: one-way CAT (unverified)</value>
+  </data>
+  <data name="Rig.OneWayCatPttBlocked">
+    <value>PTT is disabled on the one-way FT-847 CAT port. Choose another PTT method.</value>
+  </data>
   <data name="Settings.Radio.Ft847Hint">
     <value>FT-847: set CAT baud in radio menu #37 (typically 57600). Use the CAT/LINEAR jack with a level converter (e.g. CT-62).</value>
   </data>

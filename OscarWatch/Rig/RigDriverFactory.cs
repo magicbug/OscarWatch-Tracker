@@ -38,7 +38,8 @@ public static class RigDriverFactory
             settings.CatDelayMs,
             settings.CivAddress,
             settings.KenwoodHardwareRtsEnabled,
-            settings.KenwoodTraceEnabled);
+            settings.KenwoodTraceEnabled,
+            settings.UsesFt847OneWayCat);
     }
 
     public static IRigDriver Create(RigEndpointSettings endpoint) => endpoint.UsesIcomLan
@@ -122,7 +123,8 @@ public static class RigDriverFactory
             endpoint.Port, endpoint.BaudRate, ResolveEndpointCivAddress(endpoint), endpoint.CatDelayMs),
         RigType.IcomIc821h => new IcomIc821hDriver(
             endpoint.Port, endpoint.BaudRate, ResolveEndpointCivAddress(endpoint), endpoint.CatDelayMs),
-        RigType.YaesuFt847 => new YaesuFt847Driver(endpoint.Port, endpoint.BaudRate, endpoint.CatDelayMs),
+        RigType.YaesuFt847 => new YaesuFt847Driver(
+            endpoint.Port, endpoint.BaudRate, endpoint.CatDelayMs, endpoint.UsesFt847OneWayCat),
         RigType.KenwoodTs2000 => new KenwoodTs2000Driver(
             endpoint.Port,
             endpoint.BaudRate,
@@ -197,7 +199,8 @@ public static class RigDriverFactory
         int catDelayMs,
         string civAddress,
         bool kenwoodHardwareRtsEnabled = true,
-        bool kenwoodTraceEnabled = true)
+        bool kenwoodTraceEnabled = true,
+        bool ft847OneWayCat = false)
     {
         return type switch
         {
@@ -215,7 +218,7 @@ public static class RigDriverFactory
                 throw new InvalidOperationException("IC-7100 requires Settings → Radio → Dual radio."),
             RigType.IcomIc706 or RigType.IcomIc706Mkii or RigType.IcomIc706MkiiG =>
                 throw new InvalidOperationException("IC-706 series radios require Settings → Radio → Dual radio."),
-            RigType.YaesuFt847 => new YaesuFt847Driver(port, baudRate, catDelayMs),
+            RigType.YaesuFt847 => new YaesuFt847Driver(port, baudRate, catDelayMs, ft847OneWayCat),
             RigType.YaesuFt817 or RigType.YaesuFt818 =>
                 throw new InvalidOperationException("FT-817/FT-818 require Settings → Radio → Dual radio."),
             RigType.YaesuFt857 =>

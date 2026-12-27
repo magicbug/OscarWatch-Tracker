@@ -3391,6 +3391,26 @@
   <data name="Settings.Radio.Ic9700PowerClassHint">
     <value>CI-V 无法区分这些型号。请按电台上的 144 MHz 额定功率选择。已保存的 IC-9700 保持 100 W / 75 W。1200 MHz 在三种型号上都是 10 W。</value>
   </data>
+  <data name="Settings.Radio.Ft847OneWay">
+    <value>早期 FT-847（单向 CAT）</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayHint">
+    <value>仅适用于不支持双向 CAT 的早期机型。请先选择端口。OscarWatch 无法验证电台或跟随调谐旋钮的操作。</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayConfirm">
+    <value>使用单向 CAT 的 FT-847 是否已连接到 {0}？OscarWatch 将直接发送命令，不会验证所连接的设备。
+
+显示的频率是指令值，并非电台读数。跟踪可能会覆盖手动调谐。此 CAT 端口的 PTT 已禁用。</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayEnable">
+    <value>启用单向 CAT</value>
+  </data>
+  <data name="Rig.OneWayCat">
+    <value>{0}：单向 CAT（未验证）</value>
+  </data>
+  <data name="Rig.OneWayCatPttBlocked">
+    <value>FT-847 的单向 CAT 端口已禁用 PTT。请选择其他 PTT 方式。</value>
+  </data>
   <data name="Settings.Radio.Ft847Hint">
     <value>FT-847：在电台菜单 #37 中设置 CAT 波特率（通常为 57600）。使用带电平转换器的 CAT/LINEAR 接口（如 CT-62）。</value>
   </data>

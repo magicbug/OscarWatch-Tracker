@@ -2,7 +2,7 @@ namespace OscarWatch.Core.Radio;
 
 /// <summary>
 /// Yaesu FT-847 five-byte CAT encoding (Hamlib-compatible).
-/// Requires two-way CAT firmware (serial 8G05xxxx+). Frequency resolution is 10 Hz over CAT.
+/// Only polls require two-way firmware. Frequency resolution is 10 Hz over CAT.
 /// </summary>
 public static class YaesuFt847CatCodec
 {

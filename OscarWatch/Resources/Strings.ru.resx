@@ -3391,6 +3391,26 @@ LOS: {2}
   <data name="Settings.Radio.Ic9700PowerClassHint">
     <value>CI-V не различает эти модели. Укажите мощность на 144 МГц по паспорту. Сохранённый IC-9700 остаётся на 100 Вт / 75 Вт. На 1200 МГц у всех трёх 10 Вт.</value>
   </data>
+  <data name="Settings.Radio.Ft847OneWay">
+    <value>Ранний FT-847 (односторонний CAT)</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayHint">
+    <value>Только для ранних моделей без двустороннего CAT. Сначала выберите порт. OscarWatch не сможет проверить радиостанцию и отслеживать вращение ручки настройки.</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayConfirm">
+    <value>Ваш FT-847 с односторонним CAT подключён к {0}? OscarWatch будет отправлять команды без проверки подключённого устройства.
+
+Отображаются заданные частоты, а не показания радиостанции. Сопровождение может сбросить ручную настройку. PTT через этот порт CAT отключён.</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayEnable">
+    <value>Включить односторонний CAT</value>
+  </data>
+  <data name="Rig.OneWayCat">
+    <value>{0}: односторонний CAT (без проверки)</value>
+  </data>
+  <data name="Rig.OneWayCatPttBlocked">
+    <value>PTT через порт одностороннего CAT на FT-847 отключён. Выберите другой способ управления PTT.</value>
+  </data>
   <data name="Settings.Radio.Ft847Hint">
     <value>FT-847: скорость CAT в меню рации №37 (обычно 57600). Разъём CAT/LINEAR с преобразователем уровня (напр. CT-62).</value>
   </data>

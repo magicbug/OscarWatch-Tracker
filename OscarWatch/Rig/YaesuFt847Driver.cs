@@ -6,7 +6,7 @@ namespace OscarWatch.Rig;
 
 /// <summary>
 /// Yaesu FT-847 CAT driver for satellite doppler (SAT RX / SAT TX VFOs).
-/// Two-way CAT firmware required; VFO A/B swap is not available over CAT.
+/// Two-way by default. Early firmware can accept commands without answering polls.
 /// </summary>
 public sealed class YaesuFt847Driver : IRigDriver
 {
@@ -25,23 +25,25 @@ public sealed class YaesuFt847Driver : IRigDriver
     private long _lastVfoAHz;
     private long _lastVfoBHz;
 
-    public YaesuFt847Driver(string port, int baudRate, int catDelayMs = 50)
-        : this(new YaesuCatTransport(port, baudRate), catDelayMs)
+    public YaesuFt847Driver(string port, int baudRate, int catDelayMs = 50, bool oneWayCat = false)
+        : this(new YaesuCatTransport(port, baudRate), catDelayMs, oneWayCat)
     {
     }
 
-    internal YaesuFt847Driver(IYaesuCatTransport transport, int catDelayMs = 50)
+    internal YaesuFt847Driver(IYaesuCatTransport transport, int catDelayMs = 50, bool oneWayCat = false)
     {
         _transport = transport;
         _catDelayMs = catDelayMs;
+        OneWayCat = oneWayCat;
     }
 
+    public bool OneWayCat { get; }
     public RigType RigType => RigType.YaesuFt847;
     public bool IsConnected => _transport.IsOpen;
 
     public bool TrySetHandshakeLine(bool useRts, bool assert)
     {
-        if (!_transport.IsOpen)
+        if (OneWayCat || !_transport.IsOpen)
             return false;
 
         _transport.SetHandshakeLine(useRts, assert);
@@ -50,7 +52,7 @@ public sealed class YaesuFt847Driver : IRigDriver
 
     public bool TryConfirmIdentity()
     {
-        if (!_transport.IsOpen)
+        if (OneWayCat || !_transport.IsOpen)
             return false;
 
         // CAT ON is sent by Open. This poll is the proof something answered as an FT-847.
@@ -63,11 +65,11 @@ public sealed class YaesuFt847Driver : IRigDriver
     }
     public bool SupportsTracking => true;
     public bool SupportsVfoExchange => false;
-    public bool SupportsCatPtt => true;
+    public bool SupportsCatPtt => !OneWayCat;
 
     public void SetPtt(bool transmit)
     {
-        if (!_transport.IsOpen)
+        if (!SupportsCatPtt || !_transport.IsOpen)
             return;
 
         _transport.SendFrame(transmit ? YaesuFt847CatCodec.PttOn : YaesuFt847CatCodec.PttOff, _catDelayMs);
@@ -81,6 +83,10 @@ public sealed class YaesuFt847Driver : IRigDriver
 
     public long? ReadFrequencyHz(RigVfo vfo)
     {
+        // A command is not a dial sample. The controller displays its own frequency targets.
+        if (OneWayCat)
+            return null;
+
         var target = ResolveTarget(vfo, uplink: vfo is RigVfo.Sub or RigVfo.VfoB);
         var cached = CachedFrequencyHz(vfo);
         // The dial shows the uplink during a transmit hold. Reporting it as the receive

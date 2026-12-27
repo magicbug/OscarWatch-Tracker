@@ -51,6 +51,20 @@ public partial class SettingsWindow : Window
 
     private void OnCancelClick(object? sender, RoutedEventArgs e) => Close(false);
 
+    private async void OnFt847OneWayClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox { IsChecked: true, DataContext: Ft847OneWayOption option })
+            return;
+
+        var l = LocalizationService.Instance;
+        await option.ConfirmAsync(port => SimpleConfirmDialog.ShowAsync(
+            this,
+            l.Get("Settings.Radio.Ft847OneWay"),
+            l.Get("Settings.Radio.Ft847OneWayConfirm", port),
+            l.Get("Settings.Radio.Ft847OneWayEnable"),
+            confirmByDefault: false));
+    }
+
     private async void OnProfileSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (DataContext is not SettingsViewModel vm)

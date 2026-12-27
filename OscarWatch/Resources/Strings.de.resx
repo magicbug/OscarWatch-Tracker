@@ -3391,6 +3391,26 @@ Fortfahren?</value>
   <data name="Settings.Radio.Ic9700PowerClassHint">
     <value>CI-V kann diese Modelle nicht unterscheiden. Die 144-MHz-Leistung am Funkgerät wählen. Ein gespeichertes IC-9700 bleibt bei 100 W / 75 W. 1200 MHz ist bei allen drei 10 W.</value>
   </data>
+  <data name="Settings.Radio.Ft847OneWay">
+    <value>Älterer FT-847 (Einweg-CAT)</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayHint">
+    <value>Nur für frühe Geräte ohne bidirektionales CAT. Zuerst den Port wählen. OscarWatch kann das Gerät nicht prüfen und Änderungen am Abstimmknopf nicht erkennen.</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayConfirm">
+    <value>Ist Ihr FT-847 mit Einweg-CAT an {0} angeschlossen? OscarWatch sendet Befehle, ohne das angeschlossene Gerät zu prüfen.
+
+Die Anzeige zeigt Sollwerte, keine ausgelesenen Frequenzen. Die Nachführung kann manuelle Änderungen überschreiben. PTT über diesen CAT-Port ist deaktiviert.</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayEnable">
+    <value>Einweg-CAT aktivieren</value>
+  </data>
+  <data name="Rig.OneWayCat">
+    <value>{0}: Einweg-CAT (ungeprüft)</value>
+  </data>
+  <data name="Rig.OneWayCatPttBlocked">
+    <value>PTT ist am Einweg-CAT-Port des FT-847 deaktiviert. Wählen Sie eine andere PTT-Methode.</value>
+  </data>
   <data name="Settings.Radio.Ft847Hint">
     <value>FT-847: CAT-Baud im Funkmenü Nr. 37 einstellen (typisch 57600). CAT/LINEAR-Buchse mit Pegelwandler verwenden (z. B. CT-62).</value>
   </data>

@@ -3391,6 +3391,26 @@ Lanjutkan?</value>
   <data name="Settings.Radio.Ic9700PowerClassHint">
     <value>CI-V tidak dapat membedakan model ini. Pilih daya 144 MHz pada radio. IC-9700 yang sudah tersimpan tetap pada 100 W / 75 W. 1200 MHz adalah 10 W pada ketiganya.</value>
   </data>
+  <data name="Settings.Radio.Ft847OneWay">
+    <value>FT-847 lama (CAT satu arah)</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayHint">
+    <value>Hanya untuk radio generasi awal tanpa CAT dua arah. Pilih porta terlebih dahulu. OscarWatch tidak dapat memverifikasi radio atau mengikuti perubahan kenop frekuensi.</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayConfirm">
+    <value>Apakah FT-847 dengan CAT satu arah terhubung ke {0}? OscarWatch akan mengirim perintah tanpa memeriksa perangkat yang terhubung.
+
+Frekuensi yang ditampilkan adalah perintah, bukan hasil pembacaan. Pelacakan dapat menimpa penyetelan manual. PTT melalui porta CAT ini dinonaktifkan.</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayEnable">
+    <value>Aktifkan CAT satu arah</value>
+  </data>
+  <data name="Rig.OneWayCat">
+    <value>{0}: CAT satu arah (belum diverifikasi)</value>
+  </data>
+  <data name="Rig.OneWayCatPttBlocked">
+    <value>PTT dinonaktifkan pada porta CAT satu arah FT-847. Pilih metode PTT lain.</value>
+  </data>
   <data name="Settings.Radio.Ft847Hint">
     <value>FT-847: setel baud CAT di menu radio #37 (lazim 57600). Pakai jack CAT/LINEAR dengan konverter level (mis. CT-62).</value>
   </data>

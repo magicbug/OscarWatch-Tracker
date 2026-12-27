@@ -3391,6 +3391,26 @@ Continuar?</value>
   <data name="Settings.Radio.Ic9700PowerClassHint">
     <value>O CI-V não distingue estes modelos. Escolha a potência de 144 MHz do rádio. Um IC-9700 já gravado permanece em 100 W / 75 W. 1200 MHz é 10 W nos três.</value>
   </data>
+  <data name="Settings.Radio.Ft847OneWay">
+    <value>FT-847 antigo (CAT unidirecional)</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayHint">
+    <value>Apenas para os primeiros modelos sem CAT bidirecional. Selecione a porta primeiro. O OscarWatch não pode verificar o rádio nem acompanhar a sintonia manual.</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayConfirm">
+    <value>O FT-847 com CAT unidirecional está conectado à porta {0}? O OscarWatch enviará comandos sem verificar o dispositivo conectado.
+
+As frequências exibidas são comandos, não leituras. O rastreamento pode substituir a sintonia manual. O PTT por esta porta CAT está desativado.</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayEnable">
+    <value>Ativar CAT unidirecional</value>
+  </data>
+  <data name="Rig.OneWayCat">
+    <value>{0}: CAT unidirecional (não verificado)</value>
+  </data>
+  <data name="Rig.OneWayCatPttBlocked">
+    <value>O PTT está desativado na porta CAT unidirecional do FT-847. Escolha outro método de PTT.</value>
+  </data>
   <data name="Settings.Radio.Ft847Hint">
     <value>FT-847: defina o baud CAT no menu do rádio #37 (normalmente 57600). Use o conector CAT/LINEAR com um conversor de nível (ex.: CT-62).</value>
   </data>

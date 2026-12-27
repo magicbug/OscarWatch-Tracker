@@ -3391,6 +3391,26 @@ LOS: {2}
   <data name="Settings.Radio.Ic9700PowerClassHint">
     <value>CI-V แยกกลุ่มนี้ไม่ออก เลือกกำลัง 144 MHz ตามที่ระบุบนวิทยุ IC-9700 ที่บันทึกไว้แล้วยังคง 100 W / 75 W 1200 MHz เป็น 10 W ทั้งสามรุ่น</value>
   </data>
+  <data name="Settings.Radio.Ft847OneWay">
+    <value>FT-847 รุ่นเก่า (CAT ทางเดียว)</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayHint">
+    <value>สำหรับวิทยุรุ่นแรกที่ไม่รองรับ CAT สองทางเท่านั้น เลือกพอร์ตก่อน OscarWatch ไม่สามารถตรวจสอบวิทยุหรือติดตามการหมุนปุ่มปรับความถี่ได้</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayConfirm">
+    <value>FT-847 ที่ใช้ CAT ทางเดียวเชื่อมต่อกับ {0} ใช่หรือไม่ OscarWatch จะส่งคำสั่งโดยไม่ตรวจสอบอุปกรณ์ที่เชื่อมต่อ
+
+ความถี่ที่แสดงเป็นค่าที่สั่ง ไม่ใช่ค่าที่อ่านจากวิทยุ การติดตามอาจเขียนทับการปรับด้วยมือ ระบบปิดใช้งาน PTT ผ่านพอร์ต CAT นี้</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayEnable">
+    <value>เปิดใช้ CAT ทางเดียว</value>
+  </data>
+  <data name="Rig.OneWayCat">
+    <value>{0}: CAT ทางเดียว (ไม่ได้ตรวจสอบ)</value>
+  </data>
+  <data name="Rig.OneWayCatPttBlocked">
+    <value>ปิดใช้งาน PTT ที่พอร์ต CAT ทางเดียวของ FT-847 โปรดเลือกวิธี PTT อื่น</value>
+  </data>
   <data name="Settings.Radio.Ft847Hint">
     <value>FT-847: ตั้งบอด CAT ในเมนูวิทยุ #37 (โดยทั่วไป 57600) ใช้แจ็ค CAT/LINEAR กับตัวแปลงระดับ (เช่น CT-62)</value>
   </data>

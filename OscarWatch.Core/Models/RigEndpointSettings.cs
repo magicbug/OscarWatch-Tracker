@@ -13,6 +13,11 @@ public sealed class RigEndpointSettings
 
     public string Port { get; set; } = "";
 
+    public string? Ft847OneWayPort { get; set; }
+
+    [JsonIgnore]
+    public bool UsesFt847OneWayCat => RigSettings.IsFt847OneWayPort(Type, Port, Ft847OneWayPort);
+
     public int BaudRate { get; set; } = RigSettings.Ft817818DefaultBaudRate;
 
     public RigRegion Region { get; set; } = RigRegion.EU;
@@ -102,6 +107,7 @@ public sealed class RigEndpointSettings
     {
         Type = Type,
         Port = Port,
+        Ft847OneWayPort = Ft847OneWayPort,
         BaudRate = BaudRate,
         Region = Region,
         CatDelayMs = CatDelayMs,

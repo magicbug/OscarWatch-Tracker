@@ -6,6 +6,12 @@ public static class RigStatusLocalizer
 {
     public static string Localize(ILocalizationService localization, RigConnectionStatus status)
     {
+        var text = Describe(localization, status);
+        return status.ShowOneWayWarning ? localization.Get("Rig.OneWayCat", text) : text;
+    }
+
+    private static string Describe(ILocalizationService localization, RigConnectionStatus status)
+    {
         if (status.StatusKind == RigStatusKind.None)
             return status.IsConnected
                 ? localization.Get("Rig.Connected")

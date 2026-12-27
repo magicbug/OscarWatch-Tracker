@@ -11,7 +11,8 @@ public static class SimpleConfirmDialog
     public static Task<bool> ShowAsync(Window owner, string title, string message) =>
         ShowAsync(owner, title, message, confirmText: null);
 
-    public static async Task<bool> ShowAsync(Window owner, string title, string message, string? confirmText)
+    public static async Task<bool> ShowAsync(
+        Window owner, string title, string message, string? confirmText, bool confirmByDefault = true)
     {
         var l = LocalizationService.Instance;
         var result = false;
@@ -20,13 +21,14 @@ public static class SimpleConfirmDialog
         {
             Content = string.IsNullOrWhiteSpace(confirmText) ? l.Get("Common.Ok") : confirmText,
             MinWidth = 88,
-            IsDefault = true
+            IsDefault = confirmByDefault
         };
 
         var cancelButton = new Button
         {
             Content = l.Get("Common.Cancel"),
             MinWidth = 88,
+            IsDefault = !confirmByDefault,
             IsCancel = true
         };
 

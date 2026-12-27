@@ -143,7 +143,8 @@ Keep **protocol parsing in the app project**; put only reusable math (frequency 
 
 - Radio menu **#37**: CAT baud matches Settings (often **57600**).
 - **CT-62** (or equivalent) on the **CAT/LINEAR** jack.
-- Two-way CAT firmware (serial **8G05xxxx+**).
+- Two-way CAT is the default. Never infer one-way firmware from a failed identity check or serial number. Early radios may have been upgraded.
+- For a confirmed one-way FT-847, test the exact approved port only. Expect no identity or VFO queries, no CAT or handshake PTT, and an unverified status. Check automatic Doppler and on-screen passband tuning against the physical displays. In Dual radio, verify the other endpoint still answers its identity poll.
 - On a real pass: SAT mode engages, RX/TX doppler tracks, uplink CTCSS on SAT TX (encode-only, like TS-2000; tone decode mutes receive on satellite downlinks).
 
 ## Reference: Yaesu FT-817 / FT-818 (shipped)

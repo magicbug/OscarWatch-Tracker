@@ -1,5 +1,6 @@
 using OscarWatch.Core.Hardware;
 using OscarWatch.Core.Services;
+using OscarWatch.Localization;
 using Serilog;
 
 namespace OscarWatch.Hardware;
@@ -76,6 +77,9 @@ public sealed class PttKeyer : IDisposable
             return false;
 
         var options = _options();
+        if (options.Method is PttMethod.Cat or PttMethod.CatPortHandshake && _rig.GetStatus().OneWayUplink)
+            throw new InvalidOperationException(LocalizationService.Instance.Get("Rig.OneWayCatPttBlocked"));
+
         if (options.Method != PttMethod.Vox)
             _marker?.MarkKeyed(_label, options.Method);
 

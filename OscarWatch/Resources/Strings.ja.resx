@@ -1702,6 +1702,26 @@ LOS: {2} UTC
   <data name="Settings.Radio.Ic9700PowerClassHint">
     <value>CI-V では区別できません。無線機の 144 MHz 定格を選んでください。保存済みの IC-9700 は 100 W / 75 W のままです。1200 MHz は 3 機種とも 10 W です。</value>
   </data>
+  <data name="Settings.Radio.Ft847OneWay">
+    <value>初期型 FT-847（片方向 CAT）</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayHint">
+    <value>双方向 CAT 非対応の初期型専用です。先にポートを選択してください。OscarWatch は無線機の識別やダイヤル操作の追従ができません。</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayConfirm">
+    <value>片方向 CAT の FT-847 は {0} に接続されていますか？接続先の機器を確認せずにコマンドを送信します。
+
+表示周波数は指令値で、読み取り値ではありません。追尾中は手動調整が上書きされることがあります。この CAT ポート経由の PTT は無効です。</value>
+  </data>
+  <data name="Settings.Radio.Ft847OneWayEnable">
+    <value>片方向 CAT を有効にする</value>
+  </data>
+  <data name="Rig.OneWayCat">
+    <value>{0}：片方向 CAT（未確認）</value>
+  </data>
+  <data name="Rig.OneWayCatPttBlocked">
+    <value>FT-847 の片方向 CAT ポートでは PTT は無効です。別の PTT 方式を選択してください。</value>
+  </data>
   <data name="Settings.Radio.Ft847Hint">
     <value>FT-847: 無線機メニュー#37でCATボーレートを設定（通常57600）。レベルコンバータ（例: CT-62）でCAT/LINEARジャックを使用。</value>
   </data>

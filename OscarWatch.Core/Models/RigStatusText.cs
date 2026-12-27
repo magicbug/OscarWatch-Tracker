@@ -5,6 +5,12 @@ public static class RigStatusText
 {
     public static string ToEnglish(RigConnectionStatus status)
     {
+        var text = Describe(status);
+        return status.ShowOneWayWarning ? $"{text}: one-way CAT (unverified)" : text;
+    }
+
+    private static string Describe(RigConnectionStatus status)
+    {
         switch (status.StatusKind)
         {
             case RigStatusKind.None:
