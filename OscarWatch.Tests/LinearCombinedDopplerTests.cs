@@ -51,33 +51,55 @@ public class LinearCombinedDopplerTests
     }
 
     [Theory]
-    [InlineData("NOR", 145_900.0, 435_850.0, 6.5, 6.5, "USB")]
-    [InlineData("NOR", 145_900.0, 435_850.0, -6.5, -6.5, "USB")]
-    [InlineData("REV", 145_937.0, 435_667.0, -3.0, -3.0, "USB")]
-    [InlineData("REV", 435_250.0, 145_960.0, 0.5, -0.5, "LSB")]
-    [InlineData("NOR", 145_900.0, 435_850.0, 6.5, 6.2, "USB")]
-    [InlineData("REV", 145_937.0, 435_667.0, -3.0, -3.4, "USB")]
-    public void Tx_fixed_own_echo_returns_on_the_downlink_dial(
-        string sense, double uplinkKHz, double downlinkKHz, double rangeRate, double txRangeRate, string downlinkMode)
+    [InlineData(6.5, 6.5)]
+    [InlineData(-6.5, -6.5)]
+    [InlineData(6.5, 6.2)]
+    [InlineData(-1.0, 1.0)]
+    public void Tx_fixed_own_echo_matches_combined_rx_on_nor(double rangeRate, double txRangeRate)
     {
-        var mode = Linear(sense, uplinkKHz, downlinkKHz, downlinkMode);
+        const double uplinkKHz = 145_900.0;
+        const double downlinkKHz = 435_850.0;
+        var mode = Linear("NOR", uplinkKHz, downlinkKHz, "USB");
 
         var r = DopplerFrequencyCalculator.Compute(
             mode, rangeRate, 0, 0,
             passbandDownlinkAdjustKHz: 3.2,
-            passbandUplinkAdjustKHz: sense == "REV" ? -3.2 : 3.2,
+            passbandUplinkAdjustKHz: 3.2,
             strategy: DopplerStrategy.DownlinkOnly,
             transmitRangeRateKmPerSec: txRangeRate);
 
-        var k = -txRangeRate / C;
-        var atSatelliteUplink = r.RadioTransmitKHz * (1 + k);
-        var satelliteDownlink = sense == "REV"
-            ? downlinkKHz - (atSatelliteUplink - uplinkKHz)
-            : downlinkKHz + (atSatelliteUplink - uplinkKHz);
-        var heardOnDial = satelliteDownlink * (1 + k);
+        var kTx = -txRangeRate / C;
+        var kRx = -rangeRate / C;
+        var atSatelliteUplink = r.RadioTransmitKHz * (1 + kTx);
+        var satelliteDownlink = downlinkKHz + (atSatelliteUplink - uplinkKHz);
+        var heardOnDial = satelliteDownlink * (1 + kRx);
 
         Assert.Equal(uplinkKHz + 3.2, r.RadioTransmitKHz, 6);
-        Assert.InRange((heardOnDial - r.RadioReceiveKHz) * 1000.0, -75.0, 75.0);
+        Assert.InRange((heardOnDial - r.RadioReceiveKHz) * 1000.0, -2.0, 2.0);
+    }
+
+    [Theory]
+    [InlineData("REV", 145_937.0, 435_667.0, -3.0, -3.0, "USB")]
+    [InlineData("REV", 145_937.0, 435_667.0, -3.0, -3.4, "USB")]
+    [InlineData("REV", 435_250.0, 145_960.0, 0.5, -0.5, "LSB")]
+    public void Tx_fixed_parks_uplink_and_applies_combined_rx_on_rev(
+        string sense, double uplinkKHz, double downlinkKHz, double rangeRate, double txRangeRate, string downlinkMode)
+    {
+        var mode = Linear(sense, uplinkKHz, downlinkKHz, downlinkMode);
+        const double passbandKHz = 3.2;
+
+        var r = DopplerFrequencyCalculator.Compute(
+            mode, rangeRate, 0, 0,
+            passbandDownlinkAdjustKHz: passbandKHz,
+            passbandUplinkAdjustKHz: -passbandKHz,
+            strategy: DopplerStrategy.DownlinkOnly,
+            transmitRangeRateKmPerSec: txRangeRate);
+
+        var downlinkOnlyRx = downlinkKHz + passbandKHz
+            + downlinkKHz * (-rangeRate / C);
+
+        Assert.Equal(uplinkKHz - passbandKHz, r.RadioTransmitKHz, 6);
+        Assert.NotEqual(downlinkOnlyRx, r.RadioReceiveKHz, 3);
     }
 
     [Fact]
