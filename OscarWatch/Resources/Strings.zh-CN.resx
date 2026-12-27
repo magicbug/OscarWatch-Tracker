@@ -3447,6 +3447,18 @@
   <data name="Settings.Radio.Downlink">
     <value>下行电台</value>
   </data>
+  <data name="Settings.Radio.SdrConsole">
+    <value>SDR Console (Kenwood CAT)</value>
+  </data>
+  <data name="Settings.Radio.SdrConsoleHint">
+    <value>选择虚拟串口对的另一端，并保持接收机 1 处于活动状态。OscarWatch 仅调谐接收端。使用 QO-100 时，请在 SDR Console 中设置变频器和发射同步。</value>
+  </data>
+  <data name="Settings.Radio.SdrConsoleDownlinkHint">
+    <value>使用配对的另一个虚拟串口，并保持接收机 1 处于活动状态。使用独立的上行电台时，请关闭 SDR Console 的发射同步。</value>
+  </data>
+  <data name="Rig.SdrConsolePttBlocked">
+    <value>OscarWatch 无法控制 SDR Console 开启发射。请选择其他 PTT 方式。</value>
+  </data>
   <data name="Settings.Radio.SdrRigCtl">
     <value>SDR（rigctl TCP）</value>
   </data>

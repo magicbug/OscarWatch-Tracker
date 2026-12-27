@@ -3447,6 +3447,18 @@ LOS: {2}
   <data name="Settings.Radio.Downlink">
     <value>Рация даунлинка</value>
   </data>
+  <data name="Settings.Radio.SdrConsole">
+    <value>SDR Console (Kenwood CAT)</value>
+  </data>
+  <data name="Settings.Radio.SdrConsoleHint">
+    <value>Выберите второй порт виртуальной пары COM и оставьте приёмник 1 активным. OscarWatch настраивает только приём. Для QO-100 настройте конвертер и синхронизацию передачи в SDR Console.</value>
+  </data>
+  <data name="Settings.Radio.SdrConsoleDownlinkHint">
+    <value>Используйте второй виртуальный COM-порт и оставьте приёмник 1 активным. При использовании отдельной радиостанции для передачи отключите синхронизацию TX в SDR Console.</value>
+  </data>
+  <data name="Rig.SdrConsolePttBlocked">
+    <value>OscarWatch не может включить передачу в SDR Console. Выберите другой способ управления PTT.</value>
+  </data>
   <data name="Settings.Radio.SdrRigCtl">
     <value>SDR (rigctl TCP)</value>
   </data>

@@ -3510,6 +3510,18 @@ Displayed frequencies are commands, not readings. Tracking can overwrite manual 
   <data name="Settings.Radio.Downlink">
     <value>Downlink radio</value>
   </data>
+  <data name="Settings.Radio.SdrConsole">
+    <value>SDR Console (Kenwood CAT)</value>
+  </data>
+  <data name="Settings.Radio.SdrConsoleHint">
+    <value>Select the other end of the virtual COM pair and keep receiver 1 active. OscarWatch tunes RX only. For QO-100, set up the converter and TX sync in SDR Console.</value>
+  </data>
+  <data name="Settings.Radio.SdrConsoleDownlinkHint">
+    <value>Use the other virtual COM port and keep receiver 1 active. Disable TX sync in SDR Console when using a separate uplink radio.</value>
+  </data>
+  <data name="Rig.SdrConsolePttBlocked">
+    <value>OscarWatch cannot key SDR Console. Choose another PTT method.</value>
+  </data>
   <data name="Settings.Radio.SdrRigCtl">
     <value>SDR (rigctl TCP)</value>
   </data>

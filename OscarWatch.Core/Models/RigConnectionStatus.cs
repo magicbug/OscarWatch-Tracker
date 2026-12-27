@@ -14,6 +14,7 @@ public sealed record RigConnectionStatus(
 {
     public bool OneWayDownlink { get; init; }
     public bool OneWayUplink { get; init; }
+    public bool SdrConsoleStandalone { get; init; }
     public bool ShowOneWayWarning => IsConnected && (OneWayDownlink || OneWayUplink)
         && StatusKind is RigStatusKind.Connected or RigStatusKind.Tracking or RigStatusKind.CatPaused;
 }

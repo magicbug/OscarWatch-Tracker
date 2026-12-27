@@ -77,8 +77,14 @@ public sealed class PttKeyer : IDisposable
             return false;
 
         var options = _options();
-        if (options.Method is PttMethod.Cat or PttMethod.CatPortHandshake && _rig.GetStatus().OneWayUplink)
-            throw new InvalidOperationException(LocalizationService.Instance.Get("Rig.OneWayCatPttBlocked"));
+        if (options.Method is PttMethod.Cat or PttMethod.CatPortHandshake)
+        {
+            var status = _rig.GetStatus();
+            if (status.OneWayUplink)
+                throw new InvalidOperationException(LocalizationService.Instance.Get("Rig.OneWayCatPttBlocked"));
+            if (status.SdrConsoleStandalone)
+                throw new InvalidOperationException(LocalizationService.Instance.Get("Rig.SdrConsolePttBlocked"));
+        }
 
         if (options.Method != PttMethod.Vox)
             _marker?.MarkKeyed(_label, options.Method);

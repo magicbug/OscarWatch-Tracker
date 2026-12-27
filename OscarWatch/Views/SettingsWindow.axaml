@@ -616,6 +616,8 @@
                           HorizontalAlignment="Stretch" />
                 <ContentControl Content="{Binding RigFt847}" IsVisible="{Binding RigFt847.IsVisible}"
                                 ContentTemplate="{StaticResource Ft847OneWayTemplate}" />
+                <TextBlock IsVisible="{Binding ShowRigSdrConsole}" TextWrapping="Wrap"
+                           Text="{loc:Localize Key=Settings.Radio.SdrConsoleHint}" />
               </StackPanel>
               <StackPanel Spacing="4" IsVisible="{Binding ShowRigCivAddress}">
                 <TextBlock Text="{loc:Localize Key=Settings.Radio.CivAddress}" />
@@ -752,7 +754,7 @@
                            TextWrapping="Wrap"
                            Text="{loc:Localize Key=Settings.Radio.Ts2000HardwareRtsNote}" />
               </StackPanel>
-              <StackPanel Spacing="10" IsVisible="{Binding ShowRigSerialFields}">
+              <StackPanel Spacing="10" IsVisible="{Binding ShowRigRegion}">
                 <TextBlock Text="{loc:Localize Key=Settings.Radio.Region}" />
                 <ComboBox ItemsSource="{Binding RigRegionChoices}"
                           SelectedItem="{Binding SelectedRigRegionChoice, Mode=TwoWay}"
@@ -898,6 +900,8 @@
                             HorizontalAlignment="Stretch" />
                   <ContentControl Content="{Binding DownlinkFt847}" IsVisible="{Binding DownlinkFt847.IsVisible}"
                                   ContentTemplate="{StaticResource Ft847OneWayTemplate}" />
+                  <TextBlock IsVisible="{Binding ShowDownlinkSdrConsole}" TextWrapping="Wrap"
+                             Text="{loc:Localize Key=Settings.Radio.SdrConsoleDownlinkHint}" />
                   <CheckBox Content="{loc:Localize Key=Settings.Radio.Ts2000HardwareRts}"
                             IsChecked="{Binding DownlinkKenwood.HardwareRtsEnabled, Mode=TwoWay}"
                             IsVisible="{Binding DownlinkKenwood.ShowSerialOptions}" />

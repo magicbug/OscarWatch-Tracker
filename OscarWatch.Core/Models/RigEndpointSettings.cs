@@ -62,7 +62,7 @@ public sealed class RigEndpointSettings
     /// <summary>True when this endpoint talks to the radio over TCP rather than a COM port.</summary>
     [JsonIgnore]
     public bool UsesNetwork =>
-        RigSettings.IsSdrDownlinkEndpoint(Type) || UsesKenwoodLan || UsesIcomLan;
+        Type == RigType.SdrRigCtlTcp || UsesKenwoodLan || UsesIcomLan;
 
     /// <summary>The COM port this endpoint holds open, or empty for network and dummy endpoints.</summary>
     [JsonIgnore]
@@ -86,7 +86,7 @@ public sealed class RigEndpointSettings
             if (Type == RigType.Dummy)
                 return true;
 
-            if (RigSettings.IsSdrDownlinkEndpoint(Type))
+            if (Type == RigType.SdrRigCtlTcp)
                 return HasNetworkHostAndPort;
 
             if (UsesKenwoodLan || UsesIcomLan)
@@ -96,7 +96,7 @@ public sealed class RigEndpointSettings
                     && !string.IsNullOrEmpty(NetworkPassword);
             }
 
-            return RigSettings.IsDualCapableSerialEndpoint(Type) && !string.IsNullOrWhiteSpace(Port);
+            return RigSettings.IsDualCapableEndpoint(Type) && !string.IsNullOrWhiteSpace(Port);
         }
     }
 

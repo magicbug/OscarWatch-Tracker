@@ -683,6 +683,7 @@ public sealed class SettingsProfileService : ISettingsProfileService
         RigType.KenwoodTs590s => "TS-590S",
         RigType.KenwoodTs590sg => "TS-590SG",
         RigType.SdrRigCtlTcp => "SDR",
+        RigType.SdrConsole => "SDR Console",
         RigType.FlexSmartSdr => "FlexRadio",
         RigType.Dummy => "Dummy",
         _ => type.ToString()

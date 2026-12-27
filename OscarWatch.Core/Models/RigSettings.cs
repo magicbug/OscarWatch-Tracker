@@ -87,6 +87,8 @@ public sealed class RigSettings
     /// <summary>Typical CAT baud for the FT-847 and TS-2000.</summary>
     public const int Ft847Ts2000DefaultBaudRate = 57600;
 
+    public const int SdrConsoleDefaultBaudRate = 57600;
+
     /// <summary>IF-232C CAT baud for the TS-790A/E (4800 8N2).</summary>
     public const int Ts790DefaultBaudRate = 4800;
 
@@ -286,7 +288,8 @@ public sealed class RigSettings
     public bool IsDualRadio => DualRadioEnabled;
 
     public bool IsDualRadioConfigured =>
-        DualRadioEnabled && Downlink.IsConfigured && Uplink.IsConfigured;
+        DualRadioEnabled && Downlink.IsConfigured && Uplink.IsConfigured
+        && !IsSdrDownlinkEndpoint(Uplink.Type);
 
     public static bool IsDualCapableEndpoint(RigType type) =>
         IsDualCapableSerialEndpoint(type) || IsSdrDownlinkEndpoint(type);
@@ -304,7 +307,8 @@ public sealed class RigSettings
             or RigType.KenwoodTs990s or RigType.KenwoodTs890s
             or RigType.KenwoodTs590s or RigType.KenwoodTs590sg;
 
-    public static bool IsSdrDownlinkEndpoint(RigType type) => type == RigType.SdrRigCtlTcp;
+    public static bool IsSdrDownlinkEndpoint(RigType type) =>
+        type is RigType.SdrRigCtlTcp or RigType.SdrConsole;
 
     public static bool IsFlexNetworkRadio(RigType type) => type == RigType.FlexSmartSdr;
 

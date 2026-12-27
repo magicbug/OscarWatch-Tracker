@@ -3447,6 +3447,18 @@ Le frequenze visualizzate sono comandi, non letture. L’inseguimento può sovra
   <data name="Settings.Radio.Downlink">
     <value>Radio downlink</value>
   </data>
+  <data name="Settings.Radio.SdrConsole">
+    <value>SDR Console (Kenwood CAT)</value>
+  </data>
+  <data name="Settings.Radio.SdrConsoleHint">
+    <value>Selezionare l’altra porta della coppia COM virtuale e mantenere attivo il ricevitore 1. OscarWatch regola solo RX. Per QO-100 configurare il convertitore e la sincronizzazione TX in SDR Console.</value>
+  </data>
+  <data name="Settings.Radio.SdrConsoleDownlinkHint">
+    <value>Usare l’altra porta COM virtuale e mantenere attivo il ricevitore 1. Disattivare la sincronizzazione TX in SDR Console se si usa una radio separata per l’uplink.</value>
+  </data>
+  <data name="Rig.SdrConsolePttBlocked">
+    <value>OscarWatch non può attivare la trasmissione in SDR Console. Scegliere un altro metodo PTT.</value>
+  </data>
   <data name="Settings.Radio.SdrRigCtl">
     <value>SDR (rigctl TCP)</value>
   </data>

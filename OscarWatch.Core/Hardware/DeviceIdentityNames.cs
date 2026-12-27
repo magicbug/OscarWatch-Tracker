@@ -33,6 +33,7 @@ public static class DeviceIdentityNames
         RigType.KenwoodTs890s => "TS-890S",
         RigType.KenwoodTs590s => "TS-590S",
         RigType.KenwoodTs590sg => "TS-590SG",
+        RigType.SdrConsole => "SDR Console",
         _ => type.ToString()
     };
 

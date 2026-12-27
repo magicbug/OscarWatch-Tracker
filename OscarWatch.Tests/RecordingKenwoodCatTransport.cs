@@ -10,6 +10,7 @@ internal sealed class RecordingKenwoodCatTransport : IKenwoodCatTransport
 
     /// <summary>MAIN (or VFO A when destination is MAIN) frequency in Hz.</summary>
     public long FaHz { get; set; } = 435_750_000;
+    public string? FaReplyOverride { get; init; }
 
     /// <summary>SUB frequency in Hz when using TS-790 <c>DC1</c> destination.</summary>
     public long SubFaHz { get; set; } = 145_900_000;
@@ -88,7 +89,7 @@ internal sealed class RecordingKenwoodCatTransport : IKenwoodCatTransport
             "RX;" => "RX0;",
             "SA;" => SatelliteStatusOn ? "SA1;" : "SA0;",
             "FR;" => $"FR{(_ctrlOnSubReceiver ? SubVfoSelect : MainVfoSelect)};",
-            "FA;" => KenwoodCatCodec.BuildSetFrequencyCommand('A', DestinationIsSub ? SubFaHz : FaHz),
+            "FA;" => FaReplyOverride ?? KenwoodCatCodec.BuildSetFrequencyCommand('A', DestinationIsSub ? SubFaHz : FaHz),
             "FB;" => KenwoodCatCodec.BuildSetFrequencyCommand('B', FbHz),
             "PC;" => $"PC{RfPowerWatts:D3};",
             "ID;" => $"ID{KenwoodTs790CatCodec.ModelId};",

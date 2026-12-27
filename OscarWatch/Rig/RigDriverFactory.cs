@@ -140,11 +140,11 @@ public static class RigDriverFactory
             ResolveEndpointCivAddress(endpoint))
     };
 
-    /// <summary>Dual-radio uplink must be a serial CAT rig or dummy, not SDR rigctl.</summary>
+    /// <summary>SDR receivers are downlink only. Dummy is uplink only.</summary>
     public static void EnsureValidDualEndpoint(RigEndpointSettings endpoint, bool isDownlink)
     {
-        if (endpoint.Type == RigType.SdrRigCtlTcp && !isDownlink)
-            throw new InvalidOperationException("SDR rigctl TCP is supported on the downlink only.");
+        if (RigSettings.IsSdrDownlinkEndpoint(endpoint.Type) && !isDownlink)
+            throw new InvalidOperationException("SDR receivers are supported on the downlink only.");
 
         if (endpoint.Type == RigType.FlexSmartSdr)
             throw new InvalidOperationException("FlexRadio SmartSDR is a single-radio full-duplex driver; disable Dual radio.");
@@ -244,6 +244,7 @@ public static class RigDriverFactory
                 hardwareRtsEnabled: kenwoodHardwareRtsEnabled),
             RigType.FlexSmartSdr =>
                 throw new InvalidOperationException("FlexRadio SmartSDR requires network host/port via RigSettings."),
+            RigType.SdrConsole => new SdrConsoleDriver(port, baudRate, catDelayMs),
             RigType.SdrRigCtlTcp =>
                 throw new InvalidOperationException("SDR rigctl TCP requires Settings → Radio → Dual radio (downlink)."),
             RigType.Dummy => new DummyRigDriver(),

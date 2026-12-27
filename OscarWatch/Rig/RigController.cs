@@ -95,7 +95,7 @@ public sealed class RigController : IRigController, IDisposable
     private int _knobTuneThresholdHz = KnobTuneCapturePolicy.LinearThresholdHz;
     private bool _interactive;
     private bool _useMainSub;
-    private bool _isBeaconOnly;
+    private bool _receiveOnlyCat;
     /// <summary>
     /// TS-790 same-band pass: CAT cannot split, so Doppler tracks the downlink on MAIN only.
     /// </summary>
@@ -831,7 +831,8 @@ public sealed class RigController : IRigController, IDisposable
             _passbandUplinkAdjustKHz)
         {
             OneWayDownlink = RxDriver() is YaesuFt847Driver { OneWayCat: true },
-            OneWayUplink = tx is YaesuFt847Driver { OneWayCat: true }
+            OneWayUplink = tx is YaesuFt847Driver { OneWayCat: true },
+            SdrConsoleStandalone = !_cachedSettings.DualRadioEnabled && _cachedSettings.Type == RigType.SdrConsole
         };
 
         lock (_statusLock)
@@ -880,7 +881,10 @@ public sealed class RigController : IRigController, IDisposable
         var resolved = context!;
         SyncDisplayFrequencies(ComputeDoppler(resolved));
 
-        _isBeaconOnly = resolved.Mode.IsBeaconOnly;
+        // Standalone SDR Console owns any TX synchronisation. Keep the two-way
+        // transponder maths and display, but only program the receive side.
+        _receiveOnlyCat = resolved.Mode.IsBeaconOnly
+            || (!settings.DualRadioEnabled && settings.Type == RigType.SdrConsole);
 
         if (!SupportsTracking())
             return;
@@ -1107,7 +1111,7 @@ public sealed class RigController : IRigController, IDisposable
     {
         if (_cachedSettings.DualRadioEnabled
             || !_isTracking
-            || _isBeaconOnly
+            || _receiveOnlyCat
             || _cachedContext is not { } context
             || (_cachedCatPausedOverride ?? _cachedSettings.CatUpdatesPaused))
         {
@@ -1864,7 +1868,7 @@ public sealed class RigController : IRigController, IDisposable
         // TX fixed omits uplink Doppler from the computed frequency, so satellite motion does not
         // move it. Dial trim, an offset, or switching into TX fixed does change it, and that new
         // frequency still has to reach the radio. A first uplink write that never landed is retried.
-        var uplinkNeedsProgram = !_isBeaconOnly && txHz > 0 && _lastRigTxHz <= 0;
+        var uplinkNeedsProgram = !_receiveOnlyCat && txHz > 0 && _lastRigTxHz <= 0;
         if (!forceApply && !uplinkNeedsProgram && !ShouldWrite(thresholdHz, rxHz, txHz, strategy))
             return false;
 
@@ -1877,9 +1881,9 @@ public sealed class RigController : IRigController, IDisposable
         }
 
         var rxDelta = Math.Abs(rxHz - _lastRigRxHz);
-        var txDelta = _isBeaconOnly ? 0 : Math.Abs(txHz - _lastRigTxHz);
+        var txDelta = _receiveOnlyCat ? 0 : Math.Abs(txHz - _lastRigTxHz);
         var correctRx = strategy != DopplerStrategy.UplinkOnly;
-        var correctTx = !_isBeaconOnly && strategy != DopplerStrategy.DownlinkOnly;
+        var correctTx = !_receiveOnlyCat && strategy != DopplerStrategy.DownlinkOnly;
         // Any change in a Doppler-free leg is a retune (offset, dial QSY, or snap onto the parked
         // frequency when entering TX/RX fixed). forceApply covers a sub-threshold nudge.
         var fixedLegWriteAboveHz = forceApply ? 0 : thresholdHz;
@@ -1947,7 +1951,7 @@ public sealed class RigController : IRigController, IDisposable
         if (settings.Type == RigType.KenwoodTs2000 && _useMainSub && _driver is KenwoodTs2000Driver kenwoodDoppler
             && kenwoodDoppler.UsesFaFbSatelliteTracking && (writeRx || writeTx))
         {
-            var ok = _isBeaconOnly
+            var ok = _receiveOnlyCat
                 ? kenwoodDoppler.ApplySatelliteBeaconDopplerStep(rxHz)
                 : kenwoodDoppler.ApplySatelliteDopplerStep(rxHz, txHz);
 
@@ -2336,7 +2340,7 @@ public sealed class RigController : IRigController, IDisposable
     private static string EndpointConnectionKey(RigEndpointSettings endpoint) =>
         endpoint.Type == RigType.Dummy
             ? "Dummy"
-            : RigSettings.IsSdrDownlinkEndpoint(endpoint.Type)
+            : endpoint.Type == RigType.SdrRigCtlTcp
                 ? $"{endpoint.Type}|{endpoint.NetworkHost}|{endpoint.NetworkPort}|{endpoint.CatDelayMs}"
                 : endpoint.UsesKenwoodLan
                     ? $"{endpoint.Type}|lan|{endpoint.NetworkHost}|{endpoint.NetworkPort}|{endpoint.NetworkUser}|{endpoint.NetworkPassword.GetHashCode()}|{endpoint.NetworkUserIsAdministrator}|{endpoint.CatDelayMs}"
@@ -2355,7 +2359,7 @@ public sealed class RigController : IRigController, IDisposable
         if (_driver is null)
             return;
 
-        _useMainSub = !_isBeaconOnly && ShouldUseMainSubLayout(settings, context);
+        _useMainSub = !_receiveOnlyCat && ShouldUseMainSubLayout(settings, context);
         _ts790SameBandDownlinkOnly = IsTs790SameBandDownlinkOnly(settings, context);
         _ic821SameBandMain = IsIc821hSameBandMain(settings, context);
         _ic821TransmitHold = false;
@@ -2364,7 +2368,7 @@ public sealed class RigController : IRigController, IDisposable
             Log.Information(
                 "Initialising FlexRadio pass: satellite={Satellite}, beaconOnly={BeaconOnly}, mainSub={MainSub}, downlinkKHz={DownlinkKHz}, uplinkKHz={UplinkKHz}",
                 context.TrackState.Name,
-                _isBeaconOnly,
+                _receiveOnlyCat,
                 _useMainSub,
                 context.Mode.DownlinkKHz,
                 context.Mode.UplinkKHz);
@@ -2372,7 +2376,7 @@ public sealed class RigController : IRigController, IDisposable
         AssignReceiveVfo(settings, context);
 
         var enteringSatelliteMode = false;
-        if (_isBeaconOnly)
+        if (_receiveOnlyCat)
         {
             if (settings.Type == RigType.KenwoodTs2000)
             {
@@ -2501,7 +2505,7 @@ public sealed class RigController : IRigController, IDisposable
         var deferModeSetup = settings.Type is RigType.YaesuFt847 or RigType.FlexSmartSdr;
         var isKenwoodSat = settings.Type == RigType.KenwoodTs2000 && _useMainSub;
         var isTs790Sat = settings.Type == RigType.KenwoodTs790 && _useMainSub;
-        var isFlexSatPass = settings.Type == RigType.FlexSmartSdr && _useMainSub && !_isBeaconOnly;
+        var isFlexSatPass = settings.Type == RigType.FlexSmartSdr && _useMainSub && !_receiveOnlyCat;
         if (!deferModeSetup && !isKenwoodSat && !_ts790SameBandDownlinkOnly && !_ic821SameBandMain)
             ConfigureVfoModes(context);
         else if (_ic821SameBandMain)
@@ -2560,7 +2564,7 @@ public sealed class RigController : IRigController, IDisposable
         if (initResult.TxWritten)
             _lastRigTxHz = txHz;
 
-        if (initResult.RequiresRetry(_isBeaconOnly))
+        if (initResult.RequiresRetry(_receiveOnlyCat))
         {
             _forceFrequencyApply = true;
             WriteDopplerFrequencies(settings, context);
@@ -2627,7 +2631,7 @@ public sealed class RigController : IRigController, IDisposable
             _downlinkDriver,
             context.Mode.DownlinkKHz,
             _lastDualDownlinkCenterKHz);
-        var hasActiveUplink = !_isBeaconOnly && settings.Uplink.Type != RigType.Dummy && context.Mode.UplinkKHz > 0;
+        var hasActiveUplink = !_receiveOnlyCat && settings.Uplink.Type != RigType.Dummy && context.Mode.UplinkKHz > 0;
         var uplinkBandPrep = hasActiveUplink
             ? EnsureDualLegBandOnMain(_uplinkDriver, context.Mode.UplinkKHz, _lastDualUplinkCenterKHz)
             : new DualLegBandPrep(Swapped: false, ConfirmedOnTargetBand: true);
@@ -2670,7 +2674,7 @@ public sealed class RigController : IRigController, IDisposable
         }
 
         var txWritten = true;
-        if (!_isBeaconOnly && settings.Uplink.Type != RigType.Dummy)
+        if (!_receiveOnlyCat && settings.Uplink.Type != RigType.Dummy)
         {
             if (UsesYaesuNewCatSplitUplink(settings))
                 _uplinkDriver.SetSplitOn(true);
@@ -2723,7 +2727,7 @@ public sealed class RigController : IRigController, IDisposable
         }
 
         var initResult = new InitialFrequencyWriteResult(rxWritten, txWritten);
-        if (initResult.RequiresRetry(_isBeaconOnly))
+        if (initResult.RequiresRetry(_receiveOnlyCat))
         {
             _forceFrequencyApply = true;
             WriteDopplerFrequencies(settings, context);
@@ -2819,7 +2823,7 @@ public sealed class RigController : IRigController, IDisposable
             || result.TxWritten
             || _driver is null
             || !_useMainSub
-            || _isBeaconOnly
+            || _receiveOnlyCat
             || !IsIcomSatelliteLayoutRig(settings.Type)
             || !_driver.SupportsVfoExchange
             || !RigSatModeHelper.AreDifferentMainSubBands(context.Mode.DownlinkKHz, context.Mode.UplinkKHz)
@@ -3041,7 +3045,7 @@ public sealed class RigController : IRigController, IDisposable
     private bool IsIc821hSameBandMain(RigSettings settings, RigTrackingContext context) =>
         settings.Type == RigType.IcomIc821h
         && !settings.DualRadioEnabled
-        && !_isBeaconOnly
+        && !_receiveOnlyCat
         && context.Mode.DownlinkKHz > 0
         && context.Mode.UplinkKHz > 0
         && !RigSatModeHelper.UseMainSubLayout(context.Mode.DownlinkKHz, context.Mode.UplinkKHz);
@@ -3049,7 +3053,7 @@ public sealed class RigController : IRigController, IDisposable
     private bool IsTs790SameBandDownlinkOnly(RigSettings settings, RigTrackingContext context) =>
         settings.Type == RigType.KenwoodTs790
         && !settings.DualRadioEnabled
-        && !_isBeaconOnly
+        && !_receiveOnlyCat
         && context.Mode.DownlinkKHz > 0
         && context.Mode.UplinkKHz > 0
         && !RigSatModeHelper.UseMainSubLayout(context.Mode.DownlinkKHz, context.Mode.UplinkKHz);
@@ -3064,7 +3068,7 @@ public sealed class RigController : IRigController, IDisposable
     {
         if (_useMainSub)
             _receiveVfo = RigVfo.Main;
-        else if (_isBeaconOnly && IsIcomSatelliteLayoutRig(settings.Type))
+        else if (_receiveOnlyCat && IsIcomSatelliteLayoutRig(settings.Type))
             _receiveVfo = RigVfo.Main;
         else if (_ts790SameBandDownlinkOnly)
             _receiveVfo = RigVfo.Sub;
@@ -3163,7 +3167,7 @@ public sealed class RigController : IRigController, IDisposable
         else
             _driver.SetToneOn(false);
 
-        if (_isBeaconOnly)
+        if (_receiveOnlyCat)
         {
             if (!KenwoodCatCodec.TryGetModeCode(context.EffectiveDownlinkMode, out var beaconMode))
                 return new InitialFrequencyWriteResult(false, TxWritten: true);
@@ -3195,7 +3199,7 @@ public sealed class RigController : IRigController, IDisposable
             NoteKenwoodFrequencyWriteSuccess();
         else
             NoteKenwoodFrequencyWriteFailure();
-        return new InitialFrequencyWriteResult(ok, ok && !_isBeaconOnly);
+        return new InitialFrequencyWriteResult(ok, ok && !_receiveOnlyCat);
     }
 
     private InitialFrequencyWriteResult InitializeTs790SatellitePass(
@@ -3203,7 +3207,7 @@ public sealed class RigController : IRigController, IDisposable
         long downlinkHz,
         long uplinkHz)
     {
-        if (_isBeaconOnly)
+        if (_receiveOnlyCat)
         {
             var beaconOk = ts790.ApplySatelliteBeaconPassFrequencies(downlinkHz);
             return new InitialFrequencyWriteResult(beaconOk, TxWritten: true);
@@ -3272,7 +3276,7 @@ public sealed class RigController : IRigController, IDisposable
         if (_driver is null)
             return;
 
-        if (_isBeaconOnly)
+        if (_receiveOnlyCat)
         {
             _driver.SelectVfo(ReceiveVfo());
             _driver.SetMode(context.EffectiveDownlinkMode);
@@ -3304,7 +3308,7 @@ public sealed class RigController : IRigController, IDisposable
         var driver = TxDriver();
         if (driver is null
             || settings.Uplink.Type == RigType.Dummy
-            || _isBeaconOnly
+            || _receiveOnlyCat
             || context.SelectedCtcssHz is not > 0)
         {
             return;
@@ -3414,7 +3418,7 @@ public sealed class RigController : IRigController, IDisposable
             }
 
             var rxWritten = _driver.SetFrequencyHz(rxHz);
-            if (_isBeaconOnly)
+            if (_receiveOnlyCat)
                 return new InitialFrequencyWriteResult(rxWritten, TxWritten: true);
 
             _driver.SelectVfo(RigVfo.Sub, force: true);
@@ -3424,7 +3428,7 @@ public sealed class RigController : IRigController, IDisposable
 
         _driver.SelectVfo(ReceiveVfo());
         var rxOk = _driver.SetFrequencyHz(rxHz);
-        if (_isBeaconOnly)
+        if (_receiveOnlyCat)
             return new InitialFrequencyWriteResult(rxOk, TxWritten: true);
 
         _driver.SelectVfo(RigVfo.VfoB);
@@ -3444,7 +3448,7 @@ public sealed class RigController : IRigController, IDisposable
             _downlinkDriver.SetToneOn(false);
 
         var rxWritten = _downlinkDriver.SetFrequencyHz(rxHz);
-        if (_isBeaconOnly || settings.Uplink.Type == RigType.Dummy)
+        if (_receiveOnlyCat || settings.Uplink.Type == RigType.Dummy)
             return new InitialFrequencyWriteResult(rxWritten, TxWritten: true);
 
         if (UsesYaesuNewCatSplitUplink(settings))
@@ -3507,7 +3511,7 @@ public sealed class RigController : IRigController, IDisposable
     private bool ShouldWrite(int thresholdHz, long rxHz, long txHz, DopplerStrategy strategy)
     {
         var rxDelta = Math.Abs(rxHz - _lastRigRxHz);
-        var txDelta = Math.Abs(txHz - _lastRigTxHz);
+        var txDelta = _receiveOnlyCat ? 0 : Math.Abs(txHz - _lastRigTxHz);
         if (thresholdHz == 0)
         {
             return strategy switch
@@ -3749,7 +3753,7 @@ public sealed class RigController : IRigController, IDisposable
             slewDownlinkKHz,
             slewUplinkKHz,
             context.DopplerStrategy,
-            _isBeaconOnly);
+            _receiveOnlyCat);
     }
 
     private GroundStation CurrentSite() =>
@@ -4064,7 +4068,7 @@ public sealed class RigController : IRigController, IDisposable
     private static bool HasRequiredPorts(RigSettings settings)
     {
         if (settings.DualRadioEnabled)
-            return settings.Downlink.IsConfigured && settings.Uplink.IsConfigured;
+            return settings.IsDualRadioConfigured;
 
         if (RigSettings.IsFlexNetworkRadio(settings.Type))
             return settings.IsFlexNetworkConfigured;

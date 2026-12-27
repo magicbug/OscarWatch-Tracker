@@ -1758,6 +1758,18 @@ LOS: {2} UTC
   <data name="Settings.Radio.Downlink">
     <value>ダウンリンク無線機</value>
   </data>
+  <data name="Settings.Radio.SdrConsole">
+    <value>SDR Console (Kenwood CAT)</value>
+  </data>
+  <data name="Settings.Radio.SdrConsoleHint">
+    <value>仮想 COM ポートのペアのもう一方を選択し、受信機 1 をアクティブにしてください。OscarWatch は受信側のみ調整します。QO-100 では SDR Console でコンバーターと送信同期を設定してください。</value>
+  </data>
+  <data name="Settings.Radio.SdrConsoleDownlinkHint">
+    <value>もう一方の仮想 COM ポートを使い、受信機 1 をアクティブにしてください。アップリンクに別の無線機を使う場合は、SDR Console の送信同期を無効にしてください。</value>
+  </data>
+  <data name="Rig.SdrConsolePttBlocked">
+    <value>OscarWatch から SDR Console を送信状態にできません。別の PTT 方式を選択してください。</value>
+  </data>
   <data name="Settings.Radio.SdrRigCtl">
     <value>SDR（rigctl TCP）</value>
   </data>

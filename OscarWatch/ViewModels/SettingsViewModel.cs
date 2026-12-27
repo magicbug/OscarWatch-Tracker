@@ -841,9 +841,12 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         DualRadioEnabled
         && SelectedDownlinkRigTypeChoice?.Value == RigType.SdrRigCtlTcp;
 
+    public bool ShowDownlinkSdrConsole =>
+        DualRadioEnabled && SelectedDownlinkRigTypeChoice?.Value == RigType.SdrConsole;
+
     public bool ShowDownlinkRegion =>
         DualRadioEnabled
-        && SelectedDownlinkRigTypeChoice?.Value != RigType.SdrRigCtlTcp;
+        && !RigSettings.IsSdrDownlinkEndpoint(SelectedDownlinkRigTypeChoice?.Value ?? RigType.None);
 
     public bool ShowUplinkSerialFields =>
         DualRadioEnabled
@@ -868,6 +871,11 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     public bool ShowRigFlexFields =>
         !DualRadioEnabled
         && SelectedRigTypeChoice?.Value == RigType.FlexSmartSdr;
+
+    public bool ShowRigSdrConsole =>
+        !DualRadioEnabled && SelectedRigTypeChoice?.Value == RigType.SdrConsole;
+
+    public bool ShowRigRegion => ShowRigSerialFields && !ShowRigSdrConsole;
 
     public bool ShowRigCivAddress =>
         !DualRadioEnabled
@@ -1086,6 +1094,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             if (e.PropertyName == nameof(IcomLanSettingsViewModel.UsesLan))
             {
                 OnPropertyChanged(nameof(ShowRigSerialFields));
+                OnPropertyChanged(nameof(ShowRigRegion));
                 RefreshComPortConflictIfReady();
             }
         };
@@ -1208,6 +1217,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             new(RigType.KenwoodTs2000, "Kenwood TS-2000"),
             new(RigType.KenwoodTs790, "Kenwood TS-790"),
             new(RigType.FlexSmartSdr, _l.Get("Settings.Radio.FlexSmartSdr")),
+            new(RigType.SdrConsole, _l.Get("Settings.Radio.SdrConsole")),
             new(RigType.Dummy, "Dummy Rig")
         ];
         RigDualTypeChoices =
@@ -1241,6 +1251,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         RigDualDownlinkTypeChoices =
         [
             new(RigType.SdrRigCtlTcp, _l.Get("Settings.Radio.SdrRigCtl")),
+            new(RigType.SdrConsole, _l.Get("Settings.Radio.SdrConsole")),
             .. RigDualTypeChoices
         ];
         RigDualUplinkTypeChoices =
@@ -2134,7 +2145,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             var down = rig.Downlink ?? new RigEndpointSettings();
             var up = rig.Uplink ?? new RigEndpointSettings();
             SelectedDownlinkRigTypeChoice = RigDualDownlinkTypeChoices.FirstOrDefault(o => o.Value == down.Type)
-                ?? RigDualDownlinkTypeChoices[1];
+                ?? RigDualDownlinkTypeChoices.First(o => o.Value == RigType.YaesuFt817);
             SelectedUplinkRigTypeChoice = RigDualUplinkTypeChoices.FirstOrDefault(o => o.Value == up.Type)
                 ?? RigDualUplinkTypeChoices[1];
             SelectedDownlinkComPort = string.IsNullOrWhiteSpace(down.Port) ? null : down.Port;
@@ -3115,6 +3126,10 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     {
         OnPropertyChanged(nameof(ShowRigSingleConfig));
         OnPropertyChanged(nameof(ShowRigDualConfig));
+        OnPropertyChanged(nameof(ShowRigSerialFields));
+        OnPropertyChanged(nameof(ShowRigRegion));
+        OnPropertyChanged(nameof(ShowRigSdrConsole));
+        OnPropertyChanged(nameof(ShowDownlinkSdrConsole));
         OnPropertyChanged(nameof(ShowIc910PowerClass));
         OnPropertyChanged(nameof(ShowIc9700PowerClass));
         OnPropertyChanged(nameof(ShowRigCivAddress));
@@ -3201,6 +3216,8 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(ShowIc910PowerClass));
         OnPropertyChanged(nameof(ShowIc9700PowerClass));
         OnPropertyChanged(nameof(ShowRigSerialFields));
+        OnPropertyChanged(nameof(ShowRigRegion));
+        OnPropertyChanged(nameof(ShowRigSdrConsole));
         OnPropertyChanged(nameof(ShowRigFlexFields));
         OnPropertyChanged(nameof(ShowRigFt847CatHint));
         OnPropertyChanged(nameof(ShowRigTs2000CatHint));
@@ -3216,6 +3233,8 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
         if (value.Value is RigType.YaesuFt847 or RigType.KenwoodTs2000)
             RigBaudRate = RigSettings.Ft847Ts2000DefaultBaudRate;
+        if (value.Value == RigType.SdrConsole)
+            RigBaudRate = RigSettings.SdrConsoleDefaultBaudRate;
         if (value.Value == RigType.KenwoodTs790)
             RigBaudRate = RigSettings.Ts790DefaultBaudRate;
 
@@ -3263,6 +3282,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(ShowDownlinkCivAddress));
         OnPropertyChanged(nameof(ShowDownlinkSerialFields));
         OnPropertyChanged(nameof(ShowDownlinkSdrFields));
+        OnPropertyChanged(nameof(ShowDownlinkSdrConsole));
         OnPropertyChanged(nameof(ShowDownlinkIc705CivHint));
         OnPropertyChanged(nameof(ShowDownlinkIc7300CivHint));
         OnPropertyChanged(nameof(ShowDownlinkIc905CivHint));
@@ -3285,6 +3305,9 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
         if (RigSettings.IsKenwoodHfEndpoint(value.Value))
             DownlinkBaudRate = RigSettings.KenwoodHfDefaultBaudRate;
+
+        if (value.Value == RigType.SdrConsole)
+            DownlinkBaudRate = RigSettings.SdrConsoleDefaultBaudRate;
 
         if (value.Value is RigType.YaesuFt817 or RigType.YaesuFt818)
             DownlinkBaudRate = RigSettings.Ft817818DefaultBaudRate;
@@ -3341,7 +3364,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     partial void OnSelectedUplinkRigTypeChoiceChanged(RigTypeOption? value)
     {
         UplinkFt847.Select(value?.Value, SelectedUplinkComPort);
-        if (!_isSynchronizing && value?.Value == RigType.SdrRigCtlTcp)
+        if (!_isSynchronizing && RigSettings.IsSdrDownlinkEndpoint(value?.Value ?? RigType.None))
         {
             SelectedUplinkRigTypeChoice = RigDualUplinkTypeChoices.First(o => o.Value == RigType.YaesuFt818);
             return;

@@ -3447,6 +3447,18 @@ Frekuensi yang ditampilkan adalah perintah, bukan hasil pembacaan. Pelacakan dap
   <data name="Settings.Radio.Downlink">
     <value>Radio downlink</value>
   </data>
+  <data name="Settings.Radio.SdrConsole">
+    <value>SDR Console (Kenwood CAT)</value>
+  </data>
+  <data name="Settings.Radio.SdrConsoleHint">
+    <value>Pilih ujung lain pasangan porta COM virtual dan biarkan penerima 1 aktif. OscarWatch hanya menyetel RX. Untuk QO-100, atur konverter dan sinkronisasi TX di SDR Console.</value>
+  </data>
+  <data name="Settings.Radio.SdrConsoleDownlinkHint">
+    <value>Gunakan porta COM virtual pasangannya dan biarkan penerima 1 aktif. Matikan sinkronisasi TX di SDR Console jika menggunakan radio uplink terpisah.</value>
+  </data>
+  <data name="Rig.SdrConsolePttBlocked">
+    <value>OscarWatch tidak dapat mengaktifkan transmisi di SDR Console. Pilih metode PTT lain.</value>
+  </data>
   <data name="Settings.Radio.SdrRigCtl">
     <value>SDR (rigctl TCP)</value>
   </data>

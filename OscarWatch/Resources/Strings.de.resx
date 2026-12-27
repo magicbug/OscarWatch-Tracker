@@ -3447,6 +3447,18 @@ Die Anzeige zeigt Sollwerte, keine ausgelesenen Frequenzen. Die Nachführung kan
   <data name="Settings.Radio.Downlink">
     <value>Downlink-Funkgerät</value>
   </data>
+  <data name="Settings.Radio.SdrConsole">
+    <value>SDR Console (Kenwood CAT)</value>
+  </data>
+  <data name="Settings.Radio.SdrConsoleHint">
+    <value>Wählen Sie das andere Ende des virtuellen COM-Paars und lassen Sie Empfänger 1 aktiv. OscarWatch stimmt nur den Empfang ab. Für QO-100 Konverter und TX-Synchronisation in SDR Console einstellen.</value>
+  </data>
+  <data name="Settings.Radio.SdrConsoleDownlinkHint">
+    <value>Wählen Sie den anderen virtuellen COM-Port und lassen Sie Empfänger 1 aktiv. Bei separatem Uplink-Gerät die TX-Synchronisation in SDR Console deaktivieren.</value>
+  </data>
+  <data name="Rig.SdrConsolePttBlocked">
+    <value>OscarWatch kann SDR Console nicht auf Sendung schalten. Wählen Sie eine andere PTT-Methode.</value>
+  </data>
   <data name="Settings.Radio.SdrRigCtl">
     <value>SDR (rigctl TCP)</value>
   </data>

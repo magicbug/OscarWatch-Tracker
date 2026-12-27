@@ -3447,6 +3447,18 @@ LOS: {2}
   <data name="Settings.Radio.Downlink">
     <value>วิทยุดาวน์ลิงก์</value>
   </data>
+  <data name="Settings.Radio.SdrConsole">
+    <value>SDR Console (Kenwood CAT)</value>
+  </data>
+  <data name="Settings.Radio.SdrConsoleHint">
+    <value>เลือกอีกพอร์ตหนึ่งของคู่พอร์ต COM เสมือนและให้เครื่องรับ 1 ทำงานอยู่ OscarWatch ปรับเฉพาะภาครับ สำหรับ QO-100 ให้ตั้งค่าตัวแปลงความถี่และการซิงค์ TX ใน SDR Console</value>
+  </data>
+  <data name="Settings.Radio.SdrConsoleDownlinkHint">
+    <value>ใช้อีกพอร์ตหนึ่งของคู่พอร์ต COM เสมือนและให้เครื่องรับ 1 ทำงานอยู่ ปิดการซิงค์ TX ใน SDR Console เมื่อใช้วิทยุแยกสำหรับขาขึ้น</value>
+  </data>
+  <data name="Rig.SdrConsolePttBlocked">
+    <value>OscarWatch ไม่สามารถสั่งให้ SDR Console ส่งสัญญาณได้ โปรดเลือกวิธี PTT อื่น</value>
+  </data>
   <data name="Settings.Radio.SdrRigCtl">
     <value>SDR (rigctl TCP)</value>
   </data>
