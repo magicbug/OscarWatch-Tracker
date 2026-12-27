@@ -24,7 +24,6 @@ public sealed class RemoteLinkFrequencyPanel
     public string DopplerShiftText { get; set; } = "";
     public bool ShowDopplerStrategy { get; set; }
     public string DopplerStrategy { get; set; } = "";
-    public bool RxIsofrequencyAvailable { get; set; }
     public bool ShowDopplerLead { get; set; }
     public bool DopplerLeadActive { get; set; }
     public bool ShowLeadTuning { get; set; }

@@ -418,6 +418,7 @@ public sealed class SettingsService : ISettingsService, IDisposable
             selection.CwUplinkByMode ??= new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
             selection.CwReceiveOffsetKHzByMode ??= new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
             selection.DopplerStrategyByMode ??= new Dictionary<string, DopplerStrategy>(StringComparer.OrdinalIgnoreCase);
+            MigrateLegacyDopplerStrategies(selection);
         }
 
         settings.Rotator ??= new RotatorSettings();
@@ -476,6 +477,18 @@ public sealed class SettingsService : ISettingsService, IDisposable
     /// <summary>
     /// Before <see cref="StationProfile.Callsign"/> existed, callsign lived only on <see cref="GroundStation"/>.
     /// </summary>
+    private static void MigrateLegacyDopplerStrategies(SatelliteFrequencySelection selection)
+    {
+        if (selection.DopplerStrategyByMode.Count == 0)
+            return;
+
+        foreach (var key in selection.DopplerStrategyByMode.Keys.ToList())
+        {
+            if (selection.DopplerStrategyByMode[key] == DopplerStrategy.RxIsofrequency)
+                selection.DopplerStrategyByMode[key] = DopplerStrategy.UplinkOnly;
+        }
+    }
+
     private static void MigrateGroundStationCallsignToSavedStations(AppSettings settings)
     {
         var callsign = MaidenheadLocator.NormalizeCallsign(settings.GroundStation?.Callsign);
@@ -813,4 +826,6 @@ public sealed class SettingsService : ISettingsService, IDisposable
         Trace.TraceError("OscarWatch settings save failed: {0}", ex.Message);
         SaveFailed?.Invoke(ex);
     }
+
+    internal static void ApplyNormalizationForTests(AppSettings settings) => NormalizeSettings(settings);
 }

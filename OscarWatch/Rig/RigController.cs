@@ -3742,8 +3742,7 @@ public sealed class RigController : IRigController, IDisposable
     }
 
     /// <summary>
-    /// Strategy for CAT write decisions and the pass log. RX isofrequency writes like RX fixed:
-    /// the RX leg is parked and only the TX leg follows Doppler.
+    /// Strategy for CAT write decisions and the pass log. Legacy ISO and RX fixed both park the RX leg.
     /// </summary>
     private static DopplerStrategy WriteStrategy(RigTrackingContext context) =>
         ResolveWriteStrategy(context.DopplerStrategy);

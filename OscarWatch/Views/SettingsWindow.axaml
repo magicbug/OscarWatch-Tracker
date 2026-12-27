@@ -1290,13 +1290,6 @@
                        FontSize="11"
                        TextWrapping="Wrap"
                        Text="{loc:Localize Key=Settings.Radio.PassbandOnScreenTuneNote}" />
-            <CheckBox Content="{loc:Localize Key=Settings.Radio.RxIsofrequencyDoppler}"
-                      IsChecked="{Binding RigRxIsofrequencyDopplerEnabled, Mode=TwoWay}"
-                      Margin="0,8,0,0" />
-            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
-                       FontSize="11"
-                       TextWrapping="Wrap"
-                       Text="{loc:Localize Key=Settings.Radio.RxIsofrequencyDopplerNote}" />
             <CheckBox Content="{loc:Localize Key=Settings.Radio.FrequencyPanelPtt}"
                       IsChecked="{Binding RigFrequencyPanelPttEnabled, Mode=TwoWay}"
                       Margin="0,8,0,0" />

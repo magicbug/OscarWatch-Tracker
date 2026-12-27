@@ -331,8 +331,7 @@ The frequency panel. Sent on connect and when the panel changes. The server comp
 | `radioReceiveKHz` | number | Radio RX, kilohertz, when known |
 | `dopplerShiftText` | string | Doppler shift text |
 | `showDopplerStrategy` | boolean | Doppler strategy buttons are offered |
-| `dopplerStrategy` | string | `full`, `tx`, `rx`, or `iso` |
-| `rxIsofrequencyAvailable` | boolean | ISO is offered for this transponder |
+| `dopplerStrategy` | string | `full`, `tx`, or `rx` |
 | `showDopplerLead` | boolean | The Doppler lead indicator is shown |
 | `dopplerLeadActive` | boolean | Doppler lead is applying now |
 | `showLeadTuning` | boolean | The lead tuning controls are open |
@@ -1080,7 +1079,7 @@ These commands change the same controls as the shack frequency panel. They need 
 | Command | Fields |
 |---|---|
 | `setOperatingStyle` | `style`: `voice` or `cw` |
-| `setDopplerStrategy` | `strategy`: `full`, `tx`, `rx`, or `iso` |
+| `setDopplerStrategy` | `strategy`: `full`, `tx`, or `rx` (legacy `iso` maps to `rx`) |
 | `setOffsetLeg` | `leg`: `rx` or `tx` |
 | `setOffset` | `offsetKHz`, optional `leg` |
 | `nudgeOffset` | `deltaHz` |
