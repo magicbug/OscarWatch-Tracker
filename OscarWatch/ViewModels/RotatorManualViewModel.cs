@@ -44,6 +44,9 @@ public partial class RotatorManualViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isRotatorEndStopHeld;
 
+    [ObservableProperty]
+    private bool _isRotatorEndStopReversing;
+
     public RotatorManualViewModel(
         IRotatorController rotator,
         ISettingsService settings,
@@ -112,6 +115,7 @@ public partial class RotatorManualViewModel : ViewModelBase
     internal void ApplyStatus(RotatorPositionStatus status)
     {
         IsRotatorEndStopHeld = status.IsEndStopHeld;
+        IsRotatorEndStopReversing = status.IsEndStopReversing;
         IsConnected = status.IsConnected;
         if (!status.IsConnected)
         {

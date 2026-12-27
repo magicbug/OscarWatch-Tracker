@@ -343,6 +343,163 @@ public sealed class RotatorEndStopTests
         Assert.Equal((double)target, driver.LastAzimuthDeg);
     }
 
+    [Fact]
+    public void Reversal_swings_the_long_way_round_and_picks_the_pass_up_again()
+    {
+        // AO-7 (#344): held at 181° against a 185° stop while the satellite carries on past it.
+        var driver = Reporting(181);
+        var now = ReversalStart;
+        using var controller = ReversingController(driver, () => now);
+        var settings = ReversalSettings();
+
+        controller.UpdateSynchronously(settings, Target(186));
+        var status = controller.GetPositionStatus();
+        Assert.True(status.IsEndStopReversing);
+        Assert.False(status.IsEndStopHeld);
+        Assert.Equal(71.2, driver.LastAzimuthDeg);
+        Assert.Equal(20, driver.LastElevationDeg);
+
+        now = now.AddSeconds(10);
+        driver.ForcedAzimuth = 120;
+        controller.UpdateSynchronously(settings, Target(189));
+        Assert.Equal(1, driver.SetPositionCallCount);
+
+        foreach (var (reached, next) in new[] { (71, 321.3), (321, 211.5) })
+        {
+            now = now.AddSeconds(25);
+            driver.ForcedAzimuth = reached;
+            controller.UpdateSynchronously(settings, Target(200));
+            Assert.True(controller.GetPositionStatus().IsEndStopReversing);
+            Assert.Equal(next, driver.LastAzimuthDeg);
+        }
+
+        now = now.AddSeconds(25);
+        driver.ForcedAzimuth = 211;
+        controller.UpdateSynchronously(settings, Target(205));
+        status = controller.GetPositionStatus();
+        Assert.False(status.IsEndStopReversing);
+        Assert.False(status.IsEndStopHeld);
+        Assert.Equal(new[] { 71.2, 321.3, 211.5, 205 }, driver.AzimuthHistory);
+    }
+
+    [Fact]
+    public void Reversal_is_off_unless_enabled()
+    {
+        var driver = Reporting(181);
+        using var controller = ReversingController(driver, () => ReversalStart);
+        var settings = ReversalSettings();
+        settings.ReverseAtAzimuthEndStop = false;
+
+        controller.UpdateSynchronously(settings, Target(186));
+
+        AssertHeld(controller, driver, expectedCalls: 0);
+        Assert.False(controller.GetPositionStatus().IsEndStopReversing);
+    }
+
+    [Fact]
+    public void Reversal_holds_when_the_pass_ends_before_the_antenna_could_get_round()
+    {
+        var driver = Reporting(181);
+        using var controller = ReversingController(driver, () => ReversalStart, passSeconds: 60);
+        var settings = ReversalSettings();
+
+        controller.UpdateSynchronously(settings, Target(186));
+        controller.UpdateSynchronously(settings, Target(186));
+
+        AssertHeld(controller, driver, expectedCalls: 0);
+        Assert.False(controller.GetPositionStatus().IsEndStopReversing);
+    }
+
+    [Fact]
+    public void Stop_cancels_a_reversal()
+    {
+        var driver = Reporting(181);
+        using var controller = ReversingController(driver, () => ReversalStart);
+        var settings = ReversalSettings();
+        controller.UpdateSynchronously(settings, Target(186));
+        Assert.True(controller.GetPositionStatus().IsEndStopReversing);
+
+        controller.Stop(settings);
+        driver.ForcedAzimuth = 71;
+        controller.UpdateSynchronously(settings, Target(190));
+
+        Assert.False(controller.GetPositionStatus().IsEndStopReversing);
+        Assert.Equal(1, driver.StopCallCount);
+        Assert.Equal(1, driver.SetPositionCallCount);
+    }
+
+    [Fact]
+    public void A_stalled_leg_abandons_the_reversal_and_holds_for_the_rest_of_the_pass()
+    {
+        var driver = Reporting(181);
+        var now = ReversalStart;
+        using var controller = ReversingController(driver, () => now);
+        var settings = ReversalSettings();
+        controller.UpdateSynchronously(settings, Target(186));
+        Assert.True(controller.GetPositionStatus().IsEndStopReversing);
+
+        // 109.8° at 5°/s is allowed twice the expected 29 s plus 5 s.
+        now = now.AddSeconds(70);
+        controller.UpdateSynchronously(settings, Target(187));
+        AssertHeld(controller, driver, expectedCalls: 1);
+        Assert.False(controller.GetPositionStatus().IsEndStopReversing);
+
+        now = now.AddSeconds(1);
+        controller.UpdateSynchronously(settings, Target(187));
+        AssertHeld(controller, driver, expectedCalls: 1);
+    }
+
+    [Fact]
+    public void Manual_rotate_and_park_never_reverse()
+    {
+        var driver = Reporting(181);
+        using var controller = ReversingController(driver, () => ReversalStart);
+        var settings = ReversalSettings();
+        settings.ParkAzimuthDeg = 190;
+        controller.SetStandby(true, settings);
+
+        controller.MoveTo(190, 20, settings);
+        controller.UpdateSynchronously(settings, Target(186));
+        AssertHeld(controller, driver, expectedCalls: 0);
+
+        controller.Park(settings);
+        controller.UpdateSynchronously(settings, Target(186));
+        AssertHeld(controller, driver, expectedCalls: 0);
+        Assert.False(controller.GetPositionStatus().IsEndStopReversing);
+    }
+
+    [Fact]
+    public void No_reversal_without_a_position_reading()
+    {
+        var driver = Reporting(null);
+        using var controller = ReversingController(driver, () => ReversalStart);
+
+        controller.UpdateSynchronously(ReversalSettings(), Target(186));
+
+        AssertHeld(controller, driver, expectedCalls: 0);
+        Assert.False(controller.GetPositionStatus().IsEndStopReversing);
+    }
+
+    private static readonly DateTime ReversalStart = new(2026, 12, 16, 18, 49, 33, DateTimeKind.Utc);
+
+    private static RotatorSettings ReversalSettings()
+    {
+        var settings = Settings(stop: 185);
+        settings.ReverseAtAzimuthEndStop = true;
+        settings.SlewRateDegPerSec = 5;
+        return settings;
+    }
+
+    private static RotatorController ReversingController(
+        RecordingRotatorDriver driver, Func<DateTime> clock, int passSeconds = 900) =>
+        new(_ => driver)
+        {
+            UtcNow = clock,
+            ReversalProfileForTests = Enumerable.Range(0, passSeconds + 1)
+                .Select(t => new PassProfilePoint(ReversalStart.AddSeconds(t), 186 + 0.3 * t, 20))
+                .ToList()
+        };
+
     private static void AssertHeld(RotatorController controller, RecordingRotatorDriver driver, int expectedCalls)
     {
         Assert.True(controller.GetPositionStatus().IsEndStopHeld);

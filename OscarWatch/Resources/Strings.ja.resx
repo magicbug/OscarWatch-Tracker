@@ -2205,6 +2205,15 @@ LOS: {2} UTC
   <data name="Settings.Rotator.AzimuthEndStopNote">
     <value>反時計回りに機械的な限界まで回したときのコンパス方位です（北は0°、南は180°）。校正用のオフセットではありません。</value>
   </data>
+  <data name="Rotator.EndStopReversing">
+    <value>回転端に達しました。衛星を再び捕捉するため、アンテナを反対回りで回しています。</value>
+  </data>
+  <data name="Settings.Rotator.ReverseAtEndStop">
+    <value>パス中に回転端で反転する</value>
+  </data>
+  <data name="Settings.Rotator.ReverseAtEndStopNote">
+    <value>パスが回転端の方位を横切るとき、反対回りで回して衛星を再び捕捉します。位置フィードバックと正しい回転速度の設定が必要です。アンテナが回っている間、パスの一部は追尾できません。</value>
+  </data>
   <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
     <value>OscarWatch は TCP クライアントとして rotctld コマンド（p / P / S、既定ポート 4533）で接続します。位置・移動・停止のみを対象とし、Hamlib バックエンド設定や無線機制御は含みません。</value>
   </data>

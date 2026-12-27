@@ -3894,6 +3894,15 @@ Le frequenze visualizzate sono comandi, non letture. L’inseguimento può sovra
   <data name="Settings.Rotator.AzimuthEndStopNote">
     <value>Direzione della bussola al limite meccanico della rotazione antioraria (0° nord, 180° sud). Non è un offset di calibrazione.</value>
   </data>
+  <data name="Rotator.EndStopReversing">
+    <value>Finecorsa raggiunto. L'antenna sta girando dalla parte lunga per riagganciare il satellite.</value>
+  </data>
+  <data name="Settings.Rotator.ReverseAtEndStop">
+    <value>Inverti al finecorsa durante un passaggio</value>
+  </data>
+  <data name="Settings.Rotator.ReverseAtEndStopNote">
+    <value>Quando un passaggio attraversa la direzione del finecorsa, gira dalla parte lunga e riaggancia il satellite. Richiede la lettura della posizione e la velocità di rotazione corretta. Parte del passaggio va persa mentre l'antenna gira.</value>
+  </data>
   <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
     <value>OscarWatch si connette come client TCP usando i comandi rotctld (p / P / S), porta predefinita 4533. Copre solo posizione, movimento e arresto — non configura backend Hamlib né aggiunge il controllo radio Hamlib.</value>
   </data>

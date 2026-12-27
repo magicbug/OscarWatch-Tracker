@@ -13,4 +13,5 @@ public sealed record RotatorPositionStatus(
     bool IsPrePositioning = false,
     bool IsTrackingHeld = false,
     int? CommandedElevationDeg = null,
-    bool IsEndStopHeld = false);
+    bool IsEndStopHeld = false,
+    bool IsEndStopReversing = false);

@@ -3894,6 +3894,15 @@ LOS: {2}
   <data name="Settings.Rotator.AzimuthEndStopNote">
     <value>Азимут по компасу при повороте против часовой стрелки до механического упора (0° на север, 180° на юг). Это не калибровочная поправка.</value>
   </data>
+  <data name="Rotator.EndStopReversing">
+    <value>Достигнут упор. Антенна поворачивается длинным путём, чтобы снова поймать спутник.</value>
+  </data>
+  <data name="Settings.Rotator.ReverseAtEndStop">
+    <value>Разворот у упора во время пролёта</value>
+  </data>
+  <data name="Settings.Rotator.ReverseAtEndStopNote">
+    <value>Если пролёт пересекает азимут упора, антенна поворачивается длинным путём и снова ловит спутник. Требуется обратная связь по положению и правильная скорость поворота. Пока антенна поворачивается, часть пролёта теряется.</value>
+  </data>
   <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
     <value>OscarWatch подключается как TCP-клиент по командам rotctld (p / P / S), порт по умолчанию 4533. Поддерживаются только чтение позиции, поворот и остановка — без настройки бэкендов и управления радио Hamlib.</value>
   </data>

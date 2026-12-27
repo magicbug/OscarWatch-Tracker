@@ -3894,6 +3894,15 @@ Frekuensi yang ditampilkan adalah perintah, bukan hasil pembacaan. Pelacakan dap
   <data name="Settings.Rotator.AzimuthEndStopNote">
     <value>Arah kompas pada batas fisik putaran berlawanan arah jarum jam (0° utara, 180° selatan). Nilai ini bukan koreksi kalibrasi.</value>
   </data>
+  <data name="Rotator.EndStopReversing">
+    <value>Batas putaran tercapai. Antena berputar lewat jalur panjang untuk menangkap satelit lagi.</value>
+  </data>
+  <data name="Settings.Rotator.ReverseAtEndStop">
+    <value>Berbalik di batas putaran saat lintasan</value>
+  </data>
+  <data name="Settings.Rotator.ReverseAtEndStopNote">
+    <value>Saat lintasan melewati arah batas putaran, putar lewat jalur panjang lalu tangkap satelit lagi. Memerlukan umpan balik posisi dan kecepatan putar yang benar. Sebagian lintasan hilang selama antena berputar.</value>
+  </data>
   <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
     <value>OscarWatch terhubung sebagai klien TCP menggunakan perintah rotctld (p / P / S) pada port 4533 secara default. Ini hanya mencakup posisi, gerak, dan henti rotator — tidak mengonfigurasi backend Hamlib atau kontrol radio Hamlib.</value>
   </data>

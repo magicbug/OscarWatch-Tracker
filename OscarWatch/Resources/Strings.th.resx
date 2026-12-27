@@ -3894,6 +3894,15 @@ LOS: {2}
   <data name="Settings.Rotator.AzimuthEndStopNote">
     <value>ทิศบนเข็มทิศเมื่อหมุนทวนเข็มนาฬิกาจนถึงขีดจำกัดทางกล (0° คือทิศเหนือ 180° คือทิศใต้) ค่านี้ไม่ใช่ค่าชดเชยสำหรับการสอบเทียบ</value>
   </data>
+  <data name="Rotator.EndStopReversing">
+    <value>ถึงจุดหยุดแล้ว สายอากาศกำลังหมุนไปทางอ้อมเพื่อรับสัญญาณดาวเทียมอีกครั้ง</value>
+  </data>
+  <data name="Settings.Rotator.ReverseAtEndStop">
+    <value>หมุนกลับที่จุดหยุดระหว่างดาวเทียมผ่าน</value>
+  </data>
+  <data name="Settings.Rotator.ReverseAtEndStopNote">
+    <value>เมื่อเส้นทางผ่านของดาวเทียมข้ามทิศจุดหยุด ให้หมุนไปทางอ้อมแล้วรับสัญญาณดาวเทียมอีกครั้ง ต้องมีการรายงานตำแหน่งและตั้งความเร็วการหมุนให้ถูกต้อง ระหว่างที่สายอากาศหมุนจะเสียช่วงหนึ่งของการผ่านไป</value>
+  </data>
   <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
     <value>OscarWatch เชื่อมต่อเป็นไคลเอนต์ TCP โดยใช้คำสั่ง rotctld (p / P / S) พอร์ตเริ่มต้น 4533 รองรับเฉพาะตำแหน่ง การหมุน และการหยุด ไม่รวมการตั้งค่าแบ็กเอนด์หรือการควบคุมวิทยุของ Hamlib</value>
   </data>

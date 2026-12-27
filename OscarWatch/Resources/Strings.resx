@@ -3957,6 +3957,15 @@ Displayed frequencies are commands, not readings. Tracking can overwrite manual 
   <data name="Settings.Rotator.AzimuthEndStopNote">
     <value>Compass heading at the physical anticlockwise travel limit (0° north, 180° south). This is not a calibration offset.</value>
   </data>
+  <data name="Rotator.EndStopReversing">
+    <value>End stop reached. The antenna is going the long way round to pick the satellite up again.</value>
+  </data>
+  <data name="Settings.Rotator.ReverseAtEndStop">
+    <value>Reverse at the end stop during a pass</value>
+  </data>
+  <data name="Settings.Rotator.ReverseAtEndStopNote">
+    <value>When a pass crosses the end-stop heading, swing the long way round and pick the satellite up again. Needs position feedback and the correct slew rate. Part of the pass is lost while the antenna turns.</value>
+  </data>
   <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
     <value>OscarWatch connects as a TCP client using rotctld commands (p / P / S) on port 4533 by default. This covers rotator position, move, and stop only — it does not configure Hamlib back ends or add Hamlib radio control.</value>
   </data>

@@ -3894,6 +3894,15 @@
   <data name="Settings.Rotator.AzimuthEndStopNote">
     <value>逆时针转到机械限位时的罗盘方位角（0° 为北，180° 为南）。这不是校准偏移量。</value>
   </data>
+  <data name="Rotator.EndStopReversing">
+    <value>已到达限位。天线正从另一侧绕行，以重新捕获卫星。</value>
+  </data>
+  <data name="Settings.Rotator.ReverseAtEndStop">
+    <value>过境期间在限位处反转</value>
+  </data>
+  <data name="Settings.Rotator.ReverseAtEndStopNote">
+    <value>当过境轨迹穿过限位方位时，从另一侧绕行并重新捕获卫星。需要位置反馈和正确的转速设置。天线转动期间会丢失部分过境。</value>
+  </data>
   <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
     <value>OscarWatch 作为 TCP 客户端使用 rotctld 命令（p / P / S，默认端口 4533）连接。仅涵盖位置读取、转动和停止，不负责 Hamlib 后端配置或电台控制。</value>
   </data>

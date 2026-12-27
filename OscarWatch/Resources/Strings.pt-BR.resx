@@ -3894,6 +3894,15 @@ As frequências exibidas são comandos, não leituras. O rastreamento pode subst
   <data name="Settings.Rotator.AzimuthEndStopNote">
     <value>Rumo da bússola no limite físico de rotação no sentido anti-horário (0° norte, 180° sul). Não é uma correção de calibração.</value>
   </data>
+  <data name="Rotator.EndStopReversing">
+    <value>Fim de curso atingido. A antena está girando pelo caminho longo para captar o satélite novamente.</value>
+  </data>
+  <data name="Settings.Rotator.ReverseAtEndStop">
+    <value>Inverter no fim de curso durante uma passagem</value>
+  </data>
+  <data name="Settings.Rotator.ReverseAtEndStopNote">
+    <value>Quando uma passagem cruza o rumo do fim de curso, gira pelo caminho longo e capta o satélite novamente. Requer leitura de posição e a velocidade de giro correta. Parte da passagem é perdida enquanto a antena gira.</value>
+  </data>
   <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
     <value>O OscarWatch conecta-se como cliente TCP usando comandos rotctld (p / P / S), porta padrão 4533. Cobre apenas posição, movimento e parada — não configura backends do Hamlib nem adiciona controle de rádio.</value>
   </data>

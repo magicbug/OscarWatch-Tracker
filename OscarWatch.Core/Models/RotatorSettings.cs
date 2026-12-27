@@ -91,6 +91,12 @@ public sealed class RotatorSettings
         }
     }
 
+    /// <summary>
+    /// When a pass crosses a non-north <see cref="AzimuthEndStopDeg"/>, swing the long way
+    /// round and pick the satellite up again instead of holding at the stop.
+    /// </summary>
+    public bool ReverseAtAzimuthEndStop { get; set; }
+
     public RotatorElevationRange ElevationRange { get; set; } = RotatorElevationRange.Deg180;
     /// <summary>Start slewing when satellite elevation reaches this value while approaching.</summary>
     public double TrackStartElevationDeg { get; set; } = -3;

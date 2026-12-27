@@ -84,6 +84,59 @@ public sealed class RotatorSettingsTests
     }
 
     [Fact]
+    public void End_stop_reversal_is_off_by_default_and_when_missing_from_json()
+    {
+        Assert.False(new RotatorSettings().ReverseAtAzimuthEndStop);
+        Assert.True(SettingsService.TryParse("""{"rotator":{"azimuthEndStopDeg":180}}""", out var parsed, out var error), error);
+        Assert.False(parsed.Rotator.ReverseAtAzimuthEndStop);
+    }
+
+    [Fact]
+    public async Task Settings_editor_saves_end_stop_reversal()
+    {
+        using var culture = TestUiCulture.Apply();
+        var folder = Directory.CreateTempSubdirectory("oscarwatch-end-stop-reversal-");
+        try
+        {
+            var path = Path.Combine(folder.FullName, "settings.json");
+            using var settings = new SettingsService(path);
+            settings.Current.Rotator.AzimuthEndStopDeg = 180;
+            using var vm = SettingsRecordingDevicesTests.CreateViewModel(new FakeAudioRecordingService(), settings);
+
+            Assert.False(vm.RotatorReverseAtAzimuthEndStop);
+            vm.RotatorReverseAtAzimuthEndStop = true;
+            await vm.SaveAsync();
+
+            using var reloaded = new SettingsService(path);
+            reloaded.Load();
+            Assert.Null(reloaded.LoadError);
+            Assert.True(reloaded.Current.Rotator.ReverseAtAzimuthEndStop);
+            Assert.Equal(180, reloaded.Current.Rotator.AzimuthEndStopDeg);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void End_stop_reversal_option_shows_only_for_a_non_north_stop()
+    {
+        using var vm = SettingsRecordingDevicesTests.CreateViewModel(new FakeAudioRecordingService());
+        var changed = new HashSet<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        vm.RotatorAzimuthEndStopDeg = 0;
+        Assert.False(vm.ShowRotatorEndStopReversal);
+
+        vm.RotatorAzimuthEndStopDeg = 180;
+        Assert.Contains(nameof(vm.ShowRotatorEndStopReversal), changed);
+        Assert.True(vm.ShowRotatorEndStopReversal);
+
+        vm.SelectedRotatorTypeChoice = vm.RotatorTypeChoices.Single(c => c.Value == RotatorType.AntRunner);
+        Assert.False(vm.ShowRotatorEndStopReversal);
+    }
+
+    [Fact]
     public void AntRunner_hides_end_stop_and_does_not_apply_its_limits()
     {
         using var vm = SettingsRecordingDevicesTests.CreateViewModel(new FakeAudioRecordingService());

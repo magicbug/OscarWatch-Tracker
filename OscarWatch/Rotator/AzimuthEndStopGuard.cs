@@ -85,6 +85,21 @@ internal sealed class AzimuthEndStopGuard
         return Math.Abs(to - from) < 180;
     }
 
+    /// <summary>
+    /// Degrees clockwise from the stop (0 to 360) for a reading, or null when there is no
+    /// stop or a reading on the stop bearing has no approach side to place it.
+    /// </summary>
+    public double? TravelPosition(double azimuth)
+    {
+        if (_stop is not { } stop || !double.IsFinite(azimuth))
+            return null;
+        if (RotatorAzimuthPlanner.CompassSeparationDeg(azimuth, stop) > StopJitterDeg)
+            return Relative(azimuth, stop);
+        if (_approach is not { } approach)
+            return null;
+        return Relative(approach, stop) > 180 ? 360 : 0;
+    }
+
     private static double Relative(double bearing, int stop) =>
         RotatorAzimuthPlanner.Normalize360(bearing - stop);
 }

@@ -276,6 +276,9 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     private int _rotatorAzimuthEndStopDeg;
 
     [ObservableProperty]
+    private bool _rotatorReverseAtAzimuthEndStop;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasRotatorNetworkTestStatus))]
     private string _rotatorNetworkTestStatus = "";
 
@@ -380,6 +383,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     }
 
     public bool ShowRotatorAzimuthEndStop => SelectedRotatorTypeChoice?.Value != RotatorType.AntRunner;
+    public bool ShowRotatorEndStopReversal => ShowRotatorAzimuthEndStop && RotatorAzimuthEndStopDeg != 0;
     public double RotatorParkAzimuthMaximum => ShowRotatorAzimuthEndStop && !IsRotatorSmartAzimuth450Enabled ? 360 : 450;
 
     private double ToSupportedParkAzimuth(double azimuth) =>
@@ -1605,6 +1609,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
                 RotatorNetworkPort),
             AzimuthRange = SelectedAzimuthRangeChoice?.Value ?? RotatorAzimuthRange.Deg450,
             AzimuthEndStopDeg = RotatorAzimuthEndStopDeg,
+            ReverseAtAzimuthEndStop = RotatorReverseAtAzimuthEndStop,
             ElevationRange = SelectedElevationRangeChoice?.Value ?? RotatorElevationRange.Deg180,
             TrackStartElevationDeg = Math.Clamp(RotatorTrackStartElevationDeg, -90, 90),
             ParkAzimuthDeg = ToSupportedParkAzimuth(RotatorParkAzimuthDeg),
@@ -2106,6 +2111,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             SelectedAzimuthRangeChoice = AzimuthRangeChoices.FirstOrDefault(o => o.Value == rotator.AzimuthRange)
                 ?? AzimuthRangeChoices[1];
             RotatorAzimuthEndStopDeg = rotator.AzimuthEndStopDeg;
+            RotatorReverseAtAzimuthEndStop = rotator.ReverseAtAzimuthEndStop;
             SelectedElevationRangeChoice = ElevationRangeChoices.FirstOrDefault(o => o.Value == rotator.ElevationRange)
                 ?? ElevationRangeChoices[1];
             RotatorTrackStartElevationDeg = rotator.TrackStartElevationDeg;
@@ -3096,6 +3102,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(IsRotatorSmartAzimuth450Enabled));
         OnPropertyChanged(nameof(RotatorSmartAzimuth450Active));
         OnPropertyChanged(nameof(RotatorParkAzimuthMaximum));
+        OnPropertyChanged(nameof(ShowRotatorEndStopReversal));
     }
 
     partial void OnSelectedElevationRangeChoiceChanged(RotatorElevationOption? value)

@@ -42,10 +42,17 @@ public sealed class AxamlLocalizationKeyTests
         foreach (var path in new[] { "MainWindow.axaml", Path.Combine("Views", "RotatorManualWindow.axaml") })
         {
             var view = XDocument.Load(Path.Combine(app, path));
-            var warning = Assert.Single(view.Descendants(view.Root!.Name.Namespace + "TextBlock"),
-                t => (string?)t.Attribute("IsVisible") == "{Binding IsRotatorEndStopHeld}");
-            Assert.Equal("{loc:Localize Key=Rotator.EndStopHeld}", (string?)warning.Attribute("Text"));
-            Assert.Equal("Polite", (string?)warning.Attribute("AutomationProperties.LiveSetting"));
+            foreach (var (binding, key) in new[]
+                     {
+                         ("IsRotatorEndStopHeld", "Rotator.EndStopHeld"),
+                         ("IsRotatorEndStopReversing", "Rotator.EndStopReversing")
+                     })
+            {
+                var warning = Assert.Single(view.Descendants(view.Root!.Name.Namespace + "TextBlock"),
+                    t => (string?)t.Attribute("IsVisible") == $"{{Binding {binding}}}");
+                Assert.Equal($"{{loc:Localize Key={key}}}", (string?)warning.Attribute("Text"));
+                Assert.Equal("Polite", (string?)warning.Attribute("AutomationProperties.LiveSetting"));
+            }
         }
     }
 

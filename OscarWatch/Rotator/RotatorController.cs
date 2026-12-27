@@ -93,6 +93,13 @@ public sealed class RotatorController : IRotatorController, IDisposable
     private int _parkRetriesRemaining;
     private readonly AzimuthEndStopGuard _endStopGuard = new();
     private bool _endStopHeld;
+    /// <summary>Long-way route round a non-north end stop, one leg at a time.</summary>
+    private AzimuthReversalPlan? _reversal;
+    private int _reversalLeg;
+    private DateTime _reversalLegSentUtc;
+    private double _reversalLegStartAz;
+    /// <summary>One reversal attempt per pass, so a failed route cannot swing back and forth.</summary>
+    private bool _reversalSpent;
     private (double? Azimuth, double? Elevation) _latestPoll;
     private double? _lastKnownAzimuth;
     private double? _lastKnownElevation;
@@ -274,6 +281,9 @@ public sealed class RotatorController : IRotatorController, IDisposable
 
     /// <summary>Inject a keyhole plan directly for unit testing (bypasses planner).</summary>
     internal void SetKeyholePlanForTests(KeyholePlan? plan) => _keyholePlan = plan;
+
+    /// <summary>Pass samples used for end-stop reversal instead of propagating the active pass (tests).</summary>
+    internal IReadOnlyList<PassProfilePoint>? ReversalProfileForTests { get; set; }
 
     /// <summary>Whether flipped tracking is currently active (exposed for testing).</summary>
     internal bool IsKeyholeFlippedActive => _keyholeFlippedActive;
@@ -536,6 +546,8 @@ public sealed class RotatorController : IRotatorController, IDisposable
             _lastAzimuth = null;
             _lastElevation = null;
             _parked = false;
+            CancelReversal("the tracked satellite changed");
+            _reversalSpent = false;
             ClearTrackingAzimuthDisplay();
             RecomputeKeyholePlan(settings);
 
@@ -589,15 +601,29 @@ public sealed class RotatorController : IRotatorController, IDisposable
                     ahead = null; // ahead azimuth not meaningful when flipped
                 }
 
+                if (flipped)
+                    CancelReversal("flipped tracking took over");
+
                 // A held flip never reached the hardware. Keep displaying the actual beam.
-                if (TryTrack(settings, az, el, ahead))
+                if (AdvanceReversal(settings, el))
+                {
+                    _keyholeFlippedActive = false;
+                    _isPrePositioning = false;
+                }
+                else if (TryTrack(settings, az, el, ahead))
                 {
                     _keyholeFlippedActive = flipped;
+                    _isPrePositioning = false;
+                }
+                else if (!flipped && _endStopHeld && TryStartReversal(settings, el))
+                {
+                    _keyholeFlippedActive = false;
                     _isPrePositioning = false;
                 }
             }
             else
             {
+                EndPassReversal();
                 _keyholeFlippedActive = false;
                 if (!AdvanceParkUnwind(settings))
                     ConsiderParkAfterPass(settings);
@@ -605,6 +631,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
         }
         else
         {
+            EndPassReversal();
             _keyholeFlippedActive = false;
             if (!AdvanceParkUnwind(settings))
                 ConsiderParkAfterPass(settings);
@@ -649,6 +676,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
             return;
 
         _trackingHoldAfterStop = false;
+        CancelReversal("park was requested");
         if (settings.UsesAzimuthEndStopGuard)
             PollPosition();
 
@@ -693,6 +721,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
         _unconfirmedStopDetail = null;
         _parked = false;
         CancelParkUnwind();
+        CancelReversal("a manual move was requested");
         if (!AllowAzimuth(az))
         {
             _retryUntilArrived = false;
@@ -729,6 +758,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
         _endStopHeld = false;
         _retryUntilArrived = false;
         CancelParkUnwind();
+        CancelReversal("Stop was pressed");
         if (_standbyActive)
             _standbyManualActive = true; // Stop also cancels a park waiting for a safe route.
         else
@@ -778,6 +808,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
         _cachedSettings = settings;
         _standbyActive = active;
         _endStopHeld = false;
+        CancelReversal("standby changed");
 
         if (!active)
         {
@@ -829,6 +860,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
         _connectedAzimuthOnly = false;
         _endStopGuard.Reset();
         _endStopHeld = false;
+        _reversal = null;
         _latestPoll = default;
         _lastKnownAzimuth = null;
         _lastKnownElevation = null;
@@ -856,6 +888,8 @@ public sealed class RotatorController : IRotatorController, IDisposable
         _keyholePlan = null;
         _keyholeFlippedActive = false;
         _isPrePositioning = false;
+        _reversal = null;
+        _reversalSpent = false;
     }
 
     private void RefreshPositionSnapshot()
@@ -874,7 +908,8 @@ public sealed class RotatorController : IRotatorController, IDisposable
                 IsPrePositioning: _isPrePositioning,
                 IsTrackingHeld: _trackingHoldAfterStop,
                 CommandedElevationDeg: _displayCommandedElevation,
-                IsEndStopHeld: _endStopHeld);
+                IsEndStopHeld: _endStopHeld,
+                IsEndStopReversing: _reversal is not null);
     }
 
     private void ClearTrackingAzimuthDisplay()
@@ -1130,12 +1165,7 @@ public sealed class RotatorController : IRotatorController, IDisposable
 
         var commandAzInput = RotatorCalibration.ApplyAzimuthOffset(azimuthDeg, settings)
             ?? RotatorAzimuthPlanner.Normalize360(azimuthDeg);
-        var commandEl = settings.IsAzimuthOnly
-            ? 0
-            : Math.Clamp(
-                elevationDeg + settings.ElevationOffsetDeg,
-                0,
-                settings.MaxElevationDeg);
+        var commandEl = CommandElevation(settings, elevationDeg);
         var aheadForPlanner = RotatorCalibration.ApplyAzimuthOffset(aheadAzimuthDeg, settings);
         var remainingPathCrossesNorth = false;
         if (_activePassInfo is not null)
@@ -1207,6 +1237,188 @@ public sealed class RotatorController : IRotatorController, IDisposable
         _lastAzimuth = Math.Round(az, decimals);
         _lastElevation = Math.Round(el, decimals);
         _retryUntilArrived = true;
+    }
+
+    private static double CommandElevation(RotatorSettings settings, double skyElevationDeg) =>
+        settings.IsAzimuthOnly
+            ? 0
+            : Math.Clamp(skyElevationDeg + settings.ElevationOffsetDeg, 0, settings.MaxElevationDeg);
+
+    /// <summary>
+    /// After the end-stop guard holds a tracking move, plans the long way round to where the
+    /// antenna can pick the pass up again and sends the first leg. Needs live azimuth feedback.
+    /// </summary>
+    private bool TryStartReversal(RotatorSettings settings, double skyElevationDeg)
+    {
+        if (!settings.ReverseAtAzimuthEndStop
+            || !settings.UsesAzimuthEndStopGuard
+            || _reversalSpent
+            || _rotator is null
+            || _latestPoll.Azimuth is not { } polled
+            || _endStopGuard.TravelPosition(polled) is not { } from)
+            return false;
+
+        _reversalSpent = true;
+        var profile = ReversalProfile();
+        if (profile is null)
+        {
+            RotatorTrace.Event("End-stop reversal: no pass prediction for the tracked satellite. Holding.");
+            return false;
+        }
+
+        var now = UtcNow();
+        var commandPoints = profile.Select(p => p with
+        {
+            AzimuthDeg = RotatorCalibration.ApplyAzimuthOffset(p.AzimuthDeg, settings) ?? p.AzimuthDeg
+        });
+        var plan = AzimuthReversalPlanner.Plan(
+            from, settings.AzimuthEndStopDeg, settings.SlewRateDegPerSec, now, commandPoints);
+        if (plan is null)
+        {
+            RotatorTrace.Event("End-stop reversal: no point left in this pass the antenna can reach in time. Holding.");
+            return false;
+        }
+
+        if (RotatorTrace.IsActive)
+        {
+            RotatorTrace.Event(
+                $"End-stop reversal: {plan.TravelDeg:0}° the long way round via az {string.Join(", ", plan.WaypointsDeg.Select(w => w.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)))}, " +
+                $"picking the pass up at az {plan.InterceptAzimuthDeg:0.#} at {plan.InterceptUtc:HH:mm:ss} UTC (polled az {Show(polled)}, stop {settings.AzimuthEndStopDeg}).");
+        }
+
+        _reversal = plan;
+        _reversalLeg = 0;
+        return SendReversalLeg(settings, CommandElevation(settings, skyElevationDeg), startLeg: true);
+    }
+
+    /// <summary>
+    /// Continues an end-stop reversal. Returns true when this tick is spent on it; false once
+    /// the last leg is reached (tracking takes over on the same tick) or the reversal is abandoned.
+    /// </summary>
+    private bool AdvanceReversal(RotatorSettings settings, double skyElevationDeg)
+    {
+        if (_reversal is not { } plan)
+            return false;
+        if (_rotator is null)
+        {
+            _reversal = null;
+            return false;
+        }
+
+        var commandEl = CommandElevation(settings, skyElevationDeg);
+        var legAz = plan.WaypointsDeg[_reversalLeg];
+        if (_latestPoll.Azimuth is { } polled
+            && RotatorAzimuthPlanner.CompassSeparationDeg(polled, legAz) <= Math.Max(settings.MovementThresholdDeg, 2))
+        {
+            _reversalLeg++;
+            if (_reversalLeg >= plan.WaypointsDeg.Count)
+            {
+                RotatorTrace.Event($"End-stop reversal complete at az {Show(polled)}. Tracking again.");
+                _reversal = null;
+                return false;
+            }
+
+            return SendReversalLeg(settings, commandEl, startLeg: true);
+        }
+
+        var legDistance = RotatorAzimuthPlanner.CompassSeparationDeg(_reversalLegStartAz, legAz);
+        var allowed = AzimuthReversalPlanner.SlewSeconds(legDistance, settings.SlewRateDegPerSec) * 2 + 5;
+        if (UtcNow() >= _reversalLegSentUtc.AddSeconds(allowed))
+        {
+            RotatorTrace.Event(
+                $"End-stop reversal abandoned: az {legAz:0.#} not reached within {allowed:0} s (polled az {Show(_latestPoll.Azimuth)}). Check the slew rate setting.");
+            _reversal = null;
+            return false;
+        }
+
+        if (_lastElevation is not { } lastEl || Math.Abs(commandEl - lastEl) >= settings.MovementThresholdDeg)
+            return SendReversalLeg(settings, commandEl, startLeg: false);
+        return true;
+    }
+
+    private bool SendReversalLeg(RotatorSettings settings, double commandEl, bool startLeg)
+    {
+        if (_reversal is not { } plan || _rotator is null)
+            return false;
+
+        var az = plan.WaypointsDeg[_reversalLeg];
+        if (!AllowAzimuth(az))
+        {
+            RotatorTrace.Event($"End-stop reversal abandoned: the end-stop guard refused leg az {az:0.#}.");
+            _reversal = null;
+            return false;
+        }
+
+        if (startLeg)
+        {
+            _reversalLegStartAz = _latestPoll.Azimuth ?? _lastKnownAzimuth ?? az;
+            _reversalLegSentUtc = UtcNow();
+        }
+
+        _displayCommandedAzimuth = (int)Math.Round(az);
+        _displayCommandedElevation = settings.IsAzimuthOnly ? null : (int)Math.Round(commandEl);
+        _displayCompassAzimuth = (int)Math.Round(RotatorAzimuthPlanner.Normalize360(az - settings.AzimuthOffsetDeg));
+
+        try
+        {
+            if (RotatorTrace.IsActive)
+            {
+                RotatorTrace.Event(
+                    $"End-stop reversal leg {_reversalLeg + 1} of {plan.WaypointsDeg.Count} to az {az:0.#} el {commandEl:0.#} (polled az {Show(_latestPoll.Azimuth)} el {Show(_latestPoll.Elevation)})");
+            }
+
+            _rotator.SetPosition(az, commandEl, settings);
+            _endStopGuard.Sent(az, _latestPoll.Azimuth);
+            RememberSlewTarget(az, commandEl, settings);
+            _parked = false;
+            PollPosition();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            RotatorTrace.Event($"End-stop reversal failed: {ex.GetType().Name}: {ex.Message}");
+            Log.Warning(ex, "Rotator end-stop reversal failed at Az={Az} El={El}", az, commandEl);
+            TearDownRotator();
+            return false;
+        }
+    }
+
+    private IReadOnlyList<PassProfilePoint>? ReversalProfile()
+    {
+        if (ReversalProfileForTests is { } points)
+            return points;
+        if (_propagator is null
+            || _activePassInfo is not { } pass
+            || _cachedTarget?.NoradId is not { } noradId
+            || !string.Equals(pass.NoradId, noradId, StringComparison.Ordinal))
+            return null;
+
+        var site = _settingsService?.Current.GroundStation ?? new GroundStation();
+        try
+        {
+            return PassProfileBuilder.Build(pass, noradId, site, _propagator)?.Points;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "End-stop reversal: pass profile build failed");
+            return null;
+        }
+    }
+
+    private void CancelReversal(string reason)
+    {
+        if (_reversal is null)
+            return;
+
+        _reversal = null;
+        RotatorTrace.Event($"End-stop reversal cancelled: {reason}.");
+    }
+
+    /// <summary>The satellite is below track start or gone: the next pass may reverse again.</summary>
+    private void EndPassReversal()
+    {
+        CancelReversal("the pass ended");
+        _reversalSpent = false;
     }
 
     private void TryPark(RotatorSettings settings, bool afterPass = false, bool force = false)

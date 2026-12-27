@@ -3894,6 +3894,15 @@ Die Anzeige zeigt Sollwerte, keine ausgelesenen Frequenzen. Die Nachführung kan
   <data name="Settings.Rotator.AzimuthEndStopNote">
     <value>Kompassrichtung am mechanischen Anschlag bei Drehung gegen den Uhrzeigersinn (0° Nord, 180° Süd). Dies ist kein Kalibrierungsversatz.</value>
   </data>
+  <data name="Rotator.EndStopReversing">
+    <value>Anschlag erreicht. Die Antenne dreht den langen Weg herum, um den Satelliten wieder aufzunehmen.</value>
+  </data>
+  <data name="Settings.Rotator.ReverseAtEndStop">
+    <value>Am Anschlag während eines Überflugs umkehren</value>
+  </data>
+  <data name="Settings.Rotator.ReverseAtEndStopNote">
+    <value>Wenn ein Überflug die Anschlagrichtung kreuzt, den langen Weg herum drehen und den Satelliten wieder aufnehmen. Erfordert Positionsrückmeldung und die richtige Drehgeschwindigkeit. Während die Antenne dreht, geht ein Teil des Überflugs verloren.</value>
+  </data>
   <data name="Settings.Rotator.NetworkNoteRotCtlTcp">
     <value>OscarWatch verbindet sich als TCP-Client mit rotctld-Befehlen (p / P / S), standardmäßig auf Port 4533. Dies deckt nur Position, Bewegung und Stopp ab — keine Hamlib-Backend-Konfiguration oder Funkgerätesteuerung.</value>
   </data>

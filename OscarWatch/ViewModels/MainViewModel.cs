@@ -164,6 +164,9 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     private bool _isRotatorEndStopHeld;
 
     [ObservableProperty]
+    private bool _isRotatorEndStopReversing;
+
+    [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ParkRotatorCommand))]
     [NotifyPropertyChangedFor(nameof(RotatorParkButtonText))]
     private bool _isRotatorParked;
@@ -2378,6 +2381,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         ShowRotatorElevation = !_settings.Current.Rotator.IsAzimuthOnly;
         var status = _rotator.GetPositionStatus();
         IsRotatorEndStopHeld = status.IsEndStopHeld;
+        IsRotatorEndStopReversing = status.IsEndStopReversing;
         _openManualRotator?.ApplyStatus(status);
         RotatorAzimuthText = FormatRotatorAzimuthText(status);
         RotatorElevationText = FormatRotatorElevationText(status);

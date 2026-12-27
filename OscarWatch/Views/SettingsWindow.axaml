@@ -1577,6 +1577,13 @@
                              AutomationProperties.HelpText="{loc:Localize Key=Settings.Rotator.AzimuthEndStopNote}" />
               <TextBlock Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" FontSize="12"
                          TextWrapping="Wrap" Text="{loc:Localize Key=Settings.Rotator.AzimuthEndStopNote}" />
+              <StackPanel Spacing="4" Margin="0,6,0,0" IsVisible="{Binding ShowRotatorEndStopReversal}">
+                <CheckBox Content="{loc:Localize Key=Settings.Rotator.ReverseAtEndStop}"
+                          IsChecked="{Binding RotatorReverseAtAzimuthEndStop, Mode=TwoWay}"
+                          AutomationProperties.HelpText="{loc:Localize Key=Settings.Rotator.ReverseAtEndStopNote}" />
+                <TextBlock Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" FontSize="12"
+                           TextWrapping="Wrap" Text="{loc:Localize Key=Settings.Rotator.ReverseAtEndStopNote}" />
+              </StackPanel>
             </StackPanel>
             <CheckBox Content="{loc:Localize Key=Settings.Rotator.SmartAzimuth}"
                       IsChecked="{Binding RotatorSmartAzimuth450Active, Mode=TwoWay}"
