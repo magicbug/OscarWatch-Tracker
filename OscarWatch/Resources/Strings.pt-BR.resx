@@ -2962,6 +2962,21 @@ Continuar?</value>
   <data name="Freq.PassbandTrimCleared">
     <value>Ajuste de passband limpo e aplicado aos offsets do painel.</value>
   </data>
+  <data name="Freq.StyleOffsetTitle">
+    <value>{0}: mudar para {1}</value>
+  </data>
+  <data name="Freq.StyleOffsetHint">
+    <value>Tom de CW: {0} Hz. Escolha os offsets a usar. Os valores salvos não serão alterados.</value>
+  </data>
+  <data name="Freq.StyleOffsetStored">
+    <value>Usar offsets salvos</value>
+  </data>
+  <data name="Freq.StyleOffsetCarry">
+    <value>Transferir os atuais</value>
+  </data>
+  <data name="Freq.StyleOffsetLimit">
+    <value>Não é possível transferir offsets fora de ±{0} kHz.</value>
+  </data>
   <data name="Freq.Voice">
     <value>Voz</value>
   </data>

@@ -2962,6 +2962,21 @@ Continuare?</value>
   <data name="Freq.PassbandTrimCleared">
     <value>Regolazione fine della banda passante azzerata e applicata agli offset del pannello.</value>
   </data>
+  <data name="Freq.StyleOffsetTitle">
+    <value>{0}: passa a {1}</value>
+  </data>
+  <data name="Freq.StyleOffsetHint">
+    <value>Tono CW: {0} Hz. Scegli gli offset da usare. I valori salvati non verranno modificati.</value>
+  </data>
+  <data name="Freq.StyleOffsetStored">
+    <value>Usa offset salvati</value>
+  </data>
+  <data name="Freq.StyleOffsetCarry">
+    <value>Riporta offset attuali</value>
+  </data>
+  <data name="Freq.StyleOffsetLimit">
+    <value>Non è possibile riportare offset oltre ±{0} kHz.</value>
+  </data>
   <data name="Freq.Voice">
     <value>Voce</value>
   </data>

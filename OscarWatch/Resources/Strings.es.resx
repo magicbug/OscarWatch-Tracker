@@ -2962,6 +2962,21 @@ Duración: {4}</value>
   <data name="Freq.PassbandTrimCleared">
     <value>Recorte de pasabanda borrado y aplicado a los desplazamientos del panel.</value>
   </data>
+  <data name="Freq.StyleOffsetTitle">
+    <value>{0}: cambiar a {1}</value>
+  </data>
+  <data name="Freq.StyleOffsetHint">
+    <value>Tono de CW: {0} Hz. Elige los desplazamientos que quieres usar. Los valores guardados no cambiarán.</value>
+  </data>
+  <data name="Freq.StyleOffsetStored">
+    <value>Usar los guardados</value>
+  </data>
+  <data name="Freq.StyleOffsetCarry">
+    <value>Trasladar los actuales</value>
+  </data>
+  <data name="Freq.StyleOffsetLimit">
+    <value>No se pueden trasladar desplazamientos fuera de ±{0} kHz.</value>
+  </data>
   <data name="Freq.Voice">
     <value>Voz</value>
   </data>

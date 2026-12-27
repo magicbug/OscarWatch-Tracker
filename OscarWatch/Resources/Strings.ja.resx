@@ -1195,6 +1195,21 @@ LOS: {2} UTC
   <data name="Freq.PassbandTrimCleared">
     <value>パスバンド調整をクリアし、パネルオフセットに反映しました。</value>
   </data>
+  <data name="Freq.StyleOffsetTitle">
+    <value>{0}：{1} に切り替え</value>
+  </data>
+  <data name="Freq.StyleOffsetHint">
+    <value>CWピッチ：{0} Hz。使用するオフセットを選択してください。保存済みの値は変更されません。</value>
+  </data>
+  <data name="Freq.StyleOffsetStored">
+    <value>保存済みの値を使用</value>
+  </data>
+  <data name="Freq.StyleOffsetCarry">
+    <value>現在の値を引き継ぐ</value>
+  </data>
+  <data name="Freq.StyleOffsetLimit">
+    <value>±{0} kHz を超えるオフセットは引き継げません。</value>
+  </data>
   <data name="Freq.Voice">
     <value>音声</value>
   </data>

@@ -2962,6 +2962,21 @@ Continue?</value>
   <data name="Freq.PassbandTrimCleared">
     <value>Passband trim cleared and applied to panel offsets.</value>
   </data>
+  <data name="Freq.StyleOffsetTitle">
+    <value>{0}: switch to {1}</value>
+  </data>
+  <data name="Freq.StyleOffsetHint">
+    <value>CW pitch: {0} Hz. Choose which offsets to use. Neither choice changes your saved offsets.</value>
+  </data>
+  <data name="Freq.StyleOffsetStored">
+    <value>Use saved offsets</value>
+  </data>
+  <data name="Freq.StyleOffsetCarry">
+    <value>Carry live offsets</value>
+  </data>
+  <data name="Freq.StyleOffsetLimit">
+    <value>Cannot carry offsets beyond ±{0} kHz.</value>
+  </data>
   <data name="Freq.Voice">
     <value>Voice</value>
   </data>

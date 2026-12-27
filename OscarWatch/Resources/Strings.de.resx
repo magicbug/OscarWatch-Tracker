@@ -2962,6 +2962,21 @@ Fortfahren?</value>
   <data name="Freq.PassbandTrimCleared">
     <value>Passband-Abgleich gelöscht und auf Panel-Offsets angewendet.</value>
   </data>
+  <data name="Freq.StyleOffsetTitle">
+    <value>{0}: zu {1} wechseln</value>
+  </data>
+  <data name="Freq.StyleOffsetHint">
+    <value>CW-Tonhöhe: {0} Hz. Wählen Sie die Offsets für den Wechsel. Gespeicherte Werte bleiben unverändert.</value>
+  </data>
+  <data name="Freq.StyleOffsetStored">
+    <value>Gespeicherte Offsets</value>
+  </data>
+  <data name="Freq.StyleOffsetCarry">
+    <value>Aktuelle übernehmen</value>
+  </data>
+  <data name="Freq.StyleOffsetLimit">
+    <value>Offsets außerhalb von ±{0} kHz können nicht übernommen werden.</value>
+  </data>
   <data name="Freq.Voice">
     <value>Sprache</value>
   </data>

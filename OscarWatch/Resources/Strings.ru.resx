@@ -2962,6 +2962,21 @@ LOS: {2}
   <data name="Freq.PassbandTrimCleared">
     <value>Подстройка полосы сброшена и внесена в смещения панели.</value>
   </data>
+  <data name="Freq.StyleOffsetTitle">
+    <value>{0}: переход в режим {1}</value>
+  </data>
+  <data name="Freq.StyleOffsetHint">
+    <value>Тон CW: {0} Гц. Выберите смещения. Сохранённые значения не изменятся.</value>
+  </data>
+  <data name="Freq.StyleOffsetStored">
+    <value>Взять сохранённые</value>
+  </data>
+  <data name="Freq.StyleOffsetCarry">
+    <value>Перенести текущие</value>
+  </data>
+  <data name="Freq.StyleOffsetLimit">
+    <value>Нельзя перенести смещения за пределами ±{0} кГц.</value>
+  </data>
   <data name="Freq.Voice">
     <value>Голос</value>
   </data>

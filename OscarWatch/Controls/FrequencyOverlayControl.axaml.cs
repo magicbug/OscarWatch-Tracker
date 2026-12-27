@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using System.Threading;
 using OscarWatch.ViewModels;
+using OscarWatch.Views;
 
 namespace OscarWatch.Controls;
 
@@ -150,6 +151,8 @@ public partial class FrequencyOverlayControl : UserControl
     {
       _subscribedVm.OverlayLayoutChanged -= OnOverlayLayoutChanged;
       _subscribedVm.PropertyChanged -= OnViewModelPropertyChanged;
+      if (_subscribedVm.ChooseStyleOffsetsAsync == ChooseStyleOffsetsAsync)
+        _subscribedVm.ChooseStyleOffsetsAsync = null;
     }
 
     _subscribedVm = vm;
@@ -157,8 +160,14 @@ public partial class FrequencyOverlayControl : UserControl
     {
       vm.OverlayLayoutChanged += OnOverlayLayoutChanged;
       vm.PropertyChanged += OnViewModelPropertyChanged;
+      vm.ChooseStyleOffsetsAsync = ChooseStyleOffsetsAsync;
     }
   }
+
+  private Task<StyleOffsetChoice> ChooseStyleOffsetsAsync(StyleOffsetPrompt prompt) =>
+    _hostWindow is { } owner
+      ? StyleOffsetDialog.ShowAsync(owner, prompt)
+      : Task.FromResult(StyleOffsetChoice.Cancel);
 
   private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
   {

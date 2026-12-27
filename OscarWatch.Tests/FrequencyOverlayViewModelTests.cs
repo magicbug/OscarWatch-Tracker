@@ -386,6 +386,130 @@ public class FrequencyOverlayViewModelTests
     }
 
     [Fact]
+    public async Task Carry_live_pair_previews_both_presets_and_switches_once_without_saving_either()
+    {
+        const string type = "SSB Transponder";
+        var settings = new TestSettingsService();
+        settings.Current.QsoLogbook.CwKeyer.AlignTargetPitchHz = 550;
+        var selection = new SatelliteFrequencySelection();
+        settings.Current.FrequencySelections["RS-44"] = selection;
+        selection.SetOffsetsForMode(type, transmitOffsetKHz: -0.3, receiveOffsetKHz: 1);
+        selection.SetReceiveOffsetForMode(type, -1.5, true);
+        selection.SetTransmitOffsetForMode(type, 2.1, true);
+        var vm = CreateRs44ViewModel(settings);
+        vm.ReceiveOffsetKHz = 1.25;
+        vm.IsTransmitOffsetSelected = true;
+        vm.TransmitOffsetKHz = -0.45;
+        var updates = new List<(bool Reinit, bool Cw, double Rx, double Tx)>();
+        vm.OffsetsChanged += (_, reinit) => updates.Add((reinit, vm.IsCwUplink, vm.ReceiveOffsetKHz, vm.TransmitOffsetKHz));
+        vm.ChooseStyleOffsetsAsync = prompt =>
+        {
+            Assert.True(prompt.ToCw);
+            Assert.False(vm.IsCwUplink);
+            Assert.Empty(updates);
+            Assert.Equal(550, prompt.PitchHz);
+            Assert.Equal(new OperatingStyleOffsets(-1.5, 2.1), prompt.Stored);
+            Assert.Equal(new OperatingStyleOffsets(1.8, -1), prompt.Carried);
+            return Task.FromResult(StyleOffsetChoice.Carry);
+        };
+
+        await vm.SelectCwOperatingStyleCommand.ExecuteAsync(null);
+        Assert.Equal((true, true, 1.8, -1.0), Assert.Single(updates));
+        Assert.Equal(-1, vm.ActiveOffsetKHz);
+        Assert.True(selection.GetCwUplinkForMode(type));
+
+        vm.ChooseStyleOffsetsAsync = prompt =>
+        {
+            Assert.False(prompt.ToCw);
+            Assert.Equal(new OperatingStyleOffsets(1, -0.3), prompt.Stored);
+            return Task.FromResult(StyleOffsetChoice.Carry);
+        };
+        await vm.ToggleCwUplinkCommand.ExecuteAsync(null);
+        Assert.False(vm.IsCwUplink);
+        Assert.Equal(1.25, vm.ReceiveOffsetKHz, 6);
+        Assert.Equal(-0.45, vm.TransmitOffsetKHz, 6);
+        Assert.Equal(2, updates.Count);
+        Assert.Equal((-0.3, 1.0), selection.GetOffsetsForMode(type));
+        Assert.Equal(-1.5, selection.GetReceiveOffsetForMode(type, true));
+        Assert.Equal(2.1, selection.GetTransmitOffsetForMode(type, true));
+    }
+
+    [Fact]
+    public async Task Cancel_preserves_live_edits_and_stored_choice_uses_destination_including_voice_fallback()
+    {
+        var settings = new TestSettingsService();
+        var vm = CreateRs44ViewModel(settings);
+        var selection = settings.Current.FrequencySelections["RS-44"];
+        selection.SetReceiveOffsetForMode("SSB Transponder", 1.5, false);
+        selection.SetTransmitOffsetForMode("SSB Transponder", -0.8, true);
+        vm.ReceiveOffsetKHz = 0.4;
+        var writes = 0;
+        vm.OffsetsChanged += (_, _) => writes++;
+        vm.ChooseStyleOffsetsAsync = _ => Task.FromResult(StyleOffsetChoice.Cancel);
+        await vm.ToggleCwUplinkCommand.ExecuteAsync(null);
+        Assert.False(vm.IsCwUplink);
+        Assert.Equal(0.4, vm.ReceiveOffsetKHz);
+        Assert.Equal(0, writes);
+
+        vm.ChooseStyleOffsetsAsync = prompt =>
+        {
+            Assert.Equal(new OperatingStyleOffsets(1.5, -0.8), prompt.Stored);
+            return Task.FromResult(StyleOffsetChoice.Stored);
+        };
+        await vm.ToggleCwUplinkCommand.ExecuteAsync(null);
+        Assert.True(vm.IsCwUplink);
+        Assert.Equal(1.5, vm.ReceiveOffsetKHz);
+        Assert.Equal(-0.8, vm.TransmitOffsetKHz);
+        Assert.Equal(1, writes);
+    }
+
+    [Fact]
+    public async Task No_prompt_for_unchanged_offsets_identical_results_or_remote_selection()
+    {
+        var settings = new TestSettingsService();
+        var vm = CreateRs44ViewModel(settings);
+        vm.ChooseStyleOffsetsAsync = _ => throw new InvalidOperationException("Unexpected offset prompt.");
+        await vm.SelectCwOperatingStyleCommand.ExecuteAsync(null);
+        Assert.True(vm.IsCwUplink);
+        vm.ReceiveOffsetKHz = 0.7;
+        vm.TransmitOffsetKHz = -0.7;
+        await vm.SelectVoiceOperatingStyleCommand.ExecuteAsync(null);
+        Assert.False(vm.IsCwUplink);
+        Assert.Equal(0, vm.ReceiveOffsetKHz);
+        vm.ReceiveOffsetKHz = 1.2;
+        vm.SetCwUplink(true);
+        Assert.True(vm.IsCwUplink);
+        Assert.Equal(0, vm.ReceiveOffsetKHz);
+    }
+
+    [Fact]
+    public async Task Cannot_carry_a_pair_outside_the_offset_controls_or_into_another_mode()
+    {
+        var vm = CreateRs44ViewModel(new TestSettingsService());
+        vm.TransmitOffsetKHz = -19.9;
+        vm.ChooseStyleOffsetsAsync = prompt =>
+        {
+            Assert.False(prompt.CanCarry);
+            return Task.FromResult(StyleOffsetChoice.Carry);
+        };
+        await vm.SelectCwOperatingStyleCommand.ExecuteAsync(null);
+        Assert.False(vm.IsCwUplink);
+        Assert.Equal(-19.9, vm.TransmitOffsetKHz);
+
+        vm.TransmitOffsetKHz = -0.1;
+        var decision = new TaskCompletionSource<StyleOffsetChoice>();
+        vm.ChooseStyleOffsetsAsync = _ => decision.Task;
+        var pending = vm.SelectCwOperatingStyleCommand.ExecuteAsync(null);
+        Assert.False(pending.IsCompleted);
+        vm.SelectedMode = vm.AvailableModes.First(m => m.Type == "FT4");
+        decision.SetResult(StyleOffsetChoice.Carry);
+        await pending;
+        Assert.False(vm.IsCwUplink);
+        Assert.Equal(0, vm.TransmitOffsetKHz);
+        Assert.Equal(0, vm.ReceiveOffsetKHz);
+    }
+
+    [Fact]
     public void Cw_operating_style_uses_separate_stored_receive_offset()
     {
         var settings = new TestSettingsService();

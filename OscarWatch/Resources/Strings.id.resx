@@ -2962,6 +2962,21 @@ Lanjutkan?</value>
   <data name="Freq.PassbandTrimCleared">
     <value>Trim passband dihapus dan diterapkan ke offset panel.</value>
   </data>
+  <data name="Freq.StyleOffsetTitle">
+    <value>{0}: beralih ke {1}</value>
+  </data>
+  <data name="Freq.StyleOffsetHint">
+    <value>Nada CW: {0} Hz. Pilih offset yang akan digunakan. Offset tersimpan tidak akan berubah.</value>
+  </data>
+  <data name="Freq.StyleOffsetStored">
+    <value>Pakai offset tersimpan</value>
+  </data>
+  <data name="Freq.StyleOffsetCarry">
+    <value>Bawa offset saat ini</value>
+  </data>
+  <data name="Freq.StyleOffsetLimit">
+    <value>Offset di luar ±{0} kHz tidak dapat dibawa.</value>
+  </data>
   <data name="Freq.Voice">
     <value>Suara</value>
   </data>

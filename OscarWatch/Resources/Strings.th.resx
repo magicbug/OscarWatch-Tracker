@@ -2962,6 +2962,21 @@ LOS: {2}
   <data name="Freq.PassbandTrimCleared">
     <value>ล้างการปรับพาสแบนด์แล้ว และนำไปใช้ออฟเซ็ตบนแผงแล้ว</value>
   </data>
+  <data name="Freq.StyleOffsetTitle">
+    <value>{0}: เปลี่ยนเป็น {1}</value>
+  </data>
+  <data name="Freq.StyleOffsetHint">
+    <value>ระดับเสียง CW: {0} Hz เลือกค่าออฟเซ็ตที่ต้องการใช้ ค่าที่บันทึกไว้จะไม่เปลี่ยนแปลง</value>
+  </data>
+  <data name="Freq.StyleOffsetStored">
+    <value>ใช้ค่าที่บันทึกไว้</value>
+  </data>
+  <data name="Freq.StyleOffsetCarry">
+    <value>ใช้ค่าปัจจุบันต่อ</value>
+  </data>
+  <data name="Freq.StyleOffsetLimit">
+    <value>ไม่สามารถใช้ค่าออฟเซ็ตที่เกิน ±{0} kHz ต่อได้</value>
+  </data>
   <data name="Freq.Voice">
     <value>เสียงพูด</value>
   </data>

@@ -3,6 +3,7 @@ using Avalonia;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OscarWatch.Core.Cloudlog;
+using OscarWatch.Core.Cw;
 using OscarWatch.Core.Display;
 using OscarWatch.Core.Ft4;
 using OscarWatch.Core.Models;
@@ -12,6 +13,16 @@ using OscarWatch.Core.Services;
 using OscarWatch.Localization;
 
 namespace OscarWatch.ViewModels;
+
+internal enum StyleOffsetChoice { Cancel, Stored, Carry }
+
+internal sealed record StyleOffsetPrompt(
+    string Satellite, bool ToCw, int PitchHz, OperatingStyleOffsets Stored, OperatingStyleOffsets Carried)
+{
+    public bool CanCarry =>
+        Carried.RxKHz is >= FrequencyOverlayViewModel.OffsetMinKHz and <= FrequencyOverlayViewModel.OffsetMaxKHz
+        && Carried.TxKHz is >= FrequencyOverlayViewModel.OffsetMinKHz and <= FrequencyOverlayViewModel.OffsetMaxKHz;
+}
 
 /// <summary>Snapshot of the live and persisted CW TX offset before automatic uplink alignment.</summary>
 public sealed record CwTxTrimSnapshot(
@@ -200,8 +211,15 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
     [ObservableProperty]
     private bool _showOperatingStyleRow;
 
-    [ObservableProperty]
     private bool _isCwUplink;
+    public bool IsCwUplink
+    {
+        get => _isCwUplink;
+        private set => SetProperty(ref _isCwUplink, value);
+    }
+
+    internal Func<StyleOffsetPrompt, Task<StyleOffsetChoice>>? ChooseStyleOffsetsAsync { get; set; }
+    private bool _choosingStyleOffsets;
 
     [ObservableProperty]
     private DopplerStrategy _dopplerStrategy = DopplerStrategy.Full;
@@ -586,13 +604,13 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void SelectVoiceOperatingStyle() => SetCwUplink(false);
+    private Task SelectVoiceOperatingStyleAsync() => ChangeOperatingStyleAsync(false);
 
     [RelayCommand]
-    private void SelectCwOperatingStyle() => SetCwUplink(true);
+    private Task SelectCwOperatingStyleAsync() => ChangeOperatingStyleAsync(true);
 
     [RelayCommand]
-    private void ToggleCwUplink() => SetCwUplink(!IsCwUplink);
+    private Task ToggleCwUplinkAsync() => ChangeOperatingStyleAsync(!IsCwUplink);
 
     [RelayCommand]
     private void SelectFullDoppler() => SetDopplerStrategy(DopplerStrategy.Full);
@@ -707,12 +725,59 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         DopplerStrategy = strategy;
     }
 
-    public void SetCwUplink(bool cwUplink)
+    // Remote Link selects the stored pair directly. Only local operator commands can ask.
+    public void SetCwUplink(bool cwUplink) => ApplyOperatingStyle(cwUplink, null);
+
+    private async Task ChangeOperatingStyleAsync(bool toCw)
     {
-        if (!ShowOperatingStyleRow || IsCwUplink == cwUplink)
+        if (_choosingStyleOffsets || !ShowOperatingStyleRow || IsMoonMode || IsCwUplink == toCw
+            || IsPttKeyed || PttBlocked || SelectedMode is not { } mode)
             return;
 
-        IsCwUplink = cwUplink;
+        var choose = ChooseStyleOffsetsAsync;
+        var prompt = BuildStyleOffsetPrompt(mode, toCw);
+        if (choose is null || prompt is null)
+        {
+            SetCwUplink(toCw);
+            return;
+        }
+
+        var noradId = _currentNoradId;
+        _choosingStyleOffsets = true;
+        try
+        {
+            var choice = await choose(prompt);
+            // Tracking and Remote Link can change the selection while the dialogue is open.
+            if (choice == StyleOffsetChoice.Cancel || IsPttKeyed || PttBlocked || IsMoonMode
+                || SelectedMode != mode || _currentNoradId != noradId || IsCwUplink == toCw
+                || ChooseStyleOffsetsAsync != choose || BuildStyleOffsetPrompt(mode, toCw) != prompt)
+                return;
+
+            if (choice == StyleOffsetChoice.Stored)
+                SetCwUplink(toCw);
+            else if (choice == StyleOffsetChoice.Carry && prompt.CanCarry)
+                ApplyOperatingStyle(toCw, prompt.Carried);
+        }
+        finally
+        {
+            _choosingStyleOffsets = false;
+        }
+    }
+
+    private StyleOffsetPrompt? BuildStyleOffsetPrompt(SatelliteTransponderMode mode, bool toCw)
+    {
+        if (!DopplerFrequencyCalculator.SupportsTwoWayDoppler(mode))
+            return null;
+
+        var selection = GetOrCreateSelection();
+        var live = new OperatingStyleOffsets(ReceiveOffsetKHz, TransmitOffsetKHz);
+        if (live.Matches(StoredOffsets(selection, mode.Type, IsCwUplink)))
+            return null;
+
+        var pitch = CwKeyerSettings.ClampAlignTargetPitchHz(_settings.Current.QsoLogbook.CwKeyer.AlignTargetPitchHz);
+        var carried = TransponderOperatingModes.CarryOffsets(mode, live, toCw, CwKeepSidebandDownlink, pitch);
+        var stored = StoredOffsets(selection, mode.Type, toCw);
+        return carried.Matches(stored) ? null : new StyleOffsetPrompt(SatelliteName, toCw, pitch, stored, carried);
     }
 
     partial void OnIsCollapsedChanged(bool value)
@@ -1803,7 +1868,10 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         return entry?.Name ?? tleName.Trim();
     }
 
-    private void ApplyOffsetsForSelectedMode()
+    private static OperatingStyleOffsets StoredOffsets(SatelliteFrequencySelection selection, string type, bool cw) =>
+        new(selection.GetReceiveOffsetForMode(type, cw), selection.GetTransmitOffsetForMode(type, cw));
+
+    private void ApplyOffsetsForSelectedMode(OperatingStyleOffsets? carried = null)
     {
         if (SelectedMode is null)
             return;
@@ -1812,12 +1880,9 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         try
         {
             var selection = GetOrCreateSelection();
-            ReceiveOffsetKHz = selection.GetReceiveOffsetForMode(
-                SelectedMode.Type,
-                UseCwOffsetStorage());
-            TransmitOffsetKHz = selection.GetTransmitOffsetForMode(
-                SelectedMode.Type,
-                UseCwOffsetStorage());
+            var offsets = carried ?? StoredOffsets(selection, SelectedMode.Type, UseCwOffsetStorage());
+            ReceiveOffsetKHz = offsets.RxKHz;
+            TransmitOffsetKHz = offsets.TxKHz;
             IsTransmitOffsetSelected = !IsBeaconOnly
                 && selection.GetTransmitOffsetSelectedForMode(SelectedMode.Type);
             OnPropertyChanged(nameof(ActiveOffsetKHz));
@@ -1883,14 +1948,15 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
             IsTransmitOffsetSelected = false;
     }
 
-    partial void OnIsCwUplinkChanged(bool value)
+    private void ApplyOperatingStyle(bool cwUplink, OperatingStyleOffsets? carried)
     {
-        if (_isLoadingSelection)
+        if (!ShowOperatingStyleRow || IsCwUplink == cwUplink)
             return;
 
+        IsCwUplink = cwUplink;
         UpdateOperatingStyleHint();
         NotifyOperatingStyleSelectionChanged();
-        ApplyOffsetsForSelectedMode();
+        ApplyOffsetsForSelectedMode(carried);
         PersistSelection();
         RefreshFrequencyDisplay();
         OffsetsChanged?.Invoke(this, true);

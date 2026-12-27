@@ -2962,6 +2962,21 @@
   <data name="Freq.PassbandTrimCleared">
     <value>通带微调已清除并并入面板偏移。</value>
   </data>
+  <data name="Freq.StyleOffsetTitle">
+    <value>{0}：切换到{1}</value>
+  </data>
+  <data name="Freq.StyleOffsetHint">
+    <value>CW 音调：{0} Hz。请选择要使用的频偏。两种选择都不会更改已保存的频偏。</value>
+  </data>
+  <data name="Freq.StyleOffsetStored">
+    <value>使用已保存的频偏</value>
+  </data>
+  <data name="Freq.StyleOffsetCarry">
+    <value>沿用当前频偏</value>
+  </data>
+  <data name="Freq.StyleOffsetLimit">
+    <value>无法沿用超出 ±{0} kHz 范围的频偏。</value>
+  </data>
   <data name="Freq.Voice">
     <value>话音</value>
   </data>

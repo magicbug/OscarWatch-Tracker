@@ -6,6 +6,27 @@ namespace OscarWatch.Tests;
 
 public class TransponderOperatingModesTests
 {
+    [Theory]
+    [InlineData("USB", "NOR", false, 0.7, 0.7)]
+    [InlineData("USB", "REV", false, 0.7, -0.7)]
+    [InlineData("LSB", "NOR", false, -0.7, -0.7)]
+    [InlineData("LSB", "REV", false, -0.7, 0.7)]
+    [InlineData("USB", "REV", true, 0, -0.7)]
+    [InlineData("LSB", "NOR", true, 0, -0.7)]
+    public void Pitch_shift_follows_sideband_and_inversion_and_round_trips(
+        string downlink, string sense, bool keepSideband, double rxDelta, double txDelta)
+    {
+        var mode = new SatelliteTransponderMode { DownlinkMode = downlink, Doppler = sense };
+        var voice = new OperatingStyleOffsets(1.24, -0.38);
+        var cw = TransponderOperatingModes.CarryOffsets(mode, voice, true, keepSideband, 700);
+        Assert.Equal(voice.RxKHz + rxDelta, cw.RxKHz, 9);
+        Assert.Equal(voice.TxKHz + txDelta, cw.TxKHz, 9);
+
+        var back = TransponderOperatingModes.CarryOffsets(mode, cw, false, keepSideband, 700);
+        Assert.Equal(voice.RxKHz, back.RxKHz, 9);
+        Assert.Equal(voice.TxKHz, back.TxKHz, 9);
+    }
+
     [Fact]
     public void SupportsCwUplinkToggle_true_for_linear_voice_not_fm_or_beacon()
     {
