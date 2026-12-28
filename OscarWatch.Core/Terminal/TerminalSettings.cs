@@ -300,11 +300,18 @@ public sealed class TerminalSettings
     public List<TerminalSatelliteProfileSettings> SatelliteProfiles { get; set; } = [];
     public List<TerminalMacro> Macros { get; set; } = DefaultMacros();
 
+    /// <summary>Callsigns (or wildcards such as <c>VK*</c>) to highlight as WATCH in Terminal.</summary>
+    public List<TerminalWatchEntry> WatchList { get; set; } = [];
+
+    /// <summary>Play a sound when a watched station is first heard in a pass.</summary>
+    public bool WatchAlertSound { get; set; }
+
     /// <summary>Message log highlight colours (hex). Each kind also shows a text tag.</summary>
     public string ToMeColour { get; set; } = "#FFF59D";
     public string CqColour { get; set; } = "#F8BBD0";
     public string MyTxColour { get; set; } = "#FFCC80";
     public string MyDigipeatedColour { get; set; } = "#FFAB91";
+    public string WatchColour { get; set; } = "#B3E5FC";
 
     public bool AutoLog { get; set; } = true;
     public bool ScrollToLastLine { get; set; } = true;
@@ -433,6 +440,10 @@ public sealed class TerminalSettings
             m.Text ??= "";
         }
 
+        WatchList = TerminalWatchList.NormaliseEntries(WatchList);
+        if (string.IsNullOrWhiteSpace(WatchColour))
+            WatchColour = new TerminalSettings().WatchColour;
+
         TxDelaySeconds = Math.Clamp(TxDelaySeconds, 0, 60);
         ModemTxDelayMs = Math.Clamp(ModemTxDelayMs, 0, MaxModemTimingMs);
         ModemTxTailMs = Math.Clamp(ModemTxTailMs, 0, MaxModemTimingMs);
@@ -479,6 +490,29 @@ public sealed class TerminalSettings
     /// <summary>Older settings files have no value (0) for newer sizes, so those fall back to the default.</summary>
     public static int ClampFontSize(int size, int fallback) =>
         size <= 0 ? fallback : Math.Clamp(size, MinFontSize, MaxFontSize);
+
+    /// <summary>
+    /// Modem, callsign and APRS-IS fields that need a reconnect. Watch list, colours, macros and fonts
+    /// are not included, so those can apply without dropping the modem.
+    /// </summary>
+    public string ConnectionFingerprint()
+    {
+        var b = BuiltIn;
+        var a = AprsIs;
+        return string.Join('|',
+            Transport,
+            Agwpe.Host, Agwpe.Port, Agwpe.RadioPort,
+            KissTcp.Host, KissTcp.Port,
+            KissSerial.PortName, KissSerial.BaudRate,
+            Kiss.Port, Kiss.Persistence, Kiss.SlotTimeMs, Kiss.FullDuplex,
+            Callsign, Ssid,
+            a.Enabled, a.Server, a.Port, a.Passcode,
+            b.InputDeviceId, b.OutputDeviceId, b.TxLevel, b.TxTwistDb, b.TxLevel9600, b.RateMode, b.Duplex,
+            b.WaitForClearChannelInFullDuplex, b.Persist, b.SlotTimeMs, b.DwaitMs, b.MaxChannelWaitMs,
+            b.TurnaroundGuardMs, b.BitFix, b.Fx25Mode, b.FrequencyOffsetDecoders, b.WatchdogSeconds,
+            b.BlockTxBelowHorizon, b.PttMethod, b.PttLine, b.PttInvert, b.SeparatePttPort, b.PttLeadMs, b.PttTailMs,
+            ModemTxDelayMs, ModemTxTailMs);
+    }
 
     /// <summary>Effective callsign (Terminal override or ground station) without SSID.</summary>
     public string EffectiveCallsign(string? groundStationCallsign)

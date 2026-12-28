@@ -69,9 +69,12 @@ public sealed partial class TerminalStationRowViewModel : ObservableObject
     [ObservableProperty] private string _uhmText = "";
     [ObservableProperty] private string _markerText = "";
     [ObservableProperty] private string _loggedText = "";
+    [ObservableProperty] private string _watchNote = "";
     [ObservableProperty] private UhmMatchState _uhm;
 
-    public string AccessibleText => $"{Call} {Grid} {DistanceText} {StateText} {UhmText} {MarkerText}";
+    public string AccessibleText => string.IsNullOrEmpty(WatchNote)
+        ? $"{Call} {Grid} {DistanceText} {StateText} {UhmText} {MarkerText}"
+        : $"{Call} {Grid} {DistanceText} {StateText} {UhmText} {MarkerText} {WatchNote}";
 }
 
 public sealed partial class TerminalMacroButtonViewModel : ObservableObject

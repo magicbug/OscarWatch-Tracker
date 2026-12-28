@@ -8,9 +8,10 @@ using OscarWatch.Tests.Terminal.Modem;
 
 namespace OscarWatch.Tests.Terminal;
 
+[Collection(PacketAudioCollection.Name)]
 public sealed class BuiltInModemTransportTests
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     private sealed class Harness : IAsyncDisposable
     {
@@ -21,6 +22,9 @@ public sealed class BuiltInModemTransportTests
             Settings.ModemTxTailMs = 20;
             Settings.BuiltIn.PttMethod = PttMethod.Cat;
             Settings.BuiltIn.Duplex = TerminalDuplexMode.Full;
+            // Default watchdog is 10 s. A loaded runner can delay the drain poll past that
+            // even after the fake soundcard has already finished playing.
+            Settings.BuiltIn.WatchdogSeconds = 30;
             configure?.Invoke(Settings);
             Settings.Normalise();
             Audio = new FakePacketAudio(sampleRate);

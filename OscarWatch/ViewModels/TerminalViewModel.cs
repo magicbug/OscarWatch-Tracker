@@ -28,11 +28,14 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
     private readonly TerminalService _service;
     private readonly IQsoLogbookRepository _logbook;
     private readonly IActiveLogbookService _activeLogbook;
+    private readonly IAlertSoundService _alertSound;
     private readonly PttCrashRecovery? _pttRecovery;
     private readonly DispatcherTimer _uiTimer;
     private readonly List<TerminalMessageRowViewModel> _allRows = [];
+    private readonly TerminalWatchPassAlerts _watchAlerts = new();
     private IReadOnlySet<string> _workedCalls = new HashSet<string>(StringComparer.Ordinal);
     private IReadOnlySet<string> _workedGridFields = new HashSet<string>(StringComparer.Ordinal);
+    private string _connectionFingerprint = "";
     private bool _windowOpen;
     private bool _disposed;
     private int _changedQueued;
@@ -46,6 +49,7 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
         TerminalService service,
         IQsoLogbookRepository logbook,
         IActiveLogbookService activeLogbook,
+        IAlertSoundService alertSound,
         PttCrashRecovery? pttRecovery = null)
     {
         _settings = settings;
@@ -55,6 +59,7 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
         _service = service;
         _logbook = logbook;
         _activeLogbook = activeLogbook;
+        _alertSound = alertSound;
         _pttRecovery = pttRecovery;
 
         var terminal = _settings.Current.Terminal;
@@ -317,6 +322,7 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
     public string LegendCqBrushHex => _settings.Current.Terminal.CqColour;
     public string LegendMyTxBrushHex => _settings.Current.Terminal.MyTxColour;
     public string LegendMyDigipeatedBrushHex => _settings.Current.Terminal.MyDigipeatedColour;
+    public string LegendWatchBrushHex => _settings.Current.Terminal.WatchColour;
 
     public TerminalService Service => _service;
 
@@ -334,6 +340,7 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
             ResolveSatelliteContext();
             if (_settings.Current.Terminal.Agwpe.AutoConnect)
                 _service.Start();
+            RememberConnectionFingerprint();
             _ = RefreshWorkedSetsAsync();
             RefreshTick();
         }
@@ -354,7 +361,7 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
         _ = StopServiceAsync();
     }
 
-    /// <summary>Called after the settings window saves: macros, colours and connection may all have changed.</summary>
+    /// <summary>Called after the settings window saves: macros, colours, watch list and connection may all have changed.</summary>
     public async Task ApplySettingsAsync()
     {
         var terminal = _settings.Current.Terminal;
@@ -369,11 +376,22 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(LegendCqBrushHex));
         OnPropertyChanged(nameof(LegendMyTxBrushHex));
         OnPropertyChanged(nameof(LegendMyDigipeatedBrushHex));
+        OnPropertyChanged(nameof(LegendWatchBrushHex));
         RebuildRows();
         ResolveSatelliteContext();
-        if (_windowOpen)
+        var fingerprint = terminal.ConnectionFingerprint();
+        var reconnect = _windowOpen && _service.IsRunning && fingerprint != _connectionFingerprint;
+        _connectionFingerprint = fingerprint;
+        if (reconnect)
             await _service.RestartAsync().ConfigureAwait(true);
         RefreshTick();
+    }
+
+    private void RememberConnectionFingerprint()
+    {
+        var terminal = _settings.Current.Terminal;
+        terminal.Normalise();
+        _connectionFingerprint = terminal.ConnectionFingerprint();
     }
 
     /// <summary>Widens or narrows one table column by <paramref name="delta"/> (in unscaled pixels).</summary>
@@ -699,6 +717,7 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
         if (_service.IsRunning)
             return;
         _service.Start();
+        RememberConnectionFingerprint();
         RefreshTick();
     }
 
@@ -835,7 +854,11 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
     }
 
     private void OnMessageAdded(TerminalLogEntry entry) =>
-        Dispatcher.UIThread.Post(() => AddRow(entry));
+        Dispatcher.UIThread.Post(() =>
+        {
+            AddRow(entry);
+            MaybeAlertWatch(entry);
+        });
 
     private void AddRow(TerminalLogEntry entry)
     {
@@ -884,6 +907,9 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
             TerminalMessageKind.Beacon => ("Terminal.Tag.Beacon", null),
             _ => ("Terminal.Tag.Normal", null),
         };
+        var watched = TerminalWatchList.Match(entry.From, t.WatchList) is not null;
+        if (TerminalWatchList.ShowsWatchTag(entry.Kind, watched))
+            (tagKey, hex) = ("Terminal.Tag.Watch", t.WatchColour);
         Color? colour = !string.IsNullOrWhiteSpace(hex) && Color.TryParse(hex.Trim(), out var c) && c.A > 0 ? c : null;
         var micE = entry.MicEStatus is { } status and not AprsMicEStatus.OffDuty
             ? _l.Get("Terminal.MicE." + status)
@@ -1261,9 +1287,21 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
         };
         row.LoggedText = s.Logged ? _l.Get("Terminal.Logged.Yes") : "";
         row.MarkerText = MarkerFor(s);
+        var watch = TerminalWatchList.Match(s.Call, _settings.Current.Terminal.WatchList);
+        row.WatchNote = watch?.Note ?? "";
     }
 
     private string MarkerFor(TerminalStationSnapshot s)
+    {
+        var worked = WorkedMarker(s);
+        if (TerminalWatchList.Match(s.Call, _settings.Current.Terminal.WatchList) is null)
+            return worked;
+        return string.IsNullOrEmpty(worked)
+            ? _l.Get("Terminal.Marker.Watch")
+            : _l.Get("Terminal.Marker.WatchAnd", worked);
+    }
+
+    private string WorkedMarker(TerminalStationSnapshot s)
     {
         if (!_workedCalls.Contains(s.Call))
             return _l.Get("Terminal.Marker.NewCall");
@@ -1271,6 +1309,31 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
         if (field is not null && !_workedGridFields.Contains(field))
             return _l.Get("Terminal.Marker.NewGrid");
         return _l.Get("Terminal.Marker.Worked");
+    }
+
+    private void MaybeAlertWatch(TerminalLogEntry entry)
+    {
+        if (_disposed)
+            return;
+        if (entry.Kind is TerminalMessageKind.MyTx or TerminalMessageKind.MyDigipeated)
+            return;
+        var terminal = _settings.Current.Terminal;
+        if (TerminalWatchList.Match(entry.From, terminal.WatchList) is null)
+            return;
+        var call = TerminalWatchList.NormaliseHeardCall(entry.From);
+        if (!_watchAlerts.TryAlert(call, _service.LastPassStartUtc()))
+            return;
+        StatusLine = _l.Get("Terminal.Status.WatchHeard", call);
+        if (!terminal.WatchAlertSound)
+            return;
+        try
+        {
+            _alertSound.PlayWatch();
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Terminal watch alert sound failed");
+        }
     }
 
     private static string FormatSpan(TimeSpan span)

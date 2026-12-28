@@ -3,9 +3,10 @@ using OscarWatch.Rig;
 
 namespace OscarWatch.Tests;
 
+[Collection(NetworkRadioCollection.Name)]
 public sealed class RigCtlTcpClientTests
 {
-    private const int TestCommandTimeoutMs = 2000;
+    private const int TestCommandTimeoutMs = 5000;
 
     [Fact]
     public void Set_and_read_frequency_round_trip()

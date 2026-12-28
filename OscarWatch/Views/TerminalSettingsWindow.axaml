@@ -677,12 +677,67 @@
         </ScrollViewer>
       </TabItem>
 
+      <!-- Watch -->
+      <TabItem Header="{loc:Localize Key=Terminal.Settings.Tab.Watch}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,8,4,0">
+          <StackPanel Spacing="10" MaxWidth="600">
+            <TextBlock Classes="ts-note" Text="{loc:Localize Key=Terminal.Settings.Watch.Help}" />
+            <Grid ColumnDefinitions="140,*,Auto" ColumnSpacing="8">
+              <TextBox Grid.Column="0"
+                       Text="{Binding WatchCallsignDraft}"
+                       Watermark="{loc:Localize Key=Terminal.Settings.Watch.Callsign}"
+                       MaxLength="16"
+                       FontFamily="Consolas,Courier New,monospace"
+                       AutomationProperties.Name="{loc:Localize Key=Terminal.Settings.Watch.Callsign}" />
+              <TextBox Grid.Column="1"
+                       Text="{Binding WatchNoteDraft}"
+                       Watermark="{loc:Localize Key=Terminal.Settings.Watch.Note}"
+                       MaxLength="80"
+                       AutomationProperties.Name="{loc:Localize Key=Terminal.Settings.Watch.Note}" />
+              <Button Grid.Column="2"
+                      Content="{loc:Localize Key=Terminal.Settings.Watch.Add}"
+                      Command="{Binding AddWatchCommand}" />
+            </Grid>
+            <Grid ColumnDefinitions="140,*,Auto" ColumnSpacing="8">
+              <TextBlock Grid.Column="0" Text="{loc:Localize Key=Terminal.Settings.Watch.Callsign}" FontSize="12" />
+              <TextBlock Grid.Column="1" Text="{loc:Localize Key=Terminal.Settings.Watch.Note}" FontSize="12" />
+            </Grid>
+            <ListBox ItemsSource="{Binding WatchList}"
+                     SelectedItem="{Binding SelectedWatch}"
+                     MinHeight="120"
+                     MaxHeight="220"
+                     AutomationProperties.Name="{loc:Localize Key=Terminal.Settings.Tab.Watch}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:TerminalWatchEditViewModel">
+                  <Grid ColumnDefinitions="140,*" ColumnSpacing="8" Margin="0,2">
+                    <TextBox Grid.Column="0" Text="{Binding Callsign}" MaxLength="16"
+                             FontFamily="Consolas,Courier New,monospace"
+                             AutomationProperties.Name="{loc:Localize Key=Terminal.Settings.Watch.Callsign}" />
+                    <TextBox Grid.Column="1" Text="{Binding Note}" MaxLength="80"
+                             AutomationProperties.Name="{loc:Localize Key=Terminal.Settings.Watch.Note}" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <Button Content="{loc:Localize Key=Terminal.Settings.Watch.Remove}"
+                    Command="{Binding RemoveWatchCommand}"
+                    HorizontalAlignment="Left" />
+            <CheckBox Content="{loc:Localize Key=Terminal.Settings.Watch.AlertSound}"
+                      IsChecked="{Binding WatchAlertSound}" />
+            <TextBlock Classes="ts-note" Text="{loc:Localize Key=Terminal.Settings.Watch.AlertSound.Note}" />
+            <Button Content="{loc:Localize Key=Terminal.Settings.Watch.AlertSound.Test}"
+                    Command="{Binding TestWatchAlertSoundCommand}"
+                    HorizontalAlignment="Left" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
       <!-- Colours -->
       <TabItem Header="{loc:Localize Key=Terminal.Settings.Tab.Colours}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,8,4,0">
           <StackPanel Spacing="10" MaxWidth="420">
             <TextBlock Classes="ts-note" Text="{loc:Localize Key=Terminal.Settings.Colours.Help}" />
-            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="12">
+            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="12">
               <TextBlock Grid.Row="0" Text="{loc:Localize Key=Terminal.Tag.ToMe}" VerticalAlignment="Center" FontSize="12" />
               <ColorPicker Grid.Row="0" Grid.Column="1"
                            Color="{Binding ToMeColour, Converter={x:Static ft4:Ft4HexColorConverter.Instance}}"
@@ -699,6 +754,10 @@
               <ColorPicker Grid.Row="3" Grid.Column="1"
                            Color="{Binding MyDigipeatedColour, Converter={x:Static ft4:Ft4HexColorConverter.Instance}}"
                            AutomationProperties.Name="{loc:Localize Key=Terminal.Tag.MyDigipeated}" />
+              <TextBlock Grid.Row="4" Text="{loc:Localize Key=Terminal.Tag.Watch}" VerticalAlignment="Center" FontSize="12" />
+              <ColorPicker Grid.Row="4" Grid.Column="1"
+                           Color="{Binding WatchColour, Converter={x:Static ft4:Ft4HexColorConverter.Instance}}"
+                           AutomationProperties.Name="{loc:Localize Key=Terminal.Tag.Watch}" />
             </Grid>
             <Button Content="{loc:Localize Key=Terminal.Settings.Colours.Reset}"
                     Command="{Binding ResetColoursCommand}"

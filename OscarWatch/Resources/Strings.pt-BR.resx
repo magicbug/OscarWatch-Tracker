@@ -9141,4 +9141,43 @@ Mais recente: {1} ({2})</value>
   <data name="Settings.Profile.Note">
     <value>Um perfil guarda esta estação, rádio, rotor, GPS, gravação, integrações, satélites e layout das janelas. Crie um perfil novo ou clone um existente.</value>
   </data>
+  <data name="Terminal.Tag.Watch">
+    <value>WATCH</value>
+  </data>
+  <data name="Terminal.Marker.Watch">
+    <value>WATCH</value>
+  </data>
+  <data name="Terminal.Marker.WatchAnd">
+    <value>WATCH · {0}</value>
+  </data>
+  <data name="Terminal.Status.WatchHeard">
+    <value>Estação observada {0} ouvida.</value>
+  </data>
+  <data name="Terminal.Settings.Tab.Watch">
+    <value>Observar</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Help">
+    <value>Indicativos que você quer notar, como amigos, entidades DXCC raras, ativadores de grid ou rover. Use um * no final como curinga, por exemplo VK*. A correspondência ignora SSID e sufixos de portátil. Uma nota opcional aparece na lista de estações ouvidas.</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Callsign">
+    <value>Indicativo</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Note">
+    <value>Nota</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Add">
+    <value>Adicionar</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Remove">
+    <value>Remover</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound">
+    <value>Tocar um som quando uma estação observada for ouvida pela primeira vez em uma passagem</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound.Note">
+    <value>A linha de status também nomeia a estação. Quadros seguintes da mesma estação nessa passagem ficam em silêncio.</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound.Test">
+    <value>Testar som</value>
+  </data>
 </root>

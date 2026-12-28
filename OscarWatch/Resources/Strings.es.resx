@@ -9141,4 +9141,43 @@ Está utilizando la versión {0}.
   <data name="Settings.Profile.Note">
     <value>Un perfil guarda esta estación, radio, rotor, GPS, grabación, integraciones, satélites y disposición de ventanas. Cree un perfil nuevo o clone uno existente.</value>
   </data>
+  <data name="Terminal.Tag.Watch">
+    <value>WATCH</value>
+  </data>
+  <data name="Terminal.Marker.Watch">
+    <value>WATCH</value>
+  </data>
+  <data name="Terminal.Marker.WatchAnd">
+    <value>WATCH · {0}</value>
+  </data>
+  <data name="Terminal.Status.WatchHeard">
+    <value>Estación vigilada {0} oída.</value>
+  </data>
+  <data name="Terminal.Settings.Tab.Watch">
+    <value>Vigilar</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Help">
+    <value>Indicativos que desea notar, como amigos, entidades DXCC raras, activadores de cuadrícula o rover. Use un * final como comodín, por ejemplo VK*. La coincidencia ignora el SSID y los sufijos de portable. Una nota opcional se muestra en la lista de estaciones oídas.</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Callsign">
+    <value>Indicativo</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Note">
+    <value>Nota</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Add">
+    <value>Añadir</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Remove">
+    <value>Quitar</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound">
+    <value>Reproducir un sonido cuando se oiga por primera vez una estación vigilada en un pase</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound.Note">
+    <value>La línea de estado también nombra la estación. Los frames posteriores de la misma estación en ese pase permanecen en silencio.</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound.Test">
+    <value>Probar sonido</value>
+  </data>
 </root>

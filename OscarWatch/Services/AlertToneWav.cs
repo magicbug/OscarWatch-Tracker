@@ -39,6 +39,23 @@ internal static class AlertToneWav
         return samples;
     }
 
+    /// <summary>
+    /// Two even mid notes (~0.35 s). A watched Terminal station,
+    /// distinct from the rising pass alert and the falling FT4 call.
+    /// </summary>
+    public static byte[] CreateWatch() => Wrap(CreateWatchPcm16());
+
+    /// <summary>PCM16 samples for <see cref="CreateWatch"/>, for PortAudio playback.</summary>
+    public static short[] CreateWatchPcm16()
+    {
+        var note = SampleRate / 10;
+        var gap = SampleRate / 25;
+        var samples = new short[note * 2 + gap];
+        WriteTone(samples, 0, note, 784);
+        WriteTone(samples, note + gap, note, 784);
+        return samples;
+    }
+
     private static byte[] Wrap(short[] samples)
     {
         var dataBytes = samples.Length * sizeof(short);

@@ -9141,4 +9141,43 @@ Aktuell: {1} ({2})</value>
   <data name="Settings.Profile.Note">
     <value>Ein Profil speichert Station, Funkgerät, Rotor, GPS, Aufnahme, Integrationen, Satelliten und Fensterlayout. Erstellen Sie ein neues Profil oder klonen Sie ein vorhandenes.</value>
   </data>
+  <data name="Terminal.Tag.Watch">
+    <value>WATCH</value>
+  </data>
+  <data name="Terminal.Marker.Watch">
+    <value>WATCH</value>
+  </data>
+  <data name="Terminal.Marker.WatchAnd">
+    <value>WATCH · {0}</value>
+  </data>
+  <data name="Terminal.Status.WatchHeard">
+    <value>Beobachtete Station {0} gehört.</value>
+  </data>
+  <data name="Terminal.Settings.Tab.Watch">
+    <value>Beobachten</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Help">
+    <value>Rufzeichen, die Sie bemerken möchten, etwa Freunde, seltene DXCC-Gebiete, Locator-Aktivierer oder Rover. Ein abschließendes * ist ein Platzhalter, zum Beispiel VK*. SSID und Portabelzusätze werden beim Abgleich ignoriert. Eine optionale Notiz erscheint in der Liste Gehörte Stationen.</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Callsign">
+    <value>Rufzeichen</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Note">
+    <value>Notiz</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Add">
+    <value>Hinzufügen</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Remove">
+    <value>Entfernen</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound">
+    <value>Ton abspielen, wenn eine beobachtete Station erstmals in einem Überflug gehört wird</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound.Note">
+    <value>Die Statuszeile nennt die Station ebenfalls. Weitere Rahmen derselben Station in diesem Überflug bleiben still.</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound.Test">
+    <value>Ton testen</value>
+  </data>
 </root>

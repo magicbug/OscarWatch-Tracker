@@ -47,6 +47,21 @@ public sealed partial class TerminalMacroEditViewModel : ObservableObject
     public TerminalMacro ToMacro() => new() { Label = Label.Trim(), Text = Text.Trim(), SendsToCq = SendsToCq };
 }
 
+/// <summary>One watch-list row in Terminal settings.</summary>
+public sealed partial class TerminalWatchEditViewModel : ObservableObject
+{
+    public TerminalWatchEditViewModel(TerminalWatchEntry entry)
+    {
+        _callsign = entry.Callsign;
+        _note = entry.Note;
+    }
+
+    [ObservableProperty] private string _callsign;
+    [ObservableProperty] private string _note;
+
+    public TerminalWatchEntry ToEntry() => new() { Callsign = Callsign.Trim(), Note = Note.Trim() };
+}
+
 /// <summary>Link type choice for a profile; a null value works it out from the frequencies.</summary>
 public sealed record TerminalLinkTypeOption(TerminalLinkType? Value, string Label)
 {
@@ -142,12 +157,14 @@ public sealed partial class TerminalSettingsViewModel : ViewModelBase
     private readonly ISettingsService _settings;
     private readonly ILocalizationService _l;
     private readonly TerminalService _service;
+    private readonly IAlertSoundService _alertSound;
     private readonly UhmApiClient _uhm = new();
 
     public TerminalSettingsViewModel(
         ISettingsService settings,
         ILocalizationService localization,
         TerminalService service,
+        IAlertSoundService alertSound,
         IRigController? rig = null,
         Ft4ModemService? ft4 = null,
         CwKeyerService? cw = null)
@@ -155,6 +172,7 @@ public sealed partial class TerminalSettingsViewModel : ViewModelBase
         _settings = settings;
         _l = localization;
         _service = service;
+        _alertSound = alertSound;
         var t = settings.Current.Terminal;
         t.Normalise();
 
@@ -216,11 +234,15 @@ public sealed partial class TerminalSettingsViewModel : ViewModelBase
             Macros.Add(new TerminalMacroEditViewModel(i, t.Macros[i]));
         foreach (var p in t.SatelliteProfiles)
             Profiles.Add(new TerminalProfileEditViewModel(p, FormatOptions, LinkTypeOptions, ModemHintOptions));
+        foreach (var w in t.WatchList)
+            WatchList.Add(new TerminalWatchEditViewModel(w));
 
         _toMeColour = t.ToMeColour;
         _cqColour = t.CqColour;
         _myTxColour = t.MyTxColour;
         _myDigipeatedColour = t.MyDigipeatedColour;
+        _watchColour = t.WatchColour;
+        _watchAlertSound = t.WatchAlertSound;
 
         _aprsIsEnabled = t.AprsIs.Enabled;
         _aprsIsServer = t.AprsIs.Server;
@@ -290,6 +312,7 @@ public sealed partial class TerminalSettingsViewModel : ViewModelBase
     public ObservableCollection<TerminalRadioPortOption> RadioPorts { get; } = [];
     public ObservableCollection<TerminalMacroEditViewModel> Macros { get; } = [];
     public ObservableCollection<TerminalProfileEditViewModel> Profiles { get; } = [];
+    public ObservableCollection<TerminalWatchEditViewModel> WatchList { get; } = [];
 
     public string BuiltInProfilesText => string.Join(Environment.NewLine, TerminalSatelliteProfiles.BuiltIn.Select(p =>
         _l.Get("Terminal.Settings.Profiles.BuiltInLine", p.Name, p.NoradId,
@@ -328,6 +351,11 @@ public sealed partial class TerminalSettingsViewModel : ViewModelBase
     [ObservableProperty] private string _cqColour;
     [ObservableProperty] private string _myTxColour;
     [ObservableProperty] private string _myDigipeatedColour;
+    [ObservableProperty] private string _watchColour;
+    [ObservableProperty] private bool _watchAlertSound;
+    [ObservableProperty] private string _watchCallsignDraft = "";
+    [ObservableProperty] private string _watchNoteDraft = "";
+    [ObservableProperty] private TerminalWatchEditViewModel? _selectedWatch;
 
     [ObservableProperty] private bool _aprsIsEnabled;
     [ObservableProperty] private string _aprsIsServer;
@@ -610,7 +638,48 @@ public sealed partial class TerminalSettingsViewModel : ViewModelBase
         CqColour = d.CqColour;
         MyTxColour = d.MyTxColour;
         MyDigipeatedColour = d.MyDigipeatedColour;
+        WatchColour = d.WatchColour;
     }
+
+    [RelayCommand]
+    private void AddWatch()
+    {
+        var pattern = TerminalWatchList.NormalisePattern(WatchCallsignDraft);
+        if (pattern.Length == 0)
+            return;
+        var existing = WatchList.FirstOrDefault(w =>
+            string.Equals(TerminalWatchList.NormalisePattern(w.Callsign), pattern, StringComparison.Ordinal));
+        if (existing is not null)
+        {
+            existing.Callsign = pattern;
+            existing.Note = WatchNoteDraft.Trim();
+            SelectedWatch = existing;
+        }
+        else
+        {
+            var row = new TerminalWatchEditViewModel(new TerminalWatchEntry
+            {
+                Callsign = pattern,
+                Note = WatchNoteDraft.Trim()
+            });
+            WatchList.Add(row);
+            SelectedWatch = row;
+        }
+
+        WatchCallsignDraft = "";
+        WatchNoteDraft = "";
+    }
+
+    [RelayCommand]
+    private void RemoveWatch()
+    {
+        if (SelectedWatch is { } row)
+            WatchList.Remove(row);
+        SelectedWatch = WatchList.LastOrDefault();
+    }
+
+    [RelayCommand]
+    private void TestWatchAlertSound() => _alertSound.PlayWatch();
 
     /// <summary>Checks the OscarWatch.org token with <c>/api/v1/me</c> and reads the UHM server status.</summary>
     [RelayCommand]
@@ -700,6 +769,9 @@ public sealed partial class TerminalSettingsViewModel : ViewModelBase
         t.CqColour = CqColour;
         t.MyTxColour = MyTxColour;
         t.MyDigipeatedColour = MyDigipeatedColour;
+        t.WatchColour = WatchColour;
+        t.WatchAlertSound = WatchAlertSound;
+        t.WatchList = WatchList.Select(w => w.ToEntry()).ToList();
         t.AprsIs.Enabled = AprsIsEnabled;
         t.AprsIs.Server = AprsIsServer?.Trim() ?? "";
         t.AprsIs.Port = AprsIsPort;

@@ -5,6 +5,7 @@ using OscarWatch.Terminal;
 
 namespace OscarWatch.Tests.Terminal;
 
+[Collection(NetworkRadioCollection.Name)]
 public sealed class KissTransportTests
 {
     [Fact]

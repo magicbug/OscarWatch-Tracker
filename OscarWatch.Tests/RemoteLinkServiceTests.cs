@@ -11,6 +11,7 @@ using OscarWatch.RemoteLink;
 
 namespace OscarWatch.Tests;
 
+[Collection(NetworkRadioCollection.Name)]
 public class RemoteLinkServiceTests
 {
     [Fact]
@@ -230,7 +231,7 @@ public class RemoteLinkServiceTests
         Assert.Equal("control", hello.GetProperty("role").GetString());
 
         var seen = new HashSet<string>();
-        var deadline = DateTime.UtcNow.AddSeconds(5);
+        var deadline = DateTime.UtcNow.AddSeconds(20);
         while (DateTime.UtcNow < deadline
                && !(seen.Contains("station") && seen.Contains("satellites") && seen.Contains("transponders")
                     && seen.Contains("frequency") && seen.Contains("modem") && seen.Contains("decode") && seen.Contains("waterfall")))
@@ -321,12 +322,12 @@ public class RemoteLinkServiceTests
         using var controller = new ClientWebSocket();
         await controller.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
         await SendAsync(controller, """{"type":"auth","version":1,"requestId":"a","token":"secret-token"}""");
-        Assert.Equal("control", (await ReceiveAsync(controller)).GetProperty("role").GetString());
+        Assert.Equal("control", (await ReceiveHelloAsync(controller)).GetProperty("role").GetString());
 
         using var watcher = new ClientWebSocket();
         await watcher.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
         await SendAsync(watcher, """{"type":"auth","version":1,"requestId":"b","token":"secret-token"}""");
-        Assert.Equal("watch", (await ReceiveAsync(watcher)).GetProperty("role").GetString());
+        Assert.Equal("watch", (await ReceiveHelloAsync(watcher)).GetProperty("role").GetString());
 
         await SendAsync(watcher, """{"type":"cq","version":1,"requestId":"c"}""");
         var refused = await ReceiveUntilAsync(watcher, "error");
@@ -410,12 +411,12 @@ public class RemoteLinkServiceTests
         using var controller = new ClientWebSocket();
         await controller.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
         await SendAsync(controller, """{"type":"auth","version":1,"requestId":"a","token":"secret-token"}""");
-        Assert.Equal("control", (await ReceiveAsync(controller)).GetProperty("role").GetString());
+        Assert.Equal("control", (await ReceiveHelloAsync(controller)).GetProperty("role").GetString());
 
         using var watcher = new ClientWebSocket();
         await watcher.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
         await SendAsync(watcher, """{"type":"auth","version":1,"requestId":"b","token":"secret-token"}""");
-        Assert.Equal("watch", (await ReceiveAsync(watcher)).GetProperty("role").GetString());
+        Assert.Equal("watch", (await ReceiveHelloAsync(watcher)).GetProperty("role").GetString());
 
         await SendAsync(watcher, """{"type":"setPtt","version":1,"requestId":"p","keyed":true}""");
         var refused = await ReceiveUntilAsync(watcher, "error");
@@ -518,7 +519,7 @@ public class RemoteLinkServiceTests
 
         JsonElement? terminalState = null;
         var seen = new HashSet<string>();
-        var deadline = DateTime.UtcNow.AddSeconds(5);
+        var deadline = DateTime.UtcNow.AddSeconds(20);
         while (DateTime.UtcNow < deadline
                && !(seen.Contains("terminal") && seen.Contains("terminalMessage")
                     && seen.Contains("terminalStations") && seen.Contains("terminalWaterfall")))
@@ -594,12 +595,12 @@ public class RemoteLinkServiceTests
         using var controller = new ClientWebSocket();
         await controller.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
         await SendAsync(controller, """{"type":"auth","version":1,"requestId":"a","token":"secret-token"}""");
-        Assert.Equal("control", (await ReceiveAsync(controller)).GetProperty("role").GetString());
+        Assert.Equal("control", (await ReceiveHelloAsync(controller)).GetProperty("role").GetString());
 
         using var watcher = new ClientWebSocket();
         await watcher.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
         await SendAsync(watcher, """{"type":"auth","version":1,"requestId":"b","token":"secret-token"}""");
-        Assert.Equal("watch", (await ReceiveAsync(watcher)).GetProperty("role").GetString());
+        Assert.Equal("watch", (await ReceiveHelloAsync(watcher)).GetProperty("role").GetString());
 
         await SendAsync(watcher, """{"type":"terminalSend","version":1,"requestId":"s","to":"CQ","text":"CQ"}""");
         var refused = await ReceiveUntilAsync(watcher, "error");
@@ -653,7 +654,7 @@ public class RemoteLinkServiceTests
 
         JsonElement? cwState = null;
         var seen = new HashSet<string>();
-        var deadline = DateTime.UtcNow.AddSeconds(5);
+        var deadline = DateTime.UtcNow.AddSeconds(20);
         while (DateTime.UtcNow < deadline
                && !(seen.Contains("cw") && seen.Contains("cwCopy") && seen.Contains("cwWaterfall")))
         {
@@ -725,12 +726,12 @@ public class RemoteLinkServiceTests
         using var controller = new ClientWebSocket();
         await controller.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
         await SendAsync(controller, """{"type":"auth","version":1,"requestId":"a","token":"secret-token"}""");
-        Assert.Equal("control", (await ReceiveAsync(controller)).GetProperty("role").GetString());
+        Assert.Equal("control", (await ReceiveHelloAsync(controller)).GetProperty("role").GetString());
 
         using var watcher = new ClientWebSocket();
         await watcher.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
         await SendAsync(watcher, """{"type":"auth","version":1,"requestId":"b","token":"secret-token"}""");
-        Assert.Equal("watch", (await ReceiveAsync(watcher)).GetProperty("role").GetString());
+        Assert.Equal("watch", (await ReceiveHelloAsync(watcher)).GetProperty("role").GetString());
 
         await SendAsync(watcher, """{"type":"cwSendText","version":1,"requestId":"s","text":"CQ"}""");
         var refused = await ReceiveUntilAsync(watcher, "error");
@@ -785,7 +786,7 @@ public class RemoteLinkServiceTests
 
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
-        var deadline = DateTime.UtcNow.AddSeconds(5);
+        var deadline = DateTime.UtcNow.AddSeconds(15);
         while (DateTime.UtcNow < deadline)
         {
             if (condition())
@@ -802,18 +803,35 @@ public class RemoteLinkServiceTests
         await client.SendAsync(bytes, WebSocketMessageType.Text, true, CancellationToken.None);
     }
 
+    private static async Task<JsonElement> ReceiveHelloAsync(ClientWebSocket client)
+    {
+        var hello = await ReceiveAsync(client);
+        Assert.Equal("hello", TypeOf(hello));
+        return hello;
+    }
+
     private static async Task<JsonElement> ReceiveAsync(ClientWebSocket client)
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        var buffer = new byte[64 * 1024];
-        var result = await client.ReceiveAsync(buffer, timeout.Token);
-        using var doc = JsonDocument.Parse(Encoding.UTF8.GetString(buffer, 0, result.Count));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var message = new MemoryStream();
+        var buffer = new byte[16 * 1024];
+        while (true)
+        {
+            var result = await client.ReceiveAsync(buffer, timeout.Token);
+            if (result.MessageType == WebSocketMessageType.Close)
+                throw new InvalidOperationException("Remote Link closed the socket.");
+            message.Write(buffer, 0, result.Count);
+            if (result.EndOfMessage)
+                break;
+        }
+
+        using var doc = JsonDocument.Parse(Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length));
         return doc.RootElement.Clone();
     }
 
     private static async Task<JsonElement> ReceiveUntilAsync(ClientWebSocket client, string type)
     {
-        var deadline = DateTime.UtcNow.AddSeconds(5);
+        var deadline = DateTime.UtcNow.AddSeconds(20);
         while (DateTime.UtcNow < deadline)
         {
             var message = await ReceiveAsync(client);

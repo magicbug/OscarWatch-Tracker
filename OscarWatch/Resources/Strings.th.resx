@@ -9141,4 +9141,43 @@ LOS: {2}
   <data name="Settings.Profile.Note">
     <value>โปรไฟล์เก็บสถานี วิทยุ โรเตเตอร์ GPS การบันทึก การเชื่อมต่อ ดาวเทียม และเค้าโครงหน้าต่างนี้ สร้างโปรไฟล์ใหม่หรือคัดลอกโปรไฟล์ที่มีอยู่ได้</value>
   </data>
+  <data name="Terminal.Tag.Watch">
+    <value>เฝ้า</value>
+  </data>
+  <data name="Terminal.Marker.Watch">
+    <value>เฝ้า</value>
+  </data>
+  <data name="Terminal.Marker.WatchAnd">
+    <value>เฝ้า · {0}</value>
+  </data>
+  <data name="Terminal.Status.WatchHeard">
+    <value>ได้ยินสถานีที่เฝ้าดู {0}</value>
+  </data>
+  <data name="Terminal.Settings.Tab.Watch">
+    <value>เฝ้าดู</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Help">
+    <value>สัญญาณเรียกที่ต้องการสังเกต เช่น เพื่อน DXCC หายาก ผู้เปิดกริด หรือโรเวอร์ ใช้ * ท้ายเป็นไวด์การ์ด เช่น VK* การจับคู่ไม่สนใจ SSID และคำต่อท้ายพกพา หมายเหตุถ้ามีจะแสดงในรายชื่อสถานีที่ได้ยิน</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Callsign">
+    <value>สัญญาณเรียก</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Note">
+    <value>หมายเหตุ</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Add">
+    <value>เพิ่ม</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Remove">
+    <value>ลบ</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound">
+    <value>เล่นเสียงเมื่อได้ยินสถานีที่เฝ้าดูครั้งแรกในรอบผ่าน</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound.Note">
+    <value>บรรทัดสถานะจะบอกชื่อสถานีด้วย เฟรมถัดไปจากสถานีเดียวกันในรอบนั้นจะไม่ดังซ้ำ</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound.Test">
+    <value>ทดสอบเสียง</value>
+  </data>
 </root>

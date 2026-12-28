@@ -3,6 +3,7 @@ using OscarWatch.SatelliteLink;
 
 namespace OscarWatch.Tests;
 
+[Collection(NetworkRadioCollection.Name)]
 public class SatelliteLinkBroadcastServiceTests
 {
     [Fact]

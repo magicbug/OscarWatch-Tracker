@@ -11,6 +11,7 @@ using OscarWatch.ViewModels;
 
 namespace OscarWatch.Tests.Ssdv;
 
+[Collection(NetworkRadioCollection.Name)]
 public sealed class SsdvSessionAndServiceTests
 {
     private static readonly byte[] ColorFecSsdv = Convert.FromBase64String(

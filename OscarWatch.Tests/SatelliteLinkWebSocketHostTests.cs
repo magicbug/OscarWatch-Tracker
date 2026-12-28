@@ -6,6 +6,7 @@ using OscarWatch.SatelliteLink;
 
 namespace OscarWatch.Tests;
 
+[Collection(NetworkRadioCollection.Name)]
 public class SatelliteLinkWebSocketHostTests
 {
     [Fact]

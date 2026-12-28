@@ -194,6 +194,8 @@ public sealed class SettingsRecordingDevicesTests
         public void PlayAlert() { }
 
         public void PlayCall() { }
+
+        public void PlayWatch() { }
     }
 
     private sealed class StubCloudlogRadioSyncService : ICloudlogRadioSyncService

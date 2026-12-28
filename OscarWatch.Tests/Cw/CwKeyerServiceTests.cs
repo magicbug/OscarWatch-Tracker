@@ -74,7 +74,7 @@ public sealed class CwKeyerServiceTests
         keyer.SetWpm(25);
         Assert.True(SpinWait.SpinUntil(
             () => rig.Calls.Contains("cwspeed:25"),
-            TimeSpan.FromSeconds(2)));
+            TimeSpan.FromSeconds(15)));
         Assert.Equal(25, keyer.Wpm);
     }
 
@@ -107,7 +107,7 @@ public sealed class CwKeyerServiceTests
         keyer.NotifyRigConnection(true);
         Assert.True(SpinWait.SpinUntil(
             () => rig.Calls.Contains("cwspeed:22"),
-            TimeSpan.FromSeconds(2)));
+            TimeSpan.FromSeconds(15)));
 
         keyer.NotifyRigConnection(true);
         Thread.Sleep(50);

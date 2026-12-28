@@ -9141,4 +9141,43 @@ Terbaru: {1} ({2})</value>
   <data name="Settings.Profile.Note">
     <value>Profil menyimpan stasiun, radio, rotator, GPS, perekaman, integrasi, satelit, dan tata letak jendela ini. Buat profil baru atau klon profil yang ada.</value>
   </data>
+  <data name="Terminal.Tag.Watch">
+    <value>WATCH</value>
+  </data>
+  <data name="Terminal.Marker.Watch">
+    <value>WATCH</value>
+  </data>
+  <data name="Terminal.Marker.WatchAnd">
+    <value>WATCH · {0}</value>
+  </data>
+  <data name="Terminal.Status.WatchHeard">
+    <value>Stasiun yang dipantau {0} terdengar.</value>
+  </data>
+  <data name="Terminal.Settings.Tab.Watch">
+    <value>Pantau</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Help">
+    <value>Tanda panggil yang ingin Anda perhatikan, seperti teman, entitas DXCC langka, aktivator grid, atau rover. Gunakan * di akhir sebagai wildcard, misalnya VK*. Pencocokan mengabaikan SSID dan akhiran portabel. Catatan opsional ditampilkan di daftar stasiun yang terdengar.</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Callsign">
+    <value>Tanda panggil</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Note">
+    <value>Catatan</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Add">
+    <value>Tambah</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Remove">
+    <value>Hapus</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound">
+    <value>Putar suara saat stasiun yang dipantau pertama kali terdengar dalam suatu lintasan</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound.Note">
+    <value>Baris status juga menyebutkan stasiun tersebut. Bingkai berikutnya dari stasiun yang sama pada lintasan itu tetap senyap.</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound.Test">
+    <value>Uji suara</value>
+  </data>
 </root>

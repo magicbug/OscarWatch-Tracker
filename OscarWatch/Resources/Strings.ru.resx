@@ -9141,4 +9141,43 @@ LOS: {2}
   <data name="Settings.Profile.Note">
     <value>Профиль хранит эту станцию, радиостанцию, поворотное устройство, GPS, запись, интеграции, спутники и расположение окон. Создайте новый профиль или клонируйте существующий.</value>
   </data>
+  <data name="Terminal.Tag.Watch">
+    <value>СЛЕЖ</value>
+  </data>
+  <data name="Terminal.Marker.Watch">
+    <value>СЛЕЖ</value>
+  </data>
+  <data name="Terminal.Marker.WatchAnd">
+    <value>СЛЕЖ · {0}</value>
+  </data>
+  <data name="Terminal.Status.WatchHeard">
+    <value>Слышна отслеживаемая станция {0}.</value>
+  </data>
+  <data name="Terminal.Settings.Tab.Watch">
+    <value>Слежение</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Help">
+    <value>Позывные, которые нужно заметить: друзья, редкие DXCC, активаторы квадратов или роверы. Звёздочка в конце задаёт шаблон, например VK*. При сравнении игнорируются SSID и портативные суффиксы. Необязательная заметка показывается в списке услышанных станций.</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Callsign">
+    <value>Позывной</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Note">
+    <value>Заметка</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Add">
+    <value>Добавить</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Remove">
+    <value>Удалить</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound">
+    <value>Воспроизводить звук, когда отслеживаемая станция впервые услышана в проходе</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound.Note">
+    <value>Строка состояния также называет станцию. Последующие кадры той же станции в этом проходе остаются без звука.</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound.Test">
+    <value>Проверить звук</value>
+  </data>
 </root>

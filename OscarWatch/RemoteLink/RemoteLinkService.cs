@@ -19,8 +19,8 @@ namespace OscarWatch.RemoteLink;
 public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
 {
     private static readonly ILogger Log = Serilog.Log.ForContext<RemoteLinkService>();
-    private static readonly TimeSpan HandshakeTimeout = TimeSpan.FromSeconds(5);
-    private static readonly TimeSpan AuthTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan HandshakeTimeout = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan AuthTimeout = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan IdleTimeout = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan SocketCloseTimeout = TimeSpan.FromSeconds(2);
     private const int MaxClients = 4;

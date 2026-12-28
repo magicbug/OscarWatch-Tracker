@@ -135,10 +135,17 @@ internal sealed class FakePacketAudio : IPacketAudio
         }
     }
 
-    public async Task WaitForDrainAsync(CancellationToken cancellationToken)
+    public Task WaitForDrainAsync(CancellationToken cancellationToken)
     {
+        // Poll on this thread. Task.Delay continuations can sit in a starved pool
+        // until the modem watchdog has already fired, even though playback is done.
         while (QueuedPlaybackSamples > 0)
-            await Task.Delay(5, cancellationToken);
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Thread.Sleep(5);
+        }
+
+        return Task.CompletedTask;
     }
 
     public void Dispose() => _captureSignal.Dispose();

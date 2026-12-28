@@ -6405,8 +6405,17 @@ Latest: {1} ({2})</value>
   <data name="Terminal.Tag.Beacon">
     <value>BEACON</value>
   </data>
+  <data name="Terminal.Tag.Watch">
+    <value>WATCH</value>
+  </data>
   <data name="Terminal.Marker.NewCall">
     <value>New call</value>
+  </data>
+  <data name="Terminal.Marker.Watch">
+    <value>WATCH</value>
+  </data>
+  <data name="Terminal.Marker.WatchAnd">
+    <value>WATCH · {0}</value>
   </data>
   <data name="Terminal.Marker.NewGrid">
     <value>New grid</value>
@@ -6537,6 +6546,9 @@ Latest: {1} ({2})</value>
   <data name="Terminal.Status.Ready">
     <value>Ready. Press F1 to call CQ.</value>
   </data>
+  <data name="Terminal.Status.WatchHeard">
+    <value>Watched station {0} heard.</value>
+  </data>
   <data name="Terminal.Status.Sent">
     <value>Sent: {0}</value>
   </data>
@@ -6587,6 +6599,9 @@ Latest: {1} ({2})</value>
   </data>
   <data name="Terminal.Settings.Tab.Macros">
     <value>Macros</value>
+  </data>
+  <data name="Terminal.Settings.Tab.Watch">
+    <value>Watch</value>
   </data>
   <data name="Terminal.Settings.Tab.Colours">
     <value>Colours</value>
@@ -6719,6 +6734,30 @@ Latest: {1} ({2})</value>
   </data>
   <data name="Terminal.Settings.Macros.Reset">
     <value>Restore default macros</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Help">
+    <value>Callsigns you want to notice, such as friends, rare DXCC entities, grid activators or rovers. Use a trailing * as a wildcard, for example VK*. Matching ignores SSID and portable suffixes. An optional note is shown on the Heard stations list.</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Callsign">
+    <value>Callsign</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Note">
+    <value>Note</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Add">
+    <value>Add</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Remove">
+    <value>Remove</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound">
+    <value>Play a sound when a watched station is first heard in a pass</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound.Note">
+    <value>The status line also names the station. Further frames from the same station in that pass stay silent.</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound.Test">
+    <value>Test sound</value>
   </data>
   <data name="Terminal.Settings.Colours.Help">
     <value>Row colours and text size in the message log. Each row also shows a text tag, so the colour is never the only cue.</value>

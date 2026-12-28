@@ -98,11 +98,14 @@ public sealed class PttKeyerTests : IDisposable
         recovery.Recovered += (_, _) => recovered.TrySetResult();
 
         recovery.Start();
-        await Task.Delay(300);
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (rig.DisconnectedStatusReads == 0 && DateTime.UtcNow < deadline)
+            await Task.Delay(20);
+        Assert.True(rig.DisconnectedStatusReads > 0);
         Assert.Empty(rig.Calls);
 
         rig.Connected = true;
-        await recovered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await recovered.Task.WaitAsync(TimeSpan.FromSeconds(15));
 
         Assert.Equal(["ptt:off"], rig.Calls);
         Assert.False(marker.Exists);

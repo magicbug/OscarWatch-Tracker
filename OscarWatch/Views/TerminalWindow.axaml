@@ -204,7 +204,9 @@
         <Border Classes="term-swatch" Background="{Binding LegendMyTxBrushHex, Converter={x:Static ft4:Ft4HexBrushConverter.Instance}}" />
         <TextBlock Text="{loc:Localize Key=Terminal.Tag.MyTx}" FontSize="12" Margin="0,0,12,0" VerticalAlignment="Center" />
         <Border Classes="term-swatch" Background="{Binding LegendMyDigipeatedBrushHex, Converter={x:Static ft4:Ft4HexBrushConverter.Instance}}" />
-        <TextBlock Text="{loc:Localize Key=Terminal.Tag.MyDigipeated}" FontSize="12" VerticalAlignment="Center" />
+        <TextBlock Text="{loc:Localize Key=Terminal.Tag.MyDigipeated}" FontSize="12" Margin="0,0,12,0" VerticalAlignment="Center" />
+        <Border Classes="term-swatch" Background="{Binding LegendWatchBrushHex, Converter={x:Static ft4:Ft4HexBrushConverter.Instance}}" />
+        <TextBlock Text="{loc:Localize Key=Terminal.Tag.Watch}" FontSize="12" VerticalAlignment="Center" />
       </StackPanel>
     </DockPanel>
 
@@ -704,7 +706,9 @@
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:TerminalStationRowViewModel">
                   <ctl:ZoomDecorator Zoom="{Binding $parent[ListBox].((vm:TerminalViewModel)DataContext).HeardZoom}">
-                    <Border Classes="term-row" AutomationProperties.Name="{Binding AccessibleText}">
+                    <Border Classes="term-row"
+                            ToolTip.Tip="{Binding WatchNote}"
+                            AutomationProperties.Name="{Binding AccessibleText}">
                       <Grid ColumnDefinitions="88,60,52,52,44,96,72,*" ctl:TableColumns.Layout="{Binding $parent[ListBox].((vm:TerminalViewModel)DataContext).HeardColumns}">
                         <TextBlock Grid.Column="0" Text="{Binding Call}" FontFamily="Consolas,Courier New,monospace" FontWeight="SemiBold" />
                         <TextBlock Grid.Column="1" Text="{Binding Grid}" FontFamily="Consolas,Courier New,monospace" />

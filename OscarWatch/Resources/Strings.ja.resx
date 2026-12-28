@@ -9141,4 +9141,43 @@ LOS: {2} UTC
   <data name="Settings.Profile.Note">
     <value>プロファイルには、この局、無線機、ローテーター、GPS、録音、連携、衛星、ウィンドウ配置が保存されます。新規作成するか、既存のプロファイルを複製できます。</value>
   </data>
+  <data name="Terminal.Tag.Watch">
+    <value>監視</value>
+  </data>
+  <data name="Terminal.Marker.Watch">
+    <value>監視</value>
+  </data>
+  <data name="Terminal.Marker.WatchAnd">
+    <value>監視 · {0}</value>
+  </data>
+  <data name="Terminal.Status.WatchHeard">
+    <value>監視局 {0} を受信しました。</value>
+  </data>
+  <data name="Terminal.Settings.Tab.Watch">
+    <value>監視</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Help">
+    <value>友人、珍しい DXCC、グリッド活性化局、ローバーなど、気づきたいコールサインです。末尾の * はワイルドカードです（例: VK*）。照合では SSID とポータブル接尾辞を無視します。任意のメモは受信局リストに表示されます。</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Callsign">
+    <value>コールサイン</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Note">
+    <value>メモ</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Add">
+    <value>追加</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Remove">
+    <value>削除</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound">
+    <value>監視局がパス中に初めて受信されたときに音を鳴らす</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound.Note">
+    <value>ステータス行にも局名が表示されます。同じパスで同じ局からの以降のフレームでは鳴りません。</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound.Test">
+    <value>音を試す</value>
+  </data>
 </root>

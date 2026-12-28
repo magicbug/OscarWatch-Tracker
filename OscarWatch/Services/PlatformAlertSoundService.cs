@@ -11,7 +11,7 @@ namespace OscarWatch.Services;
 
 /// <summary>
 /// Plays generated tones on Windows, macOS, and Linux.
-/// The pass alert and the FT4 call alert are different tones.
+/// The pass alert, the FT4 call alert and the Terminal watch alert are different tones.
 /// Prefers OS players / SoundPlayer, then ffmpeg, then PortAudio output.
 /// </summary>
 public sealed class PlatformAlertSoundService : IAlertSoundService
@@ -35,6 +35,9 @@ public sealed class PlatformAlertSoundService : IAlertSoundService
 
     public void PlayCall() =>
         QueuePlayback(AlertToneWav.CreateCall(), AlertToneWav.CreateCallPcm16(), MbIconExclamation, "FT4 call alert sound");
+
+    public void PlayWatch() =>
+        QueuePlayback(AlertToneWav.CreateWatch(), AlertToneWav.CreateWatchPcm16(), MbIconAsterisk, "Terminal watch alert sound");
 
     private void QueuePlayback(byte[] wav, short[] pcm, uint windowsBeep, string label)
     {

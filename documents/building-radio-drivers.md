@@ -113,6 +113,8 @@ Confirm bytes against the radio’s CI-V reference manual. Add codec helpers in 
 ### CI-V testing without hardware
 
 - **`IcomCivCodecTests`** — encode/decode frequency and address parsing
+- **`RecordingIcomCivTransport`** ([`OscarWatch.Tests/RecordingIcomCivTransport.cs`](../OscarWatch.Tests/RecordingIcomCivTransport.cs)) — inject through `IIcomCivTransport`; records CI-V bodies and can script NAK or empty replies
+- **`VirtualIcomSatelliteRadio`** ([`OscarWatch.Tests/VirtualIcomSatelliteRadio.cs`](../OscarWatch.Tests/VirtualIcomSatelliteRadio.cs)) — in-process IC-9700, IC-910, and IC-9100 CI-V models with satellite Main/Sub state, split, CTCSS, and model-specific satellite-mode commands
 - **`RecordingRigDriver`** ([`OscarWatch.Tests/RecordingRigDriver.cs`](../OscarWatch.Tests/RecordingRigDriver.cs)) — records `SetFrequencyHz`, VFO, tones
 - **`RigController` tests** — inject `(_ => recordingDriver)` via `RigController` constructor factory parameter
 - **`DummyRigDriver`** ([`OscarWatch/Rig/DummyRigDriver.cs`](../OscarWatch/Rig/DummyRigDriver.cs)) — in-memory rig for UI/policy tests

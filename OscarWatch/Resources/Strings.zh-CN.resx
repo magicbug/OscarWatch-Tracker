@@ -9141,4 +9141,43 @@
   <data name="Settings.Profile.Note">
     <value>配置档保存此台站、电台、旋转器、GPS、录音、集成、卫星和窗口布局。可以新建配置档，或克隆现有配置档。</value>
   </data>
+  <data name="Terminal.Tag.Watch">
+    <value>关注</value>
+  </data>
+  <data name="Terminal.Marker.Watch">
+    <value>关注</value>
+  </data>
+  <data name="Terminal.Marker.WatchAnd">
+    <value>关注 · {0}</value>
+  </data>
+  <data name="Terminal.Status.WatchHeard">
+    <value>已听到关注电台 {0}。</value>
+  </data>
+  <data name="Terminal.Settings.Tab.Watch">
+    <value>关注</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Help">
+    <value>希望留意的呼号，例如朋友、稀有 DXCC、网格激活台或流动台。末尾的 * 为通配符，例如 VK*。匹配时忽略 SSID 和便携后缀。可选备注会显示在已听电台列表中。</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Callsign">
+    <value>呼号</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Note">
+    <value>备注</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Add">
+    <value>添加</value>
+  </data>
+  <data name="Terminal.Settings.Watch.Remove">
+    <value>移除</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound">
+    <value>关注电台在一次过境中首次被听到时播放提示音</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound.Note">
+    <value>状态栏也会显示该电台。同一次过境中该电台的后续帧不再提示。</value>
+  </data>
+  <data name="Terminal.Settings.Watch.AlertSound.Test">
+    <value>测试提示音</value>
+  </data>
 </root>
