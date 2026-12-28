@@ -58,7 +58,7 @@ public interface IRigController
 
     /// <summary>
     /// True when this pass keeps one VFO on the downlink until transmit, then moves it to the uplink
-    /// (IC-821H or FT-847 same-band).
+    /// (IC-821H, IC-820 or FT-847 same-band).
     /// </summary>
     bool RequiresSameBandTransmitHold => false;
 

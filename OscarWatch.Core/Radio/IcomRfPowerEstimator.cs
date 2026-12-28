@@ -116,7 +116,7 @@ public static class IcomRfPowerEstimator
                 _ => null
             },
             // Generic ICOM CI-V path: conservative satellite-band maxima.
-            RigType.IcomIc821h => band switch
+            RigType.IcomIc821h or RigType.IcomIc820 => band switch
             {
                 RfBand.Vhf2m => 45,
                 RfBand.Uhf70cm => 40,

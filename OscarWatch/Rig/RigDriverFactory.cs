@@ -125,6 +125,8 @@ public static class RigDriverFactory
             endpoint.Port, endpoint.BaudRate, ResolveEndpointCivAddress(endpoint), endpoint.CatDelayMs),
         RigType.IcomIc821h => new IcomIc821hDriver(
             endpoint.Port, endpoint.BaudRate, ResolveEndpointCivAddress(endpoint), endpoint.CatDelayMs),
+        RigType.IcomIc820 => new IcomIc820Driver(
+            endpoint.Port, endpoint.BaudRate, ResolveEndpointCivAddress(endpoint), endpoint.CatDelayMs),
         RigType.YaesuFt847 => new YaesuFt847Driver(
             endpoint.Port, endpoint.BaudRate, endpoint.CatDelayMs, endpoint.UsesFt847OneWayCat),
         RigType.KenwoodTs2000 => new KenwoodTs2000Driver(
@@ -210,6 +212,7 @@ public static class RigDriverFactory
             RigType.IcomIc9100 => new IcomIc9100Driver(port, baudRate, civAddress, catDelayMs),
             RigType.IcomIc9700 => new IcomIc9700Driver(port, baudRate, civAddress, catDelayMs),
             RigType.IcomIc821h => new IcomIc821hDriver(port, baudRate, civAddress, catDelayMs),
+            RigType.IcomIc820 => new IcomIc820Driver(port, baudRate, civAddress, catDelayMs),
             RigType.IcomIc705 =>
                 throw new InvalidOperationException("IC-705 requires Settings → Radio → Dual radio."),
             RigType.IcomIc7300 =>

@@ -81,6 +81,7 @@ Per-radio subclasses only override what differs, usually **`SetSatelliteMode`**:
 | [`IcomIc9100Driver`](../OscarWatch/Rig/IcomIc9100Driver.cs) | `IcomIc9100` | `16 5A 01` / `00` (same as IC-9700) |
 | [`IcomIc9700Driver`](../OscarWatch/Rig/IcomIc9700Driver.cs) | `IcomIc9700` | `16 5A 01` / `00` |
 | [`IcomIc821hDriver`](../OscarWatch/Rig/IcomIc821hDriver.cs) | `IcomIc821h` | Front-panel SAT only (no `1A 07`); inverted `07 D0`/`D1` in SAT; `07 B0` band swap; split no-op |
+| [`IcomIc820Driver`](../OscarWatch/Rig/IcomIc820Driver.cs) | `IcomIc820` | Front-panel SAT only (no `1A 07`); `07 D1` is Main and `07 D0` is Sub; SAT Main=TX / Sub=RX so OscarWatch swaps Main/Sub; `07 B0` band swap; split and CTCSS no-op |
 | [`IcomIc705Driver`](../OscarWatch/Rig/IcomIc705Driver.cs) | `IcomIc705` | no-op (dual-radio VFO A only) |
 | [`IcomIc7300Driver`](../OscarWatch/Rig/IcomIc7300Driver.cs) | `IcomIc7300` | no-op (dual-radio VFO A only) |
 | [`IcomIc905Driver`](../OscarWatch/Rig/IcomIc905Driver.cs) | `IcomIc905` | no-op (dual-radio VFO A only) |
@@ -88,7 +89,7 @@ Per-radio subclasses only override what differs, usually **`SetSatelliteMode`**:
 | [`IcomId5200Driver`](../OscarWatch/Rig/IcomId5200Driver.cs) | `IcomId5200` | no-op (dual-radio MAIN band only). VFO select is bare `07` because `07 D0`/`D1` also move the TX band; split off sends simplex `0F 10`; 250 Hz frequency rounding; FM/FM-N/DV with filter byte |
 | [`IcomIc706SeriesDriver`](../OscarWatch/Rig/IcomIc706SeriesDriver.cs) | `IcomIc706`, `IcomIc706Mkii`, `IcomIc706MkiiG` | no-op (dual-radio VFO A only) |
 
-**ICOM digital modes:** drivers that override `SupportsDataMode` (IC-9700, IC-9100, IC-705, IC-7300, IC-905, IC-7100) send the base mode then DATA on with FIL1 (`1A 06 01 01`) for database `DATA-USB` / `DATA-LSB` / `DATA-FM`, giving USB-D / LSB-D / FM-D. Plain `USB` / `LSB` send DATA off (`1A 06 00 00`) so a previous data mode is cleared. Command `26` is unavailable in IC-9700 SAT mode, so all of them use `1A 06`. The IC-910, IC-821H, and IC-706 series have no data sideband and keep voice modes for `DATA-*` strings.
+**ICOM digital modes:** drivers that override `SupportsDataMode` (IC-9700, IC-9100, IC-705, IC-7300, IC-905, IC-7100) send the base mode then DATA on with FIL1 (`1A 06 01 01`) for database `DATA-USB` / `DATA-LSB` / `DATA-FM`, giving USB-D / LSB-D / FM-D. Plain `USB` / `LSB` send DATA off (`1A 06 00 00`) so a previous data mode is cleared. Command `26` is unavailable in IC-9700 SAT mode, so all of them use `1A 06`. The IC-910, IC-821H, IC-820, and IC-706 series have no data sideband and keep voice modes for `DATA-*` strings.
 
 **IC-910 FM narrow:** database `FMN` sends `06 05 02` (FM + filter 2). Plain `FM` sends `06 05 01`. Generic ICOM mode encoding still maps both to `06 05` (wide); only the IC-910 driver uses the filter byte (Hamlib / SatPC32).
 
@@ -470,7 +471,7 @@ You rarely call the driver from the UI. Typical sequence on the worker thread:
 2. New pass (`RunPassInit`) — layout depends on mode (see **`RigSatModeHelper.UseMainSubLayout`** and **`SatelliteTransponderMode.IsBeaconOnly`**):
    - **Cross-band** (`downlink` and `uplink` both &gt; 0, &gt;10 MHz apart) → `SetSatelliteMode(true)`, `SetSplitOn(false)`, Main=RX / Sub=TX, optional `ExchangeVfos`, CTCSS on Sub
    - **Beacon / receive-only** (`uplink` ≤ 0) → **ICOM**: `SetSatelliteMode(false)`; on **IC-910 / IC-9100 / IC-9700** also clear tones on Main+Sub, ensure downlink band on **Main** (`ExchangeVfos` if needed), tune and doppler on Main only. **Kenwood TS-2000**: keep SATL, Doppler on `FA` only.
-   - **Same-band** (both freqs, ≤10 MHz apart) → **IC-910/9100/9700**: satellite mode off, split on, VFO A/B; **IC-821H**: satellite mode on, Main/Sub (no split CAT); **Kenwood TS-2000**: satellite mode off, split on
+   - **Same-band** (both freqs, ≤10 MHz apart) → **IC-910/9100/9700**: satellite mode off, split on, VFO A/B; **IC-821H / IC-820**: satellite mode off, Main only (no split CAT); **Kenwood TS-2000**: satellite mode off, split on
 3. Each context update → `SelectVfo` + `SetFrequencyHz` when doppler delta exceeds threshold (`_receiveVfo` may be Main, Sub, VfoA, or VfoB)
 4. CTCSS changes → `SetToneHz` / squelch on uplink VFO (skipped when `IsBeaconOnly`)
 5. Disconnect / disable → dispose driver

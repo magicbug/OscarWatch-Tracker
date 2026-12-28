@@ -273,7 +273,7 @@ public static class IcomCivCodec
 
     /// <summary>
     /// CI-V clock menu ids for models that expose date, time, and UTC offset under <c>1A 05</c>.
-    /// IC-910, IC-9100, IC-821H, and the IC-706 series have no clock command.
+    /// IC-910, IC-9100, IC-821H, IC-820, and the IC-706 series have no clock command.
     /// </summary>
     public static bool TryGetClockCommands(RigType type, out IcomCivClockCommands commands)
     {

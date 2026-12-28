@@ -219,6 +219,7 @@ public class IcomCivCodecTests
     [InlineData(RigType.IcomIc910)]
     [InlineData(RigType.IcomIc9100)]
     [InlineData(RigType.IcomIc821h)]
+    [InlineData(RigType.IcomIc820)]
     [InlineData(RigType.IcomIc706)]
     [InlineData(RigType.IcomIc706Mkii)]
     [InlineData(RigType.IcomIc706MkiiG)]

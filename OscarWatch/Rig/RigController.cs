@@ -101,7 +101,7 @@ public sealed class RigController : IRigController, IDisposable
     /// </summary>
     private bool _ts790SameBandDownlinkOnly;
     /// <summary>
-    /// IC-821H same-band pass. Main and Sub cannot share a band, so Main stays on the
+    /// IC-821H / IC-820 same-band pass. Main and Sub cannot share a band, so Main stays on the
     /// downlink and moves to the uplink only while a transmit hold is active.
     /// </summary>
     private bool _ic821SameBandMain;
@@ -1162,7 +1162,7 @@ public sealed class RigController : IRigController, IDisposable
         _ic821TransmitHold = true;
         _sameBandHoldUntilUtc = until;
         Log.Information(
-            "IC-821H same-band transmit: Main on the uplink {TxHz} Hz for {HoldMs} ms",
+            "Icom same-band transmit: Main on the uplink {TxHz} Hz for {HoldMs} ms",
             txHz,
             (int)hold.TotalMilliseconds);
         return true;
@@ -1195,7 +1195,7 @@ public sealed class RigController : IRigController, IDisposable
         _driver.SelectVfo(RigVfo.Main, force: true);
         if (_driver.SetFrequencyHz(rxHz))
             _lastRigRxHz = rxHz;
-        Log.Debug("IC-821H same-band transmit: Main back on the downlink");
+        Log.Debug("Icom same-band transmit: Main back on the downlink");
     }
 
     private void RunLoopIteration(bool ignoreDopplerSuspend = false)
@@ -1902,7 +1902,7 @@ public sealed class RigController : IRigController, IDisposable
         if (_ts790SameBandDownlinkOnly)
             writeTx = false;
 
-        // Same-band IC-821H has one operating VFO. Keep Main on the downlink until a
+        // Same-band IC-821H / IC-820 has one operating VFO. Keep Main on the downlink until a
         // transmit hold moves it to the uplink. Writing both legs would retune Main
         // back and forth between the Doppler RX and TX frequencies.
         if (_ic821SameBandMain)
@@ -2488,6 +2488,8 @@ public sealed class RigController : IRigController, IDisposable
                 _driver.SetSplitOn(false);
             if (settings.Type == RigType.IcomIc821h && _driver is IcomIc821hDriver ic821)
                 ic821.EstablishSatelliteVfoState();
+            else if (settings.Type == RigType.IcomIc820 && _driver is IcomIc820Driver ic820)
+                ic820.EstablishSatelliteVfoState();
         }
 
         TryBandSwap(settings, context, enteringSatelliteMode);
@@ -2943,7 +2945,7 @@ public sealed class RigController : IRigController, IDisposable
     }
 
     /// <summary>
-    /// In normal (non-satellite) mode on IC-821H/910/9100/9700, Main and Sub are bound to separate
+    /// In normal (non-satellite) mode on IC-820/821H/910/9100/9700, Main and Sub are bound to separate
     /// bands and only Main transmits. Swap Main and Sub (07 B0) before mode and frequency writes
     /// when Main is on a different band from <paramref name="targetCenterKHz"/>.
     /// </summary>
@@ -2959,7 +2961,7 @@ public sealed class RigController : IRigController, IDisposable
             return new DualLegBandPrep(Swapped: false, ConfirmedOnTargetBand: true);
         }
 
-        // Split blocks 07 B0 (Main/Sub exchange) on IC-910/9100/9700; no-op on IC-821H.
+        // Split blocks 07 B0 (Main/Sub exchange) on IC-910/9100/9700; no-op on IC-821H and IC-820.
         driver.SetSplitOn(false);
         driver.SelectVfo(RigVfo.Main, force: true);
         Thread.Sleep(50);
@@ -3008,7 +3010,7 @@ public sealed class RigController : IRigController, IDisposable
     private static bool IsSupportedIcomSatelliteBand(RigType type, double centerKHz) =>
         type switch
         {
-            RigType.IcomIc821h =>
+            RigType.IcomIc821h or RigType.IcomIc820 =>
                 centerKHz is >= 144_000 and <= 148_000
                     or >= 430_000 and <= 450_000,
             RigType.IcomIc910 or RigType.IcomIc9700 =>
@@ -3026,15 +3028,17 @@ public sealed class RigController : IRigController, IDisposable
     private readonly record struct DualLegBandPrep(bool Swapped, bool ConfirmedOnTargetBand);
 
     private static bool IsIcomSatelliteLayoutRig(RigType type) =>
-        type is RigType.IcomIc910 or RigType.IcomIc9100 or RigType.IcomIc9700 or RigType.IcomIc821h;
+        type is RigType.IcomIc910 or RigType.IcomIc9100 or RigType.IcomIc9700 or RigType.IcomIc821h
+            or RigType.IcomIc820;
 
     private static bool UsesMainSubSatelliteLayout(RigType type) =>
         type is RigType.IcomIc910 or RigType.IcomIc9100 or RigType.IcomIc9700 or RigType.IcomIc821h
+            or RigType.IcomIc820
             or RigType.YaesuFt847 or RigType.KenwoodTs2000 or RigType.KenwoodTs790
             or RigType.FlexSmartSdr or RigType.Dummy;
 
     private static bool UsesIcomSatelliteOnlyLayout(RigType type) =>
-        type == RigType.IcomIc821h;
+        type is RigType.IcomIc821h or RigType.IcomIc820;
 
     private static bool ShouldUseMainSubLayout(RigSettings settings, RigTrackingContext context) =>
         settings.Type == RigType.FlexSmartSdr
@@ -3043,7 +3047,7 @@ public sealed class RigController : IRigController, IDisposable
               && RigSatModeHelper.UseMainSubLayout(context.Mode.DownlinkKHz, context.Mode.UplinkKHz);
 
     private bool IsIc821hSameBandMain(RigSettings settings, RigTrackingContext context) =>
-        settings.Type == RigType.IcomIc821h
+        settings.Type is RigType.IcomIc821h or RigType.IcomIc820
         && !settings.DualRadioEnabled
         && !_receiveOnlyCat
         && context.Mode.DownlinkKHz > 0
@@ -3133,6 +3137,7 @@ public sealed class RigController : IRigController, IDisposable
         }
 
         if (settings.Type is RigType.IcomIc910 or RigType.IcomIc9100 or RigType.IcomIc9700 or RigType.IcomIc821h
+            or RigType.IcomIc820
             or RigType.YaesuFt847 or RigType.KenwoodTs2000 or RigType.KenwoodTs790)
         {
             yield return RigVfo.Main;
@@ -3377,7 +3382,8 @@ public sealed class RigController : IRigController, IDisposable
             return RigVfo.Main;
         }
 
-        if (settings.Type is RigType.IcomIc910 or RigType.IcomIc9100 or RigType.IcomIc9700 or RigType.IcomIc821h)
+        if (settings.Type is RigType.IcomIc910 or RigType.IcomIc9100 or RigType.IcomIc9700 or RigType.IcomIc821h
+            or RigType.IcomIc820)
         {
             if (_ic821SameBandMain)
                 return RigVfo.Main;

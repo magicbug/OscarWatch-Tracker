@@ -73,7 +73,7 @@ public static class RigSatModeHelper
 
     /// <summary>
     /// True when Main is on the wrong band for <paramref name="downlinkKHz"/>.
-    /// Matches IC-821H/910/9100/9700 Main/Sub band units (HF, VHF, UHF, 23 cm).
+    /// Matches IC-820/821H/910/9100/9700 Main/Sub band units (HF, VHF, UHF, 23 cm).
     /// </summary>
     public static bool NeedsMainSubBandSwap(long mainFrequencyHz, double downlinkKHz) =>
         mainFrequencyHz > 0 && downlinkKHz > 0 && AreDifferentMainSubBands(mainFrequencyHz / 1000.0, downlinkKHz);

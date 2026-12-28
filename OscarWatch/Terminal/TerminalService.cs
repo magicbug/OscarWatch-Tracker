@@ -239,7 +239,7 @@ public sealed class TerminalService : IAsyncDisposable
 
         var rigSettings = _settings.Current.Rig;
         var needsHold = rigSettings is { Enabled: true, DualRadioEnabled: false }
-                        && rigSettings.Type is RigType.YaesuFt847 or RigType.IcomIc821h
+                        && rigSettings.Type is RigType.YaesuFt847 or RigType.IcomIc821h or RigType.IcomIc820
                         && Profile?.LinkType is TerminalLinkType.Simplex or TerminalLinkType.SameBand
                         && !rigSettings.CatUpdatesPaused
                         && rig.GetStatus().IsConnected;
@@ -992,7 +992,7 @@ public sealed class TerminalService : IAsyncDisposable
     }
 
     /// <summary>
-    /// A single-VFO radio on a same-band satellite (FT-847 or IC-821H) must be on the uplink before the
+    /// A single-VFO radio on a same-band satellite (FT-847, IC-821H or IC-820) must be on the uplink before the
     /// modem keys it. Other radios have a real split and the rig controller declines.
     /// The built-in modem takes the hold itself when PTT goes up, so this is for external modems.
     /// </summary>

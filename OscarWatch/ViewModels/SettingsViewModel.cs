@@ -884,7 +884,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     public bool ShowRigCivAddress =>
         !DualRadioEnabled
         && SelectedRigTypeChoice?.Value is RigType.IcomIc910 or RigType.IcomIc9100 or RigType.IcomIc9700
-            or RigType.IcomIc821h;
+            or RigType.IcomIc821h or RigType.IcomIc820;
 
     public bool ShowIc910PowerClass =>
         (!DualRadioEnabled && SelectedRigTypeChoice?.Value == RigType.IcomIc910)
@@ -1228,6 +1228,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             new(RigType.IcomIc9100, "ICOM IC-9100"),
             new(RigType.IcomIc9700, "ICOM IC-9700"),
             new(RigType.IcomIc821h, "ICOM IC-821H"),
+            new(RigType.IcomIc820, "ICOM IC-820 / IC-820H"),
             new(RigType.YaesuFt847, "Yaesu FT-847"),
             new(RigType.KenwoodTs2000, "Kenwood TS-2000"),
             new(RigType.KenwoodTs790, "Kenwood TS-790"),
@@ -1256,6 +1257,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             new(RigType.IcomIc9100, "ICOM IC-9100"),
             new(RigType.IcomIc9700, "ICOM IC-9700"),
             new(RigType.IcomIc821h, "ICOM IC-821H"),
+            new(RigType.IcomIc820, "ICOM IC-820 / IC-820H"),
             new(RigType.KenwoodThD74, "Kenwood TH-D74"),
             new(RigType.KenwoodThD75, "Kenwood TH-D75"),
             new(RigType.KenwoodTs2000, "Kenwood TS-2000"),
@@ -3267,12 +3269,13 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        if (value.Value is not (RigType.IcomIc910 or RigType.IcomIc9100 or RigType.IcomIc9700 or RigType.IcomIc821h))
+        if (value.Value is not (RigType.IcomIc910 or RigType.IcomIc9100 or RigType.IcomIc9700 or RigType.IcomIc821h
+            or RigType.IcomIc820))
             return;
 
         var suggested = RigSettings.DefaultCivAddressFor(value.Value);
         if (string.IsNullOrWhiteSpace(RigCivAddress)
-            || RigCivAddress is "60" or "7C" or "A2" or "4C")
+            || RigCivAddress is "60" or "7C" or "A2" or "4C" or "42")
             RigCivAddress = suggested;
     }
 
@@ -3490,7 +3493,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
     private static bool ShouldSuggestCivAddress(string? address) =>
         string.IsNullOrWhiteSpace(address)
-        || address is "60" or "7C" or "A2" or "A4" or "94" or "AC" or "88" or "B8" or "48" or "4C" or "58";
+        || address is "60" or "7C" or "A2" or "A4" or "94" or "AC" or "88" or "B8" or "48" or "4C" or "42" or "58";
 
     private void NotifyIc706SeriesVisibility()
     {

@@ -2015,6 +2015,16 @@ public class RigControllerTests
         DopplerThresholdFmHz = 50
     };
 
+    private static RigSettings Ic820Settings() => new()
+    {
+        Enabled = true,
+        Type = RigType.IcomIc820,
+        Port = "COM1",
+        CatDelayMs = 0,
+        CivAddress = "42",
+        DopplerThresholdFmHz = 50
+    };
+
     private static RigTrackingContext Ic821hSameBandContext(double rangeRateKmS)
     {
         var mode = new SatelliteTransponderMode
@@ -2108,6 +2118,132 @@ public class RigControllerTests
         Assert.DoesNotContain("1a0700", transport.SentCommandBodies);
         Assert.DoesNotContain("0f01", transport.SentCommandBodies);
         Assert.Contains("07d0", transport.SentCommandBodies);
+    }
+
+    [Fact]
+    public void Icom820_same_band_packet_keeps_main_on_the_downlink()
+    {
+        var transport = new RecordingIcomCivTransport();
+        var driver = new IcomIc820Driver(transport);
+        using var controller = new RigController(_ => driver);
+        var settings = Ic820Settings();
+        var context = Ic821hSameBandContext(rangeRateKmS: -7.0);
+
+        controller.Update(settings, context);
+        controller.DrainCommandQueueForTests();
+
+        var rxHz = ToCatHz(context.Corrected!.RadioReceiveKHz);
+        var txHz = ToCatHz(context.Corrected.RadioTransmitKHz);
+        Assert.True(rxHz > txHz);
+        Assert.DoesNotContain("0f01", transport.SentCommandBodies);
+        Assert.DoesNotContain("07d0", transport.SentCommandBodies);
+        Assert.Contains("07d1", transport.SentCommandBodies);
+        Assert.Equal(rxHz, LastSetFrequencyHz(transport.SentCommandBodies));
+        Assert.DoesNotContain(FrequencyBody(txHz), transport.SentCommandBodies);
+
+        transport.SentCommandBodies.Clear();
+        controller.Update(settings, Ic821hSameBandContext(rangeRateKmS: -6.5));
+        controller.DrainCommandQueueForTests();
+
+        Assert.DoesNotContain("07d0", transport.SentCommandBodies);
+        Assert.DoesNotContain("07b0", transport.SentCommandBodies);
+        Assert.All(
+            transport.SentCommandBodies.Where(body => body.StartsWith("05", StringComparison.Ordinal)),
+            body => Assert.NotEqual(FrequencyBody(txHz), body));
+    }
+
+    [Fact]
+    public void Icom820_same_band_transmit_hold_moves_main_to_the_uplink_then_returns()
+    {
+        var transport = new RecordingIcomCivTransport();
+        var driver = new IcomIc820Driver(transport);
+        using var controller = new RigController(_ => driver);
+        var context = Ic821hSameBandContext(rangeRateKmS: -7.0);
+        controller.Update(Ic820Settings(), context);
+        controller.DrainCommandQueueForTests();
+
+        var rxHz = ToCatHz(context.Corrected!.RadioReceiveKHz);
+        var txHz = ToCatHz(context.Corrected.RadioTransmitKHz);
+        transport.SentCommandBodies.Clear();
+
+        Assert.True(controller.TryHoldSameBandTransmit(TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(2)));
+        Assert.Equal(txHz, LastSetFrequencyHz(transport.SentCommandBodies));
+        Assert.DoesNotContain("07d0", transport.SentCommandBodies);
+
+        Thread.Sleep(600);
+        controller.DrainCommandQueueForTests();
+        Assert.Equal(rxHz, LastSetFrequencyHz(transport.SentCommandBodies));
+    }
+
+    [Fact]
+    public void Icom820_cross_band_uses_satellite_sub_for_downlink()
+    {
+        var transport = new RecordingIcomCivTransport();
+        var driver = new IcomIc820Driver(transport);
+        using var controller = new RigController(_ => driver);
+        var mode = new SatelliteTransponderMode
+        {
+            Type = "FM",
+            DownlinkKHz = 437_800,
+            UplinkKHz = 145_990,
+            DownlinkMode = "FM",
+            UplinkMode = "FM",
+            Doppler = "NOR"
+        };
+
+        controller.Update(Ic820Settings(), new RigTrackingContext
+        {
+            TrackState = new SatelliteTrackState
+            {
+                Name = "SO-50",
+                NoradId = "27607",
+                Subpoint = new GeoCoordinate(0, 0),
+                LookAngles = new LookAngles(180, 20, 800, 0)
+            },
+            Mode = mode,
+            Corrected = DopplerFrequencyCalculator.Compute(mode, 0, 0)
+        });
+        controller.DrainCommandQueueForTests();
+
+        Assert.Contains("07d0", transport.SentCommandBodies);
+        Assert.False(controller.TryHoldSameBandTransmit(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2)));
+    }
+
+    [Fact]
+    public void Icom820_beacon_disables_satellite_mode()
+    {
+        var transport = new RecordingIcomCivTransport();
+        var driver = new IcomIc820Driver(transport);
+        var controller = new RigController(_ => driver);
+        var settings = Ic820Settings();
+
+        var mode = new SatelliteTransponderMode
+        {
+            Type = "SSTV (VHF)",
+            DownlinkKHz = 145_800,
+            UplinkKHz = 0,
+            DownlinkMode = "FM",
+            UplinkMode = "FM",
+            Doppler = "NOR"
+        };
+
+        controller.Update(settings, new RigTrackingContext
+        {
+            TrackState = new SatelliteTrackState
+            {
+                Name = "ISS",
+                NoradId = "25544",
+                Subpoint = new GeoCoordinate(0, 0),
+                LookAngles = new LookAngles(180, 20, 800, 0)
+            },
+            Mode = mode,
+            Corrected = DopplerFrequencyCalculator.Compute(mode, 0, 0)
+        });
+        controller.DrainCommandQueueForTests();
+
+        Assert.DoesNotContain("1a0700", transport.SentCommandBodies);
+        Assert.DoesNotContain("0f01", transport.SentCommandBodies);
+        Assert.Contains("07d1", transport.SentCommandBodies);
     }
 
     [Fact]

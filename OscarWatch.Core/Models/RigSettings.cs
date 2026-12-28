@@ -75,16 +75,18 @@ public sealed class RigSettings
     /// </summary>
     public static bool IsSatelliteDualEndpoint(RigType type) =>
         type is RigType.IcomIc910 or RigType.IcomIc9100 or RigType.IcomIc9700 or RigType.IcomIc821h
+            or RigType.IcomIc820
             or RigType.YaesuFt847 or RigType.KenwoodTs2000;
 
     /// <summary>Icom satellite radios that need a CI-V address as a Dual radio leg.</summary>
     public static bool IsIcomSatelliteCivEndpoint(RigType type) =>
-        type is RigType.IcomIc910 or RigType.IcomIc9100 or RigType.IcomIc9700 or RigType.IcomIc821h;
+        type is RigType.IcomIc910 or RigType.IcomIc9100 or RigType.IcomIc9700 or RigType.IcomIc821h
+            or RigType.IcomIc820;
 
     /// <summary>Typical CI-V USB baud for the IC-9700 (must match the radio menu).</summary>
     public const int Ic9700DefaultBaudRate = 115200;
 
-    /// <summary>Typical CI-V baud for the IC-910, IC-9100 and IC-821H (must match the radio menu).</summary>
+    /// <summary>Typical CI-V baud for the IC-910, IC-9100, IC-821H and IC-820 (must match the radio menu).</summary>
     public const int IcomSatelliteDefaultBaudRate = 19200;
 
     /// <summary>Typical CAT baud for the FT-847 and TS-2000.</summary>
@@ -304,6 +306,7 @@ public sealed class RigSettings
             or RigType.IcomIc7100 or RigType.IcomId5200
             or RigType.IcomIc706 or RigType.IcomIc706Mkii or RigType.IcomIc706MkiiG
             or RigType.IcomIc910 or RigType.IcomIc9100 or RigType.IcomIc9700 or RigType.IcomIc821h
+            or RigType.IcomIc820
             or RigType.YaesuFt847
             or RigType.KenwoodThD74 or RigType.KenwoodThD75
             or RigType.KenwoodTs2000
@@ -361,6 +364,7 @@ public sealed class RigSettings
         RigType.IcomIc9100 => "7C",
         RigType.IcomIc910 => "7C",
         RigType.IcomIc821h => "4C",
+        RigType.IcomIc820 => "42",
         RigType.IcomIc705 => "A4",
         RigType.IcomIc7300 => "94",
         RigType.IcomIc905 => "AC",

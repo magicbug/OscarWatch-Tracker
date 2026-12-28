@@ -11,6 +11,7 @@ public sealed class SatelliteDualRadioTests
     [InlineData(RigType.IcomIc9100)]
     [InlineData(RigType.IcomIc9700)]
     [InlineData(RigType.IcomIc821h)]
+    [InlineData(RigType.IcomIc820)]
     [InlineData(RigType.YaesuFt847)]
     [InlineData(RigType.KenwoodTs2000)]
     public void IsDualCapableSerialEndpoint_includes_satellite_radios(RigType type)
@@ -31,6 +32,7 @@ public sealed class SatelliteDualRadioTests
     [InlineData(RigType.IcomIc9100)]
     [InlineData(RigType.IcomIc9700)]
     [InlineData(RigType.IcomIc821h)]
+    [InlineData(RigType.IcomIc820)]
     [InlineData(RigType.YaesuFt847)]
     [InlineData(RigType.KenwoodTs2000)]
     public void Create_endpoint_builds_serial_satellite_driver(RigType type)

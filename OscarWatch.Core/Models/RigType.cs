@@ -7,6 +7,8 @@ public enum RigType
     IcomIc9100,
     IcomIc9700,
     IcomIc821h,
+    /// <summary>Icom IC-820 / IC-820H (single-radio full duplex; SAT Main=TX / Sub=RX).</summary>
+    IcomIc820,
     IcomIc705,
     IcomIc7300,
     IcomIc905,

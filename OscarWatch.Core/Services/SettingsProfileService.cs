@@ -660,6 +660,7 @@ public sealed class SettingsProfileService : ISettingsProfileService
         RigType.IcomIc9100 => "IC-9100",
         RigType.IcomIc9700 => "IC-9700",
         RigType.IcomIc821h => "IC-821H",
+        RigType.IcomIc820 => "IC-820",
         RigType.IcomIc705 => "IC-705",
         RigType.IcomIc7300 => "IC-7300",
         RigType.IcomIc905 => "IC-905",

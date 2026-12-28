@@ -60,6 +60,18 @@ public sealed class CwKeyerDriverTests
     }
 
     [Fact]
+    public void Icom_ic820_without_0x17_does_not_offer_text()
+    {
+        var transport = new RecordingIcomCivTransport();
+        using var driver = new IcomIc820Driver(transport);
+        driver.Open();
+
+        Assert.False(driver.SupportsCwText);
+        Assert.False(driver.TrySendCwText(Text("CQ")));
+        Assert.Empty(transport.SentCommandBodies);
+    }
+
+    [Fact]
     public void Kenwood_hf_sends_ky_ks_and_stop()
     {
         var transport = new RecordingKenwoodHfTransport("021");
