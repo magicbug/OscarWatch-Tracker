@@ -1068,6 +1068,67 @@ public class FrequencyOverlayViewModelTests
     }
 
     [Fact]
+    public void If_row_shows_converter_if_while_radio_row_stays_on_rf()
+    {
+        var settings = new TestSettingsService();
+        settings.Current.Rig.Enabled = true;
+        settings.Current.Rig.Type = RigType.IcomIc9700;
+        settings.Current.Rig.DownlinkTransverters =
+        [
+            new TransverterSettings
+            {
+                LoHz = 10_057_500_000,
+                RfMinHz = 10_489_500_000,
+                RfMaxHz = 10_500_000_000
+            }
+        ];
+        var database = new TestSatelliteDatabaseService(
+        [
+            new SatelliteRadioEntry
+            {
+                Name = "QO-100",
+                Modes =
+                [
+                    new SatelliteTransponderMode
+                    {
+                        Type = "NB",
+                        DownlinkKHz = 10_489_745,
+                        UplinkKHz = 2_400_245,
+                        DownlinkMode = "USB",
+                        UplinkMode = "USB",
+                        Doppler = "NOR"
+                    }
+                ]
+            }
+        ]);
+
+        var vm = new FrequencyOverlayViewModel(settings, database, LocalizationService.Instance);
+        vm.Update(new SatelliteTrackState
+        {
+            Name = "QO-100",
+            NoradId = "43700",
+            Subpoint = new GeoCoordinate(0, 26),
+            LookAngles = new LookAngles(160, 25, 38000, 0)
+        });
+
+        Assert.True(vm.ShowIfRow);
+        Assert.Equal(FrequencyDisplayFormat.FormatMHz(10_489_745), vm.RadioReceiveText);
+        Assert.Equal(FrequencyDisplayFormat.FormatMHz(432_245), vm.IfReceiveText);
+        Assert.Equal("", vm.IfTransmitText);
+        Assert.Contains(FrequencyDisplayFormat.FormatMHzCompact(432_245), vm.CollapsedIfText);
+
+        settings.Current.Rig.DownlinkTransverters = [];
+        vm.Update(new SatelliteTrackState
+        {
+            Name = "QO-100",
+            NoradId = "43700",
+            Subpoint = new GeoCoordinate(0, 26),
+            LookAngles = new LookAngles(160, 25, 38000, 0)
+        });
+        Assert.False(vm.ShowIfRow);
+    }
+
+    [Fact]
     public void Radio_row_matches_rig_doppler_calculator_with_lead_and_passband()
     {
         var settings = new TestSettingsService();

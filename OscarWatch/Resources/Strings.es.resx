@@ -9180,4 +9180,97 @@ Está utilizando la versión {0}.
   <data name="Terminal.Settings.Watch.AlertSound.Test">
     <value>Probar sonido</value>
   </data>
+  <data name="Settings.Radio.Transverter.Title">
+    <value>Transversor / LNB</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Use">
+    <value>Usar un conversor en esta radio</value>
+  </data>
+  <data name="Settings.Radio.Transverter.UseReceive">
+    <value>Usar un conversor para recepción (bajada)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.UseTransmit">
+    <value>Usar un conversor para transmisión (subida)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Hint">
+    <value>OscarWatch mantiene la frecuencia del satélite. La radio se sintoniza en la FI de este conversor.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SdrHint">
+    <value>Desactive cualquier desplazamiento de LNB o de frecuencia en la aplicación SDR para que el OL se aplique una sola vez.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Enabled">
+    <value>Activado</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Preset">
+    <value>Preajuste</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Custom">
+    <value>Personalizado</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Name">
+    <value>Nombre</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Unnamed">
+    <value>Conversor</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Lo">
+    <value>Oscilador local, OL (MHz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Side">
+    <value>Lado del OL</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideLow">
+    <value>Bajo (OL por debajo de RF)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideHigh">
+    <value>Alto (OL por encima de RF)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideHint">
+    <value>Bajo mantiene USB como USB. Alto invierte el espectro, por lo que OscarWatch intercambia USB y LSB en la radio.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.RfMin">
+    <value>RF desde (MHz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.RfMax">
+    <value>RF hasta (MHz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.CalPpm">
+    <value>Calibración del OL (ppm)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.CalHz">
+    <value>Calibración del OL (Hz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Remove">
+    <value>Quitar conversor</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Add">
+    <value>Añadir otro conversor</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Preview">
+    <value>{0} MHz {1} → radio {2} MHz {3}</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidNumber">
+    <value>Introduzca el OL y el rango de RF en MHz, y la calibración en números.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidRange">
+    <value>El final del rango de RF no puede ser inferior a su inicio.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidSide">
+    <value>Este OL no da una FI válida en todo el rango de RF. Compruebe el lado del OL.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.EdgeWarning">
+    <value>La FI {0} MHz en el borde de este rango está fuera del rango del {1}.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SaveError">
+    <value>Compruebe el conversor «{0}» en Ajustes → Radio. {1}</value>
+  </data>
+  <data name="Rig.TransverterIfOutOfRange">
+    <value>La FI {0} MHz está fuera del rango del {1}</value>
+  </data>
+  <data name="Freq.If">
+    <value>FI</value>
+  </data>
+  <data name="Freq.IfToolTip">
+    <value>La frecuencia en el dial de la radio detrás de su transversor o LNB</value>
+  </data>
 </root>

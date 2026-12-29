@@ -9180,4 +9180,97 @@
   <data name="Terminal.Settings.Watch.AlertSound.Test">
     <value>测试提示音</value>
   </data>
+  <data name="Settings.Radio.Transverter.Title">
+    <value>变频器 / LNB</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Use">
+    <value>在此电台上使用变频器</value>
+  </data>
+  <data name="Settings.Radio.Transverter.UseReceive">
+    <value>接收（下行）使用变频器</value>
+  </data>
+  <data name="Settings.Radio.Transverter.UseTransmit">
+    <value>发射（上行）使用变频器</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Hint">
+    <value>OscarWatch 保持卫星频率不变，电台调谐到经此变频器转换后的中频。</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SdrHint">
+    <value>请关闭 SDR 应用中的 LNB 或频率偏移，确保本振只应用一次。</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Enabled">
+    <value>启用</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Preset">
+    <value>预设</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Custom">
+    <value>自定义</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Name">
+    <value>名称</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Unnamed">
+    <value>变频器</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Lo">
+    <value>本振 LO (MHz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Side">
+    <value>本振位置</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideLow">
+    <value>低本振（LO 低于射频）</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideHigh">
+    <value>高本振（LO 高于射频）</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideHint">
+    <value>低本振时 USB 保持为 USB。高本振会反转频谱，因此 OscarWatch 会在电台上互换 USB 和 LSB。</value>
+  </data>
+  <data name="Settings.Radio.Transverter.RfMin">
+    <value>射频起始 (MHz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.RfMax">
+    <value>射频结束 (MHz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.CalPpm">
+    <value>本振校准 (ppm)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.CalHz">
+    <value>本振校准 (Hz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Remove">
+    <value>移除变频器</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Add">
+    <value>添加另一个变频器</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Preview">
+    <value>{0} MHz {1} → 电台 {2} MHz {3}</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidNumber">
+    <value>请以 MHz 输入本振和射频范围，并以数字输入校准值。</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidRange">
+    <value>射频范围的结束值不能低于起始值。</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidSide">
+    <value>此本振无法在整个射频范围内得到有效中频。请检查本振位置。</value>
+  </data>
+  <data name="Settings.Radio.Transverter.EdgeWarning">
+    <value>此范围边缘的中频 {0} MHz 超出 {1} 的范围。</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SaveError">
+    <value>请在 设置 → 电台 中检查变频器“{0}”。{1}</value>
+  </data>
+  <data name="Rig.TransverterIfOutOfRange">
+    <value>中频 {0} MHz 超出 {1} 的范围</value>
+  </data>
+  <data name="Freq.If">
+    <value>中频</value>
+  </data>
+  <data name="Freq.IfToolTip">
+    <value>经变频器或 LNB 转换后电台刻度盘上的频率</value>
+  </data>
 </root>

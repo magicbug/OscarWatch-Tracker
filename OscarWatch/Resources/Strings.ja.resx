@@ -9180,4 +9180,97 @@ LOS: {2} UTC
   <data name="Terminal.Settings.Watch.AlertSound.Test">
     <value>音を試す</value>
   </data>
+  <data name="Settings.Radio.Transverter.Title">
+    <value>トランスバーター / LNB</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Use">
+    <value>この無線機でコンバーターを使用</value>
+  </data>
+  <data name="Settings.Radio.Transverter.UseReceive">
+    <value>受信（ダウンリンク）にコンバーターを使用</value>
+  </data>
+  <data name="Settings.Radio.Transverter.UseTransmit">
+    <value>送信（アップリンク）にコンバーターを使用</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Hint">
+    <value>OscarWatch は衛星の周波数のまま扱い、無線機はこのコンバーター通過後の IF に同調します。</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SdrHint">
+    <value>LO が二重に適用されないよう、SDR アプリ側の LNB や周波数オフセットをオフにしてください。</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Enabled">
+    <value>有効</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Preset">
+    <value>プリセット</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Custom">
+    <value>カスタム</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Name">
+    <value>名前</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Unnamed">
+    <value>コンバーター</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Lo">
+    <value>局部発振器 LO (MHz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Side">
+    <value>LO の位置</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideLow">
+    <value>下側（LO が RF より低い）</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideHigh">
+    <value>上側（LO が RF より高い）</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideHint">
+    <value>下側では USB は USB のままです。上側ではスペクトラムが反転するため、OscarWatch が無線機の USB と LSB を入れ替えます。</value>
+  </data>
+  <data name="Settings.Radio.Transverter.RfMin">
+    <value>RF 下限 (MHz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.RfMax">
+    <value>RF 上限 (MHz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.CalPpm">
+    <value>LO 校正 (ppm)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.CalHz">
+    <value>LO 校正 (Hz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Remove">
+    <value>コンバーターを削除</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Add">
+    <value>コンバーターを追加</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Preview">
+    <value>{0} MHz {1} → 無線機 {2} MHz {3}</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidNumber">
+    <value>LO と RF 範囲を MHz で、校正値を数値で入力してください。</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidRange">
+    <value>RF 範囲の上限は下限より低くできません。</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidSide">
+    <value>この LO では RF 範囲全体で有効な IF になりません。LO の位置を確認してください。</value>
+  </data>
+  <data name="Settings.Radio.Transverter.EdgeWarning">
+    <value>範囲端の IF {0} MHz は {1} の範囲外です。</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SaveError">
+    <value>設定 → 無線機 でコンバーター「{0}」を確認してください。{1}</value>
+  </data>
+  <data name="Rig.TransverterIfOutOfRange">
+    <value>IF {0} MHz は {1} の範囲外です</value>
+  </data>
+  <data name="Freq.If">
+    <value>IF</value>
+  </data>
+  <data name="Freq.IfToolTip">
+    <value>トランスバーターや LNB を介した無線機のダイヤル周波数</value>
+  </data>
 </root>

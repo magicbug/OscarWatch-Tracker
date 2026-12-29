@@ -59,6 +59,9 @@ public sealed class RigEndpointSettings
     /// </summary>
     public bool KenwoodHardwareRtsEnabled { get; set; } = true;
 
+    /// <summary>External converters on this radio. The first enabled entry covering the target is used.</summary>
+    public List<TransverterSettings> Transverters { get; set; } = [];
+
     /// <summary>True when this endpoint talks to the radio over TCP rather than a COM port.</summary>
     [JsonIgnore]
     public bool UsesNetwork =>
@@ -118,6 +121,7 @@ public sealed class RigEndpointSettings
         NetworkUser = NetworkUser,
         NetworkPassword = NetworkPassword,
         NetworkUserIsAdministrator = NetworkUserIsAdministrator,
-        KenwoodHardwareRtsEnabled = KenwoodHardwareRtsEnabled
+        KenwoodHardwareRtsEnabled = KenwoodHardwareRtsEnabled,
+        Transverters = TransverterSettings.CloneList(Transverters)
     };
 }

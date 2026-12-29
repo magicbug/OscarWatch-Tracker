@@ -121,6 +121,12 @@ public sealed class RigSettings
 
     public RigEndpointSettings Uplink { get; set; } = new();
 
+    /// <summary>Single radio: external converters on the receive VFO.</summary>
+    public List<TransverterSettings> DownlinkTransverters { get; set; } = [];
+
+    /// <summary>Single radio: external converters on the transmit VFO.</summary>
+    public List<TransverterSettings> UplinkTransverters { get; set; } = [];
+
     public const int FlexSmartSdrDefaultPort = 4992;
 
     public RigType Type { get; set; } = RigType.None;
@@ -382,6 +388,8 @@ public sealed class RigSettings
         DualRadioEnabled = DualRadioEnabled,
         Downlink = Downlink.Clone(),
         Uplink = Uplink.Clone(),
+        DownlinkTransverters = TransverterSettings.CloneList(DownlinkTransverters),
+        UplinkTransverters = TransverterSettings.CloneList(UplinkTransverters),
         Type = Type,
         Ic910PowerClass = Ic910PowerClass,
         Ic9700PowerClass = Ic9700PowerClass,

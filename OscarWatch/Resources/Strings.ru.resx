@@ -9180,4 +9180,97 @@ LOS: {2}
   <data name="Terminal.Settings.Watch.AlertSound.Test">
     <value>Проверить звук</value>
   </data>
+  <data name="Settings.Radio.Transverter.Title">
+    <value>Трансвертер / LNB</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Use">
+    <value>Использовать конвертер с этим трансивером</value>
+  </data>
+  <data name="Settings.Radio.Transverter.UseReceive">
+    <value>Использовать конвертер на приём (downlink)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.UseTransmit">
+    <value>Использовать конвертер на передачу (uplink)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Hint">
+    <value>OscarWatch сохраняет частоту спутника. Трансивер настраивается на ПЧ после этого конвертера.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SdrHint">
+    <value>Отключите смещение LNB или частоты в программе SDR, чтобы гетеродин учитывался только один раз.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Enabled">
+    <value>Включён</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Preset">
+    <value>Шаблон</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Custom">
+    <value>Свой вариант</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Name">
+    <value>Название</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Unnamed">
+    <value>Конвертер</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Lo">
+    <value>Гетеродин, LO (МГц)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Side">
+    <value>Положение гетеродина</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideLow">
+    <value>Ниже (LO ниже ВЧ)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideHigh">
+    <value>Выше (LO выше ВЧ)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideHint">
+    <value>При нижнем гетеродине USB остаётся USB. Верхний инвертирует спектр, поэтому OscarWatch меняет местами USB и LSB на трансивере.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.RfMin">
+    <value>ВЧ от (МГц)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.RfMax">
+    <value>ВЧ до (МГц)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.CalPpm">
+    <value>Калибровка LO (ppm)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.CalHz">
+    <value>Калибровка LO (Гц)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Remove">
+    <value>Удалить конвертер</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Add">
+    <value>Добавить ещё конвертер</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Preview">
+    <value>{0} МГц {1} → трансивер {2} МГц {3}</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidNumber">
+    <value>Введите LO и диапазон ВЧ в МГц, а калибровку числами.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidRange">
+    <value>Конец диапазона ВЧ не может быть ниже его начала.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidSide">
+    <value>Этот гетеродин не даёт допустимой ПЧ во всём диапазоне ВЧ. Проверьте положение гетеродина.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.EdgeWarning">
+    <value>ПЧ {0} МГц на краю этого диапазона выходит за пределы диапазона {1}.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SaveError">
+    <value>Проверьте конвертер «{0}» в разделе Настройки → Радио. {1}</value>
+  </data>
+  <data name="Rig.TransverterIfOutOfRange">
+    <value>ПЧ {0} МГц вне диапазона {1}</value>
+  </data>
+  <data name="Freq.If">
+    <value>ПЧ</value>
+  </data>
+  <data name="Freq.IfToolTip">
+    <value>Частота на шкале трансивера за трансвертером или LNB</value>
+  </data>
 </root>

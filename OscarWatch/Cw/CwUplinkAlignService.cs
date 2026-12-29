@@ -562,7 +562,7 @@ public sealed class CwUplinkAlignService : IDisposable
             var echoHz = result.EchoHz!.Value;
             var eval = CwUplinkAlignCalculator.Evaluate(
                 session.Mode,
-                session.ReceiveMode,
+                _frequencyOverlay.EffectiveCwReceiveMode(session.Mode, session.ReceiveMode),
                 echoHz,
                 session.TargetPitchHz,
                 _frequencyOverlay.TransmitOffsetKHz,

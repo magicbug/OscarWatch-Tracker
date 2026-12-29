@@ -9180,4 +9180,97 @@ Latest: {1} ({2})</value>
   <data name="Settings.Profile.Note">
     <value>A profile stores this station, radio, rotator, GPS, recording, integrations, satellites, and window layout. Create a fresh profile or clone an existing one.</value>
   </data>
+  <data name="Settings.Radio.Transverter.Title">
+    <value>Transverter / LNB</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Use">
+    <value>Use a converter on this radio</value>
+  </data>
+  <data name="Settings.Radio.Transverter.UseReceive">
+    <value>Use a converter for receive (downlink)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.UseTransmit">
+    <value>Use a converter for transmit (uplink)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Hint">
+    <value>OscarWatch keeps the satellite frequency. The radio is tuned to the IF after this converter.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SdrHint">
+    <value>Turn off any LNB or frequency offset in the SDR application so the LO is applied only once.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Enabled">
+    <value>Enabled</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Preset">
+    <value>Preset</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Custom">
+    <value>Custom</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Name">
+    <value>Name</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Unnamed">
+    <value>Converter</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Lo">
+    <value>Local oscillator, LO (MHz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Side">
+    <value>LO side</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideLow">
+    <value>Low (LO below RF)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideHigh">
+    <value>High (LO above RF)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideHint">
+    <value>Low keeps USB as USB. High inverts the spectrum, so OscarWatch swaps USB and LSB on the radio.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.RfMin">
+    <value>RF from (MHz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.RfMax">
+    <value>RF to (MHz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.CalPpm">
+    <value>LO calibration (ppm)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.CalHz">
+    <value>LO calibration (Hz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Remove">
+    <value>Remove converter</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Add">
+    <value>Add another converter</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Preview">
+    <value>{0} MHz {1} → radio {2} MHz {3}</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidNumber">
+    <value>Enter the LO and RF range in MHz, and calibration as numbers.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidRange">
+    <value>The end of the RF range must not be below its start.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidSide">
+    <value>This LO does not give a valid IF across the RF range. Check the LO side.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.EdgeWarning">
+    <value>IF {0} MHz at the edge of this range is outside the {1} range.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SaveError">
+    <value>Check the converter "{0}" in Settings → Radio. {1}</value>
+  </data>
+  <data name="Rig.TransverterIfOutOfRange">
+    <value>IF {0} MHz is outside the {1} range</value>
+  </data>
+  <data name="Freq.If">
+    <value>IF</value>
+  </data>
+  <data name="Freq.IfToolTip">
+    <value>The frequency on the radio dial behind your transverter or LNB</value>
+  </data>
 </root>

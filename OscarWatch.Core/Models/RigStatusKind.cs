@@ -23,4 +23,6 @@ public enum RigStatusKind
     Ts790SameBandDownlinkOnly,
     /// <summary>The COM port opened, but the radio did not answer as the selected model.</summary>
     IdentityMismatch,
+    /// <summary>A converter's IF is outside the radio's range. Port holds the radio, detail the IF in MHz.</summary>
+    TransverterIfOutOfRange,
 }

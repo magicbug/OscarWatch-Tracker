@@ -565,6 +565,20 @@
                        Foreground="#FFE0E0E0"
                        VerticalAlignment="Center"
                        TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding CollapsedIfText}"
+                       FontFamily="Consolas,Courier New,monospace"
+                       FontSize="12"
+                       LineHeight="16"
+                       Foreground="#FFB0B0B0"
+                       VerticalAlignment="Center"
+                       ToolTip.Tip="{loc:Localize Key=Freq.IfToolTip}">
+              <TextBlock.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="ShowIfRow" />
+                  <Binding Path="IsSatelliteMode" />
+                </MultiBinding>
+              </TextBlock.IsVisible>
+            </TextBlock>
           </StackPanel>
           <StackPanel x:Name="HeaderRightControls"
                       Grid.Column="2"
@@ -822,17 +836,34 @@
                      FontSize="18" FontWeight="SemiBold"
                      Foreground="#FFFFFFFF" />
 
-          <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Localize Key=Freq.Radio}" FontSize="14"
-                     Foreground="#FFE0E0E0" VerticalAlignment="Center" />
-          <TextBlock Grid.Row="2" Grid.Column="1" Classes="freq-mono"
-                     Text="{Binding RadioTransmitText}"
-                     IsVisible="{Binding !IsBeaconOnly}"
-                     FontSize="18" FontWeight="SemiBold"
-                     Foreground="#FF909090" />
-          <TextBlock Grid.Row="2" Grid.Column="2" Classes="freq-mono"
-                     Text="{Binding RadioReceiveText}"
-                     FontSize="18" FontWeight="SemiBold"
-                     Foreground="#FF909090" />
+          <StackPanel Grid.Row="2" Grid.Column="0" VerticalAlignment="Center">
+            <TextBlock Text="{loc:Localize Key=Freq.Radio}" FontSize="14"
+                       Foreground="#FFE0E0E0" />
+            <TextBlock Text="{loc:Localize Key=Freq.If}" FontSize="13" LineHeight="18" Margin="0,4,0,0"
+                       Foreground="#FFE0E0E0" IsVisible="{Binding ShowIfRow}"
+                       ToolTip.Tip="{loc:Localize Key=Freq.IfToolTip}" />
+          </StackPanel>
+          <StackPanel Grid.Row="2" Grid.Column="1">
+            <TextBlock Classes="freq-mono"
+                       Text="{Binding RadioTransmitText}"
+                       IsVisible="{Binding !IsBeaconOnly}"
+                       FontSize="18" FontWeight="SemiBold"
+                       Foreground="#FF909090" />
+            <TextBlock Classes="freq-mono" Text="{Binding IfTransmitText}"
+                       IsVisible="{Binding ShowIfRow}" MinHeight="18" Margin="0,4,0,0"
+                       FontSize="14" LineHeight="18" Foreground="#FFB0B0B0"
+                       ToolTip.Tip="{loc:Localize Key=Freq.IfToolTip}" />
+          </StackPanel>
+          <StackPanel Grid.Row="2" Grid.Column="2">
+            <TextBlock Classes="freq-mono"
+                       Text="{Binding RadioReceiveText}"
+                       FontSize="18" FontWeight="SemiBold"
+                       Foreground="#FF909090" />
+            <TextBlock Classes="freq-mono" Text="{Binding IfReceiveText}"
+                       IsVisible="{Binding ShowIfRow}" MinHeight="18" Margin="0,4,0,0"
+                       FontSize="14" LineHeight="18" Foreground="#FFB0B0B0"
+                       ToolTip.Tip="{loc:Localize Key=Freq.IfToolTip}" />
+          </StackPanel>
 
           <Grid Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3"
                 ColumnDefinitions="Auto,*"

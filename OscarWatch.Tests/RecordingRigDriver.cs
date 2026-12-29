@@ -105,8 +105,11 @@ internal sealed class RecordingRigDriver : IRigDriver
     public RigVfo? LastModeVfo { get; private set; }
     public int ModeSetCount { get; private set; }
 
+    public Dictionary<RigVfo, string> ModesByVfo { get; } = [];
+
     public void SetMode(string mode)
     {
+        ModesByVfo[_currentVfo] = mode;
         ModeSetCount++;
         LastModeVfo = _currentVfo;
     }

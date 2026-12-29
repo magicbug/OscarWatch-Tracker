@@ -53,6 +53,8 @@ public static class RigStatusText
                 return string.IsNullOrWhiteSpace(status.StatusDetail)
                     ? "FlexRadio satellite setup failed"
                     : $"FlexRadio satellite setup failed: {status.StatusDetail}";
+            case RigStatusKind.TransverterIfOutOfRange:
+                return $"IF {status.StatusDetail} MHz is outside the {status.StatusPort} range";
             case RigStatusKind.IdentityMismatch:
                 return string.IsNullOrWhiteSpace(status.StatusPort)
                     ? $"Opened the radio port, but it did not answer as {status.StatusDetail}."

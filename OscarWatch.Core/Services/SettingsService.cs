@@ -429,6 +429,12 @@ public sealed class SettingsService : ISettingsService, IDisposable
         settings.Gps ??= new GpsSettings();
         settings.Rig ??= new RigSettings();
         settings.Rig.MigrateFt817818ToDualOnly();
+        settings.Rig.DownlinkTransverters = TransverterSettings.CloneList(settings.Rig.DownlinkTransverters);
+        settings.Rig.UplinkTransverters = TransverterSettings.CloneList(settings.Rig.UplinkTransverters);
+        if (settings.Rig.Downlink is { } downlinkEndpoint)
+            downlinkEndpoint.Transverters = TransverterSettings.CloneList(downlinkEndpoint.Transverters);
+        if (settings.Rig.Uplink is { } uplinkEndpoint)
+            uplinkEndpoint.Transverters = TransverterSettings.CloneList(uplinkEndpoint.Transverters);
         if (settings.Rig.DopplerCatLeadGainPercent is <= 0 or > 100)
             settings.Rig.DopplerCatLeadGainPercent = RigSettings.DefaultDopplerCatLeadGainPercent;
         settings.Rig.DopplerCatLeadMs = Math.Clamp(settings.Rig.DopplerCatLeadMs, 0, DopplerCatLead.UserLeadMsMax);

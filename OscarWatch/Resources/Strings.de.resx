@@ -9180,4 +9180,97 @@ Aktuell: {1} ({2})</value>
   <data name="Terminal.Settings.Watch.AlertSound.Test">
     <value>Ton testen</value>
   </data>
+  <data name="Settings.Radio.Transverter.Title">
+    <value>Transverter / LNB</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Use">
+    <value>Umsetzer an diesem Funkgerät verwenden</value>
+  </data>
+  <data name="Settings.Radio.Transverter.UseReceive">
+    <value>Umsetzer für Empfang (Downlink) verwenden</value>
+  </data>
+  <data name="Settings.Radio.Transverter.UseTransmit">
+    <value>Umsetzer für Senden (Uplink) verwenden</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Hint">
+    <value>OscarWatch behält die Satellitenfrequenz bei. Das Funkgerät wird auf die ZF dieses Umsetzers abgestimmt.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SdrHint">
+    <value>Schalten Sie einen LNB- oder Frequenzversatz in der SDR-Anwendung aus, damit der LO nur einmal angewendet wird.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Enabled">
+    <value>Aktiviert</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Preset">
+    <value>Vorlage</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Custom">
+    <value>Benutzerdefiniert</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Name">
+    <value>Name</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Unnamed">
+    <value>Umsetzer</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Lo">
+    <value>Lokaloszillator, LO (MHz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Side">
+    <value>LO-Lage</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideLow">
+    <value>Unterhalb (LO unter HF)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideHigh">
+    <value>Oberhalb (LO über HF)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideHint">
+    <value>Unterhalb bleibt USB gleich USB. Oberhalb wird das Spektrum invertiert, daher tauscht OscarWatch USB und LSB am Funkgerät.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.RfMin">
+    <value>HF von (MHz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.RfMax">
+    <value>HF bis (MHz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.CalPpm">
+    <value>LO-Kalibrierung (ppm)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.CalHz">
+    <value>LO-Kalibrierung (Hz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Remove">
+    <value>Umsetzer entfernen</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Add">
+    <value>Weiteren Umsetzer hinzufügen</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Preview">
+    <value>{0} MHz {1} → Funkgerät {2} MHz {3}</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidNumber">
+    <value>Geben Sie LO und HF-Bereich in MHz und die Kalibrierung als Zahlen ein.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidRange">
+    <value>Das Ende des HF-Bereichs darf nicht unter seinem Anfang liegen.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidSide">
+    <value>Dieser LO ergibt im HF-Bereich keine gültige ZF. Prüfen Sie die LO-Lage.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.EdgeWarning">
+    <value>Die ZF {0} MHz am Rand dieses Bereichs liegt außerhalb des Bereichs des {1}.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SaveError">
+    <value>Prüfen Sie den Umsetzer „{0}“ unter Einstellungen → Funkgerät. {1}</value>
+  </data>
+  <data name="Rig.TransverterIfOutOfRange">
+    <value>Die ZF {0} MHz liegt außerhalb des Bereichs des {1}</value>
+  </data>
+  <data name="Freq.If">
+    <value>ZF</value>
+  </data>
+  <data name="Freq.IfToolTip">
+    <value>Die Frequenz auf der Anzeige des Funkgeräts hinter Ihrem Transverter oder LNB</value>
+  </data>
 </root>

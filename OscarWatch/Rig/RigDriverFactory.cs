@@ -5,7 +5,10 @@ namespace OscarWatch.Rig;
 
 public static class RigDriverFactory
 {
-    public static IRigDriver Create(RigSettings settings)
+    public static IRigDriver Create(RigSettings settings) =>
+        TransverterRigDriver.Wrap(CreateSingleRadio(settings), settings);
+
+    private static IRigDriver CreateSingleRadio(RigSettings settings)
     {
         if (settings.DualRadioEnabled)
             throw new InvalidOperationException("Use Create(RigEndpointSettings) for dual-radio endpoints.");
@@ -42,7 +45,10 @@ public static class RigDriverFactory
             settings.UsesFt847OneWayCat);
     }
 
-    public static IRigDriver Create(RigEndpointSettings endpoint) => endpoint.UsesIcomLan
+    public static IRigDriver Create(RigEndpointSettings endpoint) =>
+        TransverterRigDriver.Wrap(CreateEndpointRadio(endpoint), endpoint);
+
+    private static IRigDriver CreateEndpointRadio(RigEndpointSettings endpoint) => endpoint.UsesIcomLan
         ? CreateIcomLan(
             endpoint.Type,
             endpoint.NetworkHost,

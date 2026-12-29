@@ -59,6 +59,8 @@ public static class RigStatusLocalizer
                 return string.IsNullOrWhiteSpace(status.StatusDetail)
                     ? localization.Get("Rig.FlexControlFailed")
                     : localization.Get("Rig.FlexControlFailedDetail", status.StatusDetail);
+            case RigStatusKind.TransverterIfOutOfRange:
+                return localization.Get("Rig.TransverterIfOutOfRange", status.StatusDetail ?? "", status.StatusPort ?? "");
             case RigStatusKind.IdentityMismatch:
                 return localization.Get(
                     "Hardware.IdentityMismatch",

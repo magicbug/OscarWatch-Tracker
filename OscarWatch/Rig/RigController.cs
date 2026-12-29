@@ -14,7 +14,7 @@ namespace OscarWatch.Rig;
 /// <summary>
 /// All rig I/O runs on a dedicated background thread; the UI only enqueues commands and reads status.
 /// </summary>
-public sealed class RigController : IRigController, IDisposable
+public sealed partial class RigController : IRigController, IDisposable
 {
     private static readonly ILogger Log = Serilog.Log.ForContext<RigController>();
     private readonly ThrottledLogger _connectFailureLog = new(Log);
@@ -814,9 +814,9 @@ public sealed class RigController : IRigController, IDisposable
     private void RefreshStatusSnapshot()
     {
         var tx = TxDriver();
-        _uplinkSupportsCatPtt = tx is { IsConnected: true, SupportsCatPtt: true };
+        _uplinkSupportsCatPtt = _transverterRangeError is null && tx is { IsConnected: true, SupportsCatPtt: true };
         _requiresSameBandTransmitHold = _ic821SameBandMain
-            || tx is YaesuFt847Driver { UsesSameBandTransmitHold: true };
+            || RigDriverUnwrap.Inner(tx) is YaesuFt847Driver { UsesSameBandTransmitHold: true };
 
         var snapshot = new RigConnectionStatus(
             IsRigConnected(),
@@ -830,8 +830,8 @@ public sealed class RigController : IRigController, IDisposable
             _passbandDownlinkAdjustKHz,
             _passbandUplinkAdjustKHz)
         {
-            OneWayDownlink = RxDriver() is YaesuFt847Driver { OneWayCat: true },
-            OneWayUplink = tx is YaesuFt847Driver { OneWayCat: true },
+            OneWayDownlink = RigDriverUnwrap.Inner(RxDriver()) is YaesuFt847Driver { OneWayCat: true },
+            OneWayUplink = RigDriverUnwrap.Inner(tx) is YaesuFt847Driver { OneWayCat: true },
             SdrConsoleStandalone = !_cachedSettings.DualRadioEnabled && _cachedSettings.Type == RigType.SdrConsole
         };
 
@@ -873,6 +873,11 @@ public sealed class RigController : IRigController, IDisposable
             EndDopplerPassLog("context_cleared");
             _isTracking = false;
             _cachedContext = null;
+            if (_transverterRangeError is not null)
+            {
+                _transverterRangeError = null;
+                _passKey = null;
+            }
             SetRigStatus(effectivePaused ? RigStatusKind.CatPaused : RigStatusKind.Connected);
             return;
         }
@@ -892,7 +897,10 @@ public sealed class RigController : IRigController, IDisposable
         var newPassKey = PassKey(resolved);
         var passKeyChanged = !string.Equals(_passKey, newPassKey, StringComparison.Ordinal);
         if (passKeyChanged || reinitializePass || resumingFromCatPause)
+        {
             _flexSatelliteSetupError = null;
+            _transverterRangeError = null;
+        }
 
         if (passKeyChanged)
             BeginNewPass(settings, resolved, newPassKey, effectivePaused);
@@ -903,6 +911,9 @@ public sealed class RigController : IRigController, IDisposable
             SetRigStatus(RigStatusKind.FlexControlFailed, detail: _flexSatelliteSetupError);
             return;
         }
+
+        if (ShowTransverterRangeError())
+            return;
 
         if (effectivePaused)
         {
@@ -933,6 +944,9 @@ public sealed class RigController : IRigController, IDisposable
             RunPassInit(settings, resolved);
         else if (resolved.SelectedCtcssHz is > 0)
             ApplyCtcss(settings, resolved, force: false);
+
+        if (ShowTransverterRangeError())
+            return;
 
         NoteContextOffsetChange(resolved);
         NoteContextDopplerStrategyChange(resolved);
@@ -979,7 +993,7 @@ public sealed class RigController : IRigController, IDisposable
     private bool IsKenwoodSatlUnconfirmed(RigSettings settings) =>
         settings.Type == RigType.KenwoodTs2000
         && _useMainSub
-        && _driver is KenwoodTs2000Driver kenwood
+        && RigDriverUnwrap.Inner(_driver) is KenwoodTs2000Driver kenwood
         && kenwood.UsesFaFbSatelliteTracking
         && !kenwood.IsSatelliteModeActive;
 
@@ -1087,6 +1101,7 @@ public sealed class RigController : IRigController, IDisposable
         _catUpdatesPaused = false;
         _cachedCatPausedOverride = null;
         _flexSatelliteSetupError = null;
+        _transverterRangeError = null;
         _lastAppliedCtcssHz = null;
         _lastAppliedCtcssSquelch = null;
         _lastPassDownlinkOnVhf = null;
@@ -1124,7 +1139,7 @@ public sealed class RigController : IRigController, IDisposable
             ? _lastRigTxHz
             : ToHz(ComputeDoppler(context).RadioTransmitKHz);
 
-        if (_driver is YaesuFt847Driver { UsesSameBandTransmitHold: true } ft847)
+        if (RigDriverUnwrap.Inner(_driver) is YaesuFt847Driver { UsesSameBandTransmitHold: true } ft847)
         {
             if (ft847.IsTransmitHoldActive)
             {
@@ -1133,7 +1148,7 @@ public sealed class RigController : IRigController, IDisposable
                 return true;
             }
 
-            if (!ft847.BeginTransmitHold(txHz))
+            if (!ft847.BeginTransmitHold(ToRadioHz(true, txHz)))
                 return false;
 
             _sameBandHoldUntilUtc = until;
@@ -1155,8 +1170,12 @@ public sealed class RigController : IRigController, IDisposable
         }
 
         _driver.SelectVfo(RigVfo.Main, force: true);
+        SetSharedVfoTransmit(true);
         if (!_driver.SetFrequencyHz(txHz))
+        {
+            SetSharedVfoTransmit(false);
             return false;
+        }
 
         _lastRigTxHz = txHz;
         _ic821TransmitHold = true;
@@ -1173,7 +1192,7 @@ public sealed class RigController : IRigController, IDisposable
         if (!force && DateTime.UtcNow < _sameBandHoldUntilUtc)
             return;
 
-        if (_driver is YaesuFt847Driver { IsTransmitHoldActive: true } ft847)
+        if (RigDriverUnwrap.Inner(_driver) is YaesuFt847Driver { IsTransmitHoldActive: true } ft847)
         {
             ft847.EndTransmitHold();
             _sameBandHoldUntilUtc = DateTime.MinValue;
@@ -1188,6 +1207,7 @@ public sealed class RigController : IRigController, IDisposable
             ? ToHz(ComputeDoppler(context).RadioReceiveKHz)
             : _lastRigRxHz;
         _ic821TransmitHold = false;
+        SetSharedVfoTransmit(false);
         _sameBandHoldUntilUtc = DateTime.MinValue;
         if (rxHz <= 0)
             return;
@@ -1265,7 +1285,7 @@ public sealed class RigController : IRigController, IDisposable
     {
         if (_cachedSettings.Type != RigType.KenwoodTs2000
             || !_useMainSub
-            || _driver is not KenwoodTs2000Driver kenwood
+            || RigDriverUnwrap.Inner(_driver) is not KenwoodTs2000Driver kenwood
             || !kenwood.UsesFaFbSatelliteTracking)
         {
             return;
@@ -1920,7 +1940,7 @@ public sealed class RigController : IRigController, IDisposable
         if (!holdDownlinkCatWrites && !forceApply && strategy == DopplerStrategy.Full)
         {
             var crossBand = settings.DualRadioEnabled
-                || RigSatModeHelper.UseMainSubLayout(context.Mode.DownlinkKHz, context.Mode.UplinkKHz);
+                || UseRadioMainSubLayout(settings, context);
             if (crossBand)
             {
                 var companionHz = _interactive ? 0 : FmCompanionLegHz;
@@ -1948,12 +1968,12 @@ public sealed class RigController : IRigController, IDisposable
 
         var wroteRx = false;
         var wroteTx = false;
-        if (settings.Type == RigType.KenwoodTs2000 && _useMainSub && _driver is KenwoodTs2000Driver kenwoodDoppler
+        if (settings.Type == RigType.KenwoodTs2000 && _useMainSub && RigDriverUnwrap.Inner(_driver) is KenwoodTs2000Driver kenwoodDoppler
             && kenwoodDoppler.UsesFaFbSatelliteTracking && (writeRx || writeTx))
         {
             var ok = _receiveOnlyCat
-                ? kenwoodDoppler.ApplySatelliteBeaconDopplerStep(rxHz)
-                : kenwoodDoppler.ApplySatelliteDopplerStep(rxHz, txHz);
+                ? kenwoodDoppler.ApplySatelliteBeaconDopplerStep(ToRadioHz(false, rxHz))
+                : kenwoodDoppler.ApplySatelliteDopplerStep(ToRadioHz(false, rxHz), ToRadioHz(true, txHz));
 
             if (ok)
             {
@@ -2041,7 +2061,7 @@ public sealed class RigController : IRigController, IDisposable
 
     private void ConfigureFlexPassInitCancellation(IRigDriver driver)
     {
-        if (driver is FlexRadioDriver flex)
+        if (RigDriverUnwrap.Inner(driver) is FlexRadioDriver flex)
             flex.PassInitCancelled = () => _disconnectRequested || _shutdownRequested;
     }
 
@@ -2057,6 +2077,7 @@ public sealed class RigController : IRigController, IDisposable
             : settings.UsesIcomLan
                 ? $"{settings.Type}|lan|{settings.NetworkHost}|{settings.NetworkPort}|{settings.NetworkUser}|{settings.NetworkPassword.GetHashCode()}|{settings.CivAddress}|{settings.CatDelayMs}"
                 : $"{settings.Type}|{settings.Port}|{settings.BaudRate}|{settings.CivAddress}|{settings.UsesFt847OneWayCat}";
+        key = WithTransverterKey(key, settings);
         if (_forceIdentityRecheck)
         {
             _forceIdentityRecheck = false;
@@ -2076,7 +2097,7 @@ public sealed class RigController : IRigController, IDisposable
         TearDownRig();
         try
         {
-            _driver = (_driverFactory ?? RigDriverFactory.Create)(settings);
+            _driver = TransverterRigDriver.Wrap((_driverFactory ?? RigDriverFactory.Create)(settings), settings);
             _driver.Open();
             _connectedKey = key;
             ConfigureFlexPassInitCancellation(_driver);
@@ -2261,7 +2282,7 @@ public sealed class RigController : IRigController, IDisposable
     private bool ConfirmDriver(IRigDriver driver, string? port, string? endpointLabel, RigType type)
     {
         // Only a port-approved FT-847 is created in this mode. Never infer it from a failed poll.
-        if (type == RigType.YaesuFt847 && driver is YaesuFt847Driver { OneWayCat: true, IsConnected: true })
+        if (type == RigType.YaesuFt847 && RigDriverUnwrap.Inner(driver) is YaesuFt847Driver { OneWayCat: true, IsConnected: true })
         {
             Log.Warning("FT-847 one-way CAT on {Port}: device identity unverified", port);
             return true;
@@ -2301,7 +2322,7 @@ public sealed class RigController : IRigController, IDisposable
     /// </summary>
     private void TrySetIcomClockOnce(IRigDriver? driver, string connectionKey)
     {
-        if (driver is not IcomCivDriverBase icom)
+        if (RigDriverUnwrap.Inner(driver) is not IcomCivDriverBase icom)
             return;
 
         if (!_clockSetAttemptedKeys.Add(connectionKey))
@@ -2335,9 +2356,12 @@ public sealed class RigController : IRigController, IDisposable
         SerialPortConnectErrorHelper.Classify(ex);
 
     private IRigDriver CreateEndpointDriver(RigEndpointSettings endpoint) =>
-        _endpointFactory?.Invoke(endpoint) ?? RigDriverFactory.Create(endpoint);
+        TransverterRigDriver.Wrap(_endpointFactory?.Invoke(endpoint) ?? RigDriverFactory.Create(endpoint), endpoint);
 
     private static string EndpointConnectionKey(RigEndpointSettings endpoint) =>
+        WithTransverterKey(EndpointLinkKey(endpoint), endpoint);
+
+    private static string EndpointLinkKey(RigEndpointSettings endpoint) =>
         endpoint.Type == RigType.Dummy
             ? "Dummy"
             : endpoint.Type == RigType.SdrRigCtlTcp
@@ -2350,6 +2374,9 @@ public sealed class RigController : IRigController, IDisposable
 
     private void RunPassInit(RigSettings settings, RigTrackingContext context)
     {
+        if (!BeginTransverterPass(settings, context))
+            return;
+
         if (settings.DualRadioEnabled)
         {
             RunPassInitDual(settings, context);
@@ -2370,7 +2397,7 @@ public sealed class RigController : IRigController, IDisposable
                 context.TrackState.Name,
                 _receiveOnlyCat,
                 _useMainSub,
-                context.Mode.DownlinkKHz,
+                RadioDownlinkKHz(context),
                 context.Mode.UplinkKHz);
         }
         AssignReceiveVfo(settings, context);
@@ -2382,7 +2409,7 @@ public sealed class RigController : IRigController, IDisposable
             {
                 // TS-2000: keep SATL and Doppler-track FA only (exiting SATL causes FR/tone reject beeps).
                 _useMainSub = true;
-                if (_driver is KenwoodTs2000Driver kenwoodBeacon
+                if (RigDriverUnwrap.Inner(_driver) is KenwoodTs2000Driver kenwoodBeacon
                     && kenwoodBeacon.UsesFaFbSatelliteTracking)
                 {
                     kenwoodBeacon.ReaffirmSatelliteLayout();
@@ -2452,7 +2479,7 @@ public sealed class RigController : IRigController, IDisposable
         else
         {
             if (settings.Type == RigType.KenwoodTs2000
-                && _driver is KenwoodTs2000Driver kenwoodDriver
+                && RigDriverUnwrap.Inner(_driver) is KenwoodTs2000Driver kenwoodDriver
                 && kenwoodDriver.UsesFaFbSatelliteTracking)
             {
                 // Mid-pass re-init (offsets, CAT resume): keep SATL, reaffirm layout, reprogram FA/FB.
@@ -2460,7 +2487,7 @@ public sealed class RigController : IRigController, IDisposable
             }
             else
             {
-                if (settings.Type == RigType.FlexSmartSdr && _driver is FlexRadioDriver flexBeforeSat)
+                if (settings.Type == RigType.FlexSmartSdr && RigDriverUnwrap.Inner(_driver) is FlexRadioDriver flexBeforeSat)
                     flexBeforeSat.ConfigureAntennaPorts(settings);
 
                 if (_icomSplitActive)
@@ -2486,12 +2513,13 @@ public sealed class RigController : IRigController, IDisposable
             // Kenwood SATL uses FA/FB only, never FR/FT (driver no-ops split while in SAT).
             if (_useMainSub && !IsIcomSatelliteLayoutRig(settings.Type) && settings.Type != RigType.KenwoodTs2000)
                 _driver.SetSplitOn(false);
-            if (settings.Type == RigType.IcomIc821h && _driver is IcomIc821hDriver ic821)
+            if (settings.Type == RigType.IcomIc821h && RigDriverUnwrap.Inner(_driver) is IcomIc821hDriver ic821)
                 ic821.EstablishSatelliteVfoState();
-            else if (settings.Type == RigType.IcomIc820 && _driver is IcomIc820Driver ic820)
+            else if (settings.Type == RigType.IcomIc820 && RigDriverUnwrap.Inner(_driver) is IcomIc820Driver ic820)
                 ic820.EstablishSatelliteVfoState();
         }
 
+        (_driver as TransverterRigDriver)?.SetReceiveVfo(_receiveVfo);
         TryBandSwap(settings, context, enteringSatelliteMode);
 
         var setup = SetupVfosPolicy.Evaluate(
@@ -2499,7 +2527,7 @@ public sealed class RigController : IRigController, IDisposable
             settings.DopplerThresholdFmHz,
             settings.DopplerThresholdLinearHz);
         _thresholdHz = setup.ThresholdHz;
-        _interactive = setup.Interactive && _driver is not YaesuFt847Driver { OneWayCat: true };
+        _interactive = setup.Interactive && RigDriverUnwrap.Inner(_driver) is not YaesuFt847Driver { OneWayCat: true };
         _knobTuneThresholdHz = KnobTuneCapturePolicy.Resolve(context.EffectiveDownlinkMode);
 
         // FT-847 can revert to narrow FM when SAT frequencies or the CTCSS tone are programmed after mode.
@@ -2520,7 +2548,7 @@ public sealed class RigController : IRigController, IDisposable
         _lastRigTxHz = 0;
         _rxHzBeforeLastCatWrite = 0;
 
-        if (isFlexSatPass && _driver is FlexRadioDriver flexPreTune)
+        if (isFlexSatPass && RigDriverUnwrap.Inner(_driver) is FlexRadioDriver flexPreTune)
         {
             if (PassInitAborted)
                 return;
@@ -2540,11 +2568,11 @@ public sealed class RigController : IRigController, IDisposable
             flexPreTune.ApplyBandAntennaPorts(settings, rxHz, txHz);
         }
 
-        var initResult = isKenwoodSat && _driver is KenwoodTs2000Driver kenwoodInit
+        var initResult = isKenwoodSat && RigDriverUnwrap.Inner(_driver) is KenwoodTs2000Driver kenwoodInit
             ? InitializeKenwoodSatellitePass(settings, kenwoodInit, context, rxHz, txHz)
-            : isTs790Sat && _driver is KenwoodTs790Driver ts790Init
+            : isTs790Sat && RigDriverUnwrap.Inner(_driver) is KenwoodTs790Driver ts790Init
                 ? InitializeTs790SatellitePass(ts790Init, rxHz, txHz)
-                    : _ts790SameBandDownlinkOnly && _driver is KenwoodTs790Driver ts790SameBand
+                    : _ts790SameBandDownlinkOnly && RigDriverUnwrap.Inner(_driver) is KenwoodTs790Driver ts790SameBand
                     ? InitializeTs790SameBandDownlink(ts790SameBand, context, rxHz)
                     : _ic821SameBandMain
                     ? InitializeIc821hSameBandDownlink(rxHz)
@@ -2575,7 +2603,7 @@ public sealed class RigController : IRigController, IDisposable
         if (initResult.RxWritten || initResult.TxWritten)
             _lastWriteUtc = DateTime.UtcNow;
 
-        if (isFlexSatPass && _driver is FlexRadioDriver flexPostInit)
+        if (isFlexSatPass && RigDriverUnwrap.Inner(_driver) is FlexRadioDriver flexPostInit)
         {
             if (PassInitAborted)
                 return;
@@ -2591,7 +2619,7 @@ public sealed class RigController : IRigController, IDisposable
             flexPostInit.ApplyBandAntennaPorts(settings, rxHz, txHz);
             ApplyCtcss(settings, context, force: true);
         }
-        else if (settings.Type == RigType.FlexSmartSdr && _driver is FlexRadioDriver flexBeaconDriver)
+        else if (settings.Type == RigType.FlexSmartSdr && RigDriverUnwrap.Inner(_driver) is FlexRadioDriver flexBeaconDriver)
         {
             flexBeaconDriver.ConfigureAntennaPorts(settings);
             if (rxHz > 0)
@@ -2604,7 +2632,7 @@ public sealed class RigController : IRigController, IDisposable
         if (initResult.RxWritten && context.Mode.DownlinkKHz > 0)
         {
             _lastPassDownlinkOnVhf = RigSatModeHelper.IsVhfCenterKHz(context.Mode.DownlinkKHz);
-            _lastSingleDownlinkCenterKHz = context.Mode.DownlinkKHz;
+            _lastSingleDownlinkCenterKHz = RadioDownlinkKHz(context);
         }
         else if (!initResult.RxWritten)
         {
@@ -2630,12 +2658,12 @@ public sealed class RigController : IRigController, IDisposable
             EnsureSatelliteModeOffForDualLeg(_uplinkDriver);
 
         var downlinkBandPrep = EnsureDualLegBandOnMain(
-            _downlinkDriver,
-            context.Mode.DownlinkKHz,
+            RigDriverUnwrap.Inner(_downlinkDriver),
+            RadioDownlinkKHz(context),
             _lastDualDownlinkCenterKHz);
         var hasActiveUplink = !_receiveOnlyCat && settings.Uplink.Type != RigType.Dummy && context.Mode.UplinkKHz > 0;
         var uplinkBandPrep = hasActiveUplink
-            ? EnsureDualLegBandOnMain(_uplinkDriver, context.Mode.UplinkKHz, _lastDualUplinkCenterKHz)
+            ? EnsureDualLegBandOnMain(RigDriverUnwrap.Inner(_uplinkDriver), RadioUplinkKHz(context), _lastDualUplinkCenterKHz)
             : new DualLegBandPrep(Swapped: false, ConfirmedOnTargetBand: true);
 
         _downlinkDriver.SelectVfo(RigVfo.Main, force: true);
@@ -2653,7 +2681,7 @@ public sealed class RigController : IRigController, IDisposable
             settings.DopplerThresholdFmHz,
             settings.DopplerThresholdLinearHz);
         _thresholdHz = setup.ThresholdHz;
-        _interactive = setup.Interactive && _downlinkDriver is not YaesuFt847Driver { OneWayCat: true };
+        _interactive = setup.Interactive && RigDriverUnwrap.Inner(_downlinkDriver) is not YaesuFt847Driver { OneWayCat: true };
         _knobTuneThresholdHz = KnobTuneCapturePolicy.Resolve(context.EffectiveDownlinkMode);
 
         var corrected = ComputeDoppler(context);
@@ -2666,7 +2694,7 @@ public sealed class RigController : IRigController, IDisposable
         _downlinkDriver.SelectVfo(RigVfo.Main);
         _downlinkDriver.SetMode(context.EffectiveDownlinkMode);
         var rxWritten = _downlinkDriver.SetFrequencyHz(rxHz);
-        if (!rxWritten && CanRetryDualLegWithBandSwap(_downlinkDriver, downlinkBandPrep, context.Mode.DownlinkKHz, rxHz))
+        if (!rxWritten && CanRetryDualLegWithBandSwap(_downlinkDriver, downlinkBandPrep, RadioDownlinkKHz(context), rxHz))
         {
             _downlinkDriver.ExchangeVfos();
             _downlinkDriver.SelectVfo(RigVfo.Main, force: true);
@@ -2692,7 +2720,7 @@ public sealed class RigController : IRigController, IDisposable
             else
             {
                 txWritten = _uplinkDriver.SetFrequencyHz(txHz);
-                if (!txWritten && CanRetryDualLegWithBandSwap(_uplinkDriver, uplinkBandPrep, context.Mode.UplinkKHz, txHz))
+                if (!txWritten && CanRetryDualLegWithBandSwap(_uplinkDriver, uplinkBandPrep, RadioUplinkKHz(context), txHz))
                 {
                     _uplinkDriver.ExchangeVfos();
                     _uplinkDriver.SelectVfo(RigVfo.Main, force: true);
@@ -2710,7 +2738,7 @@ public sealed class RigController : IRigController, IDisposable
         {
             _lastRigRxHz = rxHz;
             if (context.Mode.DownlinkKHz > 0)
-                _lastDualDownlinkCenterKHz = context.Mode.DownlinkKHz;
+                _lastDualDownlinkCenterKHz = RadioDownlinkKHz(context);
         }
         else
         {
@@ -2721,7 +2749,7 @@ public sealed class RigController : IRigController, IDisposable
         {
             _lastRigTxHz = txHz;
             if (hasActiveUplink)
-                _lastDualUplinkCenterKHz = context.Mode.UplinkKHz;
+                _lastDualUplinkCenterKHz = RadioUplinkKHz(context);
         }
         else if (hasActiveUplink)
         {
@@ -2782,7 +2810,7 @@ public sealed class RigController : IRigController, IDisposable
         if (initialSettleMs > 0)
             Thread.Sleep(initialSettleMs);
 
-        if (_driver is not IcomCivDriverBase { CanReadSatelliteMode: true } icomDriver)
+        if (RigDriverUnwrap.Inner(_driver) is not IcomCivDriverBase { CanReadSatelliteMode: true } icomDriver)
             return;
 
         var retryDelayMs = settings.CatDelayMs > 0 ? 150 : 0;
@@ -2806,7 +2834,7 @@ public sealed class RigController : IRigController, IDisposable
             {
                 resentSatOn = true;
                 Log.Debug("Satellite mode readback still off on {RigType}; resending satellite mode on", settings.Type);
-                _driver.SetSatelliteMode(true);
+                _driver!.SetSatelliteMode(true);
                 if (settings.CatDelayMs > 0)
                     Thread.Sleep(250);
             }
@@ -2828,9 +2856,9 @@ public sealed class RigController : IRigController, IDisposable
             || _receiveOnlyCat
             || !IsIcomSatelliteLayoutRig(settings.Type)
             || !_driver.SupportsVfoExchange
-            || !RigSatModeHelper.AreDifferentMainSubBands(context.Mode.DownlinkKHz, context.Mode.UplinkKHz)
-            || !IsSupportedIcomSatelliteBand(settings.Type, context.Mode.DownlinkKHz)
-            || !IsSupportedIcomSatelliteBand(settings.Type, context.Mode.UplinkKHz))
+            || !RigSatModeHelper.AreDifferentMainSubBands(RadioDownlinkKHz(context), RadioUplinkKHz(context))
+            || !IsSupportedIcomSatelliteBand(settings.Type, RadioDownlinkKHz(context))
+            || !IsSupportedIcomSatelliteBand(settings.Type, RadioUplinkKHz(context)))
         {
             return result;
         }
@@ -2864,7 +2892,7 @@ public sealed class RigController : IRigController, IDisposable
         var mainHz = ReadSatelliteMainFrequencyHz(settings, enteringSatelliteMode);
         if (mainHz is > 0)
         {
-            if (canExchange && RigSatModeHelper.NeedsMainSubBandSwap(mainHz.Value, context.Mode.DownlinkKHz))
+            if (canExchange && RigSatModeHelper.NeedsMainSubBandSwap(mainHz.Value, RadioDownlinkKHz(context)))
                 _driver.ExchangeVfos();
 
             return;
@@ -2872,19 +2900,19 @@ public sealed class RigController : IRigController, IDisposable
 
         if (canExchange
             && _lastSingleDownlinkCenterKHz > 0
-            && RigSatModeHelper.AreDifferentMainSubBands(_lastSingleDownlinkCenterKHz, context.Mode.DownlinkKHz))
+            && RigSatModeHelper.AreDifferentMainSubBands(_lastSingleDownlinkCenterKHz, RadioDownlinkKHz(context)))
         {
             _driver.ExchangeVfos();
             return;
         }
 
         // CI-V read on Main failed: infer from Sub when downlink and uplink sit on different bands.
-        if (!canExchange || !RigSatModeHelper.AreDifferentMainSubBands(context.Mode.DownlinkKHz, context.Mode.UplinkKHz))
+        if (!canExchange || !RigSatModeHelper.AreDifferentMainSubBands(RadioDownlinkKHz(context), RadioUplinkKHz(context)))
             return;
 
         _driver.SelectVfo(RigVfo.Sub, force: true);
-        var subHz = _driver.ReadFrequencyHz(RigVfo.Sub);
-        if (subHz is > 0 && !RigSatModeHelper.NeedsMainSubBandSwap(subHz.Value, context.Mode.DownlinkKHz))
+        var subHz = RigDriverUnwrap.Inner(_driver).ReadFrequencyHz(RigVfo.Sub);
+        if (subHz is > 0 && !RigSatModeHelper.NeedsMainSubBandSwap(subHz.Value, RadioDownlinkKHz(context)))
             _driver.ExchangeVfos();
     }
 
@@ -2903,7 +2931,7 @@ public sealed class RigController : IRigController, IDisposable
             if (settings.CatDelayMs > 0)
                 Thread.Sleep(50);
 
-            var mainHz = _driver.ReadFrequencyHz(RigVfo.Main);
+            var mainHz = RigDriverUnwrap.Inner(_driver).ReadFrequencyHz(RigVfo.Main);
             if (mainHz is > 0)
                 return mainHz;
         }
@@ -3044,7 +3072,7 @@ public sealed class RigController : IRigController, IDisposable
         settings.Type == RigType.FlexSmartSdr
             ? context.Mode.DownlinkKHz > 0 && context.Mode.UplinkKHz > 0
             : UsesMainSubSatelliteLayout(settings.Type)
-              && RigSatModeHelper.UseMainSubLayout(context.Mode.DownlinkKHz, context.Mode.UplinkKHz);
+              && UseRadioMainSubLayout(settings, context);
 
     private bool IsIc821hSameBandMain(RigSettings settings, RigTrackingContext context) =>
         settings.Type is RigType.IcomIc821h or RigType.IcomIc820
@@ -3052,7 +3080,7 @@ public sealed class RigController : IRigController, IDisposable
         && !_receiveOnlyCat
         && context.Mode.DownlinkKHz > 0
         && context.Mode.UplinkKHz > 0
-        && !RigSatModeHelper.UseMainSubLayout(context.Mode.DownlinkKHz, context.Mode.UplinkKHz);
+        && !UseRadioMainSubLayout(settings, context);
 
     private bool IsTs790SameBandDownlinkOnly(RigSettings settings, RigTrackingContext context) =>
         settings.Type == RigType.KenwoodTs790
@@ -3060,13 +3088,13 @@ public sealed class RigController : IRigController, IDisposable
         && !_receiveOnlyCat
         && context.Mode.DownlinkKHz > 0
         && context.Mode.UplinkKHz > 0
-        && !RigSatModeHelper.UseMainSubLayout(context.Mode.DownlinkKHz, context.Mode.UplinkKHz);
+        && !UseRadioMainSubLayout(settings, context);
 
     private static bool UsesIcomSplitAbLayout(RigSettings settings, RigTrackingContext context) =>
         IsIcomSatelliteLayoutRig(settings.Type)
         && !UsesIcomSatelliteOnlyLayout(settings.Type)
         && !context.Mode.IsBeaconOnly
-        && !RigSatModeHelper.UseMainSubLayout(context.Mode.DownlinkKHz, context.Mode.UplinkKHz);
+        && !UseRadioMainSubLayout(settings, context);
 
     private void AssignReceiveVfo(RigSettings settings, RigTrackingContext context)
     {
@@ -3093,9 +3121,9 @@ public sealed class RigController : IRigController, IDisposable
 
         _driver.SelectVfo(RigVfo.VfoA, force: true);
         Thread.Sleep(50);
-        var operatingHz = _driver.ReadFrequencyHz(RigVfo.VfoA);
+        var operatingHz = RigDriverUnwrap.Inner(_driver).ReadFrequencyHz(RigVfo.VfoA);
         if (operatingHz is not > 0
-            || !RigSatModeHelper.NeedsMainSubBandSwap(operatingHz.Value, context.Mode.DownlinkKHz))
+            || !RigSatModeHelper.NeedsMainSubBandSwap(operatingHz.Value, RadioDownlinkKHz(context)))
         {
             return;
         }
@@ -3110,8 +3138,8 @@ public sealed class RigController : IRigController, IDisposable
 
         _driver.SelectVfo(RigVfo.Main);
         Thread.Sleep(50);
-        var mainHz = _driver.ReadFrequencyHz(RigVfo.Main);
-        if (mainHz is > 0 && RigSatModeHelper.NeedsMainSubBandSwap(mainHz.Value, context.Mode.DownlinkKHz))
+        var mainHz = RigDriverUnwrap.Inner(_driver).ReadFrequencyHz(RigVfo.Main);
+        if (mainHz is > 0 && RigSatModeHelper.NeedsMainSubBandSwap(mainHz.Value, RadioDownlinkKHz(context)))
             _driver.ExchangeVfos();
     }
 
@@ -3166,6 +3194,8 @@ public sealed class RigController : IRigController, IDisposable
         long downlinkHz,
         long uplinkHz)
     {
+        downlinkHz = ToRadioHz(false, downlinkHz);
+        uplinkHz = ToRadioHz(true, uplinkHz);
         _driver!.SelectVfo(RigVfo.Main);
         if (settings.ReceiveRegion() == RigRegion.USA)
             _driver.SetToneSquelchOn(false);
@@ -3174,12 +3204,12 @@ public sealed class RigController : IRigController, IDisposable
 
         if (_receiveOnlyCat)
         {
-            if (!KenwoodCatCodec.TryGetModeCode(context.EffectiveDownlinkMode, out var beaconMode))
+            if (!KenwoodCatCodec.TryGetModeCode(ToRadioMode(false, context.EffectiveDownlinkMode), out var beaconMode))
                 return new InitialFrequencyWriteResult(false, TxWritten: true);
 
             var beaconOk = kenwood.ApplySatelliteBeaconPassFrequenciesWithBandRecovery(
                 downlinkHz,
-                context.Mode.DownlinkKHz,
+                RadioDownlinkKHz(context),
                 beaconMode);
             if (beaconOk)
                 NoteKenwoodFrequencyWriteSuccess();
@@ -3188,8 +3218,8 @@ public sealed class RigController : IRigController, IDisposable
             return new InitialFrequencyWriteResult(beaconOk, TxWritten: true);
         }
 
-        if (!KenwoodCatCodec.TryGetModeCode(context.EffectiveDownlinkMode, out var downlinkMode)
-            || !KenwoodCatCodec.TryGetModeCode(context.EffectiveUplinkMode, out var uplinkMode))
+        if (!KenwoodCatCodec.TryGetModeCode(ToRadioMode(false, context.EffectiveDownlinkMode), out var downlinkMode)
+            || !KenwoodCatCodec.TryGetModeCode(ToRadioMode(true, context.EffectiveUplinkMode), out var uplinkMode))
         {
             return new InitialFrequencyWriteResult(false, false);
         }
@@ -3197,7 +3227,7 @@ public sealed class RigController : IRigController, IDisposable
         var ok = kenwood.ApplySatellitePassFrequenciesWithBandRecovery(
             downlinkHz,
             uplinkHz,
-            context.Mode.DownlinkKHz,
+            RadioDownlinkKHz(context),
             downlinkMode,
             uplinkMode);
         if (ok)
@@ -3212,6 +3242,8 @@ public sealed class RigController : IRigController, IDisposable
         long downlinkHz,
         long uplinkHz)
     {
+        downlinkHz = ToRadioHz(false, downlinkHz);
+        uplinkHz = ToRadioHz(true, uplinkHz);
         if (_receiveOnlyCat)
         {
             var beaconOk = ts790.ApplySatelliteBeaconPassFrequencies(downlinkHz);
@@ -3249,8 +3281,8 @@ public sealed class RigController : IRigController, IDisposable
         long downlinkHz)
     {
         ts790.SelectVfo(RigVfo.Sub, force: true);
-        ts790.SetMode(context.EffectiveDownlinkMode);
-        var ok = ts790.ApplySameBandDownlinkFrequency(downlinkHz);
+        ts790.SetMode(ToRadioMode(false, context.EffectiveDownlinkMode));
+        var ok = ts790.ApplySameBandDownlinkFrequency(ToRadioHz(false, downlinkHz));
         return new InitialFrequencyWriteResult(ok, TxWritten: true);
     }
 
@@ -3388,7 +3420,7 @@ public sealed class RigController : IRigController, IDisposable
             if (_ic821SameBandMain)
                 return RigVfo.Main;
 
-            return RigSatModeHelper.UseMainSubLayout(context.Mode.DownlinkKHz, context.Mode.UplinkKHz)
+            return UseRadioMainSubLayout(settings, context)
                 || UsesIcomSatelliteOnlyLayout(settings.Type)
                 ? RigVfo.Sub
                 : RigVfo.VfoB;
@@ -3397,7 +3429,7 @@ public sealed class RigController : IRigController, IDisposable
         if (settings.Type is RigType.YaesuFt847 or RigType.KenwoodTs2000 or RigType.KenwoodTs790)
             return RigVfo.Sub;
 
-        return RigSatModeHelper.UseMainSubLayout(context.Mode.DownlinkKHz, context.Mode.UplinkKHz)
+        return UseRadioMainSubLayout(settings, context)
             ? RigVfo.Sub
             : RigVfo.VfoB;
     }
@@ -4231,6 +4263,7 @@ public sealed class RigController : IRigController, IDisposable
             var hz = _lastRigTxHz;
             if (_cachedContext is { Corrected.RadioTransmitKHz: var txKHz } && txKHz > 0)
                 hz = (long)Math.Round(txKHz * 1000.0);
+            hz = ToRadioHz(true, hz);
 
             if (!IcomRfPowerEstimator.TryEstimateWatts(
                     driver.RigType,
@@ -4287,6 +4320,7 @@ public sealed class RigController : IRigController, IDisposable
             var hz = _lastRigTxHz;
             if (_cachedContext is { Corrected.RadioTransmitKHz: var txKHz } && txKHz > 0)
                 hz = (long)Math.Round(txKHz * 1000.0);
+            hz = ToRadioHz(true, hz);
 
             if (!IcomRfPowerEstimator.TryLevelForWatts(
                     driver.RigType,

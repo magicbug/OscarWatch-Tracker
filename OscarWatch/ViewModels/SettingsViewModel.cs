@@ -822,6 +822,11 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
     public sealed record SettingsProfileChoice(string Id, string Name);
 
+    public TransverterListSettingsViewModel RigReceiveTransverters { get; }
+    public TransverterListSettingsViewModel RigTransmitTransverters { get; }
+    public TransverterListSettingsViewModel DownlinkTransverters { get; }
+    public TransverterListSettingsViewModel UplinkTransverters { get; }
+
     public KenwoodHfLegSettingsViewModel DownlinkKenwood { get; }
 
     public KenwoodHfLegSettingsViewModel UplinkKenwood { get; }
@@ -1080,6 +1085,10 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     {
         _l = localization;
         _remoteLink = remoteLink;
+        RigReceiveTransverters = new(localization, "Settings.Radio.Transverter.UseReceive");
+        RigTransmitTransverters = new(localization, "Settings.Radio.Transverter.UseTransmit", singleRadioUplink: true);
+        DownlinkTransverters = new(localization, "Settings.Radio.Transverter.Use");
+        UplinkTransverters = new(localization, "Settings.Radio.Transverter.Use");
         DownlinkKenwood = new KenwoodHfLegSettingsViewModel(localization, () => DualRadioEnabled);
         UplinkKenwood = new KenwoodHfLegSettingsViewModel(localization, () => DualRadioEnabled);
         DownlinkKenwood.PropertyChanged += (_, e) =>
@@ -1519,6 +1528,15 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
                 DualRadioConfigLocalizer.Localize(DualRadioConfigHelper.IncompleteCode(rigDraft), _l));
         }
 
+        if (RigEnabled)
+        {
+            var transverterError = DualRadioEnabled
+                ? DownlinkTransverters.FindSaveError() ?? UplinkTransverters.FindSaveError()
+                : RigReceiveTransverters.FindSaveError() ?? RigTransmitTransverters.FindSaveError();
+            if (transverterError is not null)
+                throw new InvalidOperationException(transverterError);
+        }
+
         var newLanguage = LocalizationCulture.NormalizeLanguageCode(
             SelectedLanguage?.Code ?? LocalizationCulture.DefaultLanguage);
         var languageChanged = !string.Equals(newLanguage, _uiLanguageAtOpen, StringComparison.OrdinalIgnoreCase);
@@ -1636,10 +1654,13 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         {
             Enabled = RigEnabled,
             DualRadioEnabled = DualRadioEnabled,
+            DownlinkTransverters = RigReceiveTransverters.ToSettings(),
+            UplinkTransverters = RigTransmitTransverters.ToSettings(),
             Downlink = new RigEndpointSettings
             {
                 Type = SelectedDownlinkRigTypeChoice?.Value ?? RigType.YaesuFt817,
                 Port = SelectedDownlinkComPort ?? "",
+                Transverters = DownlinkTransverters.ToSettings(),
                 Ft847OneWayPort = DownlinkFt847.ConfirmedPort,
                 BaudRate = DownlinkBaudRate,
                 Region = SelectedDownlinkRegionChoice?.Value ?? RigRegion.EU,
@@ -1652,6 +1673,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             {
                 Type = SelectedUplinkRigTypeChoice?.Value ?? RigType.YaesuFt818,
                 Port = SelectedUplinkComPort ?? "",
+                Transverters = UplinkTransverters.ToSettings(),
                 Ft847OneWayPort = UplinkFt847.ConfirmedPort,
                 BaudRate = UplinkBaudRate,
                 Region = SelectedUplinkRegionChoice?.Value ?? RigRegion.EU,
@@ -2173,6 +2195,10 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             RigFt847.Select(rig.Type, SelectedRigComPort, rig.UsesFt847OneWayCat);
             DownlinkFt847.Select(down.Type, SelectedDownlinkComPort, down.UsesFt847OneWayCat);
             UplinkFt847.Select(up.Type, SelectedUplinkComPort, up.UsesFt847OneWayCat);
+            RigReceiveTransverters.Load(rig.DownlinkTransverters);
+            RigTransmitTransverters.Load(rig.UplinkTransverters);
+            DownlinkTransverters.Load(down.Transverters);
+            UplinkTransverters.Load(up.Transverters);
             DownlinkKenwood.Load(down);
             UplinkKenwood.Load(up);
             DownlinkIcomLan.Load(down);
@@ -3232,6 +3258,8 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     partial void OnSelectedRigTypeChoiceChanged(RigTypeOption? value)
     {
         RigFt847.Select(value?.Value, SelectedRigComPort);
+        RigReceiveTransverters.RigType = value?.Value ?? RigType.None;
+        RigTransmitTransverters.RigType = value?.Value ?? RigType.None;
         RigIcomLan.RigType = value?.Value ?? RigType.None;
         OnPropertyChanged(nameof(ShowRigCivAddress));
         OnPropertyChanged(nameof(ShowIc910PowerClass));
@@ -3293,6 +3321,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     partial void OnSelectedDownlinkRigTypeChoiceChanged(RigTypeOption? value)
     {
         DownlinkFt847.Select(value?.Value, SelectedDownlinkComPort);
+        DownlinkTransverters.RigType = value?.Value ?? RigType.None;
         OnPropertyChanged(nameof(ShowRigFt817CatHint));
         OnPropertyChanged(nameof(ShowRigFt847CatHint));
         OnPropertyChanged(nameof(ShowRigTs2000CatHint));
@@ -3395,6 +3424,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     partial void OnSelectedUplinkRigTypeChoiceChanged(RigTypeOption? value)
     {
         UplinkFt847.Select(value?.Value, SelectedUplinkComPort);
+        UplinkTransverters.RigType = value?.Value ?? RigType.None;
         if (!_isSynchronizing && RigSettings.IsSdrDownlinkEndpoint(value?.Value ?? RigType.None))
         {
             SelectedUplinkRigTypeChoice = RigDualUplinkTypeChoices.First(o => o.Value == RigType.YaesuFt818);

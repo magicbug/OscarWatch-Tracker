@@ -9180,4 +9180,97 @@ Terbaru: {1} ({2})</value>
   <data name="Terminal.Settings.Watch.AlertSound.Test">
     <value>Uji suara</value>
   </data>
+  <data name="Settings.Radio.Transverter.Title">
+    <value>Transverter / LNB</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Use">
+    <value>Gunakan konverter pada radio ini</value>
+  </data>
+  <data name="Settings.Radio.Transverter.UseReceive">
+    <value>Gunakan konverter untuk terima (downlink)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.UseTransmit">
+    <value>Gunakan konverter untuk pancar (uplink)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Hint">
+    <value>OscarWatch tetap memakai frekuensi satelit. Radio disetel ke IF setelah konverter ini.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SdrHint">
+    <value>Matikan offset LNB atau frekuensi di aplikasi SDR agar LO hanya diterapkan sekali.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Enabled">
+    <value>Aktif</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Preset">
+    <value>Prasetel</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Custom">
+    <value>Kustom</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Name">
+    <value>Nama</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Unnamed">
+    <value>Konverter</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Lo">
+    <value>Osilator lokal, LO (MHz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Side">
+    <value>Sisi LO</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideLow">
+    <value>Rendah (LO di bawah RF)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideHigh">
+    <value>Tinggi (LO di atas RF)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideHint">
+    <value>Rendah mempertahankan USB sebagai USB. Tinggi membalik spektrum, jadi OscarWatch menukar USB dan LSB di radio.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.RfMin">
+    <value>RF dari (MHz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.RfMax">
+    <value>RF sampai (MHz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.CalPpm">
+    <value>Kalibrasi LO (ppm)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.CalHz">
+    <value>Kalibrasi LO (Hz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Remove">
+    <value>Hapus konverter</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Add">
+    <value>Tambah konverter lain</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Preview">
+    <value>{0} MHz {1} → radio {2} MHz {3}</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidNumber">
+    <value>Masukkan LO dan rentang RF dalam MHz, serta kalibrasi dalam angka.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidRange">
+    <value>Akhir rentang RF tidak boleh di bawah awalnya.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidSide">
+    <value>LO ini tidak menghasilkan IF yang valid di seluruh rentang RF. Periksa sisi LO.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.EdgeWarning">
+    <value>IF {0} MHz di tepi rentang ini berada di luar rentang {1}.</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SaveError">
+    <value>Periksa konverter "{0}" di Pengaturan → Radio. {1}</value>
+  </data>
+  <data name="Rig.TransverterIfOutOfRange">
+    <value>IF {0} MHz berada di luar rentang {1}</value>
+  </data>
+  <data name="Freq.If">
+    <value>IF</value>
+  </data>
+  <data name="Freq.IfToolTip">
+    <value>Frekuensi pada dial radio di belakang transverter atau LNB Anda</value>
+  </data>
 </root>

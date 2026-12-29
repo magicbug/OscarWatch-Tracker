@@ -514,6 +514,7 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         OnPropertyChanged(nameof(UplinkRadioLabel));
         OnPropertyChanged(nameof(DownlinkRadioLabel));
         OnPropertyChanged(nameof(DualRadioSwapToolTip));
+        RefreshIfDisplay();
     }
 
     [RelayCommand]
@@ -1593,6 +1594,7 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         RadioTransmitText = IsBeaconOnly ? "—" : FrequencyDisplayFormat.FormatMHz(radioCorrected.RadioTransmitKHz);
         RadioReceiveText = FrequencyDisplayFormat.FormatMHz(radioCorrected.RadioReceiveKHz);
         RadioReceiveKHz = radioCorrected.RadioReceiveKHz;
+        UpdateIfDisplay(radioCorrected);
         DownlinkDopplerKHz = snapshotCorrected.DopplerShiftKHz;
         SatelliteTransmitText = IsBeaconOnly ? "—" : FrequencyDisplayFormat.FormatMHz(snapshotCorrected.SatelliteTransmitKHz);
         SatelliteReceiveText = FrequencyDisplayFormat.FormatMHz(snapshotCorrected.SatelliteReceiveKHz);
@@ -2122,6 +2124,7 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         RadioTransmitText = "—";
         RadioReceiveText = "—";
         RadioReceiveKHz = null;
+        UpdateIfDisplay(null);
         DownlinkDopplerKHz = null;
         SatelliteTransmitText = "—";
         SatelliteReceiveText = "—";

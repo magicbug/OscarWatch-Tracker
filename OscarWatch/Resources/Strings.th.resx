@@ -9180,4 +9180,97 @@ LOS: {2}
   <data name="Terminal.Settings.Watch.AlertSound.Test">
     <value>ทดสอบเสียง</value>
   </data>
+  <data name="Settings.Radio.Transverter.Title">
+    <value>ทรานสเวอร์เตอร์ / LNB</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Use">
+    <value>ใช้ตัวแปลงความถี่กับวิทยุเครื่องนี้</value>
+  </data>
+  <data name="Settings.Radio.Transverter.UseReceive">
+    <value>ใช้ตัวแปลงความถี่สำหรับรับ (ดาวน์ลิงก์)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.UseTransmit">
+    <value>ใช้ตัวแปลงความถี่สำหรับส่ง (อัปลิงก์)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Hint">
+    <value>OscarWatch ยังคงใช้ความถี่ของดาวเทียม ส่วนวิทยุจะปรับไปที่ IF หลังผ่านตัวแปลงนี้</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SdrHint">
+    <value>ปิดออฟเซ็ต LNB หรือความถี่ในแอป SDR เพื่อให้ใช้ LO เพียงครั้งเดียว</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Enabled">
+    <value>เปิดใช้งาน</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Preset">
+    <value>ค่าที่ตั้งไว้</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Custom">
+    <value>กำหนดเอง</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Name">
+    <value>ชื่อ</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Unnamed">
+    <value>ตัวแปลงความถี่</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Lo">
+    <value>ออสซิลเลเตอร์ท้องถิ่น LO (MHz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Side">
+    <value>ด้านของ LO</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideLow">
+    <value>ต่ำ (LO ต่ำกว่า RF)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideHigh">
+    <value>สูง (LO สูงกว่า RF)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SideHint">
+    <value>ด้านต่ำคง USB เป็น USB ด้านสูงจะกลับสเปกตรัม OscarWatch จึงสลับ USB กับ LSB บนวิทยุ</value>
+  </data>
+  <data name="Settings.Radio.Transverter.RfMin">
+    <value>RF ตั้งแต่ (MHz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.RfMax">
+    <value>RF ถึง (MHz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.CalPpm">
+    <value>การปรับเทียบ LO (ppm)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.CalHz">
+    <value>การปรับเทียบ LO (Hz)</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Remove">
+    <value>ลบตัวแปลงความถี่</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Add">
+    <value>เพิ่มตัวแปลงความถี่อีกตัว</value>
+  </data>
+  <data name="Settings.Radio.Transverter.Preview">
+    <value>{0} MHz {1} → วิทยุ {2} MHz {3}</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidNumber">
+    <value>ป้อน LO และช่วง RF เป็น MHz และป้อนค่าปรับเทียบเป็นตัวเลข</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidRange">
+    <value>ค่าสิ้นสุดของช่วง RF ต้องไม่ต่ำกว่าค่าเริ่มต้น</value>
+  </data>
+  <data name="Settings.Radio.Transverter.InvalidSide">
+    <value>LO นี้ไม่ให้ IF ที่ใช้ได้ตลอดช่วง RF โปรดตรวจสอบด้านของ LO</value>
+  </data>
+  <data name="Settings.Radio.Transverter.EdgeWarning">
+    <value>IF {0} MHz ที่ขอบช่วงนี้อยู่นอกช่วงของ {1}</value>
+  </data>
+  <data name="Settings.Radio.Transverter.SaveError">
+    <value>ตรวจสอบตัวแปลงความถี่ "{0}" ใน การตั้งค่า → วิทยุ {1}</value>
+  </data>
+  <data name="Rig.TransverterIfOutOfRange">
+    <value>IF {0} MHz อยู่นอกช่วงของ {1}</value>
+  </data>
+  <data name="Freq.If">
+    <value>IF</value>
+  </data>
+  <data name="Freq.IfToolTip">
+    <value>ความถี่บนหน้าปัดวิทยุที่อยู่หลังทรานสเวอร์เตอร์หรือ LNB ของคุณ</value>
+  </data>
 </root>
