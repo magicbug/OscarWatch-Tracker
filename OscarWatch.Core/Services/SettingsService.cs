@@ -88,6 +88,7 @@ public sealed class SettingsService : ISettingsService, IDisposable
             MigrateMissingEnabledSatelliteNoradIds(json, settings);
             MigratePassPlannerPredictionHours(json, settings);
             MigrateSstvFadeDefaults(json, settings);
+            MigrateSetupWizardCompleted(json, settings);
         }
         catch (JsonException ex)
         {
@@ -504,6 +505,25 @@ public sealed class SettingsService : ISettingsService, IDisposable
         {
             if (string.IsNullOrWhiteSpace(profile.Callsign))
                 profile.Callsign = callsign;
+        }
+    }
+
+    /// <summary>
+    /// Existing settings files created before the first-run setup wizard existed do not contain
+    /// <see cref="AppSettings.SetupWizardCompleted"/>; mark them completed so upgrades do not
+    /// prompt existing operators automatically.
+    /// </summary>
+    private static void MigrateSetupWizardCompleted(string json, AppSettings settings)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("setupWizardCompleted", out _))
+                settings.SetupWizardCompleted = true;
+        }
+        catch (JsonException)
+        {
+            // Ignored; caller handles JSON parse errors.
         }
     }
 

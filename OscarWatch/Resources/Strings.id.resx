@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">text/microsoft-resx</resheader>
   <resheader name="version">2.0</resheader>
@@ -9578,5 +9578,92 @@ Terbaru: {1} ({2})</value>
   </data>
   <data name="Sstv.Tx.LogQso.Tip">
     <value>Buka logbook dengan callsign ini, RSV Anda, dan mode SSTV yang sudah terisi. Masukkan callsign stasiun lawan terlebih dahulu.</value>
+  </data>
+  <data name="Menu.Help.SetupWizard" xml:space="preserve">
+    <value>Panduan pengaturan</value>
+  </data>
+  <data name="Window.SetupWizard.Title" xml:space="preserve">
+    <value>Panduan Pengaturan OscarWatch</value>
+  </data>
+  <data name="SetupWizard.StepIndicator" xml:space="preserve">
+    <value>Langkah {0} dari {1}</value>
+  </data>
+  <data name="SetupWizard.Step.Station" xml:space="preserve">
+    <value>1. Stasiun</value>
+  </data>
+  <data name="SetupWizard.Step.Radio" xml:space="preserve">
+    <value>2. Radio</value>
+  </data>
+  <data name="SetupWizard.Step.Rotator" xml:space="preserve">
+    <value>3. Rotator</value>
+  </data>
+  <data name="SetupWizard.Step.OscarWatch" xml:space="preserve">
+    <value>4. OscarWatch.org</value>
+  </data>
+  <data name="SetupWizard.Station.Title" xml:space="preserve">
+    <value>Stasiun dan QTH</value>
+  </data>
+  <data name="SetupWizard.Station.Subtitle" xml:space="preserve">
+    <value>Atur callsign dan lokasi Anda agar prediksi lintasan, sudut pandang, dan perhitungan Doppler sesuai dengan stasiun bumi Anda.</value>
+  </data>
+  <data name="SetupWizard.Radio.Title" xml:space="preserve">
+    <value>Kontrol radio (opsional)</value>
+  </data>
+  <data name="SetupWizard.Radio.Subtitle" xml:space="preserve">
+    <value>Hubungkan transceiver untuk penyetelan Doppler otomatis dan kontrol frekuensi, atau biarkan nonaktif jika menyetel secara manual.</value>
+  </data>
+  <data name="SetupWizard.Radio.OptionalNote" xml:space="preserve">
+    <value>Lewati langkah ini jika Anda menggunakan HT atau tidak memakai kontrol CAT. Anda dapat mengatur radio nanti di Pengaturan.</value>
+  </data>
+  <data name="SetupWizard.Radio.DualManagedNote" xml:space="preserve">
+    <value>Mode radio ganda saat ini aktif. Kelola pengaturan radio downlink dan uplink di Pengaturan, Radio.</value>
+  </data>
+  <data name="SetupWizard.Radio.AdvancedHint" xml:space="preserve">
+    <value>Pengaturan radio ganda, transverter, dan opsi Doppler lanjutan tersedia di Pengaturan, Radio.</value>
+  </data>
+  <data name="SetupWizard.Rotator.Title" xml:space="preserve">
+    <value>Rotator antena (opsional)</value>
+  </data>
+  <data name="SetupWizard.Rotator.Subtitle" xml:space="preserve">
+    <value>Hubungkan pengendali rotator azimut/elevasi untuk melacak satelit secara otomatis, atau biarkan nonaktif jika mengarahkan antena secara manual.</value>
+  </data>
+  <data name="SetupWizard.Rotator.OptionalNote" xml:space="preserve">
+    <value>Lewati langkah ini jika Anda mengarahkan antena dengan tangan. Batas rotator dapat diatur nanti di Pengaturan.</value>
+  </data>
+  <data name="SetupWizard.Rotator.AdvancedHint" xml:space="preserve">
+    <value>Posisi parkir, offset, batas akhir, dan penghindaran keyhole dapat diatur di Pengaturan, Rotator.</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.Title" xml:space="preserve">
+    <value>Akun OscarWatch.org (opsional)</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.Subtitle" xml:space="preserve">
+    <value>Tautkan akun OscarWatch.org gratis Anda dengan token API untuk mengaktifkan fitur komunitas.</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.Description" xml:space="preserve">
+    <value>Token API OscarWatch.org mengaktifkan laporan status satelit, spot FT4/FT8, berbagi gambar galeri SSTV, dan laporan Terminal You Heard Me (UHM).</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.ProfileNote" xml:space="preserve">
+    <value>Buat akun gratis di oscarwatch.org, atur callsign dan gridsquare di profil situs web Anda, lalu buat token API di Settings, API tokens dan tempelkan di bawah.</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.CreateAccount" xml:space="preserve">
+    <value>Buat akun OscarWatch.org</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.GetApiToken" xml:space="preserve">
+    <value>Buka halaman token API</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.OpenUrlFailed" xml:space="preserve">
+    <value>Tidak dapat membuka peramban. Kunjungi {0}</value>
+  </data>
+  <data name="SetupWizard.Skip" xml:space="preserve">
+    <value>Lewati pengaturan</value>
+  </data>
+  <data name="SetupWizard.Back" xml:space="preserve">
+    <value>Kembali</value>
+  </data>
+  <data name="SetupWizard.Next" xml:space="preserve">
+    <value>Lanjut</value>
+  </data>
+  <data name="SetupWizard.Finish" xml:space="preserve">
+    <value>Selesai</value>
   </data>
 </root>

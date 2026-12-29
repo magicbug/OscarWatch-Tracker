@@ -386,6 +386,7 @@ public partial class MainWindow : Window
             Serilog.Log.Information("MainWindow.OnOpened initialization completed in {ElapsedMs} ms", initStopwatch.ElapsedMilliseconds);
             if (SidebarLayoutGrid is not null)
                 UpdateSidebarLayout(SidebarLayoutGrid.Bounds.Height);
+            await vm.MaybeShowFirstRunSetupWizardAsync();
         }
     }
 

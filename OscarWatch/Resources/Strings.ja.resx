@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">text/microsoft-resx</resheader>
   <resheader name="version">2.0</resheader>
@@ -9578,5 +9578,92 @@ LOS: {2} UTC
   </data>
   <data name="Sstv.Tx.LogQso.Tip">
     <value>このコールサイン、送信したRSV、SSTVモードを入力した状態でログブックを開きます。先に相手局のコールサインを入力してください。</value>
+  </data>
+  <data name="Menu.Help.SetupWizard" xml:space="preserve">
+    <value>セットアップウィザード</value>
+  </data>
+  <data name="Window.SetupWizard.Title" xml:space="preserve">
+    <value>OscarWatch セットアップウィザード</value>
+  </data>
+  <data name="SetupWizard.StepIndicator" xml:space="preserve">
+    <value>ステップ {0} / {1}</value>
+  </data>
+  <data name="SetupWizard.Step.Station" xml:space="preserve">
+    <value>1. 局情報</value>
+  </data>
+  <data name="SetupWizard.Step.Radio" xml:space="preserve">
+    <value>2. 無線機</value>
+  </data>
+  <data name="SetupWizard.Step.Rotator" xml:space="preserve">
+    <value>3. ローテーター</value>
+  </data>
+  <data name="SetupWizard.Step.OscarWatch" xml:space="preserve">
+    <value>4. OscarWatch.org</value>
+  </data>
+  <data name="SetupWizard.Station.Title" xml:space="preserve">
+    <value>局情報と QTH</value>
+  </data>
+  <data name="SetupWizard.Station.Subtitle" xml:space="preserve">
+    <value>パス予報、方位・仰角、ドップラー計算が自局に合うよう、コールサインと位置を設定します。</value>
+  </data>
+  <data name="SetupWizard.Radio.Title" xml:space="preserve">
+    <value>無線機制御 (任意)</value>
+  </data>
+  <data name="SetupWizard.Radio.Subtitle" xml:space="preserve">
+    <value>自動ドップラー補正と周波数制御を行う場合は無線機を接続します。手動で同調する場合はオフのままで構いません。</value>
+  </data>
+  <data name="SetupWizard.Radio.OptionalNote" xml:space="preserve">
+    <value>ハンディ機運用や CAT 制御を使わない場合はスキップしてください。後から設定画面で有効にできます。</value>
+  </data>
+  <data name="SetupWizard.Radio.DualManagedNote" xml:space="preserve">
+    <value>現在デュアル無線機モードが有効です。ダウンリンクとアップリンクの無線機は設定の「無線機」タブで管理してください。</value>
+  </data>
+  <data name="SetupWizard.Radio.AdvancedHint" xml:space="preserve">
+    <value>デュアル無線機構成、トランスバーター、詳細なドップラー設定は設定の「無線機」タブで行えます。</value>
+  </data>
+  <data name="SetupWizard.Rotator.Title" xml:space="preserve">
+    <value>アンテナローテーター (任意)</value>
+  </data>
+  <data name="SetupWizard.Rotator.Subtitle" xml:space="preserve">
+    <value>衛星を自動追尾する場合は方位・仰角ローテーターを接続します。手動で向ける場合はオフのままで構いません。</value>
+  </data>
+  <data name="SetupWizard.Rotator.OptionalNote" xml:space="preserve">
+    <value>アンテナを手動で向ける場合はスキップしてください。ローテーターの制限値などは後から設定画面で調整できます。</value>
+  </data>
+  <data name="SetupWizard.Rotator.AdvancedHint" xml:space="preserve">
+    <value>パーク位置、オフセット、エンドストップ、キーホール回避は設定の「ローテーター」タブで設定できます。</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.Title" xml:space="preserve">
+    <value>OscarWatch.org アカウント (任意)</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.Subtitle" xml:space="preserve">
+    <value>無料の OscarWatch.org アカウントと API トークンを連携してコミュニティ機能を有効にします。</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.Description" xml:space="preserve">
+    <value>OscarWatch.org の API トークンを設定すると、衛星ステータス報告、FT4/FT8 スポット送信、SSTV ギャラリー共有、Terminal の You Heard Me (UHM) 機能が利用できます。</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.ProfileNote" xml:space="preserve">
+    <value>oscarwatch.org で無料アカウントを作成し、プロフィールにコールサインとグリッドスクエアを設定した後、Settings, API tokens でトークンを作成して下に貼り付けてください。</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.CreateAccount" xml:space="preserve">
+    <value>OscarWatch.org アカウントを作成</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.GetApiToken" xml:space="preserve">
+    <value>API トークンページを開く</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.OpenUrlFailed" xml:space="preserve">
+    <value>ブラウザーを開けませんでした。{0} にアクセスしてください</value>
+  </data>
+  <data name="SetupWizard.Skip" xml:space="preserve">
+    <value>セットアップをスキップ</value>
+  </data>
+  <data name="SetupWizard.Back" xml:space="preserve">
+    <value>戻る</value>
+  </data>
+  <data name="SetupWizard.Next" xml:space="preserve">
+    <value>次へ</value>
+  </data>
+  <data name="SetupWizard.Finish" xml:space="preserve">
+    <value>完了</value>
   </data>
 </root>

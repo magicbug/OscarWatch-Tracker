@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">text/microsoft-resx</resheader>
   <resheader name="version">2.0</resheader>
@@ -9578,5 +9578,92 @@ LOS: {2}
   </data>
   <data name="Sstv.Tx.LogQso.Tip">
     <value>เปิดสมุดบันทึกพร้อมกรอกสัญญาณเรียกขานนี้ ค่า RSV ของคุณ และโหมด SSTV ให้ป้อนสัญญาณเรียกขานของสถานีคู่ติดต่อก่อน</value>
+  </data>
+  <data name="Menu.Help.SetupWizard" xml:space="preserve">
+    <value>ตัวช่วยตั้งค่า</value>
+  </data>
+  <data name="Window.SetupWizard.Title" xml:space="preserve">
+    <value>ตัวช่วยตั้งค่า OscarWatch</value>
+  </data>
+  <data name="SetupWizard.StepIndicator" xml:space="preserve">
+    <value>ขั้นตอนที่ {0} จาก {1}</value>
+  </data>
+  <data name="SetupWizard.Step.Station" xml:space="preserve">
+    <value>1. สถานี</value>
+  </data>
+  <data name="SetupWizard.Step.Radio" xml:space="preserve">
+    <value>2. วิทยุ</value>
+  </data>
+  <data name="SetupWizard.Step.Rotator" xml:space="preserve">
+    <value>3. โรเตเตอร์</value>
+  </data>
+  <data name="SetupWizard.Step.OscarWatch" xml:space="preserve">
+    <value>4. OscarWatch.org</value>
+  </data>
+  <data name="SetupWizard.Station.Title" xml:space="preserve">
+    <value>สถานีและ QTH</value>
+  </data>
+  <data name="SetupWizard.Station.Subtitle" xml:space="preserve">
+    <value>ตั้งค่าสัญญาณเรียกขานและตำแหน่งของคุณเพื่อให้การพยากรณ์รอบผ่าน มุมชี้ และการคำนวณดอปเปลอร์ตรงกับสถานีของคุณ</value>
+  </data>
+  <data name="SetupWizard.Radio.Title" xml:space="preserve">
+    <value>การควบคุมวิทยุ (ไม่บังคับ)</value>
+  </data>
+  <data name="SetupWizard.Radio.Subtitle" xml:space="preserve">
+    <value>เชื่อมต่อเครื่องวิทยุเพื่อปรับดอปเปลอร์และควบคุมความถี่อัตโนมัติ หรือปิดไว้หากคุณปรับความถี่ด้วยตนเอง</value>
+  </data>
+  <data name="SetupWizard.Radio.OptionalNote" xml:space="preserve">
+    <value>ข้ามขั้นตอนนี้หากคุณใช้วิทยุมือถือหรือไม่ได้ใช้การควบคุม CAT คุณสามารถตั้งค่าวิทยุภายหลังได้ในการตั้งค่า</value>
+  </data>
+  <data name="SetupWizard.Radio.DualManagedNote" xml:space="preserve">
+    <value>ขณะนี้เปิดใช้งานโหมดวิทยุคู่ จัดการการตั้งค่าวิทยุดาวน์ลิงก์และอัปลิงก์ได้ที่ การตั้งค่า, วิทยุ</value>
+  </data>
+  <data name="SetupWizard.Radio.AdvancedHint" xml:space="preserve">
+    <value>การตั้งค่าวิทยุคู่ ทรานส์เวอร์เตอร์ และตัวเลือกดอปเปลอร์ขั้นสูงมีอยู่ใน การตั้งค่า, วิทยุ</value>
+  </data>
+  <data name="SetupWizard.Rotator.Title" xml:space="preserve">
+    <value>โรเตเตอร์สายอากาศ (ไม่บังคับ)</value>
+  </data>
+  <data name="SetupWizard.Rotator.Subtitle" xml:space="preserve">
+    <value>เชื่อมต่อตัวควบคุมโรเตเตอร์มุมราบ/มุมเงยเพื่อติดตามดาวเทียมอัตโนมัติ หรือปิดไว้หากหันสายอากาศด้วยตนเอง</value>
+  </data>
+  <data name="SetupWizard.Rotator.OptionalNote" xml:space="preserve">
+    <value>ข้ามขั้นตอนนี้หากคุณหันสายอากาศด้วยมือ คุณสามารถปรับแต่งขีดจำกัดโรเตเตอร์ภายหลังได้ในการตั้งค่า</value>
+  </data>
+  <data name="SetupWizard.Rotator.AdvancedHint" xml:space="preserve">
+    <value>ตำแหน่งพัก ค่าชดเชย จุดหยุดปลายทาง และการหลีกเลี่ยงคีย์โฮลสามารถตั้งค่าได้ใน การตั้งค่า, โรเตเตอร์</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.Title" xml:space="preserve">
+    <value>บัญชี OscarWatch.org (ไม่บังคับ)</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.Subtitle" xml:space="preserve">
+    <value>เชื่อมโยงบัญชี OscarWatch.org ฟรีของคุณด้วยโทเค็น API เพื่อปลดล็อกฟีเจอร์ชุมชน</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.Description" xml:space="preserve">
+    <value>โทเค็น API ของ OscarWatch.org ช่วยให้รายงานสถานะดาวเทียม ส่งสปอต FT4/FT8 แชร์ภาพไปยังแกลเลอรี SSTV และใช้งานรายงาน Terminal You Heard Me (UHM) ได้</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.ProfileNote" xml:space="preserve">
+    <value>สร้างบัญชีฟรีที่ oscarwatch.org ตั้งค่าสัญญาณเรียกขานและกริดสแควร์ในโปรไฟล์เว็บไซต์ แล้วสร้างโทเค็น API ใน Settings, API tokens และวางด้านล่าง</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.CreateAccount" xml:space="preserve">
+    <value>สร้างบัญชี OscarWatch.org</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.GetApiToken" xml:space="preserve">
+    <value>เปิดหน้าโทเค็น API</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.OpenUrlFailed" xml:space="preserve">
+    <value>ไม่สามารถเปิดเบราว์เซอร์ได้ กรุณาไปที่ {0}</value>
+  </data>
+  <data name="SetupWizard.Skip" xml:space="preserve">
+    <value>ข้ามการตั้งค่า</value>
+  </data>
+  <data name="SetupWizard.Back" xml:space="preserve">
+    <value>ย้อนกลับ</value>
+  </data>
+  <data name="SetupWizard.Next" xml:space="preserve">
+    <value>ถัดไป</value>
+  </data>
+  <data name="SetupWizard.Finish" xml:space="preserve">
+    <value>เสร็จสิ้น</value>
   </data>
 </root>

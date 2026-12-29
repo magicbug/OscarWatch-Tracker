@@ -151,6 +151,10 @@ public partial class App : Application
         services.AddSingleton<OscarWatch.Services.DualRadioLegSwapState>();
         services.AddSingleton<MainViewModel>();
         services.AddTransient<SettingsViewModel>();
+        services.AddTransient(sp => new SetupWizardViewModel(
+            sp.GetRequiredService<ISettingsService>(),
+            sp.GetRequiredService<SettingsViewModel>(),
+            sp.GetRequiredService<ILocalizationService>()));
         services.AddTransient<SatellitePickerViewModel>();
         services.AddTransient<PassPlanningViewModel>();
         services.AddTransient<EmePlannerViewModel>();

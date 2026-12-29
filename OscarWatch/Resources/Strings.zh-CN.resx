@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">text/microsoft-resx</resheader>
   <resheader name="version">2.0</resheader>
@@ -9578,5 +9578,92 @@
   </data>
   <data name="Sstv.Tx.LogQso.Tip">
     <value>打开日志并填入此呼号、您的 RSV 和 SSTV 模式。请先输入对方电台的呼号。</value>
+  </data>
+  <data name="Menu.Help.SetupWizard" xml:space="preserve">
+    <value>设置向导</value>
+  </data>
+  <data name="Window.SetupWizard.Title" xml:space="preserve">
+    <value>OscarWatch 设置向导</value>
+  </data>
+  <data name="SetupWizard.StepIndicator" xml:space="preserve">
+    <value>第 {0} 步，共 {1} 步</value>
+  </data>
+  <data name="SetupWizard.Step.Station" xml:space="preserve">
+    <value>1. 电台位置</value>
+  </data>
+  <data name="SetupWizard.Step.Radio" xml:space="preserve">
+    <value>2. 电台控制</value>
+  </data>
+  <data name="SetupWizard.Step.Rotator" xml:space="preserve">
+    <value>3. 旋转器</value>
+  </data>
+  <data name="SetupWizard.Step.OscarWatch" xml:space="preserve">
+    <value>4. OscarWatch.org</value>
+  </data>
+  <data name="SetupWizard.Station.Title" xml:space="preserve">
+    <value>电台信息与 QTH</value>
+  </data>
+  <data name="SetupWizard.Station.Subtitle" xml:space="preserve">
+    <value>设置您的呼号和位置，使过境预报、指向角度和多普勒计算与您的地面站一致。</value>
+  </data>
+  <data name="SetupWizard.Radio.Title" xml:space="preserve">
+    <value>电台控制 (可选)</value>
+  </data>
+  <data name="SetupWizard.Radio.Subtitle" xml:space="preserve">
+    <value>连接收发信机以启用自动多普勒校正和频率控制，若手动调谐则保持关闭即可。</value>
+  </data>
+  <data name="SetupWizard.Radio.OptionalNote" xml:space="preserve">
+    <value>如果使用手台或不使用 CAT 控制，请跳过此步。您可以稍后在“设置”中启用或更改电台。</value>
+  </data>
+  <data name="SetupWizard.Radio.DualManagedNote" xml:space="preserve">
+    <value>当前已启用双电台模式。请在“设置”的“电台”选项卡中管理下行和上行电台。</value>
+  </data>
+  <data name="SetupWizard.Radio.AdvancedHint" xml:space="preserve">
+    <value>双电台配置、变频器和高级多普勒选项可在“设置”的“电台”选项卡中配置。</value>
+  </data>
+  <data name="SetupWizard.Rotator.Title" xml:space="preserve">
+    <value>天线旋转器 (可选)</value>
+  </data>
+  <data name="SetupWizard.Rotator.Subtitle" xml:space="preserve">
+    <value>连接方位/俯仰旋转器控制器以自动跟踪卫星，若手动指向天线则保持关闭即可。</value>
+  </data>
+  <data name="SetupWizard.Rotator.OptionalNote" xml:space="preserve">
+    <value>如果手动指向天线，请跳过此步。您可以稍后在“设置”中配置或微调旋转器限位。</value>
+  </data>
+  <data name="SetupWizard.Rotator.AdvancedHint" xml:space="preserve">
+    <value>停泊位置、偏移量、限位和过顶盲区规避可在“设置”的“旋转器”选项卡中配置。</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.Title" xml:space="preserve">
+    <value>OscarWatch.org 账号 (可选)</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.Subtitle" xml:space="preserve">
+    <value>使用 API 令牌关联免费的 OscarWatch.org 账号以启用社区功能。</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.Description" xml:space="preserve">
+    <value>OscarWatch.org API 令牌支持卫星状态上报、FT4/FT8 斑点上报、SSTV 图库图片分享以及终端 You Heard Me (UHM) 报告。</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.ProfileNote" xml:space="preserve">
+    <value>在 oscarwatch.org 创建免费账号并在个人资料中设置呼号和网格，然后在 Settings, API tokens 生成 API 令牌并粘贴到下方。</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.CreateAccount" xml:space="preserve">
+    <value>创建 OscarWatch.org 账号</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.GetApiToken" xml:space="preserve">
+    <value>打开 API 令牌页面</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.OpenUrlFailed" xml:space="preserve">
+    <value>无法打开浏览器。请访问 {0}</value>
+  </data>
+  <data name="SetupWizard.Skip" xml:space="preserve">
+    <value>跳过设置</value>
+  </data>
+  <data name="SetupWizard.Back" xml:space="preserve">
+    <value>上一步</value>
+  </data>
+  <data name="SetupWizard.Next" xml:space="preserve">
+    <value>下一步</value>
+  </data>
+  <data name="SetupWizard.Finish" xml:space="preserve">
+    <value>完成</value>
   </data>
 </root>

@@ -689,6 +689,59 @@ public sealed class SettingsServiceTests
         Assert.Equal(96, parsed.PassPlannerPredictionHours);
     }
 
+    [Fact]
+    public void Load_creates_missing_file_with_setup_wizard_not_completed()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"oscarwatch-first-run-{Guid.NewGuid():N}.json");
+        try
+        {
+            var first = new SettingsService(path);
+            first.Load();
+
+            Assert.True(first.CreatedMissingFile);
+            Assert.False(first.Current.SetupWizardCompleted);
+
+            var second = new SettingsService(path);
+            second.Load();
+
+            Assert.False(second.CreatedMissingFile);
+            Assert.False(second.Current.SetupWizardCompleted);
+        }
+        finally
+        {
+            CleanupSettingsArtifacts(path);
+        }
+    }
+
+    [Fact]
+    public void TryParse_marks_legacy_settings_without_setup_wizard_completed_as_completed()
+    {
+        const string json = """
+            {
+              "groundStation": { "displayName": "Home", "latitudeDeg": 51.5, "longitudeDeg": -0.1 }
+            }
+            """;
+
+        Assert.True(SettingsService.TryParse(json, out var parsed, out var error));
+        Assert.Null(error);
+        Assert.True(parsed.SetupWizardCompleted);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TryParse_round_trips_setup_wizard_completed(bool completed)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"oscarwatch-wizard-rt-{Guid.NewGuid():N}.json");
+        var service = new SettingsService(path);
+        service.Current.SetupWizardCompleted = completed;
+
+        var json = service.SerializeCurrent();
+        Assert.True(SettingsService.TryParse(json, out var parsed, out var error));
+        Assert.Null(error);
+        Assert.Equal(completed, parsed.SetupWizardCompleted);
+    }
+
     /// <summary>
     /// Parent path is an ordinary file, so <see cref="SettingsService"/> cannot create the settings directory.
     /// Reliable on Windows and Linux (unlike exclusive file locks or read-only targets).

@@ -107,6 +107,8 @@
         <NativeMenu>
           <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Help.OperatorGuide}"
                           Command="{Binding OpenHelpCommand}" />
+          <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Help.SetupWizard}"
+                          Command="{Binding OpenSetupWizardCommand}" />
           <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Help.Support}"
                           Command="{Binding OpenSupportCommand}" />
           <NativeMenuItem Header="{loc:NativeMenuHeader Key=Menu.Help.CheckForUpdates}"
@@ -183,6 +185,7 @@
       <MenuItem Header="{loc:Localize Key=Menu.Settings}" Command="{Binding OpenSettingsCommand}" />
       <MenuItem Header="{loc:Localize Key=Menu.Help}">
         <MenuItem Header="{loc:Localize Key=Menu.Help.OperatorGuide}" Command="{Binding OpenHelpCommand}" />
+        <MenuItem Header="{loc:Localize Key=Menu.Help.SetupWizard}" Command="{Binding OpenSetupWizardCommand}" />
         <MenuItem Header="{loc:Localize Key=Menu.Help.Support}" Command="{Binding OpenSupportCommand}" />
         <MenuItem Header="{loc:Localize Key=Menu.Help.CheckForUpdates}" Command="{Binding CheckForUpdatesCommand}" />
         <MenuItem Header="{loc:Localize Key=Menu.Help.ReleaseNotes}" Command="{Binding OpenReleaseNotesCommand}" />

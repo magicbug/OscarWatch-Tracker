@@ -4212,6 +4212,45 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         }
     }
 
+    public async Task MaybeShowFirstRunSetupWizardAsync()
+    {
+        if (AppLaunch.IsSidecar || !_settings.CanPersist || _settings.Current.SetupWizardCompleted)
+            return;
+
+        await OpenSetupWizardAsync().ConfigureAwait(true);
+    }
+
+    [RelayCommand]
+    private async Task OpenSetupWizardAsync()
+    {
+        if (App.MainWindow is null || _settingsWindowOpen)
+            return;
+
+        var vm = App.Services.GetRequiredService<SetupWizardViewModel>();
+        try
+        {
+            var window = new SetupWizardWindow { DataContext = vm };
+            _settingsWindowOpen = true;
+            var saved = await window.ShowDialog<bool?>(App.MainWindow) == true;
+
+            if (saved)
+            {
+                await ApplyPersistedSettingsAsync().ConfigureAwait(true);
+            }
+            else
+            {
+                await vm.MarkCompletedWithoutOverwritingAsync().ConfigureAwait(true);
+            }
+
+            RefreshProfileStatus();
+        }
+        finally
+        {
+            _settingsWindowOpen = false;
+            vm.Dispose();
+        }
+    }
+
     [RelayCommand]
     private async Task OpenProfileSwitcherAsync()
     {

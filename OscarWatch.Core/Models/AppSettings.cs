@@ -48,6 +48,8 @@ public sealed class AppSettings
     public bool AppUpdateCheckEnabled { get; set; } = true;
     /// <summary>Release tag the user skipped; suppresses automatic update prompts only.</summary>
     public string DismissedAppUpdateTag { get; set; } = "";
+    /// <summary>True once the first-run setup wizard has been completed or skipped.</summary>
+    public bool SetupWizardCompleted { get; set; }
     public AppThemePreference Theme { get; set; } = AppThemePreference.System;
     /// <summary>Whole-window UI scale as a percent. Allowed values are 80, 90, 100, 110, 125 and 150.</summary>
     public int UiScalePercent { get; set; } = UiScale.DefaultPercent;

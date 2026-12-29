@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">text/microsoft-resx</resheader>
   <resheader name="version">2.0</resheader>
@@ -9578,5 +9578,92 @@ LOS: {2}
   </data>
   <data name="Sstv.Tx.LogQso.Tip">
     <value>Открывает аппаратный журнал с этим позывным, вашим RSV и режимом SSTV. Сначала введите позывной корреспондента.</value>
+  </data>
+  <data name="Menu.Help.SetupWizard" xml:space="preserve">
+    <value>Мастер настройки</value>
+  </data>
+  <data name="Window.SetupWizard.Title" xml:space="preserve">
+    <value>Мастер настройки OscarWatch</value>
+  </data>
+  <data name="SetupWizard.StepIndicator" xml:space="preserve">
+    <value>Шаг {0} из {1}</value>
+  </data>
+  <data name="SetupWizard.Step.Station" xml:space="preserve">
+    <value>1. Станция</value>
+  </data>
+  <data name="SetupWizard.Step.Radio" xml:space="preserve">
+    <value>2. Трансивер</value>
+  </data>
+  <data name="SetupWizard.Step.Rotator" xml:space="preserve">
+    <value>3. Ротатор</value>
+  </data>
+  <data name="SetupWizard.Step.OscarWatch" xml:space="preserve">
+    <value>4. OscarWatch.org</value>
+  </data>
+  <data name="SetupWizard.Station.Title" xml:space="preserve">
+    <value>Станция и QTH</value>
+  </data>
+  <data name="SetupWizard.Station.Subtitle" xml:space="preserve">
+    <value>Укажите позывной и координаты, чтобы прогнозы пролётов, углы наведения и расчёт Доплера соответствовали вашей станции.</value>
+  </data>
+  <data name="SetupWizard.Radio.Title" xml:space="preserve">
+    <value>Управление трансивером (необязательно)</value>
+  </data>
+  <data name="SetupWizard.Radio.Subtitle" xml:space="preserve">
+    <value>Подключите трансивер для автоматической коррекции Доплера и управления частотой или оставьте отключённым при ручной настройке.</value>
+  </data>
+  <data name="SetupWizard.Radio.OptionalNote" xml:space="preserve">
+    <value>Пропустите этот шаг, если работаете с портативной радиостанцией или не используете CAT. Трансивер можно настроить позже в Настройках.</value>
+  </data>
+  <data name="SetupWizard.Radio.DualManagedNote" xml:space="preserve">
+    <value>Сейчас включён режим двух трансиверов. Управляйте трансиверами приёма и передачи в Настройки, Радио.</value>
+  </data>
+  <data name="SetupWizard.Radio.AdvancedHint" xml:space="preserve">
+    <value>Режим двух трансиверов, трансвертеры и расширенные параметры Доплера доступны в Настройки, Радио.</value>
+  </data>
+  <data name="SetupWizard.Rotator.Title" xml:space="preserve">
+    <value>Поворотное устройство (необязательно)</value>
+  </data>
+  <data name="SetupWizard.Rotator.Subtitle" xml:space="preserve">
+    <value>Подключите контроллер поворотного устройства азимут/элевация для автоматического сопровождения или оставьте отключённым для ручного наведения.</value>
+  </data>
+  <data name="SetupWizard.Rotator.OptionalNote" xml:space="preserve">
+    <value>Пропустите этот шаг, если наводите антенну вручную. Ограничения ротатора можно настроить позже в Настройках.</value>
+  </data>
+  <data name="SetupWizard.Rotator.AdvancedHint" xml:space="preserve">
+    <value>Положение парковки, смещения, концевые упоры и обход мёртвой зоны настраиваются в Настройки, Ротатор.</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.Title" xml:space="preserve">
+    <value>Аккаунт OscarWatch.org (необязательно)</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.Subtitle" xml:space="preserve">
+    <value>Привяжите бесплатный аккаунт OscarWatch.org с помощью токена API, чтобы открыть функции сообщества.</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.Description" xml:space="preserve">
+    <value>Токен API OscarWatch.org включает отправку отчётов о статусе спутников, спотов FT4/FT8, публикацию снимков в галерее SSTV и отчёты Terminal You Heard Me (UHM).</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.ProfileNote" xml:space="preserve">
+    <value>Создайте бесплатный аккаунт на oscarwatch.org, укажите позывной и локатор в профиле сайта, затем создайте токен в Settings, API tokens и вставьте его ниже.</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.CreateAccount" xml:space="preserve">
+    <value>Создать аккаунт OscarWatch.org</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.GetApiToken" xml:space="preserve">
+    <value>Открыть страницу токенов API</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.OpenUrlFailed" xml:space="preserve">
+    <value>Не удалось открыть браузер. Перейдите по адресу {0}</value>
+  </data>
+  <data name="SetupWizard.Skip" xml:space="preserve">
+    <value>Пропустить настройку</value>
+  </data>
+  <data name="SetupWizard.Back" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="SetupWizard.Next" xml:space="preserve">
+    <value>Далее</value>
+  </data>
+  <data name="SetupWizard.Finish" xml:space="preserve">
+    <value>Готово</value>
   </data>
 </root>

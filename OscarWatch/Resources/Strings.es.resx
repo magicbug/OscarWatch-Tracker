@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">text/microsoft-resx</resheader>
   <resheader name="version">2.0</resheader>
@@ -9578,5 +9578,92 @@ Está utilizando la versión {0}.
   </data>
   <data name="Sstv.Tx.LogQso.Tip">
     <value>Abre el libro de guardia con este indicativo, su RSV y el modo SSTV. Introduzca primero el indicativo de la otra estación.</value>
+  </data>
+  <data name="Menu.Help.SetupWizard" xml:space="preserve">
+    <value>Asistente de configuración</value>
+  </data>
+  <data name="Window.SetupWizard.Title" xml:space="preserve">
+    <value>Asistente de configuración de OscarWatch</value>
+  </data>
+  <data name="SetupWizard.StepIndicator" xml:space="preserve">
+    <value>Paso {0} de {1}</value>
+  </data>
+  <data name="SetupWizard.Step.Station" xml:space="preserve">
+    <value>1. Estación</value>
+  </data>
+  <data name="SetupWizard.Step.Radio" xml:space="preserve">
+    <value>2. Radio</value>
+  </data>
+  <data name="SetupWizard.Step.Rotator" xml:space="preserve">
+    <value>3. Rotor</value>
+  </data>
+  <data name="SetupWizard.Step.OscarWatch" xml:space="preserve">
+    <value>4. OscarWatch.org</value>
+  </data>
+  <data name="SetupWizard.Station.Title" xml:space="preserve">
+    <value>Estación y QTH</value>
+  </data>
+  <data name="SetupWizard.Station.Subtitle" xml:space="preserve">
+    <value>Configura tu indicativo y ubicación para que las predicciones de pasos, ángulos y cálculos Doppler coincidan con tu estación.</value>
+  </data>
+  <data name="SetupWizard.Radio.Title" xml:space="preserve">
+    <value>Control de radio (opcional)</value>
+  </data>
+  <data name="SetupWizard.Radio.Subtitle" xml:space="preserve">
+    <value>Conecta un transceptor para el ajuste Doppler automático y control de frecuencia, o déjalo desactivado si sintonizas manualmente.</value>
+  </data>
+  <data name="SetupWizard.Radio.OptionalNote" xml:space="preserve">
+    <value>Omite este paso si operas con portátil o no usas control CAT. Puedes activar o cambiar tu radio más adelante en Ajustes.</value>
+  </data>
+  <data name="SetupWizard.Radio.DualManagedNote" xml:space="preserve">
+    <value>El modo de radio dual está activado actualmente. Gestiona las radios de bajada y subida en Ajustes, Radio.</value>
+  </data>
+  <data name="SetupWizard.Radio.AdvancedHint" xml:space="preserve">
+    <value>La configuración de radio dual, transverters y opciones Doppler avanzadas están disponibles en Ajustes, Radio.</value>
+  </data>
+  <data name="SetupWizard.Rotator.Title" xml:space="preserve">
+    <value>Rotor de antena (opcional)</value>
+  </data>
+  <data name="SetupWizard.Rotator.Subtitle" xml:space="preserve">
+    <value>Conecta un controlador de rotor de acimut/elevación para seguir satélites automáticamente, o déjalo desactivado para apuntar a mano.</value>
+  </data>
+  <data name="SetupWizard.Rotator.OptionalNote" xml:space="preserve">
+    <value>Omite este paso si apuntas la antena a mano. Puedes configurar los límites del rotor más adelante en Ajustes.</value>
+  </data>
+  <data name="SetupWizard.Rotator.AdvancedHint" xml:space="preserve">
+    <value>Las posiciones de aparcamiento, compensaciones, topes y evitación de ojo de cerradura se configuran en Ajustes, Rotor.</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.Title" xml:space="preserve">
+    <value>Cuenta de OscarWatch.org (opcional)</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.Subtitle" xml:space="preserve">
+    <value>Vincula tu cuenta gratuita de OscarWatch.org con un token de API para activar las funciones comunitarias.</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.Description" xml:space="preserve">
+    <value>Un token de API de OscarWatch.org habilita los informes de estado de satélites, spots FT4/FT8, compartir imágenes SSTV en la galería y reportes UHM (You Heard Me) en Terminal.</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.ProfileNote" xml:space="preserve">
+    <value>Crea una cuenta gratuita en oscarwatch.org, añade tu indicativo y cuadrícula en tu perfil, genera un token en Ajustes, Tokens de API y pégalo abajo.</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.CreateAccount" xml:space="preserve">
+    <value>Crear cuenta en OscarWatch.org</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.GetApiToken" xml:space="preserve">
+    <value>Abrir página de tokens de API</value>
+  </data>
+  <data name="SetupWizard.OscarWatch.OpenUrlFailed" xml:space="preserve">
+    <value>No se pudo abrir el navegador. Visita {0}</value>
+  </data>
+  <data name="SetupWizard.Skip" xml:space="preserve">
+    <value>Omitir configuración</value>
+  </data>
+  <data name="SetupWizard.Back" xml:space="preserve">
+    <value>Atrás</value>
+  </data>
+  <data name="SetupWizard.Next" xml:space="preserve">
+    <value>Siguiente</value>
+  </data>
+  <data name="SetupWizard.Finish" xml:space="preserve">
+    <value>Finalizar</value>
   </data>
 </root>
