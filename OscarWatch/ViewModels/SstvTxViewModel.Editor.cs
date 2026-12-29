@@ -12,6 +12,9 @@ public sealed partial class SstvTxLayerItem(string id) : ObservableObject
     public string Id { get; } = id;
 
     [ObservableProperty] private string _label = "";
+    [ObservableProperty] private string _kindGlyph = "";
+    [ObservableProperty] private bool _isVisible = true;
+    [ObservableProperty] private bool _isLocked;
 
     public override string ToString() => Label;
 }
@@ -23,7 +26,7 @@ public sealed partial class SstvTxViewModel
     [
         nameof(HasLayer), nameof(CanMoveLayer), nameof(IsTextLayer), nameof(IsImageLayer), nameof(HasFillOption),
         nameof(LayerX), nameof(LayerY), nameof(LayerWidth), nameof(LayerHeight), nameof(LayerRotation),
-        nameof(LayerOpacity), nameof(LayerVisible), nameof(LayerLocked), nameof(FillOn), nameof(FillColour),
+        nameof(LayerOpacity), nameof(LayerOpacityText), nameof(LayerVisible), nameof(LayerLocked), nameof(FillOn), nameof(FillColour),
         nameof(StrokeOn), nameof(StrokeColour), nameof(StrokeWidth), nameof(SelectedFit), nameof(LayerText),
         nameof(SelectedFont), nameof(FontSize), nameof(Bold), nameof(Italic), nameof(Shadow), nameof(SelectedAlign),
         nameof(BackgroundColour),
@@ -78,6 +81,7 @@ public sealed partial class SstvTxViewModel
     public double LayerHeight { get => Pct(L?.Height); set => SetNum(l => l.Height, (l, v) => l.Height = v, value / 100, SstvTxGeometry.MinSize, 4); }
     public double LayerRotation { get => Math.Round(L?.Rotation ?? 0, 1); set => SetNum(l => l.Rotation, (l, v) => l.Rotation = SstvTxGeometry.NormaliseAngle(v), value, -360, 360, 0.05); }
     public double LayerOpacity { get => Pct(L?.Opacity ?? 1); set => SetNum(l => l.Opacity, (l, v) => l.Opacity = v, value / 100, 0, 1); }
+    public string LayerOpacityText => $"{LayerOpacity:0}%";
     public double FontSize { get => Pct(L?.FontSize ?? 0.12); set => SetNum(l => l.FontSize, (l, v) => l.FontSize = v, value / 100, 0.02, 1); }
 
     public double StrokeWidth
@@ -281,7 +285,13 @@ public sealed partial class SstvTxViewModel
             }
 
             for (var i = 0; i < layers.Count; i++)
-                Layers[i].Label = LayerLabel(layers[layers.Count - 1 - i]);
+            {
+                var src = layers[layers.Count - 1 - i];
+                Layers[i].Label = LayerLabel(src);
+                Layers[i].KindGlyph = LayerKindGlyph(src);
+                Layers[i].IsVisible = src.Visible;
+                Layers[i].IsLocked = src.Locked;
+            }
             SelectedLayer = Layers.FirstOrDefault(i => i.Id == Editor.SelectedId);
         }
         finally { _syncing = false; }
@@ -296,6 +306,29 @@ public sealed partial class SstvTxViewModel
         DuplicateLayerCommand.NotifyCanExecuteChanged();
         LayerUpCommand.NotifyCanExecuteChanged();
         LayerDownCommand.NotifyCanExecuteChanged();
+    }
+
+    private static string LayerKindGlyph(SstvTxLayer l) => l.Kind switch
+    {
+        SstvTxLayerKind.Text => "T",
+        SstvTxLayerKind.Image when l.IsLogo => "★",
+        SstvTxLayerKind.Image => "▣",
+        SstvTxLayerKind.Rectangle => "▭",
+        SstvTxLayerKind.Ellipse => "◯",
+        SstvTxLayerKind.Line => "╱",
+        SstvTxLayerKind.Freehand => "✎",
+        _ => "•",
+    };
+
+    [RelayCommand]
+    private void ToggleLayerVisibility(SstvTxLayerItem? item)
+    {
+        if (!CanEdit || item is null)
+            return;
+        var target = Editor.Document.Layers.FirstOrDefault(l => l.Id == item.Id);
+        if (target is null)
+            return;
+        Editor.Edit(_ => target.Visible = !target.Visible);
     }
 
     private string LayerLabel(SstvTxLayer l)

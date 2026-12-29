@@ -125,11 +125,13 @@ public sealed partial class SstvTxViewModel : ViewModelBase, IDisposable
     private SstvSettings S => _settings.Current.Sstv;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DurationText))]
+    [NotifyPropertyChangedFor(nameof(DurationText), nameof(CanvasResolutionText))]
     private SstvMode _selectedMode;
 
     [ObservableProperty] private Ft4AudioDeviceOption? _selectedOutputDevice;
-    [ObservableProperty] private double _txLevel;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TxLevelPercentText))]
+    private double _txLevel;
     [ObservableProperty] private int _pttLeadMs;
     [ObservableProperty] private int _pttTailMs;
     [ObservableProperty] private bool _pttInvert;
@@ -157,8 +159,15 @@ public sealed partial class SstvTxViewModel : ViewModelBase, IDisposable
     [NotifyPropertyChangedFor(nameof(ShowLineOptions), nameof(ShowSeparatePort))]
     private PttMethodOption _selectedPttMethod;
 
-    [ObservableProperty] private string _toCallsign = "";
-    [ObservableProperty] private string _report = "595";
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ResetQsoCommand))]
+    private string _toCallsign = "";
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ResetQsoCommand))]
+    private string _report = "595";
+
+    [ObservableProperty] private bool _showGuides;
     [ObservableProperty] private string _statusText = "";
     [ObservableProperty] private string _gateText = "";
     [ObservableProperty] private string _warningText = "";
@@ -168,11 +177,12 @@ public sealed partial class SstvTxViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private string _loopbackText = "";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanEdit))]
+    [NotifyPropertyChangedFor(nameof(CanEdit), nameof(IsGateReady), nameof(IsGateBlocked))]
     [NotifyCanExecuteChangedFor(nameof(TransmitCommand), nameof(AbortCommand), nameof(LoopbackCommand))]
     private bool _isTransmitting;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsGateReady), nameof(IsGateBlocked))]
     [NotifyCanExecuteChangedFor(nameof(TransmitCommand))]
     private bool _gateOpen;
 
@@ -193,9 +203,13 @@ public sealed partial class SstvTxViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private SstvImage? _loopbackImage;
 
     public bool CanEdit => !IsTransmitting;
+    public bool IsGateReady => GateOpen && !IsTransmitting;
+    public bool IsGateBlocked => !GateOpen && !IsTransmitting;
     public bool ShowLineOptions => SelectedPttMethod?.Value is PttMethod.CatPortHandshake or PttMethod.SeparateComPort;
     public bool ShowSeparatePort => SelectedPttMethod?.Value == PttMethod.SeparateComPort;
     public string DurationText => $"{SelectedMode.Width}×{SelectedMode.Height}  {Clock(TimeSpan.FromSeconds(SstvEncoder.DurationSeconds(SelectedMode)))}";
+    public string CanvasResolutionText => $"{SelectedMode.Width}×{SelectedMode.Height}";
+    public string TxLevelPercentText => string.Create(CultureInfo.InvariantCulture, $"{Math.Round(TxLevel * 100):0}%");
 
     /// <summary>Fraction of the picture height already sent, or null when idle.</summary>
     public double? SentFraction { get; private set; }
@@ -249,6 +263,16 @@ public sealed partial class SstvTxViewModel : ViewModelBase, IDisposable
 
     partial void OnToCallsignChanged(string value) => Render();
     partial void OnReportChanged(string value) => Render();
+    partial void OnShowGuidesChanged(bool value) => CanvasChanged?.Invoke();
+
+    private bool CanResetQso() => !string.IsNullOrEmpty(ToCallsign) || !string.Equals(Report, "595", StringComparison.Ordinal);
+
+    [RelayCommand(CanExecute = nameof(CanResetQso))]
+    private void ResetQso()
+    {
+        ToCallsign = "";
+        Report = "595";
+    }
 
     partial void OnTxLevelChanged(double value)
     {

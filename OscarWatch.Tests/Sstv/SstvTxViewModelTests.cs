@@ -315,4 +315,33 @@ public sealed class SstvTxViewModelTests : IDisposable
             .Concat(new[] { "Image", "Text" }.Select(n => "Sstv.Tx.Kind." + n));
         Assert.All(keys, k => Assert.NotEqual(k, LocalizationService.Instance.Get(k)));
     }
+
+    [Fact]
+    public void New_ui_helpers_track_qso_visibility_guides_and_level()
+    {
+        _vm.TxLevel = 0.48;
+        Assert.Equal("48%", _vm.TxLevelPercentText);
+
+        Assert.False(_vm.ResetQsoCommand.CanExecute(null));
+        _vm.ToCallsign = "G4ABC";
+        _vm.Report = "575";
+        Assert.True(_vm.ResetQsoCommand.CanExecute(null));
+        _vm.ResetQsoCommand.Execute(null);
+        Assert.Equal("", _vm.ToCallsign);
+        Assert.Equal("595", _vm.Report);
+        Assert.False(_vm.ResetQsoCommand.CanExecute(null));
+
+        var item = _vm.Layers[0];
+        Assert.NotEqual("", item.KindGlyph);
+        Assert.True(item.IsVisible);
+        _vm.ToggleLayerVisibilityCommand.Execute(item);
+        Assert.False(item.IsVisible);
+        _vm.ToggleLayerVisibilityCommand.Execute(item);
+        Assert.True(item.IsVisible);
+
+        var redrawn = false;
+        _vm.CanvasChanged += () => redrawn = true;
+        _vm.ShowGuides = true;
+        Assert.True(redrawn);
+    }
 }

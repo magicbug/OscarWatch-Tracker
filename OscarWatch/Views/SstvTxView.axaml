@@ -19,18 +19,33 @@
       <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
     </Style>
     <Style Selector="TextBlock.tx-head">
+      <Setter Property="FontSize" Value="12" />
       <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.tx-div">
+      <Setter Property="Width" Value="1" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="Margin" Value="4,0,6,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
     </Style>
     <Style Selector="WrapPanel.tx-bar > :is(Control)">
-      <Setter Property="Margin" Value="0,0,6,4" />
+      <Setter Property="Margin" Value="0,0,6,0" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="WrapPanel.tx-tools > :is(Control)">
-      <Setter Property="Margin" Value="0,0,4,4" />
+      <Setter Property="Margin" Value="0,0,4,2" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="WrapPanel.tx-tools > Button">
+    <Style Selector="WrapPanel.tx-tools > Button, WrapPanel.tx-tools > ToggleButton">
       <Setter Property="Padding" Value="8,4" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Button.tx-icon">
+      <Setter Property="Width" Value="26" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Padding" Value="0" />
       <Setter Property="FontSize" Value="12" />
     </Style>
     <Style Selector="StackPanel.tx-props ComboBox">
@@ -53,165 +68,341 @@
   </UserControl.Styles>
 
   <DockPanel>
+    <!-- Streamlined Transmit Control & Status Bar -->
     <Border DockPanel.Dock="Top" Classes="tx-panel" Margin="0,0,0,8">
-      <StackPanel Spacing="4">
+      <StackPanel Spacing="6">
         <DockPanel>
-          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top" Margin="8,0,0,0">
-            <Button Content="{loc:Localize Key=Cw.Help}" Command="{Binding OpenHelpCommand}" />
-            <Button Content="{loc:Localize Key=Sstv.OpenSettings}" Click="OnSettingsClick" />
+          <!-- Right: TX Level with numeric % readout -->
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="10,0,0,0">
+            <TextBlock Classes="tx-label" Text="{loc:Localize Key=Ft4.TxLevel}" />
+            <Slider Minimum="0.05" Maximum="1" Value="{Binding TxLevel}" Width="110"
+                    AutomationProperties.Name="{loc:Localize Key=Ft4.TxLevel}" />
+            <TextBlock Text="{Binding TxLevelPercentText}" FontFamily="Consolas,Courier New,monospace" FontSize="12"
+                       MinWidth="34" TextAlignment="Right" VerticalAlignment="Center" />
           </StackPanel>
+
+          <!-- Left: Mode, Resolution/Duration badge, TX Actions -->
           <WrapPanel Classes="tx-bar">
             <TextBlock Classes="tx-label" Text="{loc:Localize Key=Sstv.Mode}" />
             <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding SelectedMode}" IsEnabled="{Binding CanEdit}"
-                      MinWidth="130" AutomationProperties.Name="{loc:Localize Key=Sstv.Mode}" />
-            <TextBlock Text="{Binding DurationText}" FontFamily="Consolas,Courier New,monospace" FontSize="12" />
+                      MinWidth="128" AutomationProperties.Name="{loc:Localize Key=Sstv.Mode}" />
+            <Border Background="{DynamicResource ThemeInsetBackgroundBrush}"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                    BorderThickness="1" CornerRadius="4" Padding="6,3">
+              <TextBlock Text="{Binding DurationText}" FontFamily="Consolas,Courier New,monospace" FontSize="12" />
+            </Border>
+            <Border Classes="tx-div" />
             <Button Content="{loc:Localize Key=Sstv.Tx.Transmit}" Command="{Binding TransmitCommand}" Classes="accent"
                     MinWidth="90" HorizontalContentAlignment="Center" ToolTip.Tip="{Binding GateText}" ToolTip.ShowOnDisabled="True" />
-            <Button Content="{loc:Localize Key=Sstv.Tx.Abort}" Command="{Binding AbortCommand}" MinWidth="80"
+            <Button Content="{loc:Localize Key=Sstv.Tx.Abort}" Command="{Binding AbortCommand}" MinWidth="74"
                     HorizontalContentAlignment="Center" />
             <Button Content="{loc:Localize Key=Sstv.Tx.Loopback}" Command="{Binding LoopbackCommand}"
                     ToolTip.Tip="{loc:Localize Key=Sstv.Tx.Loopback.Tip}" />
-            <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="tx-label" Text="{loc:Localize Key=Ft4.TxLevel}" /><Slider Minimum="0.05" Maximum="1" Value="{Binding TxLevel}" Width="110"
-                    AutomationProperties.Name="{loc:Localize Key=Ft4.TxLevel}" /></StackPanel>
           </WrapPanel>
         </DockPanel>
-        <TextBlock Text="{Binding GateText}" TextWrapping="Wrap" FontWeight="SemiBold" />
-        <TextBlock Text="{Binding WarningText}" TextWrapping="Wrap" FontWeight="SemiBold"
-                   Foreground="{DynamicResource StaleTleForegroundBrush}"
-                   IsVisible="{Binding WarningText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                   IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" IsVisible="{Binding IsTransmitting}">
-          <TextBlock Text="{Binding ProgressText}" FontFamily="Consolas,Courier New,monospace" FontSize="12" MinWidth="170" />
-          <ProgressBar Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding ProgressPercent}" Height="10" MinHeight="10"
-                       VerticalAlignment="Center" AutomationProperties.Name="{loc:Localize Key=Sstv.Progress}" />
-        </Grid>
+
+        <!-- Status Pill, Warning, Last Event & Live TX Progress Strip -->
+        <Border BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                BorderThickness="0,1,0,0" Padding="0,6,0,0">
+          <DockPanel LastChildFill="True">
+            <!-- Inline TX Progress Bar -->
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8"
+                        VerticalAlignment="Center" Margin="10,0,0,0"
+                        IsVisible="{Binding IsTransmitting}">
+              <TextBlock Text="{Binding ProgressText}" FontFamily="Consolas,Courier New,monospace" FontSize="12"
+                         VerticalAlignment="Center" />
+              <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent}"
+                           Width="160" Height="8" MinHeight="8" VerticalAlignment="Center"
+                           AutomationProperties.Name="{loc:Localize Key=Sstv.Progress}" />
+            </StackPanel>
+
+            <WrapPanel Orientation="Horizontal">
+              <!-- Ready Pill -->
+              <Border IsVisible="{Binding IsGateReady}"
+                      Background="{DynamicResource PassInProgressBadgeBackgroundBrush}"
+                      CornerRadius="12" Padding="8,2" Margin="0,0,8,2" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Ellipse Width="7" Height="7" Fill="{DynamicResource PassInProgressBadgeForegroundBrush}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding GateText}" FontSize="12" FontWeight="SemiBold"
+                             Foreground="{DynamicResource PassInProgressBadgeForegroundBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+
+              <!-- Blocked / Below Horizon Pill -->
+              <Border IsVisible="{Binding IsGateBlocked}"
+                      Background="{DynamicResource ThemeInsetBackgroundBrush}"
+                      BorderBrush="{DynamicResource StaleTleForegroundBrush}"
+                      BorderThickness="1" CornerRadius="12" Padding="8,2" Margin="0,0,8,2" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Ellipse Width="7" Height="7" Fill="{DynamicResource StaleTleForegroundBrush}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding GateText}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+
+              <!-- On-Air / Transmitting Pill -->
+              <Border IsVisible="{Binding IsTransmitting}"
+                      Background="{DynamicResource PassRecordingBadgeBackgroundBrush}"
+                      CornerRadius="12" Padding="8,2" Margin="0,0,8,2" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Ellipse Width="7" Height="7" Fill="{DynamicResource PassRecordingBadgeForegroundBrush}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding StatusText}" FontSize="12" FontWeight="SemiBold"
+                             Foreground="{DynamicResource PassRecordingBadgeForegroundBrush}"
+                             AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+
+              <!-- Short-Pass Warning -->
+              <TextBlock Text="{Binding WarningText}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"
+                         Foreground="{DynamicResource StaleTleForegroundBrush}"
+                         VerticalAlignment="Center" Margin="0,0,8,2"
+                         IsVisible="{Binding WarningText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+              <!-- Idle / Last TX Event Status -->
+              <Border IsVisible="{Binding !IsTransmitting}" VerticalAlignment="Center" Margin="0,0,6,2">
+                <TextBlock Text="{Binding StatusText}" Classes="tx-label" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Polite"
+                           IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </Border>
+            </WrapPanel>
+          </DockPanel>
+        </Border>
       </StackPanel>
     </Border>
 
+    <!-- Main Split Workspace: Left Canvas Editor + Right Layers/Templates/Downlink Inspector -->
     <Grid ColumnDefinitions="*,320" ColumnSpacing="8">
+      <!-- LEFT: Canvas Editor -->
       <Border Classes="tx-panel">
         <DockPanel>
-          <WrapPanel DockPanel.Dock="Top" Classes="tx-tools" IsEnabled="{Binding CanEdit}">
-            <ComboBox ItemsSource="{Binding ToolOptions}" SelectedItem="{Binding SelectedTool}" MinWidth="120" FontSize="12"
-                      AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Tool}" ToolTip.Tip="{loc:Localize Key=Sstv.Tx.Tool}" />
-            <Button Content="{loc:Localize Key=Sstv.Tx.AddShape}" Command="{Binding AddShapeCommand}" />
-            <Button Content="{loc:Localize Key=Sstv.Tx.AddImage}" Click="OnAddImageClick" />
-            <Button Content="{loc:Localize Key=Sstv.Tx.AddText}" Command="{Binding AddTextCommand}" />
-            <Button Content="{loc:Localize Key=Sstv.Tx.AddStamp}" Command="{Binding AddStampCommand}" />
-            <Button Content="{loc:Localize Key=Sstv.Tx.AddLogo}" Command="{Binding AddLogoCommand}" />
-            <Button Content="{loc:Localize Key=Logbook.Cw.Align.Undo}" Command="{Binding UndoCommand}" />
-            <Button Content="{loc:Localize Key=Sstv.Tx.Redo}" Command="{Binding RedoCommand}" />
-          </WrapPanel>
-          <WrapPanel DockPanel.Dock="Bottom" Classes="tx-tools" IsEnabled="{Binding CanEdit}">
-            <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="tx-label" Text="{loc:Localize Key=Sstv.Tx.To}" /><TextBox Text="{Binding ToCallsign}" Width="120" MaxLength="20"
-                     AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.To}" /></StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="tx-label" Text="{loc:Localize Key=Sstv.Tx.Report}" /><TextBox Text="{Binding Report}" Width="64" MaxLength="8"
-                     AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Report}" /></StackPanel>
-            <TextBlock Classes="tx-label" Text="{loc:Localize Key=Ft4.Decode.Background}" />
-            <ColorPicker Color="{Binding BackgroundColour, Mode=TwoWay}" IsAlphaEnabled="False"
-                         AutomationProperties.Name="{loc:Localize Key=Ft4.Decode.Background}" />
-            <Button Content="{loc:Localize Key=Common.New}" Command="{Binding NewLayoutCommand}" />
-            <Button Content="{loc:Localize Key=Sstv.SavePicture}" Click="OnExportClick" />
-          </WrapPanel>
-          <controls:SstvTxCanvas AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Canvas}"
-                                 AutomationProperties.HelpText="{loc:Localize Key=Sstv.Tx.Canvas.Tip}" />
+          <!-- Top Canvas Toolbar -->
+          <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                  BorderThickness="0,0,0,1" Padding="0,0,0,6" Margin="0,0,0,6">
+            <DockPanel IsEnabled="{Binding CanEdit}">
+              <!-- Right-aligned utility actions: Guides, Undo/Redo, New/Save -->
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="8,0,0,0">
+                <ToggleButton Content="{loc:Localize Key=Sstv.Tx.Guides}" IsChecked="{Binding ShowGuides}"
+                              Padding="8,4" FontSize="12"
+                              ToolTip.Tip="{loc:Localize Key=Sstv.Tx.Guides.Tip}" />
+                <Border Classes="tx-div" Margin="2,0" />
+                <Button Content="{loc:Localize Key=Logbook.Cw.Align.Undo}" Command="{Binding UndoCommand}"
+                        Padding="8,4" FontSize="12" />
+                <Button Content="{loc:Localize Key=Sstv.Tx.Redo}" Command="{Binding RedoCommand}"
+                        Padding="8,4" FontSize="12" />
+                <Border Classes="tx-div" Margin="2,0" />
+                <Button Content="{loc:Localize Key=Common.New}" Command="{Binding NewLayoutCommand}"
+                        Padding="8,4" FontSize="12" />
+                <Button Content="{loc:Localize Key=Sstv.SavePicture}" Click="OnExportClick"
+                        Padding="8,4" FontSize="12" />
+              </StackPanel>
+
+              <!-- Left-aligned drawing & insert controls -->
+              <WrapPanel Classes="tx-tools">
+                <ComboBox ItemsSource="{Binding ToolOptions}" SelectedItem="{Binding SelectedTool}" MinWidth="104" FontSize="12"
+                          AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Tool}" ToolTip.Tip="{loc:Localize Key=Sstv.Tx.Tool}" />
+                <Button Content="{loc:Localize Key=Sstv.Tx.AddShape}" Command="{Binding AddShapeCommand}" />
+                <Border Classes="tx-div" Margin="2,0,4,2" />
+                <Button Content="{loc:Localize Key=Sstv.Tx.AddImage}" Click="OnAddImageClick" />
+                <Button Content="{loc:Localize Key=Sstv.Tx.AddText}" Command="{Binding AddTextCommand}" />
+                <Button Content="{loc:Localize Key=Sstv.Tx.AddStamp}" Command="{Binding AddStampCommand}" />
+                <Button Content="{loc:Localize Key=Sstv.Tx.AddLogo}" Command="{Binding AddLogoCommand}" />
+              </WrapPanel>
+            </DockPanel>
+          </Border>
+
+          <!-- Bottom Dedicated Live QSO Quick-Fill Bar -->
+          <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                  BorderThickness="0,1,0,0" Padding="0,6,0,0" Margin="0,6,0,0">
+            <DockPanel IsEnabled="{Binding CanEdit}">
+              <TextBlock DockPanel.Dock="Right" Text="{Binding MacroHint}"
+                         FontFamily="Consolas,Courier New,monospace" FontSize="11"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                         VerticalAlignment="Center" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" />
+              <WrapPanel Classes="tx-tools">
+                <TextBlock Classes="tx-head" Text="{loc:Localize Key=Sstv.Tx.LiveQso}" Margin="0,0,8,2" />
+                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,8,2">
+                  <TextBlock Classes="tx-label" Text="{loc:Localize Key=Sstv.Tx.To}" />
+                  <TextBox Text="{Binding ToCallsign}" Watermark="CQ CQ" Width="115" MaxLength="20"
+                           AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.To}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,6,2">
+                  <TextBlock Classes="tx-label" Text="{loc:Localize Key=Sstv.Tx.Report}" />
+                  <TextBox Text="{Binding Report}" Width="60" MaxLength="8"
+                           AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Report}" />
+                </StackPanel>
+                <Button Content="{loc:Localize Key=Sstv.Tx.ResetQso}" Command="{Binding ResetQsoCommand}"
+                        ToolTip.Tip="{loc:Localize Key=Sstv.Tx.ResetQso.Tip}" />
+              </WrapPanel>
+            </DockPanel>
+          </Border>
+
+          <!-- Clean Matte Canvas Stage -->
+          <Border Background="{DynamicResource ThemeInsetBackgroundBrush}"
+                  BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                  BorderThickness="1" CornerRadius="4" ClipToBounds="True">
+            <controls:SstvTxCanvas AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Canvas}"
+                                   AutomationProperties.HelpText="{loc:Localize Key=Sstv.Tx.Canvas.Tip}" />
+          </Border>
         </DockPanel>
       </Border>
 
+      <!-- RIGHT: Split Layers + Contextual Inspector / Templates / Downlink -->
       <Border Grid.Column="1" Classes="tx-panel">
         <TabControl Classes="tx-side" SelectedIndex="{Binding SideTab}" Padding="0,6,0,0">
           <TabItem Header="{loc:Localize Key=Sstv.Tx.Layers}">
             <DockPanel IsEnabled="{Binding CanEdit}">
-              <ListBox DockPanel.Dock="Top" ItemsSource="{Binding Layers}" SelectedItem="{Binding SelectedLayer}" Height="120"
+              <!-- Compact Layer Stack Header with Icon Actions -->
+              <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="3">
+                  <Button Classes="tx-icon" Content="↑" Command="{Binding LayerUpCommand}"
+                          ToolTip.Tip="{loc:Localize Key=DbEditor.MoveModeUp}"
+                          AutomationProperties.Name="{loc:Localize Key=DbEditor.MoveModeUp}" />
+                  <Button Classes="tx-icon" Content="↓" Command="{Binding LayerDownCommand}"
+                          ToolTip.Tip="{loc:Localize Key=DbEditor.MoveModeDown}"
+                          AutomationProperties.Name="{loc:Localize Key=DbEditor.MoveModeDown}" />
+                  <Button Classes="tx-icon" Content="⧉" Command="{Binding DuplicateLayerCommand}"
+                          ToolTip.Tip="{loc:Localize Key=DbEditor.Duplicate}"
+                          AutomationProperties.Name="{loc:Localize Key=DbEditor.Duplicate}" />
+                  <Button Classes="tx-icon" Content="✕" Command="{Binding DeleteLayerCommand}"
+                          ToolTip.Tip="{loc:Localize Key=Common.Delete}"
+                          AutomationProperties.Name="{loc:Localize Key=Common.Delete}" />
+                </StackPanel>
+                <TextBlock Classes="tx-head" Text="{loc:Localize Key=Sstv.Tx.Layers}" />
+              </DockPanel>
+
+              <!-- Expanded Layer List with Type Badges & Inline Visibility Toggle -->
+              <ListBox DockPanel.Dock="Top" ItemsSource="{Binding Layers}" SelectedItem="{Binding SelectedLayer}"
+                       Height="176"
                        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                        AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Layers}">
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="vm:SstvTxLayerItem">
-                    <TextBlock Text="{Binding Label}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                      <Border Width="20" Height="20" CornerRadius="4"
+                              Background="{DynamicResource ThemeInsetBackgroundBrush}"
+                              BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                              BorderThickness="1">
+                        <TextBlock Text="{Binding KindGlyph}" FontSize="11" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+                      <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="12"
+                                 TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      <Button Grid.Column="2" Click="OnToggleLayerVisibilityClick"
+                              Background="Transparent" BorderThickness="0" Padding="4,1" MinWidth="24"
+                              ToolTip.Tip="{loc:Localize Key=Sstv.Tx.ToggleVisible}"
+                              AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.ToggleVisible}">
+                        <Panel>
+                          <TextBlock Text="●" FontSize="10" VerticalAlignment="Center" IsVisible="{Binding IsVisible}" />
+                          <TextBlock Text="○" FontSize="10" Opacity="0.45" VerticalAlignment="Center" IsVisible="{Binding !IsVisible}" />
+                        </Panel>
+                      </Button>
+                    </Grid>
                   </DataTemplate>
                 </ListBox.ItemTemplate>
               </ListBox>
-              <WrapPanel DockPanel.Dock="Top" Classes="tx-tools" Margin="0,6,0,2">
-                <Button Content="{loc:Localize Key=DbEditor.MoveModeUp}" Command="{Binding LayerUpCommand}" />
-                <Button Content="{loc:Localize Key=DbEditor.MoveModeDown}" Command="{Binding LayerDownCommand}" />
-                <Button Content="{loc:Localize Key=DbEditor.Duplicate}" Command="{Binding DuplicateLayerCommand}" />
-                <Button Content="{loc:Localize Key=Common.Delete}" Command="{Binding DeleteLayerCommand}" />
-              </WrapPanel>
-              <TextBlock DockPanel.Dock="Top" Classes="tx-label" TextWrapping="Wrap" Margin="0,6"
-                         Text="{loc:Localize Key=Sstv.Tx.Canvas.Tip}" IsVisible="{Binding !HasLayer}" />
-              <ScrollViewer IsVisible="{Binding HasLayer}">
-                <StackPanel Classes="tx-props" Spacing="6" Margin="0,4,12,4">
-                  <WrapPanel Classes="tx-tools">
-                    <CheckBox Content="{loc:Localize Key=Sstv.Tx.Visible}" IsChecked="{Binding LayerVisible}" />
-                    <CheckBox Content="{loc:Localize Key=Sstv.Tx.Locked}" IsChecked="{Binding LayerLocked}" />
-                  </WrapPanel>
 
-                  <StackPanel Spacing="6" IsVisible="{Binding IsTextLayer}">
-                    <TextBox Text="{Binding LayerText}" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="500"
-                             AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Kind.Text}" />
-                    <TextBlock Classes="tx-label" Text="{Binding MacroHint}" TextWrapping="Wrap" />
-                    <ComboBox ItemsSource="{Binding FontOptions}" SelectedItem="{Binding SelectedFont}"
-                              AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Font}" />
-                    <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="6">
-                      <TextBlock Classes="tx-label" Text="{loc:Localize Key=Sstv.Tx.FontSize}" />
-                      <NumericUpDown Grid.Column="1" Value="{Binding FontSize}" Minimum="2" Maximum="100"
-                                     AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.FontSize}" />
-                      <ComboBox Grid.Column="2" Grid.ColumnSpan="2" ItemsSource="{Binding AlignOptions}" SelectedItem="{Binding SelectedAlign}"
-                                AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Align}" />
-                    </Grid>
-                    <WrapPanel Classes="tx-tools">
-                      <CheckBox Content="{loc:Localize Key=Sstv.Tx.Bold}" IsChecked="{Binding Bold}" />
-                      <CheckBox Content="{loc:Localize Key=Sstv.Tx.Italic}" IsChecked="{Binding Italic}" />
-                      <CheckBox Content="{loc:Localize Key=Sstv.Tx.Shadow}" IsChecked="{Binding Shadow}" />
-                    </WrapPanel>
+              <!-- Lower Half: Contextual Properties Inspector -->
+              <Border BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                      BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="0,8,0,0">
+                <Panel>
+                  <!-- Canvas Properties (when no layer is selected) -->
+                  <StackPanel Spacing="8" IsVisible="{Binding !HasLayer}">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding CanvasResolutionText}"
+                                 FontFamily="Consolas,Courier New,monospace" FontSize="11"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" VerticalAlignment="Center" />
+                      <TextBlock Classes="tx-head" Text="{loc:Localize Key=Sstv.Tx.CanvasProps}" />
+                    </DockPanel>
+                    <DockPanel>
+                      <ColorPicker DockPanel.Dock="Right" Color="{Binding BackgroundColour, Mode=TwoWay}" IsAlphaEnabled="False"
+                                   AutomationProperties.Name="{loc:Localize Key=Ft4.Decode.Background}" />
+                      <TextBlock Classes="tx-label" Text="{loc:Localize Key=Ft4.Decode.Background}" />
+                    </DockPanel>
+                    <Border Background="{DynamicResource ThemeInsetBackgroundBrush}" CornerRadius="4" Padding="8">
+                      <TextBlock Classes="tx-label" TextWrapping="Wrap" Text="{loc:Localize Key=Sstv.Tx.Canvas.Tip}" />
+                    </Border>
                   </StackPanel>
 
-                  <StackPanel Spacing="6" IsVisible="{Binding IsImageLayer}">
-                    <ComboBox ItemsSource="{Binding FitOptions}" SelectedItem="{Binding SelectedFit}"
-                              AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Fit}" />
-                    <Button Content="{loc:Localize Key=Sstv.Tx.AddImage}" Click="OnAddImageClick" />
-                  </StackPanel>
+                  <!-- Selected Layer Properties -->
+                  <DockPanel IsVisible="{Binding HasLayer}">
+                    <TextBlock DockPanel.Dock="Top" Classes="tx-head" Text="{loc:Localize Key=Sstv.Tx.LayerProps}" Margin="0,0,0,6" />
+                    <ScrollViewer>
+                      <StackPanel Classes="tx-props" Spacing="6" Margin="0,0,12,4">
+                        <WrapPanel Classes="tx-tools">
+                          <CheckBox Content="{loc:Localize Key=Sstv.Tx.Visible}" IsChecked="{Binding LayerVisible}" />
+                          <CheckBox Content="{loc:Localize Key=Sstv.Tx.Locked}" IsChecked="{Binding LayerLocked}" />
+                        </WrapPanel>
 
-                  <Grid ColumnDefinitions="*,Auto,70" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="4">
-                    <CheckBox Content="{loc:Localize Key=Sstv.Tx.Fill}" IsChecked="{Binding FillOn}" IsVisible="{Binding HasFillOption}" />
-                    <ColorPicker Grid.Column="1" Color="{Binding FillColour, Mode=TwoWay}" IsAlphaEnabled="True"
-                                 IsVisible="{Binding HasFillOption}" IsEnabled="{Binding FillOn}"
-                                 AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Fill}" />
-                    <CheckBox Grid.Row="1" Content="{loc:Localize Key=Sstv.Tx.Outline}" IsChecked="{Binding StrokeOn}" />
-                    <ColorPicker Grid.Row="1" Grid.Column="1" Color="{Binding StrokeColour, Mode=TwoWay}" IsAlphaEnabled="True"
-                                 IsEnabled="{Binding StrokeOn}" AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Outline}" />
-                    <NumericUpDown Grid.Row="1" Grid.Column="2" Value="{Binding StrokeWidth}" Minimum="0.1" Maximum="10"
-                                   Increment="0.1" FormatString="0.##" IsEnabled="{Binding StrokeOn}"
-                                   ToolTip.Tip="{loc:Localize Key=Sstv.Tx.OutlineWidth}"
-                                   AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.OutlineWidth}" />
-                  </Grid>
+                        <StackPanel Spacing="6" IsVisible="{Binding IsTextLayer}">
+                          <TextBox Text="{Binding LayerText}" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="500"
+                                   AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Kind.Text}" />
+                          <TextBlock Classes="tx-label" Text="{Binding MacroHint}" TextWrapping="Wrap" />
+                          <ComboBox ItemsSource="{Binding FontOptions}" SelectedItem="{Binding SelectedFont}"
+                                    AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Font}" />
+                          <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="6">
+                            <TextBlock Classes="tx-label" Text="{loc:Localize Key=Sstv.Tx.FontSize}" />
+                            <NumericUpDown Grid.Column="1" Value="{Binding FontSize}" Minimum="2" Maximum="100"
+                                           AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.FontSize}" />
+                            <ComboBox Grid.Column="2" Grid.ColumnSpan="2" ItemsSource="{Binding AlignOptions}" SelectedItem="{Binding SelectedAlign}"
+                                      AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Align}" />
+                          </Grid>
+                          <WrapPanel Classes="tx-tools">
+                            <CheckBox Content="{loc:Localize Key=Sstv.Tx.Bold}" IsChecked="{Binding Bold}" />
+                            <CheckBox Content="{loc:Localize Key=Sstv.Tx.Italic}" IsChecked="{Binding Italic}" />
+                            <CheckBox Content="{loc:Localize Key=Sstv.Tx.Shadow}" IsChecked="{Binding Shadow}" />
+                          </WrapPanel>
+                        </StackPanel>
 
-                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                    <TextBlock Classes="tx-label" Text="{loc:Localize Key=Sstv.Tx.Opacity}" />
-                    <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding LayerOpacity}"
-                            AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Opacity}" />
-                  </Grid>
+                        <StackPanel Spacing="6" IsVisible="{Binding IsImageLayer}">
+                          <ComboBox ItemsSource="{Binding FitOptions}" SelectedItem="{Binding SelectedFit}"
+                                    AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Fit}" />
+                          <Button Content="{loc:Localize Key=Sstv.Tx.AddImage}" Click="OnAddImageClick" />
+                        </StackPanel>
 
-                  <TextBlock Classes="tx-label" Text="{loc:Localize Key=Sstv.Tx.Geometry}" TextWrapping="Wrap" />
-                  <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="6" RowSpacing="4"
-                        IsEnabled="{Binding CanMoveLayer}">
-                    <TextBlock Classes="tx-label" Text="X" />
-                    <NumericUpDown Grid.Column="1" Value="{Binding LayerX}" Minimum="-200" Maximum="300" AutomationProperties.Name="X" />
-                    <TextBlock Grid.Column="2" Classes="tx-label" Text="Y" />
-                    <NumericUpDown Grid.Column="3" Value="{Binding LayerY}" Minimum="-200" Maximum="300" AutomationProperties.Name="Y" />
-                    <TextBlock Grid.Row="1" Classes="tx-label" Text="{loc:Localize Key=Sstv.Tx.Width}" />
-                    <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding LayerWidth}" Minimum="0.5" Maximum="400"
-                                   AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Width}" />
-                    <TextBlock Grid.Row="1" Grid.Column="2" Classes="tx-label" Text="{loc:Localize Key=Sstv.Tx.Height}" />
-                    <NumericUpDown Grid.Row="1" Grid.Column="3" Value="{Binding LayerHeight}" Minimum="0.5" Maximum="400"
-                                   AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Height}" />
-                    <TextBlock Grid.Row="2" Classes="tx-label" Text="{loc:Localize Key=Sstv.Tx.Rotation}" />
-                    <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding LayerRotation}" Minimum="-180" Maximum="180"
-                                   AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Rotation}" />
-                  </Grid>
-                </StackPanel>
-              </ScrollViewer>
+                        <Grid ColumnDefinitions="*,Auto,70" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+                          <CheckBox Content="{loc:Localize Key=Sstv.Tx.Fill}" IsChecked="{Binding FillOn}" IsVisible="{Binding HasFillOption}" />
+                          <ColorPicker Grid.Column="1" Color="{Binding FillColour, Mode=TwoWay}" IsAlphaEnabled="True"
+                                       IsVisible="{Binding HasFillOption}" IsEnabled="{Binding FillOn}"
+                                       AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Fill}" />
+                          <CheckBox Grid.Row="1" Content="{loc:Localize Key=Sstv.Tx.Outline}" IsChecked="{Binding StrokeOn}" />
+                          <ColorPicker Grid.Row="1" Grid.Column="1" Color="{Binding StrokeColour, Mode=TwoWay}" IsAlphaEnabled="True"
+                                       IsEnabled="{Binding StrokeOn}" AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Outline}" />
+                          <NumericUpDown Grid.Row="1" Grid.Column="2" Value="{Binding StrokeWidth}" Minimum="0.1" Maximum="10"
+                                         Increment="0.1" FormatString="0.##" IsEnabled="{Binding StrokeOn}"
+                                         ToolTip.Tip="{loc:Localize Key=Sstv.Tx.OutlineWidth}"
+                                         AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.OutlineWidth}" />
+                        </Grid>
+
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                          <TextBlock Classes="tx-label" Text="{loc:Localize Key=Sstv.Tx.Opacity}" />
+                          <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding LayerOpacity}"
+                                  AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Opacity}" />
+                          <TextBlock Grid.Column="2" Text="{Binding LayerOpacityText}"
+                                     FontFamily="Consolas,Courier New,monospace" FontSize="11"
+                                     MinWidth="32" TextAlignment="Right" VerticalAlignment="Center" />
+                        </Grid>
+
+                        <TextBlock Classes="tx-label" Text="{loc:Localize Key=Sstv.Tx.Geometry}" TextWrapping="Wrap" />
+                        <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="6" RowSpacing="4"
+                              IsEnabled="{Binding CanMoveLayer}">
+                          <TextBlock Classes="tx-label" Text="X" />
+                          <NumericUpDown Grid.Column="1" Value="{Binding LayerX}" Minimum="-200" Maximum="300" AutomationProperties.Name="X" />
+                          <TextBlock Grid.Column="2" Classes="tx-label" Text="Y" />
+                          <NumericUpDown Grid.Column="3" Value="{Binding LayerY}" Minimum="-200" Maximum="300" AutomationProperties.Name="Y" />
+                          <TextBlock Grid.Row="1" Classes="tx-label" Text="{loc:Localize Key=Sstv.Tx.Width}" />
+                          <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding LayerWidth}" Minimum="0.5" Maximum="400"
+                                         AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Width}" />
+                          <TextBlock Grid.Row="1" Grid.Column="2" Classes="tx-label" Text="{loc:Localize Key=Sstv.Tx.Height}" />
+                          <NumericUpDown Grid.Row="1" Grid.Column="3" Value="{Binding LayerHeight}" Minimum="0.5" Maximum="400"
+                                         AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Height}" />
+                          <TextBlock Grid.Row="2" Classes="tx-label" Text="{loc:Localize Key=Sstv.Tx.Rotation}" />
+                          <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding LayerRotation}" Minimum="-180" Maximum="180"
+                                         AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Rotation}" />
+                        </Grid>
+                      </StackPanel>
+                    </ScrollViewer>
+                  </DockPanel>
+                </Panel>
+              </Border>
             </DockPanel>
           </TabItem>
 

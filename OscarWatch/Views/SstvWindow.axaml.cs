@@ -124,8 +124,11 @@ public partial class SstvWindow : Window
             vm.AddPostProcessedCopy(item, copyImage, copyPath);
     }
 
+    private void OnHelpClick(object? sender, RoutedEventArgs e) =>
+        Help.HelpLauncher.TryOpenHelp(Tabs.SelectedIndex == 1 ? "sstv#transmit" : "sstv");
+
     private async void OnSettingsClick(object? sender, RoutedEventArgs e) =>
-        await ShowSettingsAsync(transmit: false).ConfigureAwait(true);
+        await ShowSettingsAsync(transmit: Tabs.SelectedIndex == 1).ConfigureAwait(true);
 
     internal async Task ShowSettingsAsync(bool transmit)
     {

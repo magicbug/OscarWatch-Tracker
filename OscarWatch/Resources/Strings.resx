@@ -9597,4 +9597,37 @@ Latest: {1} ({2})</value>
   <data name="Sstv.Tx.Block.UplinkHoldFailed">
     <value>The radio could not switch to the uplink.</value>
   </data>
+  <data name="Sstv.Tx.Guides">
+    <value>Guides</value>
+  </data>
+  <data name="Sstv.Tx.Guides.Tip">
+    <value>Show 90% SSTV safe-area and center guides on the canvas.</value>
+  </data>
+  <data name="Sstv.Tx.LiveQso">
+    <value>Live QSO</value>
+  </data>
+  <data name="Sstv.Tx.ResetQso">
+    <value>Clear</value>
+  </data>
+  <data name="Sstv.Tx.ResetQso.Tip">
+    <value>Clear the To callsign and reset RSV to 595.</value>
+  </data>
+  <data name="Sstv.Tx.CanvasProps">
+    <value>Canvas</value>
+  </data>
+  <data name="Sstv.Tx.LayerProps">
+    <value>Layer properties</value>
+  </data>
+  <data name="Sstv.Tx.ToggleVisible">
+    <value>Toggle layer visibility</value>
+  </data>
+  <data name="Sstv.Rx.EmptyPicture">
+    <value>No picture yet</value>
+  </data>
+  <data name="Sstv.Rx.EmptyPicture.Tip">
+    <value>Press Start to listen for live SSTV signals, or Decode recording to open an audio file.</value>
+  </data>
+  <data name="Sstv.Rx.EmptyGallery">
+    <value>No pictures received yet.</value>
+  </data>
 </root>

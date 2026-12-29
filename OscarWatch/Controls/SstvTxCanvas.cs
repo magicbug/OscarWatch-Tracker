@@ -78,7 +78,10 @@ public sealed class SstvTxCanvas : SstvImageView
     private static readonly IPen Halo = new Pen(Brushes.Black, 3);
     private static readonly IPen Edge = new Pen(Brushes.White, 1.5, new DashStyle([4, 3], 0));
     private static readonly IPen HandleEdge = new Pen(Brushes.Black, 1.5);
-    private static readonly IPen FocusEdge = new Pen(Brushes.Gray, 2, DashStyle.Dash);
+    private static readonly IPen FocusEdge = new Pen(new SolidColorBrush(Color.FromArgb(140, 157, 107, 255)), 1.5);
+    private static readonly IPen FrameEdge = new Pen(new SolidColorBrush(Color.FromArgb(90, 255, 255, 255)), 1);
+    private static readonly IPen GuideSafe = new Pen(new SolidColorBrush(Color.FromArgb(140, 103, 232, 249)), 1, new DashStyle([4, 4], 0));
+    private static readonly IPen GuideCenter = new Pen(new SolidColorBrush(Color.FromArgb(70, 103, 232, 249)), 1);
     private static readonly IBrush Unsent = new SolidColorBrush(Color.FromArgb(150, 0, 0, 0));
 
     private SstvTxViewModel? _vm;
@@ -131,6 +134,7 @@ public sealed class SstvTxCanvas : SstvImageView
             return;
 
         var r = Fit(image);
+        context.DrawRectangle(FrameEdge, r);
         var k = r.Width / image.Width;
         Point P((double X, double Y) p) => new(r.X + p.X * k, r.Y + p.Y * k);
         void Line(Point a, Point b)
@@ -145,6 +149,16 @@ public sealed class SstvTxCanvas : SstvImageView
             context.FillRectangle(Unsent, new Rect(r.X, y, r.Width, Math.Max(0, r.Bottom - y)));
             Line(new Point(r.X, y), new Point(r.Right, y));
             return;
+        }
+
+        if (_vm.ShowGuides)
+        {
+            var safe = new Rect(r.X + r.Width * 0.05, r.Y + r.Height * 0.05, r.Width * 0.9, r.Height * 0.9);
+            context.DrawRectangle(GuideSafe, safe);
+            var cx = r.X + r.Width / 2;
+            var cy = r.Y + r.Height / 2;
+            context.DrawLine(GuideCenter, new Point(cx, r.Y), new Point(cx, r.Bottom));
+            context.DrawLine(GuideCenter, new Point(r.X, cy), new Point(r.Right, cy));
         }
 
         var ed = _vm.Editor;

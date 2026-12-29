@@ -31,10 +31,11 @@ public partial class SstvTxView : UserControl
         e.Handled = true;
     }
 
-    private async void OnSettingsClick(object? sender, RoutedEventArgs e)
+    private void OnToggleLayerVisibilityClick(object? sender, RoutedEventArgs e)
     {
-        if (TopLevel.GetTopLevel(this) is SstvWindow window)
-            await window.ShowSettingsAsync(transmit: true).ConfigureAwait(true);
+        if (sender is Button { DataContext: SstvTxLayerItem item })
+            Vm?.ToggleLayerVisibilityCommand.Execute(item);
+        e.Handled = true;
     }
 
     private async void OnAddImageClick(object? sender, RoutedEventArgs e)

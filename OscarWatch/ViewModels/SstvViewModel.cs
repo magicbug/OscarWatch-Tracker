@@ -126,6 +126,12 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
         _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         _uiTimer.Tick += (_, _) => { RefreshUiTick(); UpdateDownlink(); };
 
+        Gallery.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasGalleryItems));
+            OnPropertyChanged(nameof(GalleryCountText));
+        };
+
         lock (ActiveInstanceLock)
             _activeInstance = new WeakReference<SstvViewModel>(this);
     }
@@ -212,12 +218,12 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
     private bool _keepAwakeWhileListening;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanStart), nameof(CanDecodeRecording))]
+    [NotifyPropertyChangedFor(nameof(CanStart), nameof(CanDecodeRecording), nameof(IsListeningActive), nameof(IsIdleStatus))]
     [NotifyCanExecuteChangedFor(nameof(StartCommand), nameof(StopCommand), nameof(ReSyncCommand), nameof(SkipPictureCommand), nameof(RedecodeLastSessionCommand))]
     private bool _isRunning;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanStart), nameof(CanDecodeRecording))]
+    [NotifyPropertyChangedFor(nameof(CanStart), nameof(CanDecodeRecording), nameof(IsListeningActive), nameof(IsIdleStatus))]
     [NotifyCanExecuteChangedFor(nameof(StartCommand), nameof(StopCommand), nameof(RedecodeLastSessionCommand))]
     private bool _isBusyLoading;
 
@@ -238,15 +244,19 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
     private string _lineText = "";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTelemetry))]
     private string _lockText = "";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTelemetry))]
     private string _tuningText = "";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTelemetry))]
     private string _clockText = "";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTelemetry))]
     private string _dopplerText = "";
 
     [ObservableProperty]
@@ -260,6 +270,7 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
     private float[]? _spectrum;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDisplayedPicture))]
     private Bitmap? _displayedPicture;
 
     [ObservableProperty]
@@ -271,6 +282,16 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
     private SstvGalleryItem? _selectedGalleryItem;
 
     public bool HasSelectedGalleryItem => SelectedGalleryItem is not null;
+    public bool HasDisplayedPicture => DisplayedPicture is not null;
+    public bool HasGalleryItems => Gallery.Count > 0;
+    public string GalleryCountText => Gallery.Count > 0 ? $"({Gallery.Count})" : "";
+    public bool IsListeningActive => IsRunning && !IsBusyLoading;
+    public bool IsIdleStatus => !IsRunning && !IsBusyLoading;
+    public bool HasTelemetry =>
+        !string.IsNullOrEmpty(LockText) ||
+        !string.IsNullOrEmpty(TuningText) ||
+        !string.IsNullOrEmpty(ClockText) ||
+        !string.IsNullOrEmpty(DopplerText);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowInputLevel))]
