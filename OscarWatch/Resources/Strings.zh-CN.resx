@@ -1777,6 +1777,15 @@
   <data name="Logbook.Status.CloudlogReupload">
     <value>正在将 {0} 重新上传到 Cloudlog。</value>
   </data>
+  <data name="Logbook.ResendUdp">
+    <value>通过 UDP 重新发送</value>
+  </data>
+  <data name="Logbook.Status.UdpResentOne">
+    <value>已通过 UDP 重新发送 {0}。</value>
+  </data>
+  <data name="Logbook.Status.UdpResentMany">
+    <value>已通过 UDP 重新发送 {0} 个 QSO。</value>
+  </data>
   <data name="Logbook.History">
     <value>最近 QSO</value>
   </data>
@@ -2154,6 +2163,24 @@
   </data>
   <data name="Logbook.UtcClockLabel">
     <value>QSO 时间 (UTC)</value>
+  </data>
+  <data name="Logbook.ManualTimeToggle">
+    <value>手动时间</value>
+  </data>
+  <data name="Logbook.ManualTimeToggle.Tip">
+    <value>为新的 QSO 输入自定义 UTC 日期和时间，而不使用实时时钟。</value>
+  </data>
+  <data name="Logbook.ManualTimeNow">
+    <value>现在</value>
+  </data>
+  <data name="Logbook.ManualTimeNow.Tip">
+    <value>将手动日期和时间重置为当前 UTC 时钟。</value>
+  </data>
+  <data name="Logbook.ManualDate.Watermark">
+    <value>YYYY-MM-DD</value>
+  </data>
+  <data name="Logbook.ManualTime.Watermark">
+    <value>HH:MM:SS</value>
   </data>
   <data name="Logbook.Column.Call">
     <value>呼号</value>
@@ -9575,6 +9602,39 @@
   </data>
   <data name="Sstv.Tx.Block.UplinkHoldFailed">
     <value>电台无法切换到上行。</value>
+  </data>
+  <data name="Sstv.Tx.Guides">
+    <value>参考线</value>
+  </data>
+  <data name="Sstv.Tx.Guides.Tip">
+    <value>在画布上显示 90% SSTV 安全区和中心参考线。</value>
+  </data>
+  <data name="Sstv.Tx.LiveQso">
+    <value>实时 QSO</value>
+  </data>
+  <data name="Sstv.Tx.ResetQso">
+    <value>清除</value>
+  </data>
+  <data name="Sstv.Tx.ResetQso.Tip">
+    <value>清除对方呼号并将 RSV 重置为 595。</value>
+  </data>
+  <data name="Sstv.Tx.CanvasProps">
+    <value>画布</value>
+  </data>
+  <data name="Sstv.Tx.LayerProps">
+    <value>图层属性</value>
+  </data>
+  <data name="Sstv.Tx.ToggleVisible">
+    <value>切换图层可见性</value>
+  </data>
+  <data name="Sstv.Rx.EmptyPicture">
+    <value>尚无图像</value>
+  </data>
+  <data name="Sstv.Rx.EmptyPicture.Tip">
+    <value>按开始以收听实时 SSTV 信号，或按解码录音以打开音频文件。</value>
+  </data>
+  <data name="Sstv.Rx.EmptyGallery">
+    <value>尚未收到图像。</value>
   </data>
   <data name="Sstv.Tx.LogQso.Tip">
     <value>打开日志并填入此呼号、您的 RSV 和 SSTV 模式。请先输入对方电台的呼号。</value>

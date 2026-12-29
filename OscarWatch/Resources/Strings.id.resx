@@ -1780,6 +1780,15 @@ Lanjutkan?</value>
   <data name="Logbook.Status.CloudlogReupload">
     <value>Mengunggah ulang {0} ke Cloudlog.</value>
   </data>
+  <data name="Logbook.ResendUdp">
+    <value>Kirim ulang lewat UDP</value>
+  </data>
+  <data name="Logbook.Status.UdpResentOne">
+    <value>{0} dikirim ulang lewat UDP.</value>
+  </data>
+  <data name="Logbook.Status.UdpResentMany">
+    <value>{0} QSO dikirim ulang lewat UDP.</value>
+  </data>
   <data name="Logbook.History">
     <value>QSO terkini</value>
   </data>
@@ -2157,6 +2166,24 @@ Lanjutkan?</value>
   </data>
   <data name="Logbook.UtcClockLabel">
     <value>Waktu QSO (UTC)</value>
+  </data>
+  <data name="Logbook.ManualTimeToggle">
+    <value>Waktu manual</value>
+  </data>
+  <data name="Logbook.ManualTimeToggle.Tip">
+    <value>Masukkan tanggal dan waktu UTC khusus untuk QSO baru, bukan jam langsung.</value>
+  </data>
+  <data name="Logbook.ManualTimeNow">
+    <value>Sekarang</value>
+  </data>
+  <data name="Logbook.ManualTimeNow.Tip">
+    <value>Kembalikan tanggal dan waktu manual ke jam UTC saat ini.</value>
+  </data>
+  <data name="Logbook.ManualDate.Watermark">
+    <value>YYYY-MM-DD</value>
+  </data>
+  <data name="Logbook.ManualTime.Watermark">
+    <value>HH:MM:SS</value>
   </data>
   <data name="Logbook.Column.Call">
     <value>Call</value>
@@ -9575,6 +9602,39 @@ Terbaru: {1} ({2})</value>
   </data>
   <data name="Sstv.Tx.Block.UplinkHoldFailed">
     <value>Radio tidak dapat beralih ke uplink.</value>
+  </data>
+  <data name="Sstv.Tx.Guides">
+    <value>Panduan</value>
+  </data>
+  <data name="Sstv.Tx.Guides.Tip">
+    <value>Tampilkan area aman SSTV 90% dan panduan tengah pada kanvas.</value>
+  </data>
+  <data name="Sstv.Tx.LiveQso">
+    <value>QSO langsung</value>
+  </data>
+  <data name="Sstv.Tx.ResetQso">
+    <value>Hapus</value>
+  </data>
+  <data name="Sstv.Tx.ResetQso.Tip">
+    <value>Hapus callsign Ke dan kembalikan RSV ke 595.</value>
+  </data>
+  <data name="Sstv.Tx.CanvasProps">
+    <value>Kanvas</value>
+  </data>
+  <data name="Sstv.Tx.LayerProps">
+    <value>Properti lapisan</value>
+  </data>
+  <data name="Sstv.Tx.ToggleVisible">
+    <value>Alihkan visibilitas lapisan</value>
+  </data>
+  <data name="Sstv.Rx.EmptyPicture">
+    <value>Belum ada gambar</value>
+  </data>
+  <data name="Sstv.Rx.EmptyPicture.Tip">
+    <value>Tekan Mulai untuk mendengarkan sinyal SSTV langsung, atau Dekode rekaman untuk membuka berkas audio.</value>
+  </data>
+  <data name="Sstv.Rx.EmptyGallery">
+    <value>Belum ada gambar yang diterima.</value>
   </data>
   <data name="Sstv.Tx.LogQso.Tip">
     <value>Buka logbook dengan callsign ini, RSV Anda, dan mode SSTV yang sudah terisi. Masukkan callsign stasiun lawan terlebih dahulu.</value>

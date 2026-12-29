@@ -1780,6 +1780,15 @@ Fortfahren?</value>
   <data name="Logbook.Status.CloudlogReupload">
     <value>{0} wird erneut zu Cloudlog hochgeladen.</value>
   </data>
+  <data name="Logbook.ResendUdp">
+    <value>Erneut per UDP senden</value>
+  </data>
+  <data name="Logbook.Status.UdpResentOne">
+    <value>{0} wurde erneut per UDP gesendet.</value>
+  </data>
+  <data name="Logbook.Status.UdpResentMany">
+    <value>{0} QSOs wurden erneut per UDP gesendet.</value>
+  </data>
   <data name="Logbook.History">
     <value>Letzte QSOs</value>
   </data>
@@ -2157,6 +2166,24 @@ Fortfahren?</value>
   </data>
   <data name="Logbook.UtcClockLabel">
     <value>QSO-Zeit (UTC)</value>
+  </data>
+  <data name="Logbook.ManualTimeToggle">
+    <value>Manuelle Zeit</value>
+  </data>
+  <data name="Logbook.ManualTimeToggle.Tip">
+    <value>Eigenes UTC-Datum und eigene UTC-Zeit für neue QSOs statt der laufenden Uhr eingeben.</value>
+  </data>
+  <data name="Logbook.ManualTimeNow">
+    <value>Jetzt</value>
+  </data>
+  <data name="Logbook.ManualTimeNow.Tip">
+    <value>Manuelles Datum und manuelle Zeit auf die aktuelle UTC-Uhr zurücksetzen.</value>
+  </data>
+  <data name="Logbook.ManualDate.Watermark">
+    <value>YYYY-MM-DD</value>
+  </data>
+  <data name="Logbook.ManualTime.Watermark">
+    <value>HH:MM:SS</value>
   </data>
   <data name="Logbook.Column.Call">
     <value>Call</value>
@@ -9575,6 +9602,39 @@ Aktuell: {1} ({2})</value>
   </data>
   <data name="Sstv.Tx.Block.UplinkHoldFailed">
     <value>Das Funkgerät konnte nicht auf den Uplink umschalten.</value>
+  </data>
+  <data name="Sstv.Tx.Guides">
+    <value>Hilfslinien</value>
+  </data>
+  <data name="Sstv.Tx.Guides.Tip">
+    <value>90-%-SSTV-Sicherheitsbereich und Mittelhilfslinien auf der Zeichenfläche anzeigen.</value>
+  </data>
+  <data name="Sstv.Tx.LiveQso">
+    <value>Live-QSO</value>
+  </data>
+  <data name="Sstv.Tx.ResetQso">
+    <value>Leeren</value>
+  </data>
+  <data name="Sstv.Tx.ResetQso.Tip">
+    <value>Rufzeichen im Feld An löschen und RSV auf 595 zurücksetzen.</value>
+  </data>
+  <data name="Sstv.Tx.CanvasProps">
+    <value>Zeichenfläche</value>
+  </data>
+  <data name="Sstv.Tx.LayerProps">
+    <value>Ebeneneigenschaften</value>
+  </data>
+  <data name="Sstv.Tx.ToggleVisible">
+    <value>Ebenensichtbarkeit umschalten</value>
+  </data>
+  <data name="Sstv.Rx.EmptyPicture">
+    <value>Noch kein Bild</value>
+  </data>
+  <data name="Sstv.Rx.EmptyPicture.Tip">
+    <value>Start drücken, um Live-SSTV-Signale zu empfangen, oder Aufnahme dekodieren, um eine Audiodatei zu öffnen.</value>
+  </data>
+  <data name="Sstv.Rx.EmptyGallery">
+    <value>Noch keine Bilder empfangen.</value>
   </data>
   <data name="Sstv.Tx.LogQso.Tip">
     <value>Öffnet das Logbuch mit diesem Rufzeichen, Ihrem RSV und dem SSTV-Modus. Geben Sie zuerst das Rufzeichen der Gegenstation ein.</value>

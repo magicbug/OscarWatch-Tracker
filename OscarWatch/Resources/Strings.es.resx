@@ -1777,6 +1777,15 @@ Duración: {4}</value>
   <data name="Logbook.Status.CloudlogReupload">
     <value>Volviendo a subir {0} a Cloudlog.</value>
   </data>
+  <data name="Logbook.ResendUdp">
+    <value>Reenviar por UDP</value>
+  </data>
+  <data name="Logbook.Status.UdpResentOne">
+    <value>{0} reenviado por UDP.</value>
+  </data>
+  <data name="Logbook.Status.UdpResentMany">
+    <value>{0} QSO reenviados por UDP.</value>
+  </data>
   <data name="Logbook.History">
     <value>QSO recientes</value>
   </data>
@@ -2154,6 +2163,24 @@ Duración: {4}</value>
   </data>
   <data name="Logbook.UtcClockLabel">
     <value>Hora del QSO (UTC)</value>
+  </data>
+  <data name="Logbook.ManualTimeToggle">
+    <value>Hora manual</value>
+  </data>
+  <data name="Logbook.ManualTimeToggle.Tip">
+    <value>Introduzca una fecha y hora UTC propias para los QSO nuevos, en lugar del reloj en vivo.</value>
+  </data>
+  <data name="Logbook.ManualTimeNow">
+    <value>Ahora</value>
+  </data>
+  <data name="Logbook.ManualTimeNow.Tip">
+    <value>Restablecer la fecha y hora manuales al reloj UTC actual.</value>
+  </data>
+  <data name="Logbook.ManualDate.Watermark">
+    <value>YYYY-MM-DD</value>
+  </data>
+  <data name="Logbook.ManualTime.Watermark">
+    <value>HH:MM:SS</value>
   </data>
   <data name="Logbook.Column.Call">
     <value>Call</value>
@@ -9575,6 +9602,39 @@ Está utilizando la versión {0}.
   </data>
   <data name="Sstv.Tx.Block.UplinkHoldFailed">
     <value>La radio no pudo cambiar al enlace de subida.</value>
+  </data>
+  <data name="Sstv.Tx.Guides">
+    <value>Guías</value>
+  </data>
+  <data name="Sstv.Tx.Guides.Tip">
+    <value>Mostrar el área segura SSTV del 90 % y las guías de centro en el lienzo.</value>
+  </data>
+  <data name="Sstv.Tx.LiveQso">
+    <value>QSO en vivo</value>
+  </data>
+  <data name="Sstv.Tx.ResetQso">
+    <value>Borrar</value>
+  </data>
+  <data name="Sstv.Tx.ResetQso.Tip">
+    <value>Borrar el indicativo Para y restablecer RSV a 595.</value>
+  </data>
+  <data name="Sstv.Tx.CanvasProps">
+    <value>Lienzo</value>
+  </data>
+  <data name="Sstv.Tx.LayerProps">
+    <value>Propiedades de la capa</value>
+  </data>
+  <data name="Sstv.Tx.ToggleVisible">
+    <value>Alternar visibilidad de la capa</value>
+  </data>
+  <data name="Sstv.Rx.EmptyPicture">
+    <value>Aún no hay imagen</value>
+  </data>
+  <data name="Sstv.Rx.EmptyPicture.Tip">
+    <value>Pulse Iniciar para escuchar señales SSTV en vivo, o Decodificar grabación para abrir un archivo de audio.</value>
+  </data>
+  <data name="Sstv.Rx.EmptyGallery">
+    <value>Aún no se ha recibido ninguna imagen.</value>
   </data>
   <data name="Sstv.Tx.LogQso.Tip">
     <value>Abre el libro de guardia con este indicativo, su RSV y el modo SSTV. Introduzca primero el indicativo de la otra estación.</value>

@@ -1780,6 +1780,15 @@ LOS: {2}
   <data name="Logbook.Status.CloudlogReupload">
     <value>Повторная загрузка {0} в Cloudlog.</value>
   </data>
+  <data name="Logbook.ResendUdp">
+    <value>Отправить снова по UDP</value>
+  </data>
+  <data name="Logbook.Status.UdpResentOne">
+    <value>{0} снова отправлен по UDP.</value>
+  </data>
+  <data name="Logbook.Status.UdpResentMany">
+    <value>{0} QSO снова отправлены по UDP.</value>
+  </data>
   <data name="Logbook.History">
     <value>Недавние QSO</value>
   </data>
@@ -2157,6 +2166,24 @@ LOS: {2}
   </data>
   <data name="Logbook.UtcClockLabel">
     <value>Время QSO (UTC)</value>
+  </data>
+  <data name="Logbook.ManualTimeToggle">
+    <value>Ручное время</value>
+  </data>
+  <data name="Logbook.ManualTimeToggle.Tip">
+    <value>Ввести свои дату и время UTC для новых QSO вместо текущих часов.</value>
+  </data>
+  <data name="Logbook.ManualTimeNow">
+    <value>Сейчас</value>
+  </data>
+  <data name="Logbook.ManualTimeNow.Tip">
+    <value>Сбросить ручные дату и время на текущие часы UTC.</value>
+  </data>
+  <data name="Logbook.ManualDate.Watermark">
+    <value>YYYY-MM-DD</value>
+  </data>
+  <data name="Logbook.ManualTime.Watermark">
+    <value>HH:MM:SS</value>
   </data>
   <data name="Logbook.Column.Call">
     <value>Поз.</value>
@@ -9575,6 +9602,39 @@ LOS: {2}
   </data>
   <data name="Sstv.Tx.Block.UplinkHoldFailed">
     <value>Рация не смогла переключиться на аплинк.</value>
+  </data>
+  <data name="Sstv.Tx.Guides">
+    <value>Направляющие</value>
+  </data>
+  <data name="Sstv.Tx.Guides.Tip">
+    <value>Показать на холсте безопасную зону SSTV 90% и центральные направляющие.</value>
+  </data>
+  <data name="Sstv.Tx.LiveQso">
+    <value>Живое QSO</value>
+  </data>
+  <data name="Sstv.Tx.ResetQso">
+    <value>Очистить</value>
+  </data>
+  <data name="Sstv.Tx.ResetQso.Tip">
+    <value>Очистить позывной «Кому» и вернуть RSV к 595.</value>
+  </data>
+  <data name="Sstv.Tx.CanvasProps">
+    <value>Холст</value>
+  </data>
+  <data name="Sstv.Tx.LayerProps">
+    <value>Свойства слоя</value>
+  </data>
+  <data name="Sstv.Tx.ToggleVisible">
+    <value>Переключить видимость слоя</value>
+  </data>
+  <data name="Sstv.Rx.EmptyPicture">
+    <value>Пока нет изображения</value>
+  </data>
+  <data name="Sstv.Rx.EmptyPicture.Tip">
+    <value>Нажмите Старт, чтобы слушать живые сигналы SSTV, или Декодировать запись, чтобы открыть аудиофайл.</value>
+  </data>
+  <data name="Sstv.Rx.EmptyGallery">
+    <value>Пока нет принятых изображений.</value>
   </data>
   <data name="Sstv.Tx.LogQso.Tip">
     <value>Открывает аппаратный журнал с этим позывным, вашим RSV и режимом SSTV. Сначала введите позывной корреспондента.</value>

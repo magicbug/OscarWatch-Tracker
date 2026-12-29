@@ -1777,6 +1777,15 @@ Continuar?</value>
   <data name="Logbook.Status.CloudlogReupload">
     <value>Enviando {0} ao Cloudlog novamente.</value>
   </data>
+  <data name="Logbook.ResendUdp">
+    <value>Reenviar via UDP</value>
+  </data>
+  <data name="Logbook.Status.UdpResentOne">
+    <value>{0} reenviado via UDP.</value>
+  </data>
+  <data name="Logbook.Status.UdpResentMany">
+    <value>{0} QSOs reenviados via UDP.</value>
+  </data>
   <data name="Logbook.History">
     <value>QSOs recentes</value>
   </data>
@@ -2154,6 +2163,24 @@ Continuar?</value>
   </data>
   <data name="Logbook.UtcClockLabel">
     <value>Hora do QSO (UTC)</value>
+  </data>
+  <data name="Logbook.ManualTimeToggle">
+    <value>Hora manual</value>
+  </data>
+  <data name="Logbook.ManualTimeToggle.Tip">
+    <value>Informe uma data e hora UTC personalizadas para novos QSOs, em vez do relógio ao vivo.</value>
+  </data>
+  <data name="Logbook.ManualTimeNow">
+    <value>Agora</value>
+  </data>
+  <data name="Logbook.ManualTimeNow.Tip">
+    <value>Redefinir a data e a hora manuais para o relógio UTC atual.</value>
+  </data>
+  <data name="Logbook.ManualDate.Watermark">
+    <value>YYYY-MM-DD</value>
+  </data>
+  <data name="Logbook.ManualTime.Watermark">
+    <value>HH:MM:SS</value>
   </data>
   <data name="Logbook.Column.Call">
     <value>Call</value>
@@ -9575,6 +9602,39 @@ Mais recente: {1} ({2})</value>
   </data>
   <data name="Sstv.Tx.Block.UplinkHoldFailed">
     <value>O rádio não conseguiu mudar para o uplink.</value>
+  </data>
+  <data name="Sstv.Tx.Guides">
+    <value>Guias</value>
+  </data>
+  <data name="Sstv.Tx.Guides.Tip">
+    <value>Mostrar a área segura SSTV de 90% e as guias de centro na tela.</value>
+  </data>
+  <data name="Sstv.Tx.LiveQso">
+    <value>QSO ao vivo</value>
+  </data>
+  <data name="Sstv.Tx.ResetQso">
+    <value>Limpar</value>
+  </data>
+  <data name="Sstv.Tx.ResetQso.Tip">
+    <value>Limpar o indicativo Para e redefinir o RSV para 595.</value>
+  </data>
+  <data name="Sstv.Tx.CanvasProps">
+    <value>Tela</value>
+  </data>
+  <data name="Sstv.Tx.LayerProps">
+    <value>Propriedades da camada</value>
+  </data>
+  <data name="Sstv.Tx.ToggleVisible">
+    <value>Alternar visibilidade da camada</value>
+  </data>
+  <data name="Sstv.Rx.EmptyPicture">
+    <value>Nenhuma imagem ainda</value>
+  </data>
+  <data name="Sstv.Rx.EmptyPicture.Tip">
+    <value>Pressione Iniciar para ouvir sinais SSTV ao vivo, ou Decodificar gravação para abrir um arquivo de áudio.</value>
+  </data>
+  <data name="Sstv.Rx.EmptyGallery">
+    <value>Nenhuma imagem recebida ainda.</value>
   </data>
   <data name="Sstv.Tx.LogQso.Tip">
     <value>Abre o log com este indicativo, seu RSV e o modo SSTV preenchidos. Informe primeiro o indicativo da outra estação.</value>

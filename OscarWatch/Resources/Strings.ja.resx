@@ -3462,6 +3462,15 @@ LOS: {2} UTC
   <data name="Logbook.Status.CloudlogReupload">
     <value>{0} を Cloudlog に再アップロードしています。</value>
   </data>
+  <data name="Logbook.ResendUdp">
+    <value>UDP で再送信</value>
+  </data>
+  <data name="Logbook.Status.UdpResentOne">
+    <value>{0} を UDP で再送信しました。</value>
+  </data>
+  <data name="Logbook.Status.UdpResentMany">
+    <value>{0} 件の QSO を UDP で再送信しました。</value>
+  </data>
   <data name="Logbook.History">
     <value>最近のQSO</value>
   </data>
@@ -3839,6 +3848,24 @@ LOS: {2} UTC
   </data>
   <data name="Logbook.UtcClockLabel">
     <value>QSO時刻 (UTC)</value>
+  </data>
+  <data name="Logbook.ManualTimeToggle">
+    <value>手動時刻</value>
+  </data>
+  <data name="Logbook.ManualTimeToggle.Tip">
+    <value>新しい QSO に、ライブ時計ではなく指定した UTC の日付と時刻を使います。</value>
+  </data>
+  <data name="Logbook.ManualTimeNow">
+    <value>現在</value>
+  </data>
+  <data name="Logbook.ManualTimeNow.Tip">
+    <value>手動の日付と時刻を現在の UTC 時計に戻します。</value>
+  </data>
+  <data name="Logbook.ManualDate.Watermark">
+    <value>YYYY-MM-DD</value>
+  </data>
+  <data name="Logbook.ManualTime.Watermark">
+    <value>HH:MM:SS</value>
   </data>
   <data name="Logbook.Column.Call">
     <value>コール</value>
@@ -9575,6 +9602,39 @@ LOS: {2} UTC
   </data>
   <data name="Sstv.Tx.Block.UplinkHoldFailed">
     <value>無線機をアップリンクに切り替えられませんでした。</value>
+  </data>
+  <data name="Sstv.Tx.Guides">
+    <value>ガイド</value>
+  </data>
+  <data name="Sstv.Tx.Guides.Tip">
+    <value>キャンバスに SSTV の 90% セーフエリアと中央ガイドを表示します。</value>
+  </data>
+  <data name="Sstv.Tx.LiveQso">
+    <value>ライブ QSO</value>
+  </data>
+  <data name="Sstv.Tx.ResetQso">
+    <value>クリア</value>
+  </data>
+  <data name="Sstv.Tx.ResetQso.Tip">
+    <value>相手局コールサインを消し、RSV を 595 に戻します。</value>
+  </data>
+  <data name="Sstv.Tx.CanvasProps">
+    <value>キャンバス</value>
+  </data>
+  <data name="Sstv.Tx.LayerProps">
+    <value>レイヤーのプロパティ</value>
+  </data>
+  <data name="Sstv.Tx.ToggleVisible">
+    <value>レイヤーの表示を切り替え</value>
+  </data>
+  <data name="Sstv.Rx.EmptyPicture">
+    <value>まだ画像がありません</value>
+  </data>
+  <data name="Sstv.Rx.EmptyPicture.Tip">
+    <value>開始を押してライブ SSTV 信号を受信するか、録音をデコードして音声ファイルを開きます。</value>
+  </data>
+  <data name="Sstv.Rx.EmptyGallery">
+    <value>まだ受信した画像はありません。</value>
   </data>
   <data name="Sstv.Tx.LogQso.Tip">
     <value>このコールサイン、送信したRSV、SSTVモードを入力した状態でログブックを開きます。先に相手局のコールサインを入力してください。</value>

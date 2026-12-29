@@ -1780,6 +1780,15 @@ LOS: {2}
   <data name="Logbook.Status.CloudlogReupload">
     <value>กำลังอัปโหลด {0} ไปยัง Cloudlog อีกครั้ง</value>
   </data>
+  <data name="Logbook.ResendUdp">
+    <value>ส่งใหม่ทาง UDP</value>
+  </data>
+  <data name="Logbook.Status.UdpResentOne">
+    <value>ส่ง {0} ใหม่ทาง UDP แล้ว</value>
+  </data>
+  <data name="Logbook.Status.UdpResentMany">
+    <value>ส่ง QSO {0} รายการใหม่ทาง UDP แล้ว</value>
+  </data>
   <data name="Logbook.History">
     <value>QSO ล่าสุด</value>
   </data>
@@ -2157,6 +2166,24 @@ LOS: {2}
   </data>
   <data name="Logbook.UtcClockLabel">
     <value>เวลา QSO (UTC)</value>
+  </data>
+  <data name="Logbook.ManualTimeToggle">
+    <value>เวลาด้วยตนเอง</value>
+  </data>
+  <data name="Logbook.ManualTimeToggle.Tip">
+    <value>ป้อนวันที่และเวลา UTC ที่กำหนดเองสำหรับ QSO ใหม่ แทนนาฬิกาสด</value>
+  </data>
+  <data name="Logbook.ManualTimeNow">
+    <value>ตอนนี้</value>
+  </data>
+  <data name="Logbook.ManualTimeNow.Tip">
+    <value>รีเซ็ตวันที่และเวลาด้วยตนเองเป็นนาฬิกา UTC ปัจจุบัน</value>
+  </data>
+  <data name="Logbook.ManualDate.Watermark">
+    <value>YYYY-MM-DD</value>
+  </data>
+  <data name="Logbook.ManualTime.Watermark">
+    <value>HH:MM:SS</value>
   </data>
   <data name="Logbook.Column.Call">
     <value>Call</value>
@@ -9575,6 +9602,39 @@ LOS: {2}
   </data>
   <data name="Sstv.Tx.Block.UplinkHoldFailed">
     <value>วิทยุสลับไปที่อัปลิงก์ไม่ได้</value>
+  </data>
+  <data name="Sstv.Tx.Guides">
+    <value>เส้นนำ</value>
+  </data>
+  <data name="Sstv.Tx.Guides.Tip">
+    <value>แสดงพื้นที่ปลอดภัย SSTV 90% และเส้นนำกึ่งกลางบนผืนผ้าใบ</value>
+  </data>
+  <data name="Sstv.Tx.LiveQso">
+    <value>QSO สด</value>
+  </data>
+  <data name="Sstv.Tx.ResetQso">
+    <value>ล้าง</value>
+  </data>
+  <data name="Sstv.Tx.ResetQso.Tip">
+    <value>ล้างสัญญาณเรียกขานถึง และรีเซ็ต RSV เป็น 595</value>
+  </data>
+  <data name="Sstv.Tx.CanvasProps">
+    <value>ผืนผ้าใบ</value>
+  </data>
+  <data name="Sstv.Tx.LayerProps">
+    <value>คุณสมบัติเลเยอร์</value>
+  </data>
+  <data name="Sstv.Tx.ToggleVisible">
+    <value>สลับการแสดงเลเยอร์</value>
+  </data>
+  <data name="Sstv.Rx.EmptyPicture">
+    <value>ยังไม่มีภาพ</value>
+  </data>
+  <data name="Sstv.Rx.EmptyPicture.Tip">
+    <value>กดเริ่มเพื่อฟังสัญญาณ SSTV สด หรือถอดรหัสไฟล์บันทึกเพื่อเปิดไฟล์เสียง</value>
+  </data>
+  <data name="Sstv.Rx.EmptyGallery">
+    <value>ยังไม่มีภาพที่รับได้</value>
   </data>
   <data name="Sstv.Tx.LogQso.Tip">
     <value>เปิดสมุดบันทึกพร้อมกรอกสัญญาณเรียกขานนี้ ค่า RSV ของคุณ และโหมด SSTV ให้ป้อนสัญญาณเรียกขานของสถานีคู่ติดต่อก่อน</value>
