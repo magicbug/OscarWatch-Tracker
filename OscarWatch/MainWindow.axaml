@@ -185,7 +185,9 @@
       <MenuItem Header="{loc:Localize Key=Menu.Settings}" Command="{Binding OpenSettingsCommand}" />
       <MenuItem Header="{loc:Localize Key=Menu.Help}">
         <MenuItem Header="{loc:Localize Key=Menu.Help.OperatorGuide}" Command="{Binding OpenHelpCommand}" />
-        <MenuItem Header="{loc:Localize Key=Menu.Help.SetupWizard}" Command="{Binding OpenSetupWizardCommand}" />
+        <MenuItem Header="{loc:Localize Key=Menu.Help.SetupWizard}"
+                  Command="{Binding OpenSetupWizardCommand}"
+                  IsVisible="{Binding ShowSetupWizardMenuItem}" />
         <MenuItem Header="{loc:Localize Key=Menu.Help.Support}" Command="{Binding OpenSupportCommand}" />
         <MenuItem Header="{loc:Localize Key=Menu.Help.CheckForUpdates}" Command="{Binding CheckForUpdatesCommand}" />
         <MenuItem Header="{loc:Localize Key=Menu.Help.ReleaseNotes}" Command="{Binding OpenReleaseNotesCommand}" />

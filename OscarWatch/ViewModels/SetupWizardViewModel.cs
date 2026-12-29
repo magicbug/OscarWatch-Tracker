@@ -59,8 +59,9 @@ public partial class SetupWizardViewModel : ViewModelBase, IDisposable
     public bool IsLastStep => CurrentStepIndex == StepOscarWatch;
     public double ProgressValue => (CurrentStepIndex + 1) * 100.0 / TotalSteps;
 
+    public bool ShowRadioWizardConfig => Settings.RigEnabled;
     public bool ShowSingleRadioWizardFields => Settings.RigEnabled && !Settings.DualRadioEnabled;
-    public bool ShowDualRadioManagedNote => Settings.RigEnabled && Settings.DualRadioEnabled;
+    public bool ShowDualRadioWizardFields => Settings.RigEnabled && Settings.DualRadioEnabled;
     public bool ShowRotatorWizardFields => Settings.RotatorEnabled;
 
     public string StepIndicatorText => _l.Get("SetupWizard.StepIndicator", CurrentStepIndex + 1, TotalSteps);
@@ -101,8 +102,9 @@ public partial class SetupWizardViewModel : ViewModelBase, IDisposable
     {
         if (e.PropertyName is nameof(SettingsViewModel.RigEnabled) or nameof(SettingsViewModel.DualRadioEnabled))
         {
+            OnPropertyChanged(nameof(ShowRadioWizardConfig));
             OnPropertyChanged(nameof(ShowSingleRadioWizardFields));
-            OnPropertyChanged(nameof(ShowDualRadioManagedNote));
+            OnPropertyChanged(nameof(ShowDualRadioWizardFields));
         }
         else if (e.PropertyName == nameof(SettingsViewModel.RotatorEnabled))
         {

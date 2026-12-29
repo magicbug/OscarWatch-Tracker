@@ -63,6 +63,36 @@ public sealed class SetupWizardTests
     }
 
     [Fact]
+    public void Radio_mode_toggles_between_single_and_dual_radio_views()
+    {
+        using var _ = TestUiCulture.Apply(LocalizationCulture.DefaultLanguage);
+        var settingsService = new SettingsRecordingDevicesTests.TestSettingsService();
+        var settingsVm = SettingsRecordingDevicesTests.CreateViewModel(
+            new SettingsRecordingDevicesTests.CountingAudioRecordingService(),
+            settingsService);
+        using var wizard = new SetupWizardViewModel(settingsService, settingsVm, LocalizationService.Instance);
+
+        Assert.False(wizard.ShowRadioWizardConfig);
+        Assert.False(wizard.ShowSingleRadioWizardFields);
+        Assert.False(wizard.ShowDualRadioWizardFields);
+
+        wizard.Settings.RigEnabled = true;
+        Assert.True(wizard.ShowRadioWizardConfig);
+        Assert.True(wizard.ShowSingleRadioWizardFields);
+        Assert.False(wizard.ShowDualRadioWizardFields);
+
+        wizard.Settings.DualRadioEnabled = true;
+        Assert.True(wizard.ShowRadioWizardConfig);
+        Assert.False(wizard.ShowSingleRadioWizardFields);
+        Assert.True(wizard.ShowDualRadioWizardFields);
+
+        wizard.Settings.RigEnabled = false;
+        Assert.False(wizard.ShowRadioWizardConfig);
+        Assert.False(wizard.ShowSingleRadioWizardFields);
+        Assert.False(wizard.ShowDualRadioWizardFields);
+    }
+
+    [Fact]
     public void Open_account_and_token_commands_launch_expected_urls_and_report_errors()
     {
         using var _ = TestUiCulture.Apply(LocalizationCulture.DefaultLanguage);

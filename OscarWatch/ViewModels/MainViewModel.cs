@@ -218,6 +218,13 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
 
     public bool ShowRotatorMenuItem => IsStandby && _settings.Current.Rotator.Enabled;
 
+    public bool ShowSetupWizardMenuItem =>
+#if DEBUG
+        true;
+#else
+        false;
+#endif
+
     private bool? _rigCatPausedBeforeStandby;
     private bool _suppressCatPausePersist;
     private int _hardwareShutdownStarted;
@@ -4217,11 +4224,13 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         if (AppLaunch.IsSidecar || !_settings.CanPersist || _settings.Current.SetupWizardCompleted)
             return;
 
-        await OpenSetupWizardAsync().ConfigureAwait(true);
+        await ShowSetupWizardDialogAsync().ConfigureAwait(true);
     }
 
-    [RelayCommand]
-    private async Task OpenSetupWizardAsync()
+    [RelayCommand(CanExecute = nameof(ShowSetupWizardMenuItem))]
+    private Task OpenSetupWizardAsync() => ShowSetupWizardDialogAsync();
+
+    private async Task ShowSetupWizardDialogAsync()
     {
         if (App.MainWindow is null || _settingsWindowOpen)
             return;

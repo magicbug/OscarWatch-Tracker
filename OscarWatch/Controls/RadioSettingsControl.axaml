@@ -1,0 +1,1050 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:OscarWatch.ViewModels"
+             xmlns:loc="using:OscarWatch.Localization"
+             xmlns:theme="using:OscarWatch.Theme"
+             x:Class="OscarWatch.Controls.RadioSettingsControl"
+             x:Name="Root"
+             x:DataType="vm:SettingsViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="Ft847OneWayTemplate" x:DataType="vm:Ft847OneWayOption">
+      <StackPanel Spacing="4">
+        <CheckBox IsEnabled="{Binding CanEnable}"
+                  IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                  Click="OnFt847OneWayClick">
+          <TextBlock Text="{loc:Localize Key=Settings.Radio.Ft847OneWay}" TextWrapping="Wrap" />
+        </CheckBox>
+        <TextBlock Text="{loc:Localize Key=Settings.Radio.Ft847OneWayHint}" TextWrapping="Wrap" />
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate x:Key="TransverterListTemplate" x:DataType="vm:TransverterListSettingsViewModel">
+      <StackPanel Spacing="6">
+        <CheckBox IsChecked="{Binding UseConverters, Mode=TwoWay}" AutomationProperties.Name="{Binding EnableLabel}">
+          <TextBlock Text="{Binding EnableLabel}" TextWrapping="Wrap" />
+        </CheckBox>
+        <StackPanel Spacing="6" IsVisible="{Binding UseConverters}">
+          <TextBlock Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" FontSize="12" TextWrapping="Wrap"
+                     Text="{loc:Localize Key=Settings.Radio.Transverter.Hint}" />
+          <TextBlock Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" FontSize="12" TextWrapping="Wrap"
+                     IsVisible="{Binding ShowSdrHint}"
+                     Text="{loc:Localize Key=Settings.Radio.Transverter.SdrHint}" />
+          <ItemsControl ItemsSource="{Binding Entries}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:TransverterEntryViewModel">
+                <Expander IsExpanded="{Binding IsExpanded, Mode=TwoWay}" HorizontalAlignment="Stretch"
+                          Margin="0,0,0,6" Padding="10" AutomationProperties.Name="{Binding Summary}">
+                  <Expander.Header>
+                    <StackPanel Spacing="2" Margin="0,6">
+                      <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Preview}" IsVisible="{Binding HasPreview}" FontSize="12" TextWrapping="Wrap"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                      <TextBlock Text="{Binding Message}" IsVisible="{Binding HasMessage}" FontSize="12" TextWrapping="Wrap"
+                                 Foreground="{DynamicResource StaleTleForegroundBrush}" />
+                    </StackPanel>
+                  </Expander.Header>
+                  <StackPanel Spacing="4">
+                    <CheckBox Content="{loc:Localize Key=Settings.Radio.Transverter.Enabled}"
+                              IsChecked="{Binding Enabled, Mode=TwoWay}" />
+                    <TextBlock Text="{loc:Localize Key=Settings.Radio.Transverter.Preset}" />
+                    <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset, Mode=TwoWay}"
+                              HorizontalAlignment="Stretch"
+                              AutomationProperties.Name="{loc:Localize Key=Settings.Radio.Transverter.Preset}">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TransverterPresetOption">
+                          <TextBlock Text="{Binding Label}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Text="{loc:Localize Key=Settings.Radio.Transverter.Name}" />
+                    <TextBox Text="{Binding Name, Mode=TwoWay}"
+                             AutomationProperties.Name="{loc:Localize Key=Settings.Radio.Transverter.Name}" />
+                    <TextBlock Text="{loc:Localize Key=Settings.Radio.Transverter.Lo}" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding LoText, Mode=TwoWay}"
+                             AutomationProperties.Name="{loc:Localize Key=Settings.Radio.Transverter.Lo}" />
+                    <TextBlock Text="{loc:Localize Key=Settings.Radio.Transverter.Side}" TextWrapping="Wrap" />
+                    <ComboBox ItemsSource="{Binding Sides}" SelectedItem="{Binding SelectedSide, Mode=TwoWay}"
+                              HorizontalAlignment="Stretch"
+                              AutomationProperties.Name="{loc:Localize Key=Settings.Radio.Transverter.Side}">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TransverterSideOption">
+                          <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" FontSize="12" TextWrapping="Wrap"
+                               Text="{loc:Localize Key=Settings.Radio.Transverter.SideHint}" />
+                    <Grid ColumnDefinitions="*,8,*">
+                      <DockPanel Grid.Column="0">
+                        <TextBox DockPanel.Dock="Bottom" Text="{Binding RfMinText, Mode=TwoWay}" Margin="0,4,0,0"
+                                 AutomationProperties.Name="{loc:Localize Key=Settings.Radio.Transverter.RfMin}" />
+                        <TextBlock Text="{loc:Localize Key=Settings.Radio.Transverter.RfMin}" TextWrapping="Wrap" />
+                      </DockPanel>
+                      <DockPanel Grid.Column="2">
+                        <TextBox DockPanel.Dock="Bottom" Text="{Binding RfMaxText, Mode=TwoWay}" Margin="0,4,0,0"
+                                 AutomationProperties.Name="{loc:Localize Key=Settings.Radio.Transverter.RfMax}" />
+                        <TextBlock Text="{loc:Localize Key=Settings.Radio.Transverter.RfMax}" TextWrapping="Wrap" />
+                      </DockPanel>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,8,*">
+                      <DockPanel Grid.Column="0">
+                        <TextBox DockPanel.Dock="Bottom" Text="{Binding PpmText, Mode=TwoWay}" Margin="0,4,0,0"
+                                 AutomationProperties.Name="{loc:Localize Key=Settings.Radio.Transverter.CalPpm}" />
+                        <TextBlock Text="{loc:Localize Key=Settings.Radio.Transverter.CalPpm}" TextWrapping="Wrap" />
+                      </DockPanel>
+                      <DockPanel Grid.Column="2">
+                        <TextBox DockPanel.Dock="Bottom" Text="{Binding CalHzText, Mode=TwoWay}" Margin="0,4,0,0"
+                                 AutomationProperties.Name="{loc:Localize Key=Settings.Radio.Transverter.CalHz}" />
+                        <TextBlock Text="{loc:Localize Key=Settings.Radio.Transverter.CalHz}" TextWrapping="Wrap" />
+                      </DockPanel>
+                    </Grid>
+                    <Button Content="{loc:Localize Key=Settings.Radio.Transverter.Remove}"
+                            Command="{Binding RemoveCommand}" Margin="0,6,0,0" />
+                  </StackPanel>
+                </Expander>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <WrapPanel>
+            <Button Content="{loc:Localize Key=Settings.Radio.Transverter.Add}" Command="{Binding AddCommand}" Margin="0,0,8,4" />
+            <Button Content="{loc:Localize Key=Moon.Help}" Command="{Binding OpenHelpCommand}" Margin="0,0,0,4" />
+          </WrapPanel>
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
+  <StackPanel Spacing="10">
+            <TextBlock Text="{Binding ComPortConflictText}"
+                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding ShowComPortConflict}" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding ShowLinuxSerialPortHint}"
+                       Text="{loc:Localize Key=Settings.Radio.SerialPortLinuxHint}" />
+            <CheckBox Content="{loc:Localize Key=Settings.Radio.Enable}"
+                      IsChecked="{Binding RigEnabled, Mode=TwoWay}" />
+    <StackPanel Spacing="10" IsVisible="{Binding #Root.ShowDetails}">
+            <CheckBox Content="{loc:Localize Key=Settings.Radio.DualEnable}"
+                      IsChecked="{Binding DualRadioEnabled, Mode=TwoWay}"
+                      Margin="0,4,0,0" />
+            <StackPanel Spacing="10" IsVisible="{Binding ShowRigSingleConfig}">
+              <TextBlock Text="{loc:Localize Key=Settings.Radio.Driver}" />
+              <ComboBox ItemsSource="{Binding RigTypeChoices}"
+                        SelectedItem="{Binding SelectedRigTypeChoice, Mode=TwoWay}"
+                        HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:RigTypeOption">
+                    <TextBlock Text="{Binding Label}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <StackPanel Spacing="4" IsVisible="{Binding ShowIc910PowerClass}">
+                <TextBlock Text="{loc:Localize Key=Settings.Radio.Ic910PowerClass}" />
+                <ComboBox ItemsSource="{Binding Ic910PowerClassChoices}"
+                          SelectedItem="{Binding SelectedIc910PowerClassChoice, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:Ic910PowerClassOption">
+                      <TextBlock Text="{Binding Label}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           Text="{loc:Localize Key=Settings.Radio.Ic910PowerClassHint}" />
+              </StackPanel>
+              <StackPanel Spacing="4" IsVisible="{Binding ShowIc9700PowerClass}">
+                <TextBlock Text="{loc:Localize Key=Settings.Radio.Ic9700PowerClass}" />
+                <ComboBox ItemsSource="{Binding Ic9700PowerClassChoices}"
+                          SelectedItem="{Binding SelectedIc9700PowerClassChoice, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:Ic9700PowerClassOption">
+                      <TextBlock Text="{Binding Label}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           Text="{loc:Localize Key=Settings.Radio.Ic9700PowerClassHint}" />
+              </StackPanel>
+              <StackPanel Spacing="10"
+                          DataContext="{Binding RigIcomLan}"
+                          x:DataType="vm:IcomLanSettingsViewModel"
+                          IsVisible="{Binding ShowConnectionChoice}">
+                <TextBlock Text="{loc:Localize Key=Settings.Radio.IcomConnection}" />
+                <ComboBox ItemsSource="{Binding ConnectionChoices}"
+                          SelectedItem="{Binding SelectedConnectionChoice, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:RigConnectionOption">
+                      <TextBlock Text="{Binding Label}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <StackPanel Spacing="10" IsVisible="{Binding ShowLanFields}">
+                  <TextBlock Text="{loc:Localize Key=Settings.Radio.IcomLanHost}" />
+                  <TextBox Text="{Binding LanHost, Mode=TwoWay}"
+                           Watermark="192.168.1.60" />
+                  <TextBlock Text="{loc:Localize Key=Settings.Radio.IcomLanPort}" />
+                  <NumericUpDown Value="{Binding LanPort, Mode=TwoWay}"
+                                 Minimum="1" Maximum="65535"
+                                 Increment="1" FormatString="F0" />
+                  <TextBlock Text="{loc:Localize Key=Settings.Radio.IcomLanUser}" />
+                  <TextBox Text="{Binding LanUser, Mode=TwoWay}" />
+                  <TextBlock Text="{loc:Localize Key=Settings.Radio.IcomLanPassword}" />
+                  <TextBox Text="{Binding LanPassword, Mode=TwoWay}"
+                           PasswordChar="•" />
+                  <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                             FontSize="11"
+                             TextWrapping="Wrap"
+                             Text="{loc:Localize Key=Settings.Radio.IcomLanHint}" />
+                  <Button Content="{loc:Localize Key=Settings.Radio.IcomLanTest}"
+                          Command="{Binding TestLanConnectionCommand}" />
+                  <TextBlock Text="{Binding TestStatus}"
+                             Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                             FontSize="11"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+              </StackPanel>
+              <StackPanel Spacing="10" IsVisible="{Binding ShowRigSerialFields}">
+                <TextBlock Text="{loc:Localize Key=Settings.Radio.SerialPort}" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <ComboBox Grid.Column="0"
+                            ItemsSource="{Binding AvailableComPorts}"
+                            Text="{Binding SelectedRigComPort, Mode=TwoWay}"
+                            PlaceholderText="{loc:Localize Key=Settings.Radio.SelectComPort}"
+                            HorizontalAlignment="Stretch"
+                            IsEditable="True">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{Binding Converter={x:Static theme:SerialPortDisplayConverter.Instance}}"
+                                   ToolTip.Tip="{Binding}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <Button Grid.Column="1"
+                          Content="{loc:Localize Key=Common.Refresh}"
+                          Command="{Binding RefreshComPortsCommand}"
+                          MinWidth="72" />
+                </Grid>
+                <TextBlock Text="{loc:Localize Key=Settings.Radio.BaudRate}" />
+                <ComboBox ItemsSource="{Binding RigBaudRateOptions}"
+                          SelectedItem="{Binding RigBaudRate, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch" />
+                <ContentControl Content="{Binding RigFt847}" IsVisible="{Binding RigFt847.IsVisible}"
+                                ContentTemplate="{StaticResource Ft847OneWayTemplate}" />
+                <TextBlock IsVisible="{Binding ShowRigSdrConsole}" TextWrapping="Wrap"
+                           Text="{loc:Localize Key=Settings.Radio.SdrConsoleHint}" />
+              </StackPanel>
+              <StackPanel Spacing="4" IsVisible="{Binding ShowRigCivAddress}">
+                <TextBlock Text="{loc:Localize Key=Settings.Radio.CivAddress}" />
+                <TextBox Text="{Binding RigCivAddress, Mode=TwoWay}"
+                         Watermark="60" />
+                <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           Text="{loc:Localize Key=Settings.Radio.CivHint}" />
+              </StackPanel>
+              <StackPanel Spacing="10" IsVisible="{Binding ShowRigFlexFields}">
+                <TextBlock Text="{loc:Localize Key=Settings.Radio.FlexDiscovered}" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <ComboBox Grid.Column="0"
+                            ItemsSource="{Binding DiscoveredFlexRadios}"
+                            SelectedItem="{Binding SelectedFlexDiscoveredRadio, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:FlexDiscoveredRadioOption">
+                        <TextBlock Text="{Binding Label}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <Button Grid.Column="1"
+                          Content="{loc:Localize Key=Common.Refresh}"
+                          Command="{Binding RefreshFlexDiscoveryCommand}"
+                          MinWidth="72" />
+                </Grid>
+                <TextBlock Text="{loc:Localize Key=Settings.Radio.FlexHost}" />
+                <TextBox Text="{Binding RigNetworkHost, Mode=TwoWay}"
+                         Watermark="192.168.1.10" />
+                <TextBlock Text="{loc:Localize Key=Settings.Radio.FlexPort}" />
+                <NumericUpDown Value="{Binding RigNetworkPort, Mode=TwoWay}"
+                               Minimum="1" Maximum="65535"
+                               Increment="1" FormatString="F0" />
+                <Button Content="{loc:Localize Key=Settings.Radio.FlexTestConnection}"
+                        Command="{Binding TestFlexConnectionCommand}" />
+                <TextBlock Text="{Binding RigFlexTestStatus}"
+                           FontSize="11"
+                           TextWrapping="Wrap" />
+                <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding ShowRigFlexHint}"
+                           Text="{loc:Localize Key=Settings.Radio.FlexHint}" />
+                <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding ShowRigFlexDuplexWarning}"
+                           Text="{loc:Localize Key=Settings.Radio.FlexDuplexWarning}" />
+                <TextBlock Text="{loc:Localize Key=Settings.Radio.FlexAntennaPorts}" />
+                <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           Text="{loc:Localize Key=Settings.Radio.FlexAntennaPortsHint}" />
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+                  <TextBlock Grid.Row="0" Grid.Column="0"
+                             Text="{loc:Localize Key=Settings.Radio.FlexVhfRxAnt}" />
+                  <ComboBox Grid.Row="1" Grid.Column="0"
+                            ItemsSource="{Binding FlexAntennaPortChoices}"
+                            SelectedItem="{Binding SelectedFlexVhfRxAnt, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:FlexAntennaPortOption">
+                        <TextBlock Text="{Binding Label}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <TextBlock Grid.Row="0" Grid.Column="1"
+                             Text="{loc:Localize Key=Settings.Radio.FlexUhfRxAnt}" />
+                  <ComboBox Grid.Row="1" Grid.Column="1"
+                            ItemsSource="{Binding FlexAntennaPortChoices}"
+                            SelectedItem="{Binding SelectedFlexUhfRxAnt, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:FlexAntennaPortOption">
+                        <TextBlock Text="{Binding Label}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <TextBlock Grid.Row="2" Grid.Column="0"
+                             Text="{loc:Localize Key=Settings.Radio.FlexVhfTxAnt}" />
+                  <ComboBox Grid.Row="3" Grid.Column="0"
+                            ItemsSource="{Binding FlexAntennaPortChoices}"
+                            SelectedItem="{Binding SelectedFlexVhfTxAnt, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:FlexAntennaPortOption">
+                        <TextBlock Text="{Binding Label}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <TextBlock Grid.Row="2" Grid.Column="1"
+                             Text="{loc:Localize Key=Settings.Radio.FlexUhfTxAnt}" />
+                  <ComboBox Grid.Row="3" Grid.Column="1"
+                            ItemsSource="{Binding FlexAntennaPortChoices}"
+                            SelectedItem="{Binding SelectedFlexUhfTxAnt, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:FlexAntennaPortOption">
+                        <TextBlock Text="{Binding Label}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                </Grid>
+              </StackPanel>
+              <StackPanel Spacing="6" IsVisible="{Binding ShowRigTs2000SingleOptions}">
+                <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           Text="{loc:Localize Key=Settings.Radio.Ts2000Hint}" />
+                <CheckBox Content="{loc:Localize Key=Settings.Radio.Ts2000HardwareRts}"
+                          IsChecked="{Binding RigKenwoodHardwareRtsEnabled, Mode=TwoWay}" />
+                <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           Text="{loc:Localize Key=Settings.Radio.Ts2000HardwareRtsNote}" />
+                <CheckBox Content="{loc:Localize Key=Settings.Radio.Ts2000Trace}"
+                          IsChecked="{Binding RigKenwoodTraceEnabled, Mode=TwoWay}" />
+                <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           Text="{loc:Localize Key=Settings.Radio.Ts2000TraceNote}" />
+              </StackPanel>
+              <StackPanel Spacing="6" IsVisible="{Binding ShowRigTs790SingleOptions}">
+                <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           Text="{loc:Localize Key=Settings.Radio.Ts790Hint}" />
+                <CheckBox Content="{loc:Localize Key=Settings.Radio.Ts2000HardwareRts}"
+                          IsChecked="{Binding RigKenwoodHardwareRtsEnabled, Mode=TwoWay}" />
+                <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           Text="{loc:Localize Key=Settings.Radio.Ts2000HardwareRtsNote}" />
+              </StackPanel>
+              <StackPanel Spacing="10" IsVisible="{Binding ShowRigRegion}">
+                <TextBlock Text="{loc:Localize Key=Settings.Radio.Region}" />
+                <ComboBox ItemsSource="{Binding RigRegionChoices}"
+                          SelectedItem="{Binding SelectedRigRegionChoice, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:RigRegionOption">
+                      <TextBlock Text="{Binding Label}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           Text="{loc:Localize Key=Settings.Radio.RegionNote}" />
+              </StackPanel>
+              <TextBlock Text="{loc:Localize Key=Settings.Radio.CatDelay}" />
+              <NumericUpDown Value="{Binding RigCatDelayMs, Mode=TwoWay}"
+                             Minimum="0" Maximum="500"
+                             Increment="10" FormatString="F0" />
+              <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                         FontSize="11"
+                         TextWrapping="Wrap"
+                         Text="{loc:Localize Key=Settings.Radio.CatDelayNote}" />
+              <TextBlock Text="{loc:Localize Key=Settings.Radio.Transverter.Title}" FontWeight="SemiBold"
+                         IsVisible="{Binding RigReceiveTransverters.IsAvailable}" />
+              <ContentControl Content="{Binding RigReceiveTransverters}" IsVisible="{Binding RigReceiveTransverters.IsAvailable}"
+                              ContentTemplate="{StaticResource TransverterListTemplate}" />
+              <ContentControl Content="{Binding RigTransmitTransverters}" IsVisible="{Binding RigTransmitTransverters.IsAvailable}"
+                              ContentTemplate="{StaticResource TransverterListTemplate}" />
+            </StackPanel>
+            <StackPanel Spacing="12" IsVisible="{Binding ShowRigDualConfig}">
+              <TextBlock Text="{Binding DualRadioIncompleteText}"
+                         Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                         FontSize="11"
+                         TextWrapping="Wrap"
+                         IsVisible="{Binding ShowDualRadioIncomplete}" />
+              <Border BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
+                      BorderThickness="1"
+                      CornerRadius="4"
+                      Padding="10">
+                <StackPanel Spacing="8">
+                  <TextBlock Text="{loc:Localize Key=Settings.Radio.Downlink}" FontWeight="SemiBold" />
+                  <TextBlock Text="{loc:Localize Key=Settings.Radio.Label}" />
+                  <ComboBox ItemsSource="{Binding RigDualDownlinkTypeChoices}"
+                            SelectedItem="{Binding SelectedDownlinkRigTypeChoice, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:RigTypeOption">
+                        <TextBlock Text="{Binding Label}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <StackPanel Spacing="8"
+                              DataContext="{Binding DownlinkKenwood}"
+                              x:DataType="vm:KenwoodHfLegSettingsViewModel"
+                              IsVisible="{Binding IsKenwoodHf}">
+                    <StackPanel Spacing="8" IsVisible="{Binding ShowConnectionChoice}">
+                      <TextBlock Text="{loc:Localize Key=Settings.Radio.KenwoodConnection}" />
+                      <ComboBox ItemsSource="{Binding ConnectionChoices}"
+                                SelectedItem="{Binding SelectedConnectionChoice, Mode=TwoWay}"
+                                HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate x:DataType="vm:RigConnectionOption">
+                            <TextBlock Text="{Binding Label}" />
+                          </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                      </ComboBox>
+                    </StackPanel>
+                    <StackPanel Spacing="8" IsVisible="{Binding ShowLanFields}">
+                      <TextBlock Text="{loc:Localize Key=Settings.Radio.KenwoodLanHost}" />
+                      <TextBox Text="{Binding LanHost, Mode=TwoWay}"
+                               Watermark="192.168.1.50" />
+                      <TextBlock Text="{loc:Localize Key=Settings.Radio.KenwoodLanPort}" />
+                      <NumericUpDown Value="{Binding LanPort, Mode=TwoWay}"
+                                     Minimum="1" Maximum="65535"
+                                     Increment="1" FormatString="F0" />
+                      <TextBlock Text="{loc:Localize Key=Settings.Radio.KenwoodLanUser}" />
+                      <TextBox Text="{Binding LanUser, Mode=TwoWay}" />
+                      <TextBlock Text="{loc:Localize Key=Settings.Radio.KenwoodLanPassword}" />
+                      <TextBox Text="{Binding LanPassword, Mode=TwoWay}"
+                               PasswordChar="•" />
+                      <CheckBox Content="{loc:Localize Key=Settings.Radio.KenwoodLanAdministrator}"
+                                IsChecked="{Binding LanAdministrator, Mode=TwoWay}"
+                                IsVisible="{Binding ShowAccountType}" />
+                      <Button Content="{loc:Localize Key=Settings.Radio.KenwoodLanTest}"
+                              Command="{Binding TestLanConnectionCommand}" />
+                      <TextBlock Text="{Binding TestStatus}"
+                                 Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                 FontSize="11"
+                                 TextWrapping="Wrap" />
+                    </StackPanel>
+                  </StackPanel>
+                  <StackPanel Spacing="8"
+                              DataContext="{Binding DownlinkIcomLan}"
+                              x:DataType="vm:IcomLanSettingsViewModel"
+                              IsVisible="{Binding ShowConnectionChoice}">
+                    <TextBlock Text="{loc:Localize Key=Settings.Radio.IcomConnection}" />
+                    <ComboBox ItemsSource="{Binding ConnectionChoices}"
+                              SelectedItem="{Binding SelectedConnectionChoice, Mode=TwoWay}"
+                              HorizontalAlignment="Stretch">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RigConnectionOption">
+                          <TextBlock Text="{Binding Label}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <StackPanel Spacing="8" IsVisible="{Binding ShowLanFields}">
+                      <TextBlock Text="{loc:Localize Key=Settings.Radio.IcomLanHost}" />
+                      <TextBox Text="{Binding LanHost, Mode=TwoWay}"
+                               Watermark="192.168.1.60" />
+                      <TextBlock Text="{loc:Localize Key=Settings.Radio.IcomLanPort}" />
+                      <NumericUpDown Value="{Binding LanPort, Mode=TwoWay}"
+                                     Minimum="1" Maximum="65535"
+                                     Increment="1" FormatString="F0" />
+                      <TextBlock Text="{loc:Localize Key=Settings.Radio.IcomLanUser}" />
+                      <TextBox Text="{Binding LanUser, Mode=TwoWay}" />
+                      <TextBlock Text="{loc:Localize Key=Settings.Radio.IcomLanPassword}" />
+                      <TextBox Text="{Binding LanPassword, Mode=TwoWay}"
+                               PasswordChar="•" />
+                      <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                 FontSize="11"
+                                 TextWrapping="Wrap"
+                                 Text="{loc:Localize Key=Settings.Radio.IcomLanHint}" />
+                      <Button Content="{loc:Localize Key=Settings.Radio.IcomLanTest}"
+                              Command="{Binding TestLanConnectionCommand}" />
+                      <TextBlock Text="{Binding TestStatus}"
+                                 Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                 FontSize="11"
+                                 TextWrapping="Wrap" />
+                    </StackPanel>
+                  </StackPanel>
+                  <StackPanel Spacing="8" IsVisible="{Binding ShowDownlinkSerialFields}">
+                  <TextBlock Text="{loc:Localize Key=Settings.Radio.SerialPort}" />
+                  <ComboBox ItemsSource="{Binding AvailableComPorts}"
+                            Text="{Binding SelectedDownlinkComPort, Mode=TwoWay}"
+                            PlaceholderText="{loc:Localize Key=Settings.Radio.SelectComPort}"
+                            HorizontalAlignment="Stretch"
+                            IsEditable="True">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{Binding Converter={x:Static theme:SerialPortDisplayConverter.Instance}}"
+                                   ToolTip.Tip="{Binding}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <TextBlock Text="{loc:Localize Key=Settings.Radio.BaudRate}" />
+                  <ComboBox ItemsSource="{Binding RigBaudRateOptions}"
+                            SelectedItem="{Binding DownlinkBaudRate, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch" />
+                  <ContentControl Content="{Binding DownlinkFt847}" IsVisible="{Binding DownlinkFt847.IsVisible}"
+                                  ContentTemplate="{StaticResource Ft847OneWayTemplate}" />
+                  <TextBlock IsVisible="{Binding ShowDownlinkSdrConsole}" TextWrapping="Wrap"
+                             Text="{loc:Localize Key=Settings.Radio.SdrConsoleDownlinkHint}" />
+                  <CheckBox Content="{loc:Localize Key=Settings.Radio.Ts2000HardwareRts}"
+                            IsChecked="{Binding DownlinkKenwood.HardwareRtsEnabled, Mode=TwoWay}"
+                            IsVisible="{Binding DownlinkKenwood.ShowSerialOptions}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4" IsVisible="{Binding ShowDownlinkCivAddress}">
+                    <TextBlock Text="{loc:Localize Key=Settings.Radio.CivAddress}" />
+                    <TextBox Text="{Binding DownlinkCivAddress, Mode=TwoWay}"
+                             Watermark="A2 / 7C / 4C / A4 / 94 / AC / 88 / 48 / 58" />
+                    <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               IsVisible="{Binding ShowDownlinkIc705CivHint}"
+                               Text="{loc:Localize Key=Settings.Radio.Ic705CivHint}" />
+                    <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               IsVisible="{Binding ShowDownlinkIc7300CivHint}"
+                               Text="{loc:Localize Key=Settings.Radio.Ic7300CivHint}" />
+                    <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               IsVisible="{Binding ShowDownlinkIc905CivHint}"
+                               Text="{loc:Localize Key=Settings.Radio.Ic905CivHint}" />
+                    <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               IsVisible="{Binding ShowDownlinkIc7100CivHint}"
+                               Text="{loc:Localize Key=Settings.Radio.Ic7100CivHint}" />
+                    <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               IsVisible="{Binding ShowDownlinkId5200CivHint}"
+                               Text="{loc:Localize Key=Settings.Radio.Id5200CivHint}" />
+                    <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               IsVisible="{Binding ShowDownlinkIc706CivHint}"
+                               Text="{loc:Localize Key=Settings.Radio.Ic706CivHint}" />
+                    <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               IsVisible="{Binding ShowDownlinkIc706MkiiCivHint}"
+                               Text="{loc:Localize Key=Settings.Radio.Ic706MkiiCivHint}" />
+                    <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               IsVisible="{Binding ShowDownlinkIc706MkiiGCivHint}"
+                               Text="{loc:Localize Key=Settings.Radio.Ic706MkiiGCivHint}" />
+                  </StackPanel>
+                  <StackPanel Spacing="8" IsVisible="{Binding ShowDownlinkRegion}">
+                  <TextBlock Text="{loc:Localize Key=Settings.Radio.Region}" />
+                  <ComboBox ItemsSource="{Binding RigRegionChoices}"
+                            SelectedItem="{Binding SelectedDownlinkRegionChoice, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:RigRegionOption">
+                        <TextBlock Text="{Binding Label}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  </StackPanel>
+                  <StackPanel Spacing="8" IsVisible="{Binding ShowDownlinkSdrFields}">
+                    <TextBlock Text="{loc:Localize Key=Settings.Radio.SdrHost}" />
+                    <TextBox Text="{Binding DownlinkNetworkHost, Mode=TwoWay}"
+                             Watermark="127.0.0.1" />
+                    <TextBlock Text="{loc:Localize Key=Settings.Radio.SdrPort}" />
+                    <NumericUpDown Value="{Binding DownlinkNetworkPort, Mode=TwoWay}"
+                                   Minimum="1" Maximum="65535"
+                                   Increment="1" FormatString="F0" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Button Content="{loc:Localize Key=Settings.Radio.SdrPresetSdrPlus}"
+                              Command="{Binding ApplyDownlinkSdrPlusPresetCommand}" />
+                      <Button Content="{loc:Localize Key=Settings.Radio.SdrPresetSdrConnect}"
+                              Command="{Binding ApplyDownlinkSdrConnectPresetCommand}" />
+                    </StackPanel>
+                    <Button Content="{loc:Localize Key=Settings.Radio.SdrTestConnection}"
+                            Command="{Binding TestDownlinkSdrConnectionCommand}" />
+                    <TextBlock Text="{Binding DownlinkSdrTestStatus}"
+                               Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                               FontSize="11"
+                               TextWrapping="Wrap" />
+                    <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               Text="{loc:Localize Key=Settings.Radio.SdrHint}" />
+                  </StackPanel>
+                  <TextBlock Text="{loc:Localize Key=Settings.Radio.CatDelay}" />
+                  <NumericUpDown Value="{Binding DownlinkCatDelayMs, Mode=TwoWay}"
+                                 Minimum="0" Maximum="500"
+                                 Increment="10" FormatString="F0" />
+                  <TextBlock Text="{loc:Localize Key=Settings.Radio.Transverter.Title}" FontWeight="SemiBold"
+                             IsVisible="{Binding DownlinkTransverters.IsAvailable}" />
+                  <ContentControl Content="{Binding DownlinkTransverters}" IsVisible="{Binding DownlinkTransverters.IsAvailable}"
+                                  ContentTemplate="{StaticResource TransverterListTemplate}" />
+                </StackPanel>
+              </Border>
+              <Border BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
+                      BorderThickness="1"
+                      CornerRadius="4"
+                      Padding="10">
+                <StackPanel Spacing="8">
+                  <TextBlock Text="{loc:Localize Key=Settings.Radio.Uplink}" FontWeight="SemiBold" />
+                  <TextBlock Text="{loc:Localize Key=Settings.Radio.Label}" />
+                  <ComboBox ItemsSource="{Binding RigDualUplinkTypeChoices}"
+                            SelectedItem="{Binding SelectedUplinkRigTypeChoice, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:RigTypeOption">
+                        <TextBlock Text="{Binding Label}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <StackPanel Spacing="8"
+                              DataContext="{Binding UplinkKenwood}"
+                              x:DataType="vm:KenwoodHfLegSettingsViewModel"
+                              IsVisible="{Binding IsKenwoodHf}">
+                    <StackPanel Spacing="8" IsVisible="{Binding ShowConnectionChoice}">
+                      <TextBlock Text="{loc:Localize Key=Settings.Radio.KenwoodConnection}" />
+                      <ComboBox ItemsSource="{Binding ConnectionChoices}"
+                                SelectedItem="{Binding SelectedConnectionChoice, Mode=TwoWay}"
+                                HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate x:DataType="vm:RigConnectionOption">
+                            <TextBlock Text="{Binding Label}" />
+                          </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                      </ComboBox>
+                    </StackPanel>
+                    <StackPanel Spacing="8" IsVisible="{Binding ShowLanFields}">
+                      <TextBlock Text="{loc:Localize Key=Settings.Radio.KenwoodLanHost}" />
+                      <TextBox Text="{Binding LanHost, Mode=TwoWay}"
+                               Watermark="192.168.1.50" />
+                      <TextBlock Text="{loc:Localize Key=Settings.Radio.KenwoodLanPort}" />
+                      <NumericUpDown Value="{Binding LanPort, Mode=TwoWay}"
+                                     Minimum="1" Maximum="65535"
+                                     Increment="1" FormatString="F0" />
+                      <TextBlock Text="{loc:Localize Key=Settings.Radio.KenwoodLanUser}" />
+                      <TextBox Text="{Binding LanUser, Mode=TwoWay}" />
+                      <TextBlock Text="{loc:Localize Key=Settings.Radio.KenwoodLanPassword}" />
+                      <TextBox Text="{Binding LanPassword, Mode=TwoWay}"
+                               PasswordChar="•" />
+                      <CheckBox Content="{loc:Localize Key=Settings.Radio.KenwoodLanAdministrator}"
+                                IsChecked="{Binding LanAdministrator, Mode=TwoWay}"
+                                IsVisible="{Binding ShowAccountType}" />
+                      <Button Content="{loc:Localize Key=Settings.Radio.KenwoodLanTest}"
+                              Command="{Binding TestLanConnectionCommand}" />
+                      <TextBlock Text="{Binding TestStatus}"
+                                 Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                 FontSize="11"
+                                 TextWrapping="Wrap" />
+                    </StackPanel>
+                  </StackPanel>
+                  <StackPanel Spacing="8"
+                              DataContext="{Binding UplinkIcomLan}"
+                              x:DataType="vm:IcomLanSettingsViewModel"
+                              IsVisible="{Binding ShowConnectionChoice}">
+                    <TextBlock Text="{loc:Localize Key=Settings.Radio.IcomConnection}" />
+                    <ComboBox ItemsSource="{Binding ConnectionChoices}"
+                              SelectedItem="{Binding SelectedConnectionChoice, Mode=TwoWay}"
+                              HorizontalAlignment="Stretch">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RigConnectionOption">
+                          <TextBlock Text="{Binding Label}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <StackPanel Spacing="8" IsVisible="{Binding ShowLanFields}">
+                      <TextBlock Text="{loc:Localize Key=Settings.Radio.IcomLanHost}" />
+                      <TextBox Text="{Binding LanHost, Mode=TwoWay}"
+                               Watermark="192.168.1.60" />
+                      <TextBlock Text="{loc:Localize Key=Settings.Radio.IcomLanPort}" />
+                      <NumericUpDown Value="{Binding LanPort, Mode=TwoWay}"
+                                     Minimum="1" Maximum="65535"
+                                     Increment="1" FormatString="F0" />
+                      <TextBlock Text="{loc:Localize Key=Settings.Radio.IcomLanUser}" />
+                      <TextBox Text="{Binding LanUser, Mode=TwoWay}" />
+                      <TextBlock Text="{loc:Localize Key=Settings.Radio.IcomLanPassword}" />
+                      <TextBox Text="{Binding LanPassword, Mode=TwoWay}"
+                               PasswordChar="•" />
+                      <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                 FontSize="11"
+                                 TextWrapping="Wrap"
+                                 Text="{loc:Localize Key=Settings.Radio.IcomLanHint}" />
+                      <Button Content="{loc:Localize Key=Settings.Radio.IcomLanTest}"
+                              Command="{Binding TestLanConnectionCommand}" />
+                      <TextBlock Text="{Binding TestStatus}"
+                                 Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                 FontSize="11"
+                                 TextWrapping="Wrap" />
+                    </StackPanel>
+                  </StackPanel>
+                  <StackPanel Spacing="8" IsVisible="{Binding ShowUplinkSerialFields}">
+                    <TextBlock Text="{loc:Localize Key=Settings.Radio.SerialPort}" />
+                    <ComboBox ItemsSource="{Binding AvailableComPorts}"
+                              Text="{Binding SelectedUplinkComPort, Mode=TwoWay}"
+                              PlaceholderText="{loc:Localize Key=Settings.Radio.SelectComPort}"
+                              HorizontalAlignment="Stretch"
+                              IsEditable="True">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                          <TextBlock Text="{Binding Converter={x:Static theme:SerialPortDisplayConverter.Instance}}"
+                                     ToolTip.Tip="{Binding}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Text="{loc:Localize Key=Settings.Radio.BaudRate}" />
+                    <ComboBox ItemsSource="{Binding RigBaudRateOptions}"
+                              SelectedItem="{Binding UplinkBaudRate, Mode=TwoWay}"
+                              HorizontalAlignment="Stretch" />
+                    <ContentControl Content="{Binding UplinkFt847}" IsVisible="{Binding UplinkFt847.IsVisible}"
+                                    ContentTemplate="{StaticResource Ft847OneWayTemplate}" />
+                    <CheckBox Content="{loc:Localize Key=Settings.Radio.Ts2000HardwareRts}"
+                              IsChecked="{Binding UplinkKenwood.HardwareRtsEnabled, Mode=TwoWay}"
+                              IsVisible="{Binding UplinkKenwood.ShowSerialOptions}" />
+                  </StackPanel>
+                    <StackPanel Spacing="4" IsVisible="{Binding ShowUplinkCivAddress}">
+                      <TextBlock Text="{loc:Localize Key=Settings.Radio.CivAddress}" />
+                      <TextBox Text="{Binding UplinkCivAddress, Mode=TwoWay}"
+                               Watermark="A2 / 7C / 4C / A4 / 94 / AC / 88 / 48 / 58" />
+                      <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                 FontSize="11"
+                                 TextWrapping="Wrap"
+                                 IsVisible="{Binding ShowUplinkIc705CivHint}"
+                                 Text="{loc:Localize Key=Settings.Radio.Ic705CivHint}" />
+                      <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                 FontSize="11"
+                                 TextWrapping="Wrap"
+                                 IsVisible="{Binding ShowUplinkIc7300CivHint}"
+                                 Text="{loc:Localize Key=Settings.Radio.Ic7300CivHint}" />
+                      <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                 FontSize="11"
+                                 TextWrapping="Wrap"
+                                 IsVisible="{Binding ShowUplinkIc905CivHint}"
+                                 Text="{loc:Localize Key=Settings.Radio.Ic905CivHint}" />
+                      <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                 FontSize="11"
+                                 TextWrapping="Wrap"
+                                 IsVisible="{Binding ShowUplinkIc7100CivHint}"
+                                 Text="{loc:Localize Key=Settings.Radio.Ic7100CivHint}" />
+                      <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                 FontSize="11"
+                                 TextWrapping="Wrap"
+                                 IsVisible="{Binding ShowUplinkId5200CivHint}"
+                                 Text="{loc:Localize Key=Settings.Radio.Id5200CivHint}" />
+                      <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                 FontSize="11"
+                                 TextWrapping="Wrap"
+                                 IsVisible="{Binding ShowUplinkIc706CivHint}"
+                                 Text="{loc:Localize Key=Settings.Radio.Ic706CivHint}" />
+                      <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                 FontSize="11"
+                                 TextWrapping="Wrap"
+                                 IsVisible="{Binding ShowUplinkIc706MkiiCivHint}"
+                                 Text="{loc:Localize Key=Settings.Radio.Ic706MkiiCivHint}" />
+                      <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                 FontSize="11"
+                                 TextWrapping="Wrap"
+                                 IsVisible="{Binding ShowUplinkIc706MkiiGCivHint}"
+                                 Text="{loc:Localize Key=Settings.Radio.Ic706MkiiGCivHint}" />
+                    </StackPanel>
+                  <TextBlock Text="{loc:Localize Key=Settings.Radio.Region}" />
+                  <ComboBox ItemsSource="{Binding RigRegionChoices}"
+                            SelectedItem="{Binding SelectedUplinkRegionChoice, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:RigRegionOption">
+                        <TextBlock Text="{Binding Label}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <TextBlock Text="{loc:Localize Key=Settings.Radio.CatDelay}" />
+                  <NumericUpDown Value="{Binding UplinkCatDelayMs, Mode=TwoWay}"
+                                 Minimum="0" Maximum="500"
+                                 Increment="10" FormatString="F0" />
+                  <TextBlock Text="{loc:Localize Key=Settings.Radio.Transverter.Title}" FontWeight="SemiBold"
+                             IsVisible="{Binding UplinkTransverters.IsAvailable}" />
+                  <ContentControl Content="{Binding UplinkTransverters}" IsVisible="{Binding UplinkTransverters.IsAvailable}"
+                                  ContentTemplate="{StaticResource TransverterListTemplate}" />
+                </StackPanel>
+              </Border>
+              <StackPanel Spacing="4" IsVisible="{Binding ShowIc910PowerClass}">
+                <TextBlock Text="{loc:Localize Key=Settings.Radio.Ic910PowerClass}" />
+                <ComboBox ItemsSource="{Binding Ic910PowerClassChoices}"
+                          SelectedItem="{Binding SelectedIc910PowerClassChoice, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:Ic910PowerClassOption">
+                      <TextBlock Text="{Binding Label}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           Text="{loc:Localize Key=Settings.Radio.Ic910PowerClassHint}" />
+              </StackPanel>
+              <StackPanel Spacing="4" IsVisible="{Binding ShowIc9700PowerClass}">
+                <TextBlock Text="{loc:Localize Key=Settings.Radio.Ic9700PowerClass}" />
+                <ComboBox ItemsSource="{Binding Ic9700PowerClassChoices}"
+                          SelectedItem="{Binding SelectedIc9700PowerClassChoice, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:Ic9700PowerClassOption">
+                      <TextBlock Text="{Binding Label}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           Text="{loc:Localize Key=Settings.Radio.Ic9700PowerClassHint}" />
+              </StackPanel>
+              <Button Content="{loc:Localize Key=Settings.Radio.RefreshComPorts}"
+                      Command="{Binding RefreshComPortsCommand}"
+                      HorizontalAlignment="Left"
+                      MinWidth="140" />
+            </StackPanel>
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding ShowRigFt817CatHint}"
+                       Text="{loc:Localize Key=Settings.Radio.Ft817Hint}" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding ShowRigFt847CatHint}"
+                       Text="{loc:Localize Key=Settings.Radio.Ft847Hint}" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding ShowRigFt857CatHint}"
+                       Text="{loc:Localize Key=Settings.Radio.Ft857Hint}" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding ShowRigIc705CatHint}"
+                       Text="{loc:Localize Key=Settings.Radio.Ic705Hint}" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding ShowRigIc7300CatHint}"
+                       Text="{loc:Localize Key=Settings.Radio.Ic7300Hint}" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding ShowRigIc905CatHint}"
+                       Text="{loc:Localize Key=Settings.Radio.Ic905Hint}" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding ShowRigIc7100CatHint}"
+                       Text="{loc:Localize Key=Settings.Radio.Ic7100Hint}" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding ShowRigId5200CatHint}"
+                       Text="{loc:Localize Key=Settings.Radio.Id5200Hint}" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding ShowRigIc706CatHint}"
+                       Text="{loc:Localize Key=Settings.Radio.Ic706Hint}" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding ShowRigIc706MkiiCatHint}"
+                       Text="{loc:Localize Key=Settings.Radio.Ic706MkiiHint}" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding ShowRigIc706MkiiGCatHint}"
+                       Text="{loc:Localize Key=Settings.Radio.Ic706MkiiGHint}" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding ShowRigFt991CatHint}"
+                       Text="{loc:Localize Key=Settings.Radio.Ft991Hint}" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding ShowRigFtx1CatHint}"
+                       Text="{loc:Localize Key=Settings.Radio.Ftx1Hint}" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding ShowRigKenwoodHfHint}"
+                       Text="{loc:Localize Key=Settings.Radio.KenwoodHfHint}" />
+      <StackPanel Spacing="10" IsVisible="{Binding #Root.ShowAdvancedOptions}">
+            <CheckBox Content="{loc:Localize Key=Settings.Radio.CwSideband}"
+                      IsChecked="{Binding RigCwKeepSidebandDownlink, Mode=TwoWay}"
+                      Margin="0,8,0,0" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Text="{loc:Localize Key=Settings.Radio.CwSidebandNote}" />
+            <CheckBox Content="{loc:Localize Key=Settings.Radio.ExitSatelliteModeOnClose}"
+                      IsChecked="{Binding RigExitSatelliteModeOnClose, Mode=TwoWay}"
+                      Margin="0,8,0,0" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Text="{loc:Localize Key=Settings.Radio.ExitSatelliteModeOnCloseNote}" />
+            <TextBlock Text="{loc:Localize Key=Settings.Radio.DopplerFm}" Margin="0,8,0,0" />
+            <NumericUpDown Value="{Binding RigDopplerThresholdFmHz, Mode=TwoWay}"
+                           Minimum="0" Maximum="2000"
+                           Increment="10" FormatString="F0" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Margin="0,-6,0,0"
+                       Text="{loc:Localize Key=Settings.Radio.DopplerFmNote}" />
+            <TextBlock Text="{loc:Localize Key=Settings.Radio.DopplerSsb}" Margin="0,8,0,0" />
+            <NumericUpDown Value="{Binding RigDopplerThresholdLinearHz, Mode=TwoWay}"
+                           Minimum="0" Maximum="500"
+                           Increment="5" FormatString="F0" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Text="{loc:Localize Key=Settings.Radio.DopplerSsbNote}" />
+            <TextBlock Text="{loc:Localize Key=Settings.Radio.DialSettle}" Margin="0,8,0,0" />
+            <NumericUpDown Value="{Binding RigInteractiveDialSettleMs, Mode=TwoWay}"
+                           Minimum="200" Maximum="5000"
+                           Increment="100" FormatString="F0" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Text="{loc:Localize Key=Settings.Radio.DialSettleNote}" />
+            <CheckBox Content="{loc:Localize Key=Settings.Radio.PassbandOnScreenTune}"
+                      IsChecked="{Binding RigPassbandOnScreenTuneEnabled, Mode=TwoWay}"
+                      Margin="0,8,0,0" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Text="{loc:Localize Key=Settings.Radio.PassbandOnScreenTuneNote}" />
+            <CheckBox Content="{loc:Localize Key=Settings.Radio.FrequencyPanelPtt}"
+                      IsChecked="{Binding RigFrequencyPanelPttEnabled, Mode=TwoWay}"
+                      Margin="0,8,0,0" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Text="{loc:Localize Key=Settings.Radio.FrequencyPanelPttNote}" />
+            <StackPanel Spacing="6"
+                        Margin="20,4,0,0"
+                        IsVisible="{Binding RigFrequencyPanelPttEnabled}">
+              <TextBlock Text="{loc:Localize Key=Settings.Radio.FrequencyPanelPttTimeout}" />
+              <NumericUpDown Value="{Binding RigFrequencyPanelPttTimeoutSeconds, Mode=TwoWay}"
+                             Minimum="10" Maximum="600"
+                             Increment="5" FormatString="F0" />
+              <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                         FontSize="11"
+                         TextWrapping="Wrap"
+                         Text="{loc:Localize Key=Settings.Radio.FrequencyPanelPttTimeoutNote}" />
+            </StackPanel>
+            <TextBlock Text="{loc:Localize Key=Settings.Radio.UplinkResume}" Margin="0,8,0,0" />
+            <NumericUpDown Value="{Binding RigInteractiveUplinkResumeMs, Mode=TwoWay}"
+                           Minimum="500" Maximum="10000"
+                           Increment="100" FormatString="F0" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Text="{loc:Localize Key=Settings.Radio.UplinkResumeNote}" />
+            <CheckBox Content="{loc:Localize Key=Settings.Radio.DopplerAdaptiveThreshold}"
+                      IsChecked="{Binding RigDopplerAdaptiveThresholdEnabled, Mode=TwoWay}"
+                      Margin="0,8,0,0" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Text="{loc:Localize Key=Settings.Radio.DopplerAdaptiveThresholdNote}" />
+            <CheckBox Content="{loc:Localize Key=Settings.Radio.DopplerPassLog}"
+                      IsChecked="{Binding RigDopplerPassLogEnabled, Mode=TwoWay}"
+                      Margin="0,8,0,0" />
+            <Grid ColumnDefinitions="*,Auto"
+                  ColumnSpacing="8"
+                  Margin="0,4,0,0">
+              <TextBlock Grid.Column="0"
+                         Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                         FontSize="11"
+                         TextWrapping="Wrap"
+                         VerticalAlignment="Center"
+                         Text="{loc:Localize Key=Settings.Radio.DopplerPassLogNote}" />
+              <Button Grid.Column="1"
+                      Content="{loc:Localize Key=Settings.Radio.DopplerPassLogOpenFolder}"
+                      Command="{Binding OpenDopplerPassLogFolderCommand}"
+                      VerticalAlignment="Top"
+                      Padding="8,4" />
+            </Grid>
+            <CheckBox Content="{loc:Localize Key=Settings.Radio.DopplerCatLead}"
+                      IsChecked="{Binding RigDopplerCatLeadEnabled, Mode=TwoWay}"
+                      Margin="0,8,0,0" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Text="{loc:Localize Key=Settings.Radio.DopplerCatLeadNote}" />
+            <StackPanel Spacing="6"
+                        Margin="20,4,0,0"
+                        IsVisible="{Binding RigDopplerCatLeadEnabled}">
+              <TextBlock Text="{loc:Localize Key=Settings.Radio.DopplerCatLeadMs}" />
+              <NumericUpDown Value="{Binding RigDopplerCatLeadMs, Mode=TwoWay}"
+                             Minimum="0" Maximum="100"
+                             Increment="5" FormatString="F0" />
+              <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                         FontSize="11"
+                         TextWrapping="Wrap"
+                         Text="{loc:Localize Key=Settings.Radio.DopplerCatLeadMsNote}" />
+              <TextBlock Text="{loc:Localize Key=Settings.Radio.DopplerCatLeadGain}"
+                         Margin="0,8,0,0" />
+              <NumericUpDown Value="{Binding RigDopplerCatLeadGainPercent, Mode=TwoWay}"
+                             Minimum="0" Maximum="100"
+                             Increment="5" FormatString="F0" />
+              <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                         FontSize="11"
+                         TextWrapping="Wrap"
+                         Text="{loc:Localize Key=Settings.Radio.DopplerCatLeadGainNote}" />
+            </StackPanel>
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

@@ -44,6 +44,9 @@ public partial class MainWindow : Window
         if (OperatingSystem.IsMacOS())
         {
             CaptureMacRotatorMenuItem();
+#if !DEBUG
+            RemoveMacSetupWizardMenuItem();
+#endif
             DataContextChanged += OnMacRotatorMenuDataContextChanged;
             AttachMacRotatorMenuSource(DataContext as MainViewModel);
         }
@@ -74,6 +77,31 @@ public partial class MainWindow : Window
             return;
         }
     }
+
+#if !DEBUG
+    private void RemoveMacSetupWizardMenuItem()
+    {
+        if (NativeMenu.GetMenu(this) is not NativeMenu root)
+            return;
+
+        var helpTitle = NativeMenuHeaderExtension.WithoutAccessKey(
+            LocalizationService.Instance.Get("Menu.Help"));
+        var wizardTitle = NativeMenuHeaderExtension.WithoutAccessKey(
+            LocalizationService.Instance.Get("Menu.Help.SetupWizard"));
+        foreach (var entry in root)
+        {
+            if (entry is not NativeMenuItem { Menu: { } helpMenu } helpItem || helpItem.Header != helpTitle)
+                continue;
+
+            for (var i = helpMenu.Items.Count - 1; i >= 0; i--)
+            {
+                if (helpMenu.Items[i] is NativeMenuItem item && item.Header == wizardTitle)
+                    helpMenu.Items.RemoveAt(i);
+            }
+            return;
+        }
+    }
+#endif
 
     private void OnMacRotatorMenuDataContextChanged(object? sender, EventArgs e) =>
         AttachMacRotatorMenuSource(DataContext as MainViewModel);
