@@ -1780,6 +1780,15 @@ Continue?</value>
   <data name="Logbook.Status.CloudlogReupload">
     <value>Uploading {0} to Cloudlog again.</value>
   </data>
+  <data name="Logbook.ResendUdp">
+    <value>Resend via UDP</value>
+  </data>
+  <data name="Logbook.Status.UdpResentOne">
+    <value>Resent {0} via UDP.</value>
+  </data>
+  <data name="Logbook.Status.UdpResentMany">
+    <value>Resent {0} QSOs via UDP.</value>
+  </data>
   <data name="Logbook.History">
     <value>Recent QSOs</value>
   </data>
@@ -2157,6 +2166,24 @@ Continue?</value>
   </data>
   <data name="Logbook.UtcClockLabel">
     <value>QSO time (UTC)</value>
+  </data>
+  <data name="Logbook.ManualTimeToggle">
+    <value>Manual time</value>
+  </data>
+  <data name="Logbook.ManualTimeToggle.Tip">
+    <value>Enter a custom UTC date and time for new QSOs instead of the live clock.</value>
+  </data>
+  <data name="Logbook.ManualTimeNow">
+    <value>Now</value>
+  </data>
+  <data name="Logbook.ManualTimeNow.Tip">
+    <value>Reset the manual date and time to the current UTC clock.</value>
+  </data>
+  <data name="Logbook.ManualDate.Watermark">
+    <value>YYYY-MM-DD</value>
+  </data>
+  <data name="Logbook.ManualTime.Watermark">
+    <value>HH:MM:SS</value>
   </data>
   <data name="Logbook.Column.Call">
     <value>Call</value>

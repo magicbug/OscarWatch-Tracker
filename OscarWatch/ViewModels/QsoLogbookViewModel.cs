@@ -83,6 +83,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         _hamQth = hamQth;
         _l = localization;
         EditClockIdentifier = settings.Current.Use24HourClock ? "24HourClock" : "12HourClock";
+        _isUdpEnabled = settings.Current.WsjtxUdp.Enabled;
         StatusText = _l.Get("Logbook.Status.Ready");
         StationStatusText = _l.Get("Logbook.Station.Unavailable");
 
@@ -168,6 +169,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
     [NotifyCanExecuteChangedFor(nameof(DeleteSelectedQsoCommand))]
     [NotifyCanExecuteChangedFor(nameof(BeginEditSelectedQsoCommand))]
     [NotifyCanExecuteChangedFor(nameof(ReuploadSelectedQsoCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ResendSelectedQsosViaUdpCommand))]
     private QsoRowViewModel? _selectedQso;
 
     private IReadOnlyList<QsoRowViewModel> _selectedQsos = [];
@@ -256,6 +258,32 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
     private string _statusText = "";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowManualQsoTimeInputs))]
+    [NotifyPropertyChangedFor(nameof(ShowLiveUtcClock))]
+    [NotifyPropertyChangedFor(nameof(ManualQsoDateIsInvalid))]
+    [NotifyPropertyChangedFor(nameof(ManualQsoTimeIsInvalid))]
+    [NotifyCanExecuteChangedFor(nameof(CommitQsoCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddQsoCommand))]
+    private bool _useManualQsoTime;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ManualQsoDateIsInvalid))]
+    [NotifyCanExecuteChangedFor(nameof(CommitQsoCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddQsoCommand))]
+    private string _manualQsoDateText = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ManualQsoTimeIsInvalid))]
+    [NotifyCanExecuteChangedFor(nameof(CommitQsoCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddQsoCommand))]
+    private string _manualQsoTimeText = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanResendUdp))]
+    [NotifyCanExecuteChangedFor(nameof(ResendSelectedQsosViaUdpCommand))]
+    private bool _isUdpEnabled;
+
+    [ObservableProperty]
     private string _utcClock = "";
 
     [ObservableProperty]
@@ -275,16 +303,38 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
     [NotifyCanExecuteChangedFor(nameof(AddQsoCommand))]
     private bool _stationAvailable;
 
+    public bool ShowManualTimeToggle => !IsEditingQso;
+
+    public bool ShowManualQsoTimeInputs => UseManualQsoTime && !IsEditingQso;
+
+    public bool ShowLiveUtcClock => !ShowManualQsoTimeInputs;
+
+    public bool ManualQsoDateIsInvalid =>
+        ShowManualQsoTimeInputs && !QsoLogbookTime.TryParseManualUtcDate(ManualQsoDateText, out _);
+
+    public bool ManualQsoTimeIsInvalid =>
+        ShowManualQsoTimeInputs && !QsoLogbookTime.TryParseManualUtcTime(ManualQsoTimeText, out _);
+
+    private bool HasValidNewQsoTime =>
+        !UseManualQsoTime || QsoLogbookTime.TryParseManualUtc(ManualQsoDateText, ManualQsoTimeText, out _);
+
     public bool CanAddQso =>
         SelectedLogbook is not null
         && !string.IsNullOrWhiteSpace(Call)
-        && StationAvailable;
+        && StationAvailable
+        && HasValidNewQsoTime;
 
     public bool CanCommitQso =>
         SelectedLogbook is not null
         && !string.IsNullOrWhiteSpace(Call)
         && GridIsValid != false
-        && (IsEditingQso || StationAvailable);
+        && (IsEditingQso || (StationAvailable && HasValidNewQsoTime));
+
+    public bool CanResendUdp =>
+        SelectedLogbook is not null
+        && !IsEditingQso
+        && IsUdpEnabled
+        && (_selectedQsos.Count > 0 || SelectedQso is not null);
 
     public bool CanDeleteLogbook => SelectedLogbook is not null;
 
@@ -526,6 +576,21 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         CommitQsoCommand.NotifyCanExecuteChanged();
     }
 
+    [RelayCommand]
+    private void SetManualQsoTimeNow() => SetManualQsoTimeToUtc(DateTime.UtcNow);
+
+    private void SetManualQsoTimeToUtc(DateTime utc)
+    {
+        ManualQsoDateText = QsoLogbookTime.FormatManualUtcDate(utc);
+        ManualQsoTimeText = QsoLogbookTime.FormatManualUtcTime(utc);
+    }
+
+    partial void OnUseManualQsoTimeChanged(bool value)
+    {
+        if (value)
+            SetManualQsoTimeToUtc(DateTime.UtcNow);
+    }
+
     [RelayCommand(CanExecute = nameof(CanAddQso))]
     private async Task AddQsoAsync()
     {
@@ -546,7 +611,20 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
             return;
         }
 
-        var qsoUtc = DateTime.UtcNow;
+        DateTime qsoUtc;
+        if (UseManualQsoTime)
+        {
+            if (!QsoLogbookTime.TryParseManualUtc(ManualQsoDateText, ManualQsoTimeText, out qsoUtc))
+            {
+                StatusText = _l.Get("Logbook.Status.InvalidQsoTime");
+                return;
+            }
+        }
+        else
+        {
+            qsoUtc = DateTime.UtcNow;
+        }
+
         var cloudlogUpload = SelectedLogbook.CloudlogAutoUpload && SelectedLogbook.CloudlogStationProfileId.HasValue
             ? CloudlogUploadStatus.Pending
             : CloudlogUploadStatus.None;
@@ -582,7 +660,8 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         PublishQsoEvent(record, SatelliteLinkQsoEventKind.Logged);
         if (SelectedLogbook is { } loggedBook)
             _wsjtxUdp.PublishLoggedQso(record, loggedBook);
-        _ = TryAutoReportSatelliteStatusAsync(record, snapshot);
+        if (!UseManualQsoTime)
+            _ = TryAutoReportSatelliteStatusAsync(record, snapshot);
 
         await ReloadQsosAsync().ConfigureAwait(true);
         StatusText = _l.Get("Logbook.Status.Added", record.Call, FormatQsoUtcTime(record.QsoUtc));
@@ -1030,6 +1109,38 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         await _cloudlogUpload.ReuploadQsoAsync(id).ConfigureAwait(true);
     }
 
+    [RelayCommand(CanExecute = nameof(CanResendUdp))]
+    private void ResendSelectedQsosViaUdp()
+    {
+        if (SelectedLogbook is null || !IsUdpEnabled)
+            return;
+
+        var rows = GetSelectedQsoRowsForBulkAction();
+        if (rows.Count == 0)
+            return;
+
+        var ordered = rows
+            .Select(r => r.Record)
+            .OrderBy(r => QsoLogbookTime.NormalizeToUtc(r.QsoUtc))
+            .ThenBy(r => r.Id)
+            .ToList();
+
+        foreach (var record in ordered)
+            _wsjtxUdp.PublishLoggedQso(record, SelectedLogbook);
+
+        StatusText = ordered.Count == 1
+            ? _l.Get("Logbook.Status.UdpResentOne", ordered[0].Call)
+            : _l.Get("Logbook.Status.UdpResentMany", ordered.Count);
+    }
+
+    private IReadOnlyList<QsoRowViewModel> GetSelectedQsoRowsForBulkAction()
+    {
+        if (_selectedQsos.Count > 0)
+            return _selectedQsos;
+
+        return SelectedQso is not null ? [SelectedQso] : [];
+    }
+
     [RelayCommand(CanExecute = nameof(CanDeleteQso))]
     private async Task DeleteSelectedQsoAsync()
     {
@@ -1064,10 +1175,13 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         NotifySelectionDependentState();
         _ = ApplySelectedLogbookChangeAsync();
         CommitQsoCommand.NotifyCanExecuteChanged();
+        AddQsoCommand.NotifyCanExecuteChanged();
+        ResendSelectedQsosViaUdpCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanEditLogbook));
         OnPropertyChanged(nameof(CanDeleteLogbook));
         OnPropertyChanged(nameof(CanExport));
         OnPropertyChanged(nameof(CanImport));
+        OnPropertyChanged(nameof(CanResendUdp));
         OnPropertyChanged(nameof(CurrentLogbookDisplayName));
         OnPropertyChanged(nameof(WindowTitle));
         OnPropertyChanged(nameof(QsoCountText));
@@ -1085,14 +1199,22 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
     partial void OnIsEditingQsoChanged(bool value)
     {
         CommitQsoCommand.NotifyCanExecuteChanged();
+        AddQsoCommand.NotifyCanExecuteChanged();
         BeginEditSelectedQsoCommand.NotifyCanExecuteChanged();
         DeleteSelectedQsoCommand.NotifyCanExecuteChanged();
         ReuploadSelectedQsoCommand.NotifyCanExecuteChanged();
+        ResendSelectedQsosViaUdpCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanEditQso));
         OnPropertyChanged(nameof(CanDeleteQso));
+        OnPropertyChanged(nameof(CanResendUdp));
         OnPropertyChanged(nameof(EntryCommitLabel));
         OnPropertyChanged(nameof(ShowCancelEdit));
         OnPropertyChanged(nameof(EditingStatusText));
+        OnPropertyChanged(nameof(ShowManualTimeToggle));
+        OnPropertyChanged(nameof(ShowManualQsoTimeInputs));
+        OnPropertyChanged(nameof(ShowLiveUtcClock));
+        OnPropertyChanged(nameof(ManualQsoDateIsInvalid));
+        OnPropertyChanged(nameof(ManualQsoTimeIsInvalid));
         if (!value)
             RestoreStationRstOptions();
     }
@@ -1102,9 +1224,11 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         OnPropertyChanged(nameof(HasSingleSelectedQso));
         OnPropertyChanged(nameof(CanEditQso));
         OnPropertyChanged(nameof(CanDeleteQso));
+        OnPropertyChanged(nameof(CanResendUdp));
         BeginEditSelectedQsoCommand.NotifyCanExecuteChanged();
         DeleteSelectedQsoCommand.NotifyCanExecuteChanged();
         ReuploadSelectedQsoCommand.NotifyCanExecuteChanged();
+        ResendSelectedQsosViaUdpCommand.NotifyCanExecuteChanged();
     }
 
     private void NotifySelectionDependentState()
@@ -1114,9 +1238,11 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         OnPropertyChanged(nameof(HasSingleSelectedQso));
         OnPropertyChanged(nameof(CanEditQso));
         OnPropertyChanged(nameof(CanDeleteQso));
+        OnPropertyChanged(nameof(CanResendUdp));
         BeginEditSelectedQsoCommand.NotifyCanExecuteChanged();
         DeleteSelectedQsoCommand.NotifyCanExecuteChanged();
         ReuploadSelectedQsoCommand.NotifyCanExecuteChanged();
+        ResendSelectedQsosViaUdpCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnCallChanged(string value)
@@ -1625,6 +1751,8 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         var clockIdentifier = _settings.Current.Use24HourClock ? "24HourClock" : "12HourClock";
         if (!string.Equals(EditClockIdentifier, clockIdentifier, StringComparison.Ordinal))
             EditClockIdentifier = clockIdentifier;
+
+        IsUdpEnabled = _settings.Current.WsjtxUdp.Enabled;
 
         UtcClock = QsoLogbookTime.FormatLiveUtcClock(
             DateTime.UtcNow,

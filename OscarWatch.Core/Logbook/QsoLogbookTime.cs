@@ -47,4 +47,60 @@ public static class QsoLogbookTime
         var timePattern = PassDisplayFormat.GetTimePattern(clockFormat, includeSeconds: true, culture);
         return $"{instant.ToString($"{datePattern} {timePattern}", culture)} UTC";
     }
+
+    private static readonly string[] ManualDateFormats = ["yyyy-MM-dd", "yyyy/MM/dd", "yyyyMMdd"];
+    private static readonly string[] ManualTimeFormats = ["HH:mm:ss", "H:mm:ss", "HH:mm", "H:mm", "HHmmss", "HHmm"];
+
+    public static string FormatManualUtcDate(DateTime utc) =>
+        NormalizeToUtc(utc).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    public static string FormatManualUtcTime(DateTime utc) =>
+        NormalizeToUtc(utc).ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+
+    public static bool TryParseManualUtcDate(string? text, out DateOnly date)
+    {
+        date = default;
+        if (string.IsNullOrWhiteSpace(text))
+            return false;
+
+        return DateOnly.TryParseExact(
+            text.Trim(),
+            ManualDateFormats,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out date);
+    }
+
+    public static bool TryParseManualUtcTime(string? text, out TimeOnly time)
+    {
+        time = default;
+        if (string.IsNullOrWhiteSpace(text))
+            return false;
+
+        var trimmed = text.Trim();
+        if (trimmed.EndsWith("UTC", StringComparison.OrdinalIgnoreCase))
+            trimmed = trimmed[..^3].TrimEnd();
+        else if (trimmed.EndsWith("Z", StringComparison.OrdinalIgnoreCase))
+            trimmed = trimmed[..^1].TrimEnd();
+
+        return TimeOnly.TryParseExact(
+            trimmed,
+            ManualTimeFormats,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out time);
+    }
+
+    public static bool TryParseManualUtc(string? dateText, string? timeText, out DateTime utc)
+    {
+        utc = default;
+        if (!TryParseManualUtcDate(dateText, out var date)
+            || !TryParseManualUtcTime(timeText, out var time))
+        {
+            return false;
+        }
+
+        utc = new DateTime(date.Year, date.Month, date.Day, time.Hour, time.Minute, time.Second, DateTimeKind.Utc);
+        return true;
+    }
 }

@@ -252,22 +252,149 @@ public class QsoLogbookCorrespondentLookupTests
         Assert.Equal("G4ABC", vm.Call);
     }
 
+    [Fact]
+    public async Task Manual_utc_entry_logs_custom_timestamp_keeps_manual_mode_and_skips_auto_status_report()
+    {
+        var repo = new FakeLogbookRepository();
+        var udp = new RecordingWsjtxUdp();
+        var status = new RecordingSatelliteStatus();
+        var settings = new FakeSettings();
+        settings.Current.WsjtxUdp.Enabled = true;
+        settings.Current.SatelliteStatus.Enabled = true;
+        settings.Current.SatelliteStatus.AutoReportOnQso = true;
+        settings.Current.SatelliteStatus.ApiToken = "token";
+
+        var tracker = new FakeTracker(new LiveTrackerSnapshot(
+            SatelliteName: "SO-50",
+            Mode: "FM",
+            ModeRx: "FM",
+            UplinkHz: 145_850_000,
+            DownlinkHz: 436_795_000,
+            Band: "2m",
+            BandRx: "70cm",
+            ModeType: "FM",
+            ElevationDeg: 25));
+
+        using var vm = CreateViewModel(repo, settings, tracker, udp, status);
+        await SelectLogbookAsync(vm);
+        vm.StationAvailable = true;
+
+        Assert.True(vm.ShowLiveUtcClock);
+        Assert.False(vm.ShowManualQsoTimeInputs);
+
+        vm.UseManualQsoTime = true;
+        Assert.False(vm.ShowLiveUtcClock);
+        Assert.True(vm.ShowManualQsoTimeInputs);
+        Assert.False(vm.ManualQsoDateIsInvalid);
+        Assert.False(vm.ManualQsoTimeIsInvalid);
+
+        vm.Call = "JG3QYJ";
+        vm.ManualQsoDateText = "bad-date";
+        Assert.True(vm.ManualQsoDateIsInvalid);
+        Assert.False(vm.CommitQsoCommand.CanExecute(null));
+
+        vm.ManualQsoDateText = "2026-12-28";
+        vm.ManualQsoTimeText = "09:15:30";
+        Assert.False(vm.ManualQsoDateIsInvalid);
+        Assert.False(vm.ManualQsoTimeIsInvalid);
+        Assert.True(vm.CommitQsoCommand.CanExecute(null));
+
+        await vm.CommitQsoCommand.ExecuteAsync(null);
+
+        Assert.NotNull(repo.LastAdd);
+        Assert.Equal(new DateTime(2026, 12, 28, 9, 15, 30, DateTimeKind.Utc), repo.LastAdd.QsoUtc);
+        Assert.Single(udp.Published);
+        Assert.Equal("JG3QYJ", udp.Published[0].Call);
+        Assert.Equal(0, status.SubmitCount);
+
+        // Keeps manual mode and entered date/time ready for the next retrospective QSO.
+        Assert.True(vm.UseManualQsoTime);
+        Assert.Equal("2026-12-28", vm.ManualQsoDateText);
+        Assert.Equal("09:15:30", vm.ManualQsoTimeText);
+    }
+
+    [Fact]
+    public async Task ResendSelectedQsosViaUdp_sends_single_and_multi_selected_rows_in_chronological_order()
+    {
+        using var _ = TestUiCulture.Apply(LocalizationCulture.DefaultLanguage);
+        var udp = new RecordingWsjtxUdp();
+        var settings = new FakeSettings();
+        settings.Current.WsjtxUdp.Enabled = false;
+
+        using var vm = CreateViewModel(new FakeLogbookRepository(), settings, wsjtxUdp: udp);
+        await SelectLogbookAsync(vm);
+
+        var later = QsoRowViewModel.From(
+            new QsoRecord
+            {
+                Id = 2,
+                LogbookId = 1,
+                Call = "G2BBB",
+                QsoUtc = new DateTime(2026, 12, 28, 11, 0, 0, DateTimeKind.Utc),
+                SatName = "SO-50",
+                Mode = "FM",
+                ModeRx = "FM",
+                CreatedUtc = DateTime.UtcNow
+            },
+            use24Hour: true,
+            LocalizationService.Instance);
+        var earlier = QsoRowViewModel.From(
+            new QsoRecord
+            {
+                Id = 1,
+                LogbookId = 1,
+                Call = "JG3QYJ",
+                QsoUtc = new DateTime(2026, 12, 28, 10, 0, 0, DateTimeKind.Utc),
+                SatName = "SO-50",
+                Mode = "FM",
+                ModeRx = "FM",
+                CreatedUtc = DateTime.UtcNow
+            },
+            use24Hour: true,
+            LocalizationService.Instance);
+
+        vm.SelectedQso = earlier;
+        Assert.False(vm.IsUdpEnabled);
+        Assert.False(vm.ResendSelectedQsosViaUdpCommand.CanExecute(null));
+
+        vm.IsUdpEnabled = true;
+        Assert.True(vm.ResendSelectedQsosViaUdpCommand.CanExecute(null));
+
+        vm.ResendSelectedQsosViaUdpCommand.Execute(null);
+        Assert.Single(udp.Published);
+        Assert.Equal("JG3QYJ", udp.Published[0].Call);
+        Assert.Equal("Resent JG3QYJ via UDP.", vm.StatusText);
+
+        udp.Published.Clear();
+        vm.SetSelectedQsos([later, earlier]);
+        Assert.True(vm.ResendSelectedQsosViaUdpCommand.CanExecute(null));
+
+        vm.ResendSelectedQsosViaUdpCommand.Execute(null);
+        Assert.Equal(["JG3QYJ", "G2BBB"], udp.Published.Select(r => r.Call).ToArray());
+        Assert.Equal("Resent 2 QSOs via UDP.", vm.StatusText);
+    }
+
     private static QsoLogbookViewModel CreateViewModel(FakeLogbookRepository repo) =>
         CreateViewModel((IQsoLogbookRepository)repo);
 
-    internal static QsoLogbookViewModel CreateViewModel(IQsoLogbookRepository? repo = null)
+    internal static QsoLogbookViewModel CreateViewModel(
+        IQsoLogbookRepository? repo = null,
+        ISettingsService? settingsService = null,
+        ILiveTrackerSnapshotProvider? tracker = null,
+        IWsjtxUdpBroadcastService? wsjtxUdp = null,
+        ISatelliteStatusReportService? satelliteStatus = null)
     {
         var repository = repo ?? new FakeLogbookRepository();
-        var settings = new FakeSettings();
+        var settings = settingsService ?? new FakeSettings();
         return new(
             repository,
             new ActiveLogbookService(repository, settings),
-            new FakeTracker(),
+            tracker ?? new FakeTracker(),
             settings,
             new FakeCloudlogUpload(),
             new FakeSatelliteLink(),
-            new NoOpWsjtxUdp(),
-            new FakeSatelliteStatus(),
+            wsjtxUdp ?? new NoOpWsjtxUdp(),
+            satelliteStatus ?? new FakeSatelliteStatus(),
             new FakeDxcc(),
             new FakeQrz(),
             new FakeHamQth(),
@@ -331,8 +458,33 @@ public class QsoLogbookCorrespondentLookupTests
             Task.FromResult(0);
         public Task<QsoRecord?> FindLatestQsoForDxccAsync(long logbookId, int dxcc, CancellationToken cancellationToken = default) =>
             Task.FromResult<QsoRecord?>(null);
-        public Task<QsoRecord> AddQsoAsync(QsoRecordCreateRequest request, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+        public QsoRecordCreateRequest? LastAdd { get; private set; }
+
+        public Task<QsoRecord> AddQsoAsync(QsoRecordCreateRequest request, CancellationToken cancellationToken = default)
+        {
+            LastAdd = request;
+            return Task.FromResult(new QsoRecord
+            {
+                Id = 100,
+                LogbookId = request.LogbookId,
+                QsoUtc = request.QsoUtc,
+                Call = request.Call,
+                RstSent = request.RstSent,
+                RstRcvd = request.RstRcvd,
+                GridSquare = request.GridSquare,
+                Name = request.Name,
+                Comment = request.Comment,
+                SatName = request.SatName,
+                Mode = request.Mode,
+                ModeRx = request.ModeRx,
+                FreqHz = request.FreqHz,
+                FreqRxHz = request.FreqRxHz,
+                Band = request.Band,
+                BandRx = request.BandRx,
+                PropMode = request.PropMode,
+                CreatedUtc = DateTime.UtcNow
+            });
+        }
         public Task<IReadOnlyList<QsoRecord>> AddQsosBatchAsync(
             IReadOnlyList<QsoRecordCreateRequest> requests,
             bool preserveBlankPropMode = false,
@@ -407,10 +559,32 @@ public class QsoLogbookCorrespondentLookupTests
         public void SyncActiveStationFromGroundStation() { }
     }
 
-    private sealed class FakeTracker : ILiveTrackerSnapshotProvider
+    private sealed class FakeTracker(LiveTrackerSnapshot? snapshot = null) : ILiveTrackerSnapshotProvider
     {
         public string? FocusedNoradId => null;
-        public LiveTrackerSnapshot GetCurrent() => LiveTrackerSnapshot.Empty;
+        public LiveTrackerSnapshot GetCurrent() => snapshot ?? LiveTrackerSnapshot.Empty;
+    }
+
+    private sealed class RecordingWsjtxUdp : IWsjtxUdpBroadcastService
+    {
+        public List<QsoRecord> Published { get; } = [];
+        public void ApplySettings(WsjtxUdpSettings settings) { }
+        public void PublishLoggedQso(QsoRecord record, QsoLogbook logbook) => Published.Add(record);
+        public Task StopAsync() => Task.CompletedTask;
+    }
+
+    private sealed class RecordingSatelliteStatus : ISatelliteStatusReportService
+    {
+        public int SubmitCount { get; private set; }
+        public Task<SatelliteStatusTokenTestResult> TestTokenAsync(SatelliteStatusSettings settings, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new SatelliteStatusTokenTestResult(true, "", 200));
+        public Task<SatelliteStatusReportResult> SubmitReportAsync(SatelliteStatusSettings settings, SatelliteStatusReportRequest request, CancellationToken cancellationToken = default)
+        {
+            SubmitCount++;
+            return Task.FromResult(new SatelliteStatusReportResult(true, true, "", 200));
+        }
+        public Task<SatelliteStatusFetchResult> FetchCommunityAsync(SatelliteStatusSettings settings, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
     }
 
     private sealed class FakeCloudlogUpload : ICloudlogQsoUploadService

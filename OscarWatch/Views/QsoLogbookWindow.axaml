@@ -222,12 +222,54 @@
             <Setter Property="MinHeight" Value="32" />
             <Setter Property="VerticalAlignment" Value="Bottom" />
           </Style>
+          <Style Selector="Border.utc-clock-bar">
+            <Setter Property="Background" Value="{DynamicResource ThemeInsetBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="MinHeight" Value="36" />
+          </Style>
+          <Style Selector="Border.utc-clock-bar.manual">
+            <Setter Property="BorderBrush" Value="{DynamicResource PassImminentBadgeBackgroundBrush}" />
+          </Style>
+          <Style Selector="TextBox.manual-utc-input">
+            <Setter Property="MinHeight" Value="26" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontFamily" Value="Consolas,Courier New,monospace" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+          </Style>
+          <Style Selector="TextBox.manual-utc-input.invalid">
+            <Setter Property="BorderBrush" Value="{DynamicResource PassRecordingBadgeBackgroundBrush}" />
+            <Setter Property="BorderThickness" Value="2" />
+          </Style>
+          <Style Selector="Button.manual-utc-now">
+            <Setter Property="MinHeight" Value="26" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+          </Style>
+          <Style Selector="ToggleButton.manual-time-toggle">
+            <Setter Property="MinHeight" Value="26" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+          </Style>
+          <Style Selector="ToggleButton.manual-time-toggle:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PassImminentBadgeBackgroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PassImminentBadgeForegroundBrush}" />
+          </Style>
         </Border.Styles>
         <StackPanel Spacing="10">
-          <Border Background="{DynamicResource ThemeInsetBackgroundBrush}"
-                  CornerRadius="4"
-                  Padding="8,6">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+          <Border Classes="utc-clock-bar"
+                  Classes.manual="{Binding ShowManualQsoTimeInputs}">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
               <TextBlock Grid.Column="0"
                          Text="{loc:Localize Key=Logbook.UtcClockLabel}"
                          VerticalAlignment="Center"
@@ -235,10 +277,41 @@
                          Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
               <TextBlock Grid.Column="1"
                          Text="{Binding UtcClock}"
+                         IsVisible="{Binding ShowLiveUtcClock}"
                          VerticalAlignment="Center"
                          FontSize="12"
                          FontWeight="SemiBold"
                          FontFamily="Consolas,Courier New,monospace" />
+              <StackPanel Grid.Column="1"
+                          Orientation="Horizontal"
+                          Spacing="6"
+                          VerticalAlignment="Center"
+                          IsVisible="{Binding ShowManualQsoTimeInputs}">
+                <TextBox Classes="manual-utc-input"
+                         Classes.invalid="{Binding ManualQsoDateIsInvalid}"
+                         Width="106"
+                         Text="{Binding ManualQsoDateText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         Watermark="{loc:Localize Key=Logbook.ManualDate.Watermark}"
+                         MaxLength="10"
+                         KeyDown="OnEntryKeyDown" />
+                <TextBox Classes="manual-utc-input"
+                         Classes.invalid="{Binding ManualQsoTimeIsInvalid}"
+                         Width="88"
+                         Text="{Binding ManualQsoTimeText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         Watermark="{loc:Localize Key=Logbook.ManualTime.Watermark}"
+                         MaxLength="12"
+                         KeyDown="OnEntryKeyDown" />
+                <Button Classes="manual-utc-now"
+                        Content="{loc:Localize Key=Logbook.ManualTimeNow}"
+                        Command="{Binding SetManualQsoTimeNowCommand}"
+                        ToolTip.Tip="{loc:Localize Key=Logbook.ManualTimeNow.Tip}" />
+              </StackPanel>
+              <ToggleButton Grid.Column="2"
+                            Classes="manual-time-toggle"
+                            Content="{loc:Localize Key=Logbook.ManualTimeToggle}"
+                            IsChecked="{Binding UseManualQsoTime, Mode=TwoWay}"
+                            IsVisible="{Binding ShowManualTimeToggle}"
+                            ToolTip.Tip="{loc:Localize Key=Logbook.ManualTimeToggle.Tip}" />
             </Grid>
           </Border>
           <TextBlock Text="{Binding EditingStatusText}"
@@ -502,6 +575,9 @@
                               Command="{Binding BeginEditSelectedQsoCommand}" />
                     <MenuItem Header="{loc:Localize Key=Logbook.ReuploadCloudlog}"
                               Command="{Binding ReuploadSelectedQsoCommand}" />
+                    <MenuItem Header="{loc:Localize Key=Logbook.ResendUdp}"
+                              Command="{Binding ResendSelectedQsosViaUdpCommand}"
+                              IsVisible="{Binding IsUdpEnabled}" />
                     <MenuItem Header="{loc:Localize Key=Logbook.DeleteQso}"
                               Click="OnDeleteQsoClick"
                               IsEnabled="{Binding CanDeleteQso}" />
