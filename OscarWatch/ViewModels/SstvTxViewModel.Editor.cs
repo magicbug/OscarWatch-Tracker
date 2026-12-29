@@ -49,9 +49,13 @@ public sealed partial class SstvTxViewModel
     /// <summary>Layers, top first.</summary>
     public ObservableCollection<SstvTxLayerItem> Layers { get; } = [];
 
-    [ObservableProperty] private SstvTxChoice<SstvTxTool> _selectedTool;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFreehandTool))]
+    private SstvTxChoice<SstvTxTool> _selectedTool;
     [ObservableProperty] private SstvTxLayerItem? _selectedLayer;
     [ObservableProperty] private int _sideTab;
+
+    public bool IsFreehandTool => SelectedTool?.Value == SstvTxTool.Freehand;
 
     private SstvTxLayer? L => Editor.Selected;
 
@@ -395,10 +399,36 @@ public sealed partial class SstvTxViewModel
     private void AddShape()
     {
         var tool = Editor.Tool == SstvTxTool.Select || Editor.Tool == SstvTxTool.Freehand ? SstvTxTool.Rectangle : Editor.Tool;
+        AddSpecificShape(tool);
+    }
+
+    [RelayCommand]
+    private void AddSpecificShape(SstvTxTool tool)
+    {
+        if (!CanEdit)
+            return;
+        if (tool == SstvTxTool.Freehand)
+        {
+            SelectedTool = ToolOptions.First(o => o.Value == SstvTxTool.Freehand);
+            return;
+        }
+
+        if (tool == SstvTxTool.Select)
+        {
+            SelectedTool = ToolOptions.First(o => o.Value == SstvTxTool.Select);
+            return;
+        }
+
         var shape = SstvTxEditor.NewShape(tool);
         shape.Stroke = _penColour;
         shape.StrokeWidth = _penWidth;
         AddLayer(shape);
+    }
+
+    [RelayCommand]
+    private void ExitFreehand()
+    {
+        SelectedTool = ToolOptions.First(o => o.Value == SstvTxTool.Select);
     }
 
     [RelayCommand]

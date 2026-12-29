@@ -43,6 +43,18 @@
       <Setter Property="FontSize" Value="12" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
+    <Style Selector="PathIcon.rx-icon">
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,1,0,0" />
+    </Style>
+    <Style Selector="PathIcon.rx-icon-solid">
+      <Setter Property="Width" Value="10" />
+      <Setter Property="Height" Value="10" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,1,0,0" />
+    </Style>
     <Style Selector="ListBoxItem">
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="Padding" Value="4,6" />
@@ -80,27 +92,45 @@
                          AutomationProperties.Name="{loc:Localize Key=Sstv.Level}" />
           </StackPanel>
 
-          <!-- Left: Start/Stop, Mode/Sync, Recording/Folder -->
+          <!-- Left: Start/Stop, Mode/Sync -->
           <WrapPanel Classes="rx-bar">
-            <Button Content="{loc:Localize Key=Sstv.Start}"
-                    Command="{Binding StartCommand}"
+            <Button Command="{Binding StartCommand}"
                     Classes="accent"
-                    MinWidth="80" />
-            <Button Content="{loc:Localize Key=Sstv.Stop}"
-                    Command="{Binding StopCommand}"
-                    MinWidth="74" />
+                    MinWidth="84" Height="30">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <PathIcon Classes="rx-icon-solid" Data="M8,5.14V19.14L19,12.14L8,5.14Z" />
+                <TextBlock Text="{loc:Localize Key=Sstv.Start}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding StopCommand}"
+                    MinWidth="78" Height="30">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <PathIcon Classes="rx-icon-solid" Data="M6,6H18V18H6V6Z" />
+                <TextBlock Text="{loc:Localize Key=Sstv.Stop}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
             <Border Classes="sstv-divider" />
             <TextBlock Text="{loc:Localize Key=Sstv.Mode}" Classes="sstv-label" />
             <ComboBox ItemsSource="{Binding ModeOptions}"
                       SelectedItem="{Binding SelectedModeOption}"
-                      MinWidth="145"
+                      MinWidth="145" Height="30"
                       AutomationProperties.Name="{loc:Localize Key=Sstv.Mode}" />
-            <Button Content="{loc:Localize Key=Sstv.ReSync}"
-                    Command="{Binding ReSyncCommand}"
-                    ToolTip.Tip="{loc:Localize Key=Sstv.ReSync.Tip}" />
-            <Button Content="{loc:Localize Key=Sstv.Skip}"
-                    Command="{Binding SkipPictureCommand}"
-                    ToolTip.Tip="{loc:Localize Key=Sstv.Skip.Tip}" />
+            <Button Command="{Binding ReSyncCommand}"
+                    Height="30"
+                    ToolTip.Tip="{loc:Localize Key=Sstv.ReSync.Tip}">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <PathIcon Classes="rx-icon" Data="M17.65,6.35A7.958,7.958 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z" />
+                <TextBlock Text="{loc:Localize Key=Sstv.ReSync}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding SkipPictureCommand}"
+                    Height="30"
+                    ToolTip.Tip="{loc:Localize Key=Sstv.Skip.Tip}">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <PathIcon Classes="rx-icon" Data="M6,18L14.5,12L6,6V18M16,6V18H18V6H16Z" />
+                <TextBlock Text="{loc:Localize Key=Sstv.Skip}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
           </WrapPanel>
         </DockPanel>
 
@@ -178,25 +208,41 @@
                   Padding="0,0,0,6" Margin="0,0,0,6">
             <DockPanel>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="8,0,0,0">
-                <Button Content="{loc:Localize Key=Sstv.ShowLive}"
-                        Click="OnShowLiveClick"
-                        Padding="8,4" FontSize="12" />
-                <Button Content="{loc:Localize Key=Sstv.OpenFolder}"
-                        Command="{Binding OpenPictureFolderCommand}"
+                <Button Click="OnShowLiveClick"
+                        Padding="8,4" FontSize="12">
+                  <StackPanel Orientation="Horizontal" Spacing="5">
+                    <PathIcon Classes="rx-icon" Data="M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z" />
+                    <TextBlock Text="{loc:Localize Key=Sstv.ShowLive}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Command="{Binding OpenPictureFolderCommand}"
                         ToolTip.Tip="{Binding PictureFolder}"
-                        Padding="8,4" FontSize="12" />
+                        Padding="8,4" FontSize="12">
+                  <StackPanel Orientation="Horizontal" Spacing="5">
+                    <PathIcon Classes="rx-icon" Data="M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z" />
+                    <TextBlock Text="{loc:Localize Key=Sstv.OpenFolder}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
               </StackPanel>
               <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                <Button Content="{loc:Localize Key=Sstv.DecodeRecording}"
-                        Click="OnDecodeRecordingClick"
+                <Button Click="OnDecodeRecordingClick"
                         IsEnabled="{Binding CanDecodeRecording}"
                         ToolTip.Tip="{loc:Localize Key=Sstv.DecodeRecording.Tip}"
-                        Padding="8,4" FontSize="12" />
-                <Button Content="{loc:Localize Key=Sstv.RedecodeSession}"
-                        Command="{Binding RedecodeLastSessionCommand}"
+                        Padding="8,4" FontSize="12">
+                  <StackPanel Orientation="Horizontal" Spacing="5">
+                    <PathIcon Classes="rx-icon" Data="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M13,9V3.5L18.5,9H13M10,12V18L15,15L10,12Z" />
+                    <TextBlock Text="{loc:Localize Key=Sstv.DecodeRecording}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Command="{Binding RedecodeLastSessionCommand}"
                         ToolTip.Tip="{loc:Localize Key=Sstv.RedecodeSession.Tip}"
                         ToolTip.ShowOnDisabled="True"
-                        Padding="8,4" FontSize="12" />
+                        Padding="8,4" FontSize="12">
+                  <StackPanel Orientation="Horizontal" Spacing="5">
+                    <PathIcon Classes="rx-icon" Data="M12,5V1L7,6L12,11V7A6,6 0 0,1 18,13A6,6 0 0,1 12,19A6,6 0 0,1 6,13H4A8,8 0 0,0 12,21A8,8 0 0,0 20,13A8,8 0 0,0 12,5Z" />
+                    <TextBlock Text="{loc:Localize Key=Sstv.RedecodeSession}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
               </StackPanel>
             </DockPanel>
           </Border>
@@ -303,35 +349,51 @@
                 <StackPanel Spacing="6">
                   <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
                     <Button Grid.Column="0"
-                            Content="{Binding SaveButtonText}"
                             Command="{Binding SaveSelectedPictureCommand}"
                             ToolTip.Tip="{Binding SaveButtonTip}"
                             ToolTip.ShowOnDisabled="True"
                             FontSize="12" Padding="8,5"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                      <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <PathIcon Classes="rx-icon" Data="M15,9H5V5H15M12,19A3,3 0 0,1 9,16A3,3 0 0,1 12,13A3,3 0 0,1 15,16A3,3 0 0,1 12,19M17,3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V7L17,3Z" />
+                        <TextBlock Text="{Binding SaveButtonText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                    </Button>
                     <Button Grid.Column="1"
-                            Content="{loc:Localize Key=Sstv.FixSlant}"
-                            Command="{Binding FixSlantCommand}"
-                            ToolTip.Tip="{loc:Localize Key=Sstv.FixSlant.Tip}"
-                            ToolTip.ShowOnDisabled="True"
-                            FontSize="12" Padding="8,5"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
-                  </Grid>
-                  <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
-                    <Button Grid.Column="0"
-                            Content="{loc:Localize Key=Sstv.PostProcess}"
                             Click="OnPostProcessClick"
                             IsEnabled="{Binding HasSelectedGalleryItem}"
                             ToolTip.Tip="{loc:Localize Key=Sstv.PostProcess.Tip}"
                             ToolTip.ShowOnDisabled="True"
                             FontSize="12" Padding="8,5"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                      <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <PathIcon Classes="rx-icon" Data="M3,17V19H9V17H3M3,5V7H13V5H3M13,21V19H21V17H13V15H11V21H13M7,9V11H3V13H7V15H9V9H7M21,13V11H11V13H21M15,9H17V7H21V5H17V3H15V9Z" />
+                        <TextBlock Text="{loc:Localize Key=Sstv.PostProcess}" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Button>
+                  </Grid>
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                    <Button Grid.Column="0"
+                            Command="{Binding FixSlantCommand}"
+                            ToolTip.Tip="{loc:Localize Key=Sstv.FixSlant.Tip}"
+                            ToolTip.ShowOnDisabled="True"
+                            FontSize="12" Padding="10,5"
+                            HorizontalContentAlignment="Center">
+                      <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <PathIcon Classes="rx-icon" Data="M7.5,21H2V19H7.5V21M22,5H16.5V3H22V5M14.2,3H10.5L6.5,21H10.2L14.2,3M16.5,19H22V21H16.5V19M2,3H7.5V5H2V3Z" />
+                        <TextBlock Text="{loc:Localize Key=Sstv.FixSlant}" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Button>
                     <Button Grid.Column="1"
-                            Content="{loc:Localize Key=Sstv.Tx.UseReceived}"
                             Command="{Binding UseInTransmitCommand}"
                             IsEnabled="{Binding HasSelectedGalleryItem}"
                             FontSize="12" Padding="8,5"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                      <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <PathIcon Classes="rx-icon" Data="M2,21L23,12L2,3V10L17,12L2,14V21Z" />
+                        <TextBlock Text="{loc:Localize Key=Sstv.Tx.UseReceived}" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Button>
                   </Grid>
                 </StackPanel>
               </Border>
@@ -382,15 +444,23 @@
               HorizontalAlignment="Right"
               VerticalAlignment="Top"
               Margin="0,4,10,0">
-    <Button Content="{loc:Localize Key=Cw.Help}"
-            Click="OnHelpClick"
+    <Button Click="OnHelpClick"
             Padding="10,4"
-            FontSize="12" />
-    <Button Content="{loc:Localize Key=Sstv.OpenSettings}"
-            Click="OnSettingsClick"
+            FontSize="12">
+      <StackPanel Orientation="Horizontal" Spacing="5">
+        <PathIcon Classes="rx-icon" Data="M11,18H13V16H11V18M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,6A4,4 0 0,0 8,10H10A2,2 0 0,1 12,8A2,2 0 0,1 14,10C14,12 11,11.75 11,15H13C13,12.75 16,12.5 16,10A4,4 0 0,0 12,6Z" />
+        <TextBlock Text="{loc:Localize Key=Cw.Help}" VerticalAlignment="Center" />
+      </StackPanel>
+    </Button>
+    <Button Click="OnSettingsClick"
             ToolTip.Tip="{loc:Localize Key=Sstv.OpenSettings.Tip}"
             Padding="10,4"
-            FontSize="12" />
+            FontSize="12">
+      <StackPanel Orientation="Horizontal" Spacing="5">
+        <PathIcon Classes="rx-icon" Data="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z" />
+        <TextBlock Text="{loc:Localize Key=Sstv.OpenSettings}" VerticalAlignment="Center" />
+      </StackPanel>
+    </Button>
   </StackPanel>
   </Grid>
 </Window>

@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:OscarWatch.ViewModels"
+             xmlns:tx="using:OscarWatch.Core.Sstv.Tx"
              xmlns:loc="using:OscarWatch.Localization"
              xmlns:controls="using:OscarWatch.Controls"
              x:Class="OscarWatch.Views.SstvTxView"
@@ -35,11 +36,11 @@
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="WrapPanel.tx-tools > :is(Control)">
-      <Setter Property="Margin" Value="0,0,4,2" />
+      <Setter Property="Margin" Value="0,0,4,0" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="WrapPanel.tx-tools > Button, WrapPanel.tx-tools > ToggleButton">
-      <Setter Property="Padding" Value="8,4" />
+    <Style Selector="WrapPanel.tx-tools > Button, WrapPanel.tx-tools > ToggleButton, WrapPanel.tx-tools > DropDownButton">
+      <Setter Property="Padding" Value="7,4" />
       <Setter Property="FontSize" Value="12" />
     </Style>
     <Style Selector="Button.tx-icon">
@@ -47,6 +48,18 @@
       <Setter Property="Height" Value="26" />
       <Setter Property="Padding" Value="0" />
       <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="PathIcon.tx-btn-icon">
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,1,0,0" />
+    </Style>
+    <Style Selector="PathIcon.tx-btn-icon-solid">
+      <Setter Property="Width" Value="10" />
+      <Setter Property="Height" Value="10" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,1,0,0" />
     </Style>
     <Style Selector="StackPanel.tx-props ComboBox">
       <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -85,19 +98,34 @@
           <WrapPanel Classes="tx-bar">
             <TextBlock Classes="tx-label" Text="{loc:Localize Key=Sstv.Mode}" />
             <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding SelectedMode}" IsEnabled="{Binding CanEdit}"
-                      MinWidth="128" AutomationProperties.Name="{loc:Localize Key=Sstv.Mode}" />
+                      MinWidth="128" Height="30" AutomationProperties.Name="{loc:Localize Key=Sstv.Mode}" />
             <Border Background="{DynamicResource ThemeInsetBackgroundBrush}"
                     BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                    BorderThickness="1" CornerRadius="4" Padding="6,3">
-              <TextBlock Text="{Binding DurationText}" FontFamily="Consolas,Courier New,monospace" FontSize="12" />
+                    BorderThickness="1" CornerRadius="4" Padding="6,3" Height="30">
+              <TextBlock Text="{Binding DurationText}" FontFamily="Consolas,Courier New,monospace" FontSize="12" VerticalAlignment="Center" />
             </Border>
             <Border Classes="tx-div" />
-            <Button Content="{loc:Localize Key=Sstv.Tx.Transmit}" Command="{Binding TransmitCommand}" Classes="accent"
-                    MinWidth="90" HorizontalContentAlignment="Center" ToolTip.Tip="{Binding GateText}" ToolTip.ShowOnDisabled="True" />
-            <Button Content="{loc:Localize Key=Sstv.Tx.Abort}" Command="{Binding AbortCommand}" MinWidth="74"
-                    HorizontalContentAlignment="Center" />
-            <Button Content="{loc:Localize Key=Sstv.Tx.Loopback}" Command="{Binding LoopbackCommand}"
-                    ToolTip.Tip="{loc:Localize Key=Sstv.Tx.Loopback.Tip}" />
+            <Button Command="{Binding TransmitCommand}" Classes="accent"
+                    MinWidth="96" Height="30" HorizontalContentAlignment="Center" ToolTip.Tip="{Binding GateText}" ToolTip.ShowOnDisabled="True">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <PathIcon Classes="tx-btn-icon-solid" Data="M8,5.14V19.14L19,12.14L8,5.14Z" />
+                <TextBlock Text="{loc:Localize Key=Sstv.Tx.Transmit}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding AbortCommand}" MinWidth="78" Height="30"
+                    HorizontalContentAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <PathIcon Classes="tx-btn-icon-solid" Data="M6,6H18V18H6V6Z" />
+                <TextBlock Text="{loc:Localize Key=Sstv.Tx.Abort}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding LoopbackCommand}" Height="30"
+                    ToolTip.Tip="{loc:Localize Key=Sstv.Tx.Loopback.Tip}">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <PathIcon Classes="tx-btn-icon" Data="M17,17H7V14L3,18L7,22V19H19V13H17M7,7H17V10L21,6L17,2V5H5V11H7V7Z" />
+                <TextBlock Text="{loc:Localize Key=Sstv.Tx.Loopback}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
           </WrapPanel>
         </DockPanel>
 
@@ -179,32 +207,123 @@
                   BorderThickness="0,0,0,1" Padding="0,0,0,6" Margin="0,0,0,6">
             <DockPanel IsEnabled="{Binding CanEdit}">
               <!-- Right-aligned utility actions: Guides, Undo/Redo, New/Save -->
-              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="8,0,0,0">
-                <ToggleButton Content="{loc:Localize Key=Sstv.Tx.Guides}" IsChecked="{Binding ShowGuides}"
-                              Padding="8,4" FontSize="12"
-                              ToolTip.Tip="{loc:Localize Key=Sstv.Tx.Guides.Tip}" />
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="6,0,0,0">
+                <ToggleButton IsChecked="{Binding ShowGuides}"
+                              Padding="7,4" FontSize="12"
+                              ToolTip.Tip="{loc:Localize Key=Sstv.Tx.Guides.Tip}">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <PathIcon Classes="tx-btn-icon" Data="M3,3H21V21H3V3M5,5V19H19V5H5M11,7H13V11H17V13H13V17H11V13H7V11H11V7Z" />
+                    <TextBlock Text="{loc:Localize Key=Sstv.Tx.Guides}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </ToggleButton>
                 <Border Classes="tx-div" Margin="2,0" />
-                <Button Content="{loc:Localize Key=Logbook.Cw.Align.Undo}" Command="{Binding UndoCommand}"
-                        Padding="8,4" FontSize="12" />
-                <Button Content="{loc:Localize Key=Sstv.Tx.Redo}" Command="{Binding RedoCommand}"
-                        Padding="8,4" FontSize="12" />
+                <Button Command="{Binding UndoCommand}"
+                        Width="28" Height="26" Padding="0"
+                        ToolTip.Tip="{loc:Localize Key=Logbook.Cw.Align.Undo}"
+                        AutomationProperties.Name="{loc:Localize Key=Logbook.Cw.Align.Undo}">
+                  <PathIcon Classes="tx-btn-icon" Data="M12.5,8C9.85,8 7.45,9 5.6,10.6L2,7V16H11L7.38,12.38C8.77,11.22 10.54,10.5 12.5,10.5C16.04,10.5 19.05,12.81 20.1,16L22.47,15.22C21.08,11.03 17.15,8 12.5,8Z" />
+                </Button>
+                <Button Command="{Binding RedoCommand}"
+                        Width="28" Height="26" Padding="0"
+                        ToolTip.Tip="{loc:Localize Key=Sstv.Tx.Redo}"
+                        AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Redo}">
+                  <PathIcon Classes="tx-btn-icon" Data="M18.4,10.6C16.55,9 14.15,8 11.5,8C6.85,8 2.92,11.03 1.54,15.22L3.9,16C4.95,12.81 7.95,10.5 11.5,10.5C13.45,10.5 15.23,11.22 16.62,12.38L13,16H22V7L18.4,10.6Z" />
+                </Button>
                 <Border Classes="tx-div" Margin="2,0" />
-                <Button Content="{loc:Localize Key=Common.New}" Command="{Binding NewLayoutCommand}"
-                        Padding="8,4" FontSize="12" />
-                <Button Content="{loc:Localize Key=Sstv.SavePicture}" Click="OnExportClick"
-                        Padding="8,4" FontSize="12" />
+                <Button Command="{Binding NewLayoutCommand}"
+                        Padding="7,4" FontSize="12">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <PathIcon Classes="tx-btn-icon" Data="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z" />
+                    <TextBlock Text="{loc:Localize Key=Common.New}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Click="OnExportClick"
+                        Padding="7,4" FontSize="12">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <PathIcon Classes="tx-btn-icon" Data="M15,9H5V5H15M12,19A3,3 0 0,1 9,16A3,3 0 0,1 12,13A3,3 0 0,1 15,16A3,3 0 0,1 12,19M17,3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V7L17,3Z" />
+                    <TextBlock Text="{loc:Localize Key=Sstv.SavePicture}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
               </StackPanel>
 
-              <!-- Left-aligned drawing & insert controls -->
+              <!-- Left-aligned insert controls (Shape dropdown replaces separate Select ComboBox) -->
               <WrapPanel Classes="tx-tools">
-                <ComboBox ItemsSource="{Binding ToolOptions}" SelectedItem="{Binding SelectedTool}" MinWidth="104" FontSize="12"
-                          AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Tool}" ToolTip.Tip="{loc:Localize Key=Sstv.Tx.Tool}" />
-                <Button Content="{loc:Localize Key=Sstv.Tx.AddShape}" Command="{Binding AddShapeCommand}" />
-                <Border Classes="tx-div" Margin="2,0,4,2" />
-                <Button Content="{loc:Localize Key=Sstv.Tx.AddImage}" Click="OnAddImageClick" />
-                <Button Content="{loc:Localize Key=Sstv.Tx.AddText}" Command="{Binding AddTextCommand}" />
-                <Button Content="{loc:Localize Key=Sstv.Tx.AddStamp}" Command="{Binding AddStampCommand}" />
-                <Button Content="{loc:Localize Key=Sstv.Tx.AddLogo}" Command="{Binding AddLogoCommand}" />
+                <DropDownButton Padding="7,4" FontSize="12"
+                                ToolTip.Tip="{loc:Localize Key=Sstv.Tx.Tool}"
+                                AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.AddShape}">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <PathIcon Classes="tx-btn-icon" Data="M3,3H15V15H3V3M5,5V13H13V5H5M17,7H21V21H7V17H9V19H19V9H17V7Z" />
+                    <TextBlock Text="{loc:Localize Key=Sstv.Tx.AddShape}" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <DropDownButton.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                      <MenuItem Header="{loc:Localize Key=Sstv.Tx.Tool.Rectangle}"
+                                Command="{Binding AddSpecificShapeCommand}"
+                                CommandParameter="{x:Static tx:SstvTxTool.Rectangle}">
+                        <MenuItem.Icon>
+                          <PathIcon Width="13" Height="13" Data="M3,5H21V19H3V5M5,7V17H19V7H5Z" />
+                        </MenuItem.Icon>
+                      </MenuItem>
+                      <MenuItem Header="{loc:Localize Key=Sstv.Tx.Tool.Ellipse}"
+                                Command="{Binding AddSpecificShapeCommand}"
+                                CommandParameter="{x:Static tx:SstvTxTool.Ellipse}">
+                        <MenuItem.Icon>
+                          <PathIcon Width="13" Height="13" Data="M12,4C16.42,4 20,7.58 20,12C20,16.42 16.42,20 12,20C7.58,20 4,16.42 4,12C4,7.58 7.58,4 12,4M12,6A6,6 0 0,0 6,12A6,6 0 0,0 12,18A6,6 0 0,0 18,12A6,6 0 0,0 12,6Z" />
+                        </MenuItem.Icon>
+                      </MenuItem>
+                      <MenuItem Header="{loc:Localize Key=Sstv.Tx.Tool.Line}"
+                                Command="{Binding AddSpecificShapeCommand}"
+                                CommandParameter="{x:Static tx:SstvTxTool.Line}">
+                        <MenuItem.Icon>
+                          <PathIcon Width="13" Height="13" Data="M3.27,19.31L19.31,3.27L20.73,4.69L4.69,20.73L3.27,19.31Z" />
+                        </MenuItem.Icon>
+                      </MenuItem>
+                      <Separator />
+                      <MenuItem Header="{loc:Localize Key=Sstv.Tx.Tool.Freehand}"
+                                Command="{Binding AddSpecificShapeCommand}"
+                                CommandParameter="{x:Static tx:SstvTxTool.Freehand}">
+                        <MenuItem.Icon>
+                          <PathIcon Width="13" Height="13" Data="M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z" />
+                        </MenuItem.Icon>
+                      </MenuItem>
+                    </MenuFlyout>
+                  </DropDownButton.Flyout>
+                </DropDownButton>
+                <Button Command="{Binding ExitFreehandCommand}"
+                        Classes="accent"
+                        IsVisible="{Binding IsFreehandTool}"
+                        Padding="7,4"
+                        ToolTip.Tip="{loc:Localize Key=Sstv.Tx.Tool.Select}">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <PathIcon Classes="tx-btn-icon" Data="M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z" />
+                    <TextBlock Text="{loc:Localize Key=Sstv.Tx.Tool.Select}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Border Classes="tx-div" Margin="2,0,4,0" />
+                <Button Click="OnAddImageClick" Padding="7,4">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <PathIcon Classes="tx-btn-icon" Data="M8.5,13.5L11,16.5L14.5,12L19,18H5M21,19V5C21,3.89 20.1,3 19,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19Z" />
+                    <TextBlock Text="{loc:Localize Key=Sstv.Tx.AddImage}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Command="{Binding AddTextCommand}" Padding="7,4">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <PathIcon Classes="tx-btn-icon" Data="M5,4V7H10.5V19H13.5V7H19V4H5Z" />
+                    <TextBlock Text="{loc:Localize Key=Sstv.Tx.AddText}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Command="{Binding AddStampCommand}" Padding="7,4">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <PathIcon Classes="tx-btn-icon" Data="M21.41,11.58L12.41,2.58C12.05,2.22 11.55,2 11,2H4C2.89,2 2,2.89 2,4V11C2,11.55 2.22,12.05 2.59,12.41L11.58,21.41C11.95,21.77 12.45,22 13,22C13.55,22 14.05,21.77 14.41,21.41L21.41,14.41C21.78,14.05 22,13.55 22,13C22,12.45 21.77,11.94 21.41,11.58M5.5,7A1.5,1.5 0 0,1 4,5.5A1.5,1.5 0 0,1 5.5,4A1.5,1.5 0 0,1 7,5.5A1.5,1.5 0 0,1 5.5,7Z" />
+                    <TextBlock Text="{loc:Localize Key=Sstv.Tx.AddStamp}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Command="{Binding AddLogoCommand}" Padding="7,4">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <PathIcon Classes="tx-btn-icon" Data="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z" />
+                    <TextBlock Text="{loc:Localize Key=Sstv.Tx.AddLogo}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
               </WrapPanel>
             </DockPanel>
           </Border>
@@ -229,8 +348,13 @@
                   <TextBox Text="{Binding Report}" Width="60" MaxLength="8"
                            AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Report}" />
                 </StackPanel>
-                <Button Content="{loc:Localize Key=Ft4.ManualLog}" Command="{Binding LogQsoCommand}"
-                        ToolTip.Tip="{loc:Localize Key=Sstv.Tx.LogQso.Tip}" ToolTip.ShowOnDisabled="True" />
+                <Button Command="{Binding LogQsoCommand}"
+                        ToolTip.Tip="{loc:Localize Key=Sstv.Tx.LogQso.Tip}" ToolTip.ShowOnDisabled="True">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <PathIcon Classes="tx-btn-icon" Data="M19,3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3M10,17L5,12L6.41,10.58L10,14.17L17.59,6.58L19,8M10,17" />
+                    <TextBlock Text="{loc:Localize Key=Ft4.ManualLog}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
                 <Button Content="{loc:Localize Key=Sstv.Tx.ResetQso}" Command="{Binding ResetQsoCommand}"
                         ToolTip.Tip="{loc:Localize Key=Sstv.Tx.ResetQso.Tip}" />
               </WrapPanel>
@@ -288,15 +412,22 @@
                       </Border>
                       <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="12"
                                  TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                      <Button Grid.Column="2" Click="OnToggleLayerVisibilityClick"
-                              Background="Transparent" BorderThickness="0" Padding="4,1" MinWidth="24"
-                              ToolTip.Tip="{loc:Localize Key=Sstv.Tx.ToggleVisible}"
-                              AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.ToggleVisible}">
-                        <Panel>
-                          <TextBlock Text="●" FontSize="10" VerticalAlignment="Center" IsVisible="{Binding IsVisible}" />
-                          <TextBlock Text="○" FontSize="10" Opacity="0.45" VerticalAlignment="Center" IsVisible="{Binding !IsVisible}" />
-                        </Panel>
-                      </Button>
+                      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                        <PathIcon Width="11" Height="11" Opacity="0.6"
+                                  IsVisible="{Binding IsLocked}"
+                                  Data="M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V10C4,8.89 4.9,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z" />
+                        <Button Click="OnToggleLayerVisibilityClick"
+                                Background="Transparent" BorderThickness="0" Padding="4,2" MinWidth="24"
+                                ToolTip.Tip="{loc:Localize Key=Sstv.Tx.ToggleVisible}"
+                                AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.ToggleVisible}">
+                          <Panel>
+                            <PathIcon Width="13" Height="13" IsVisible="{Binding IsVisible}"
+                                      Data="M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z" />
+                            <PathIcon Width="13" Height="13" Opacity="0.4" IsVisible="{Binding !IsVisible}"
+                                      Data="M11.83,9L15,12.16C15,12.11 15,12.05 15,12A3,3 0 0,0 12,9C11.94,9 11.89,9 11.83,9M7.53,9.8L9.08,11.35C9.03,11.56 9,11.77 9,12A3,3 0 0,0 12,15C12.22,15 12.44,14.97 12.65,14.92L14.2,16.47C13.53,16.8 12.79,17 12,17A5,5 0 0,1 7,12C7,11.21 7.2,10.47 7.53,9.8M2,4.27L4.28,6.55L4.73,7C3.08,8.3 1.78,10 1,12C2.73,16.39 7,19.5 12,19.5C13.55,19.5 15.03,19.2 16.38,18.66L16.81,19.08L19.73,22L21,20.73L3.27,3M12,7A5,5 0 0,1 17,12C17,12.64 16.87,13.26 16.64,13.82L19.57,16.75C21.07,15.5 22.27,13.86 23,12C21.27,7.61 17,4.5 12,4.5C10.6,4.5 9.26,4.75 8,5.2L10.17,7.35C10.74,7.13 11.35,7 12,7Z" />
+                          </Panel>
+                        </Button>
+                      </StackPanel>
                     </Grid>
                   </DataTemplate>
                 </ListBox.ItemTemplate>

@@ -510,7 +510,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
             return;
 
         _sstvEntry = false;
-        _lastRstModeKey = null;
+        _lastRstModeKey = "";
         RefreshStationPanel();
     }
 
