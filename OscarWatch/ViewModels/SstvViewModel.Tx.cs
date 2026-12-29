@@ -32,7 +32,7 @@ public partial class SstvViewModel : ISstvTxHost
         var env = _txEnvironment;
         var service = new SstvTransmitService(_rig, env?.CreateAudio() ?? new SstvTxAudio(), this, env?.CreateMarker());
         var tx = new SstvTxViewModel(_settings, _l, this, service, () => PictureFolder, env is null ? null : env.TimeToLos,
-            () => Rotator.SerialPortDiscovery.GetAvailablePorts());
+            () => Rotator.SerialPortDiscovery.GetAvailablePorts(), env?.Logbook);
         _receiver.ShareOwnEcho = tx.ShareOwnEcho;
         tx.PropertyChanged += (_, e) =>
         {

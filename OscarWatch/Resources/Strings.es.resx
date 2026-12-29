@@ -9570,4 +9570,7 @@ Está utilizando la versión {0}.
   <data name="Sstv.Tx.Block.UplinkHoldFailed">
     <value>La radio no pudo cambiar al enlace de subida.</value>
   </data>
+  <data name="Sstv.Tx.LogQso.Tip">
+    <value>Abre el libro de guardia con este indicativo, su RSV y el modo SSTV. Introduzca primero el indicativo de la otra estación.</value>
+  </data>
 </root>

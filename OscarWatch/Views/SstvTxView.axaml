@@ -229,6 +229,8 @@
                   <TextBox Text="{Binding Report}" Width="60" MaxLength="8"
                            AutomationProperties.Name="{loc:Localize Key=Sstv.Tx.Report}" />
                 </StackPanel>
+                <Button Content="{loc:Localize Key=Ft4.ManualLog}" Command="{Binding LogQsoCommand}"
+                        ToolTip.Tip="{loc:Localize Key=Sstv.Tx.LogQso.Tip}" ToolTip.ShowOnDisabled="True" />
                 <Button Content="{loc:Localize Key=Sstv.Tx.ResetQso}" Command="{Binding ResetQsoCommand}"
                         ToolTip.Tip="{loc:Localize Key=Sstv.Tx.ResetQso.Tip}" />
               </WrapPanel>

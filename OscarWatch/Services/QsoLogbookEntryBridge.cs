@@ -14,6 +14,9 @@ public enum QsoLogbookFillResult
     BusyEditing,
 }
 
+/// <summary>An SSTV contact handed to the logbook's entry form. <paramref name="SstvMode"/> is the picture mode, such as Robot 36.</summary>
+public sealed record SstvQsoDraft(string Call, string ReportSent, string SstvMode);
+
 /// <summary>
 /// Lets decoder windows put a callsign or locator into the logbook's entry form without
 /// logging anything. The open logbook attaches itself; with none open, the fill waits and
@@ -24,6 +27,7 @@ public sealed class QsoLogbookEntryBridge
     private QsoLogbookViewModel? _target;
     private string? _pendingCall;
     private string? _pendingGrid;
+    private SstvQsoDraft? _pendingSstv;
 
     /// <summary>Raised when a fill arrives with no logbook open, or when the keyer asks to open it.</summary>
     public event EventHandler? OpenLogbookRequested;
@@ -59,6 +63,24 @@ public sealed class QsoLogbookEntryBridge
         return QsoLogbookFillResult.OpeningLogbook;
     }
 
+    /// <summary>Prepare an SSTV contact in the entry form. An open logbook is brought to the front.</summary>
+    public QsoLogbookFillResult FillSstv(SstvQsoDraft draft)
+    {
+        if (_target is { } target)
+        {
+            if (!target.FillFromSstv(draft))
+                return QsoLogbookFillResult.BusyEditing;
+            RequestOpen();
+            return QsoLogbookFillResult.Filled;
+        }
+
+        _pendingCall = null;
+        _pendingGrid = null;
+        _pendingSstv = draft;
+        RequestOpen();
+        return QsoLogbookFillResult.OpeningLogbook;
+    }
+
     /// <summary>Ask the main window to open the logbook (no pending fill).</summary>
     public void RequestOpen() => OpenLogbookRequested?.Invoke(this, EventArgs.Empty);
 
@@ -66,6 +88,12 @@ public sealed class QsoLogbookEntryBridge
     public void Attach(QsoLogbookViewModel logbook)
     {
         _target = logbook;
+        if (_pendingSstv is { } sstv)
+        {
+            _pendingSstv = null;
+            logbook.FillFromSstv(sstv);
+        }
+
         if (_pendingCall is null && _pendingGrid is null)
             return;
 

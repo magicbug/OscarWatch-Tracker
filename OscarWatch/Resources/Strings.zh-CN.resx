@@ -9570,4 +9570,7 @@
   <data name="Sstv.Tx.Block.UplinkHoldFailed">
     <value>电台无法切换到上行。</value>
   </data>
+  <data name="Sstv.Tx.LogQso.Tip">
+    <value>打开日志并填入此呼号、您的 RSV 和 SSTV 模式。请先输入对方电台的呼号。</value>
+  </data>
 </root>

@@ -9630,4 +9630,7 @@ Latest: {1} ({2})</value>
   <data name="Sstv.Rx.EmptyGallery">
     <value>No pictures received yet.</value>
   </data>
+  <data name="Sstv.Tx.LogQso.Tip">
+    <value>Open the logbook with this callsign, your RSV and the SSTV mode filled in. Enter the other station's callsign first.</value>
+  </data>
 </root>

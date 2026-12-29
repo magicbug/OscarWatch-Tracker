@@ -9570,4 +9570,7 @@ LOS: {2}
   <data name="Sstv.Tx.Block.UplinkHoldFailed">
     <value>Рация не смогла переключиться на аплинк.</value>
   </data>
+  <data name="Sstv.Tx.LogQso.Tip">
+    <value>Открывает аппаратный журнал с этим позывным, вашим RSV и режимом SSTV. Сначала введите позывной корреспондента.</value>
+  </data>
 </root>

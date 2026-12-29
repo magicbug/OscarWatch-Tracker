@@ -16,6 +16,8 @@ public sealed class SstvTxEnvironment(IServiceProvider services)
 
     public ISstvTxAudio CreateAudio() => new SstvTxAudio();
 
+    public QsoLogbookEntryBridge? Logbook => services.GetService<QsoLogbookEntryBridge>();
+
     public bool OthersTransmitting() =>
         TransmitActivity.TestRunning || services.GetService<MainViewModel>()?.OtherThanSstvTransmitting() == true;
 

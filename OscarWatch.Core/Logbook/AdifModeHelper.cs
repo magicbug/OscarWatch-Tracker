@@ -5,6 +5,9 @@ public static class AdifModeHelper
 {
     public readonly record struct AdifModeExport(string Mode, string? Submode);
 
+    /// <summary>ADIF 3.1 mode for slow-scan television. ADIF defines no submodes for it.</summary>
+    public const string Sstv = "SSTV";
+
     public static AdifModeExport FromOperatingMode(string? mode)
     {
         if (string.IsNullOrWhiteSpace(mode))
@@ -23,6 +26,7 @@ public static class AdifModeHelper
             "FT8" => new("FT8", null),
             "FT4" => new("MFSK", "FT4"),
             "PKT" or "PACKET" => new("PKT", null),
+            Sstv => new(Sstv, null),
             _ => new(upper, null)
         };
     }
@@ -48,6 +52,7 @@ public static class AdifModeHelper
             ("FM", _) => "FM",
             ("CW", _) => "CW",
             ("PKT", _) => "PKT",
+            (Sstv, _) => Sstv,
             (_, { Length: > 0 }) => adifSub,
             _ => adifMode
         };

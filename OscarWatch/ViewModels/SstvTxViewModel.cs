@@ -7,6 +7,7 @@ using OscarWatch.Core.Services;
 using OscarWatch.Core.Sstv;
 using OscarWatch.Core.Sstv.Tx;
 using OscarWatch.Localization;
+using OscarWatch.Services;
 using OscarWatch.Sstv;
 using Serilog;
 
@@ -39,6 +40,7 @@ public sealed partial class SstvTxViewModel : ViewModelBase, IDisposable
     private readonly Func<string?, TimeSpan?> _timeToLos;
     private readonly Func<string> _folder;
     private readonly Func<IReadOnlyList<string>> _ports;
+    private readonly QsoLogbookEntryBridge? _logbook;
     private readonly SstvTxComposer _composer = new();
     private CancellationTokenSource? _loopback;
     private bool _loadingDevices;
@@ -59,8 +61,10 @@ public sealed partial class SstvTxViewModel : ViewModelBase, IDisposable
         SstvTransmitService service,
         Func<string> folder,
         Func<string?, TimeSpan?>? timeToLos = null,
-        Func<IReadOnlyList<string>>? ports = null)
+        Func<IReadOnlyList<string>>? ports = null,
+        QsoLogbookEntryBridge? logbook = null)
     {
+        _logbook = logbook;
         _settings = settings;
         _l = localization;
         _host = host;
@@ -160,7 +164,7 @@ public sealed partial class SstvTxViewModel : ViewModelBase, IDisposable
     private PttMethodOption _selectedPttMethod;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ResetQsoCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ResetQsoCommand), nameof(LogQsoCommand))]
     private string _toCallsign = "";
 
     [ObservableProperty]
@@ -272,6 +276,29 @@ public sealed partial class SstvTxViewModel : ViewModelBase, IDisposable
     {
         ToCallsign = "";
         Report = "595";
+    }
+
+    private bool CanLogQso()
+    {
+        var call = ToCallsign?.Trim() ?? "";
+        return _logbook is not null && call.Length > 0
+            && !string.Equals(call.Split(' ')[0], "CQ", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Open the logbook with this contact filled in. The operator saves it there.</summary>
+    [RelayCommand(CanExecute = nameof(CanLogQso))]
+    private void LogQso()
+    {
+        if (_logbook is null || !CanLogQso())
+            return;
+        var call = ToCallsign.Trim().ToUpperInvariant();
+        var result = _logbook.FillSstv(new SstvQsoDraft(call, Report?.Trim() ?? "", SelectedMode.Name));
+        StatusText = result switch
+        {
+            QsoLogbookFillResult.Filled => _l.Get("Cw.Logbook.FilledCall", call),
+            QsoLogbookFillResult.OpeningLogbook => _l.Get("Cw.Logbook.Opening", call),
+            _ => _l.Get("Cw.Logbook.Editing"),
+        };
     }
 
     partial void OnTxLevelChanged(double value)

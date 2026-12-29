@@ -252,6 +252,78 @@ public class QsoLogbookCorrespondentLookupTests
         Assert.Equal("G4ABC", vm.Call);
     }
 
+    [Theory]
+    [InlineData("LSB", "USB", "SSB", "59")]
+    [InlineData("FM", "FM", "FM", "59")]
+    [InlineData("USB", "USB", "FT4", "+00")]
+    public async Task Sstv_draft_is_logged_as_adif_sstv_for_that_entry_only(string up, string down, string type, string normalReport)
+    {
+        var repo = new FakeLogbookRepository();
+        var tracker = new FakeTracker(new LiveTrackerSnapshot("RS-44", up, down, 145_965_000, 435_640_000, "2m", "70cm", type));
+        using var vm = CreateViewModel(repo, tracker: tracker);
+        await SelectLogbookAsync(vm);
+        var bridge = new OscarWatch.Services.QsoLogbookEntryBridge();
+        bridge.Attach(vm);
+
+        var draft = new OscarWatch.Services.SstvQsoDraft("g4abc", "575", "Robot 36");
+        Assert.Equal(OscarWatch.Services.QsoLogbookFillResult.Filled, bridge.FillSstv(draft));
+        Assert.Null(repo.LastAdd);
+        Assert.Equal("SSTV", vm.StationMode);
+        Assert.Equal("595", vm.RstRcvd);
+        Assert.Contains("595", vm.RstOptions);
+
+        vm.RstRcvd = "555";
+        bridge.FillSstv(draft);
+        Assert.Equal("555", vm.RstRcvd);
+
+        await vm.CommitQsoCommand.ExecuteAsync(null);
+        var added = repo.LastAdd!;
+        Assert.Equal("SSTV", added.Mode);
+        Assert.Equal("SSTV", added.ModeRx);
+        Assert.Equal("575", added.RstSent);
+        Assert.Equal("555", added.RstRcvd);
+        Assert.Equal("Robot 36", added.Comment);
+        Assert.Equal("RS-44", added.SatName);
+        Assert.Equal(145_965_000, added.FreqHz);
+
+        var adif = OscarWatch.Core.Logbook.AdifExporter.ExportRecord(new QsoLogbook { Id = 1, Name = "Main" }, new QsoRecord
+        {
+            Call = added.Call, QsoUtc = added.QsoUtc, Mode = added.Mode, ModeRx = added.ModeRx,
+            RstSent = added.RstSent, Comment = added.Comment, SatName = added.SatName,
+        });
+        Assert.Contains("<MODE:4>SSTV", adif);
+        Assert.DoesNotContain("SUBMODE", adif);
+        Assert.Contains("<RST_SENT:3>575", adif);
+        Assert.Contains("<COMMENT:8>Robot 36", adif);
+        Assert.Equal("SSTV", OscarWatch.Core.Logbook.AdifModeHelper.ToOperatingMode("SSTV", "ROBOT36"));
+
+        Assert.NotEqual("SSTV", vm.StationMode);
+        Assert.Equal(normalReport, vm.RstSent);
+        vm.Call = "M0XYZ";
+        await vm.CommitQsoCommand.ExecuteAsync(null);
+        Assert.Equal(up, repo.LastAdd!.Mode);
+    }
+
+    [Fact]
+    public async Task Sstv_draft_respects_edits_and_is_dropped_for_another_decoded_call()
+    {
+        using var vm = CreateViewModel(new FakeLogbookRepository());
+        await SelectLogbookAsync(vm);
+        var bridge = new OscarWatch.Services.QsoLogbookEntryBridge();
+        bridge.Attach(vm);
+        var draft = new OscarWatch.Services.SstvQsoDraft("G4ABC", "595", "Robot 36");
+
+        bridge.FillSstv(draft);
+        bridge.Fill("M0XYZ", null);
+        Assert.NotEqual("SSTV", vm.StationMode);
+        Assert.Equal("", vm.Comment);
+
+        vm.SelectedQso = QsoRowViewModel.From(Qso("G0ABC", "Alice", "JO62"), use24Hour: true, LocalizationService.Instance);
+        vm.BeginEditSelectedQsoCommand.Execute(null);
+        Assert.Equal(OscarWatch.Services.QsoLogbookFillResult.BusyEditing, bridge.FillSstv(draft));
+        Assert.Equal("G0ABC", vm.Call);
+    }
+
     [Fact]
     public async Task Manual_utc_entry_logs_custom_timestamp_keeps_manual_mode_and_skips_auto_status_report()
     {

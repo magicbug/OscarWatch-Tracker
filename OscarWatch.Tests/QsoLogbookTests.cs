@@ -360,6 +360,7 @@ public class AdifExporterTests
     [InlineData("FT4", "MFSK", "FT4")]
     [InlineData("DATA-USB", "SSB", "USB")]
     [InlineData("DV", "DIGITALVOICE", "DSTAR")]
+    [InlineData("sstv", "SSTV", null)]
     public void AdifModeHelper_maps_operating_modes(string source, string mode, string? submode)
     {
         var mapped = AdifModeHelper.FromOperatingMode(source);

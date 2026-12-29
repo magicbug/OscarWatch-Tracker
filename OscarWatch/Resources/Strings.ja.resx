@@ -9570,4 +9570,7 @@ LOS: {2} UTC
   <data name="Sstv.Tx.Block.UplinkHoldFailed">
     <value>無線機をアップリンクに切り替えられませんでした。</value>
   </data>
+  <data name="Sstv.Tx.LogQso.Tip">
+    <value>このコールサイン、送信したRSV、SSTVモードを入力した状態でログブックを開きます。先に相手局のコールサインを入力してください。</value>
+  </data>
 </root>

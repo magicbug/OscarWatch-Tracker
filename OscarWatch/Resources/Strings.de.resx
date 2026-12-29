@@ -9570,4 +9570,7 @@ Aktuell: {1} ({2})</value>
   <data name="Sstv.Tx.Block.UplinkHoldFailed">
     <value>Das Funkgerät konnte nicht auf den Uplink umschalten.</value>
   </data>
+  <data name="Sstv.Tx.LogQso.Tip">
+    <value>Öffnet das Logbuch mit diesem Rufzeichen, Ihrem RSV und dem SSTV-Modus. Geben Sie zuerst das Rufzeichen der Gegenstation ein.</value>
+  </data>
 </root>

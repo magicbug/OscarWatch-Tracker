@@ -9570,4 +9570,7 @@ LOS: {2}
   <data name="Sstv.Tx.Block.UplinkHoldFailed">
     <value>วิทยุสลับไปที่อัปลิงก์ไม่ได้</value>
   </data>
+  <data name="Sstv.Tx.LogQso.Tip">
+    <value>เปิดสมุดบันทึกพร้อมกรอกสัญญาณเรียกขานนี้ ค่า RSV ของคุณ และโหมด SSTV ให้ป้อนสัญญาณเรียกขานของสถานีคู่ติดต่อก่อน</value>
+  </data>
 </root>

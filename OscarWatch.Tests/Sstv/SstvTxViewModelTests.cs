@@ -20,6 +20,7 @@ public sealed class SstvTxViewModelTests : IDisposable
     private readonly SettingsService _settings;
     private readonly SstvTxViewModel _vm;
     private TimeSpan? _left;
+    private readonly OscarWatch.Services.QsoLogbookEntryBridge _logbook = new();
 
     public SstvTxViewModelTests()
     {
@@ -36,7 +37,31 @@ public sealed class SstvTxViewModelTests : IDisposable
     }
 
     private SstvTxViewModel Create() =>
-        new(_settings, LocalizationService.Instance, _host, new SstvTransmitService(_rig, _audio, _host), () => _dir, _ => _left);
+        new(_settings, LocalizationService.Instance, _host, new SstvTransmitService(_rig, _audio, _host), () => _dir, _ => _left, logbook: _logbook);
+
+    [Fact]
+    public void Log_qso_needs_a_callsign_and_opens_the_logbook_with_the_contact()
+    {
+        var opened = 0;
+        _logbook.OpenLogbookRequested += (_, _) => opened++;
+        Assert.False(_vm.LogQsoCommand.CanExecute(null));
+        _vm.ToCallsign = "cq cq";
+        Assert.False(_vm.LogQsoCommand.CanExecute(null));
+
+        _vm.ToCallsign = " g4abc ";
+        _vm.Report = "575";
+        Assert.True(_vm.LogQsoCommand.CanExecute(null));
+        _vm.LogQsoCommand.Execute(null);
+
+        Assert.Equal(1, opened);
+        Assert.Contains("G4ABC", _vm.StatusText);
+        using var logbook = QsoLogbookCorrespondentLookupTests.CreateViewModel();
+        _logbook.Attach(logbook);
+        Assert.Equal("G4ABC", logbook.Call);
+        Assert.Equal("575", logbook.RstSent);
+        Assert.Equal("SSTV", logbook.StationMode);
+        Assert.Equal(_vm.SelectedMode.Name, logbook.Comment);
+    }
 
     public void Dispose()
     {

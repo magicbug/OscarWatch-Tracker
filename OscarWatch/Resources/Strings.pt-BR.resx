@@ -9570,4 +9570,7 @@ Mais recente: {1} ({2})</value>
   <data name="Sstv.Tx.Block.UplinkHoldFailed">
     <value>O rádio não conseguiu mudar para o uplink.</value>
   </data>
+  <data name="Sstv.Tx.LogQso.Tip">
+    <value>Abre o log com este indicativo, seu RSV e o modo SSTV preenchidos. Informe primeiro o indicativo da outra estação.</value>
+  </data>
 </root>

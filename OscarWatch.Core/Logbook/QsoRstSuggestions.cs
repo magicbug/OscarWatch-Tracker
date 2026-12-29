@@ -9,6 +9,17 @@ public static class QsoRstSuggestions
     public static IReadOnlyList<string> VoiceOptions { get; } =
         ["59", "599", "55", "559", "57", "579", "53", "539"];
 
+    /// <summary>Readability, strength and video reports for SSTV.</summary>
+    public static IReadOnlyList<string> SstvOptions { get; } =
+        ["595", "594", "593", "585", "575", "565", "555", "545", "535"];
+
+    public static IReadOnlyList<string> OptionsFor(string? mode, string? modeType)
+    {
+        if (UsesSnr(mode, modeType))
+            return SnrOptions;
+        return NormalizeToken(mode) == AdifModeHelper.Sstv ? SstvOptions : VoiceOptions;
+    }
+
     public static IReadOnlyList<string> SnrOptions { get; } = BuildSnrOptions();
 
     public static bool UsesSnr(string? mode, string? modeType) =>
@@ -25,6 +36,9 @@ public static class QsoRstSuggestions
 
         if (NormalizeToken(mode).Length == 0)
             return null;
+
+        if (NormalizeToken(mode) == AdifModeHelper.Sstv)
+            return "595";
 
         return UsesToneReport(mode) || UsesToneReport(modeType) ? "599" : "59";
     }

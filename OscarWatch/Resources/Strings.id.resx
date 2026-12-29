@@ -9570,4 +9570,7 @@ Terbaru: {1} ({2})</value>
   <data name="Sstv.Tx.Block.UplinkHoldFailed">
     <value>Radio tidak dapat beralih ke uplink.</value>
   </data>
+  <data name="Sstv.Tx.LogQso.Tip">
+    <value>Buka logbook dengan callsign ini, RSV Anda, dan mode SSTV yang sudah terisi. Masukkan callsign stasiun lawan terlebih dahulu.</value>
+  </data>
 </root>

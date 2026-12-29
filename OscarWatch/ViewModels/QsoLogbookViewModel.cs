@@ -48,6 +48,9 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
     /// <summary>Call the decoded locator belongs to, or null when it arrived before any call.</summary>
     private string? _decodedGridCall;
 
+    // While true the new entry is logged as SSTV, whatever mode the radio is in.
+    private bool _sstvEntry;
+
     public QsoLogbookViewModel(
         IQsoLogbookRepository repository,
         IActiveLogbookService activeLogbook,
@@ -450,6 +453,10 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         var newGrid = string.IsNullOrWhiteSpace(grid) ? null : MaidenheadLocator.UppercaseGridEntry(grid.Trim());
         var currentCall = string.IsNullOrWhiteSpace(Call) ? null : Call.Trim().ToUpperInvariant();
 
+        // A decoded call for someone else starts a different contact.
+        if (_sstvEntry && newCall is not null && !string.Equals(newCall, currentCall, StringComparison.Ordinal))
+            ClearEntryForm();
+
         if (newGrid is not null)
         {
             _decodedGrid = newGrid;
@@ -469,6 +476,42 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         if (_decodedGrid is { } pinned)
             Grid = pinned;
         return true;
+    }
+
+    /// <summary>
+    /// Prepare an SSTV contact in the entry form. Nothing is logged until the operator saves.
+    /// The satellite, frequencies and time come from tracking as usual. Refused while editing.
+    /// </summary>
+    public bool FillFromSstv(OscarWatch.Services.SstvQsoDraft draft)
+    {
+        if (IsEditingQso)
+            return false;
+
+        var call = draft.Call.Trim().ToUpperInvariant();
+        var sameContact = _sstvEntry && string.Equals(Call.Trim(), call, StringComparison.OrdinalIgnoreCase);
+        if (!sameContact)
+        {
+            ClearEntryForm();
+            _sstvEntry = true;
+            RefreshStationPanel();
+            Call = call;
+            RstRcvd = QsoRstSuggestions.DefaultReport(AdifModeHelper.Sstv, null) ?? "595";
+        }
+
+        RstSent = draft.ReportSent.Trim();
+        Comment = draft.SstvMode.Trim();
+        CommitQsoCommand.NotifyCanExecuteChanged();
+        return true;
+    }
+
+    private void EndSstvEntry()
+    {
+        if (!_sstvEntry)
+            return;
+
+        _sstvEntry = false;
+        _lastRstModeKey = null;
+        RefreshStationPanel();
     }
 
     public async Task ApplyCloudlogSettingsAsync(QsoLogbookCloudlogSettingsRequest request)
@@ -543,6 +586,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         if (SelectedQso is null)
             return;
 
+        EndSstvEntry();
         _editingSource = SelectedQso.Record;
         IsEditingQso = true;
         LoadEntryFromRecord(_editingSource);
@@ -640,8 +684,8 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
             Name = Name,
             Comment = Comment,
             SatName = snapshot.SatelliteName,
-            Mode = snapshot.Mode,
-            ModeRx = snapshot.ModeRx,
+            Mode = _sstvEntry ? AdifModeHelper.Sstv : snapshot.Mode,
+            ModeRx = _sstvEntry ? AdifModeHelper.Sstv : snapshot.ModeRx,
             FreqHz = snapshot.UplinkHz,
             FreqRxHz = snapshot.DownlinkHz,
             Band = snapshot.Band,
@@ -837,6 +881,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         DxccPreviouslyWorked = null;
         GridIsValid = null;
         _suppressCallLookup = false;
+        EndSstvEntry();
     }
 
     private void LoadEntryFromRecord(QsoRecord record)
@@ -1761,7 +1806,9 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         var snapshot = _tracker.GetCurrent();
         StationAvailable = snapshot.IsAvailable;
         StationSatellite = snapshot.IsAvailable ? snapshot.SatelliteName : "—";
-        StationMode = snapshot.IsAvailable && !string.IsNullOrWhiteSpace(snapshot.Mode)
+        StationMode = _sstvEntry
+            ? AdifModeHelper.Sstv
+            : snapshot.IsAvailable && !string.IsNullOrWhiteSpace(snapshot.Mode)
             ? FormatMode(snapshot)
             : "—";
         StationFrequencies = snapshot.IsAvailable ? snapshot.FrequencySummary : "—";
@@ -1778,15 +1825,17 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         if (IsEditingQso)
             return;
 
-        var key = QsoRstSuggestions.ModeKey(snapshot.Mode, snapshot.ModeType);
+        var mode = _sstvEntry ? AdifModeHelper.Sstv : snapshot.Mode;
+        var modeType = _sstvEntry ? "" : snapshot.ModeType;
+        var key = QsoRstSuggestions.ModeKey(mode, modeType);
         if (string.Equals(key, _lastRstModeKey, StringComparison.Ordinal))
             return;
 
         _lastRstModeKey = key;
-        _snrRst = QsoRstSuggestions.UsesSnr(snapshot.Mode, snapshot.ModeType);
-        SetRstOptions(_snrRst ? QsoRstSuggestions.SnrOptions : QsoRstSuggestions.VoiceOptions);
+        _snrRst = QsoRstSuggestions.UsesSnr(mode, modeType);
+        SetRstOptions(QsoRstSuggestions.OptionsFor(mode, modeType));
 
-        var report = QsoRstSuggestions.DefaultReport(snapshot.Mode, snapshot.ModeType);
+        var report = QsoRstSuggestions.DefaultReport(mode, modeType);
         if (report is null)
             return;
 
@@ -1798,7 +1847,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
     {
         var (uplink, downlink) = QsoModeText.Split(EditMode);
         _snrRst = QsoRstSuggestions.UsesSnr(uplink, downlink);
-        SetRstOptions(_snrRst ? QsoRstSuggestions.SnrOptions : QsoRstSuggestions.VoiceOptions);
+        SetRstOptions(QsoRstSuggestions.OptionsFor(uplink, downlink));
     }
 
     private void RestoreStationRstOptions()
@@ -1806,7 +1855,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         var snapshot = _tracker.GetCurrent();
         _lastRstModeKey = QsoRstSuggestions.ModeKey(snapshot.Mode, snapshot.ModeType);
         _snrRst = QsoRstSuggestions.UsesSnr(snapshot.Mode, snapshot.ModeType);
-        SetRstOptions(_snrRst ? QsoRstSuggestions.SnrOptions : QsoRstSuggestions.VoiceOptions);
+        SetRstOptions(QsoRstSuggestions.OptionsFor(snapshot.Mode, snapshot.ModeType));
     }
 
     private string CurrentDefaultReport()
