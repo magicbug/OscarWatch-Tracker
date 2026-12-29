@@ -3768,6 +3768,12 @@ LOS: {2}
   <data name="Settings.Radio.FrequencyPanelPttNote">
     <value>Показывает кнопку PTT на панели частот, если радиоканал вверх можно включить на передачу по CAT. По умолчанию выключено. Кнопка остаётся на этом ПК.</value>
   </data>
+  <data name="Settings.Radio.FrequencyPanelPttTimeout">
+    <value>Тайм-аут PTT (секунды)</value>
+  </data>
+  <data name="Settings.Radio.FrequencyPanelPttTimeoutNote">
+    <value>Снимает передачу, если PTT удерживается столько времени. По умолчанию 180 секунд (3 минуты). От 10 до 600 секунд.</value>
+  </data>
   <data name="Settings.Radio.UplinkResume">
     <value>Пауза CAT аплинка после диска (мс)</value>
   </data>
@@ -7921,7 +7927,7 @@ LOS: {2}
     <value>TX</value>
   </data>
   <data name="Freq.PttToolTip">
-    <value>Включить передачу на радиолинии вверх. Нажмите ещё раз, чтобы вернуться на приём. Через 3 минуты передача снимается сама.</value>
+    <value>Включить передачу на радиолинии вверх. Нажмите ещё раз, чтобы вернуться на приём. Через {0} секунд передача снимается сама.</value>
   </data>
   <data name="Freq.PttOnToolTip">
     <value>Радиостанция передаёт. Нажмите, чтобы вернуться на приём.</value>

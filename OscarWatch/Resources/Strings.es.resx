@@ -3768,6 +3768,12 @@ Las frecuencias mostradas son órdenes, no lecturas. El seguimiento puede sobres
   <data name="Settings.Radio.FrequencyPanelPttNote">
     <value>Muestra un botón PTT en el panel de frecuencias cuando la radio de subida se puede poner en transmisión por CAT. Desactivado por defecto. El botón se queda en este PC.</value>
   </data>
+  <data name="Settings.Radio.FrequencyPanelPttTimeout">
+    <value>Tiempo de espera de PTT (segundos)</value>
+  </data>
+  <data name="Settings.Radio.FrequencyPanelPttTimeoutNote">
+    <value>Suelta la radio si PTT permanece activo este tiempo. Predeterminado 180 segundos (3 minutos). De 10 a 600 segundos.</value>
+  </data>
   <data name="Settings.Radio.UplinkResume">
     <value>Espera CAT de subida tras el dial (ms)</value>
   </data>
@@ -7921,7 +7927,7 @@ Está utilizando la versión {0}.
     <value>TX</value>
   </data>
   <data name="Freq.PttToolTip">
-    <value>Ponga en transmisión la radio de subida. Pulse de nuevo para volver a recepción. Se suelta sola a los 3 minutos.</value>
+    <value>Ponga en transmisión la radio de subida. Pulse de nuevo para volver a recepción. Se suelta sola a los {0} segundos.</value>
   </data>
   <data name="Freq.PttOnToolTip">
     <value>La radio está transmitiendo. Pulse para volver a recepción.</value>

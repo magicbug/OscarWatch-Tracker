@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using OscarWatch.Core.Radio;
 
 namespace OscarWatch.Core.Models;
 
@@ -273,6 +274,12 @@ public sealed class RigSettings
     public bool FrequencyPanelPttEnabled { get; set; }
 
     /// <summary>
+    /// Seconds frequency-panel PTT may stay keyed before OscarWatch unkeys.
+    /// 0 means the default 180 seconds. Used when <see cref="FrequencyPanelPttEnabled"/> is on.
+    /// </summary>
+    public int FrequencyPanelPttTimeoutSeconds { get; set; } = FrequencyPanelPttTimeout.DefaultSeconds;
+
+    /// <summary>
     /// Lead time in ms (0 = automatic: half CAT delay, capped internally).
     /// Does not change CAT pacing delay.
     /// </summary>
@@ -420,6 +427,7 @@ public sealed class RigSettings
         DopplerPassLogEnabled = DopplerPassLogEnabled,
         PassbandOnScreenTuneEnabled = PassbandOnScreenTuneEnabled,
         FrequencyPanelPttEnabled = FrequencyPanelPttEnabled,
+        FrequencyPanelPttTimeoutSeconds = FrequencyPanelPttTimeoutSeconds,
         DopplerCatLeadMs = DopplerCatLeadMs,
         DopplerCatLeadGainPercent = DopplerCatLeadGainPercent,
         CatUpdatesPaused = CatUpdatesPaused,

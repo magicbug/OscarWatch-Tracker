@@ -3140,7 +3140,7 @@ Continue?</value>
     <value>TX</value>
   </data>
   <data name="Freq.PttToolTip">
-    <value>Key the uplink radio. Press again to unkey. Unkeys by itself after 3 minutes.</value>
+    <value>Key the uplink radio. Press again to unkey. Unkeys by itself after {0} seconds.</value>
   </data>
   <data name="Freq.PttOnToolTip">
     <value>The radio is transmitting. Press to unkey.</value>
@@ -3857,6 +3857,12 @@ Displayed frequencies are commands, not readings. Tracking can overwrite manual 
   </data>
   <data name="Settings.Radio.FrequencyPanelPttNote">
     <value>Shows a PTT button on the frequency panel when the uplink radio can be keyed over CAT. Off by default. The button stays on this PC.</value>
+  </data>
+  <data name="Settings.Radio.FrequencyPanelPttTimeout">
+    <value>PTT timeout (seconds)</value>
+  </data>
+  <data name="Settings.Radio.FrequencyPanelPttTimeoutNote">
+    <value>Unkeys the radio if PTT stays on this long. Default 180 seconds (3 minutes). From 10 to 600 seconds.</value>
   </data>
   <data name="Settings.Radio.UplinkResume">
     <value>Uplink CAT wait after dial (ms)</value>

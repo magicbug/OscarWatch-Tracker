@@ -1103,7 +1103,7 @@ These commands change the same controls as the shack frequency panel. They need 
 
 `setMoonMode` halts transmit before changing mode. Moon RX and TX offsets use the same `setOffset`, `nudgeOffset`, and `setOffsetLeg` commands while Track Moon is on. Moon offsets are stored with the band, so `storeOffset` is only for satellite offsets.
 
-`setPtt` needs control. It returns `unavailable` when frequency-panel PTT is not offered, and `blocked` while FT4/FT8, Terminal, or CW is transmitting. The phone does not talk CAT. The shack keys the radio. Halt unkeys frequency-panel PTT, even from a watcher. If the controlling phone disconnects after it keyed panel PTT, the shack unkeys. The 3 minute panel PTT watchdog still applies.
+`setPtt` needs control. It returns `unavailable` when frequency-panel PTT is not offered, and `blocked` while FT4/FT8, Terminal, or CW is transmitting. The phone does not talk CAT. The shack keys the radio. Halt unkeys frequency-panel PTT, even from a watcher. If the controlling phone disconnects after it keyed panel PTT, the shack unkeys. The panel PTT timeout still applies (default 180 seconds).
 
 ### setPtt
 
@@ -1405,7 +1405,7 @@ Waterfall rows are about 5 a second. Terminal packet waterfall rows are also abo
 - Halt also unkeys frequency-panel PTT, even from a watcher.
 - If the controlling client disconnects after Remote Link keyed frequency-panel PTT, the shack unkeys.
 - Turning Remote Link off unkeys frequency-panel PTT that Remote Link keyed.
-- Frequency-panel PTT keeps its 3 minute watchdog.
+- Frequency-panel PTT keeps its timeout (default 180 seconds, set in Settings → Radio).
 - If the controlling client disconnects, or Remote Link is turned off, OscarWatch unkeys Terminal only when Remote Link started that Terminal transmit.
 - If the controlling client disconnects after Remote Link started a CW send or alignment, OscarWatch stops that CW transmit.
 - Closing the desktop Terminal window does not stop a Terminal session that Remote Link is holding. The last Remote Link client, or turning Remote Link off, releases that hold. If the desktop window is closed, Terminal then stops.

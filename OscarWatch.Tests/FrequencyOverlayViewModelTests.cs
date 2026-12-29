@@ -1233,6 +1233,7 @@ public class FrequencyOverlayViewModelTests
     [Fact]
     public void Ptt_button_shows_only_when_the_radio_can_key_and_changes_text_when_keyed()
     {
+        using var _ = TestUiCulture.Apply(LocalizationCulture.DefaultLanguage);
         var settings = new TestSettingsService();
         var vm = CreateRs44ViewModel(settings);
         Assert.False(vm.ShowPttButton);
@@ -1242,8 +1243,10 @@ public class FrequencyOverlayViewModelTests
         Assert.False(vm.ShowPttButton);
 
         settings.Current.Rig.FrequencyPanelPttEnabled = true;
+        settings.Current.Rig.FrequencyPanelPttTimeoutSeconds = 45;
         vm.ReloadLayoutFromSettings();
         Assert.True(vm.ShowPttButton);
+        Assert.Contains("45 seconds", vm.PttToolTip, StringComparison.Ordinal);
 
         bool? requested = null;
         vm.PttRequested += (_, key) => requested = key;

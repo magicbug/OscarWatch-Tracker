@@ -1442,6 +1442,18 @@
                        FontSize="11"
                        TextWrapping="Wrap"
                        Text="{loc:Localize Key=Settings.Radio.FrequencyPanelPttNote}" />
+            <StackPanel Spacing="6"
+                        Margin="20,4,0,0"
+                        IsVisible="{Binding RigFrequencyPanelPttEnabled}">
+              <TextBlock Text="{loc:Localize Key=Settings.Radio.FrequencyPanelPttTimeout}" />
+              <NumericUpDown Value="{Binding RigFrequencyPanelPttTimeoutSeconds, Mode=TwoWay}"
+                             Minimum="10" Maximum="600"
+                             Increment="5" FormatString="F0" />
+              <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                         FontSize="11"
+                         TextWrapping="Wrap"
+                         Text="{loc:Localize Key=Settings.Radio.FrequencyPanelPttTimeoutNote}" />
+            </StackPanel>
             <TextBlock Text="{loc:Localize Key=Settings.Radio.UplinkResume}" Margin="0,8,0,0" />
             <NumericUpDown Value="{Binding RigInteractiveUplinkResumeMs, Mode=TwoWay}"
                            Minimum="500" Maximum="10000"

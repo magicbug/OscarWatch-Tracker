@@ -3768,6 +3768,12 @@ Frekuensi yang ditampilkan adalah perintah, bukan hasil pembacaan. Pelacakan dap
   <data name="Settings.Radio.FrequencyPanelPttNote">
     <value>Menampilkan tombol PTT di panel frekuensi jika radio uplink dapat dikunci lewat CAT. Nonaktif secara bawaan. Tombol tetap di PC ini.</value>
   </data>
+  <data name="Settings.Radio.FrequencyPanelPttTimeout">
+    <value>Batas waktu PTT (detik)</value>
+  </data>
+  <data name="Settings.Radio.FrequencyPanelPttTimeoutNote">
+    <value>Melepas radio jika PTT tetap aktif selama ini. Bawaan 180 detik (3 menit). Dari 10 hingga 600 detik.</value>
+  </data>
   <data name="Settings.Radio.UplinkResume">
     <value>Tunggu CAT uplink setelah dial (ms)</value>
   </data>
@@ -7921,7 +7927,7 @@ Terbaru: {1} ({2})</value>
     <value>TX</value>
   </data>
   <data name="Freq.PttToolTip">
-    <value>Kunci radio uplink. Tekan lagi untuk melepas. Lepas sendiri setelah 3 menit.</value>
+    <value>Kunci radio uplink. Tekan lagi untuk melepas. Lepas sendiri setelah {0} detik.</value>
   </data>
   <data name="Freq.PttOnToolTip">
     <value>Radio sedang memancar. Tekan untuk melepas.</value>

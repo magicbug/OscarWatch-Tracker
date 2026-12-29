@@ -3768,6 +3768,12 @@
   <data name="Settings.Radio.FrequencyPanelPttNote">
     <value>当上行电台可通过 CAT 发射时，在频率面板上显示 PTT 按钮。默认关闭。该按钮留在这台电脑上。</value>
   </data>
+  <data name="Settings.Radio.FrequencyPanelPttTimeout">
+    <value>PTT 超时（秒）</value>
+  </data>
+  <data name="Settings.Radio.FrequencyPanelPttTimeoutNote">
+    <value>若 PTT 持续这么久，则让电台恢复接收。默认 180 秒（3 分钟）。范围为 10 到 600 秒。</value>
+  </data>
   <data name="Settings.Radio.UplinkResume">
     <value>旋钮停止后上行 CAT 等待（毫秒）</value>
   </data>
@@ -7921,7 +7927,7 @@
     <value>TX</value>
   </data>
   <data name="Freq.PttToolTip">
-    <value>使上行电台发射。再按一次恢复接收。3 分钟后会自动恢复接收。</value>
+    <value>使上行电台发射。再按一次恢复接收。{0} 秒后会自动恢复接收。</value>
   </data>
   <data name="Freq.PttOnToolTip">
     <value>电台正在发射。按下以恢复接收。</value>

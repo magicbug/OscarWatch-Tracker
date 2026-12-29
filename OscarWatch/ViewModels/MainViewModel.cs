@@ -53,7 +53,6 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     private PttSessionMarker? _frequencyPanelPttMarker;
     private DateTime _frequencyPanelPttKeyedAtUtc;
     private string? _frequencyPanelPttContext;
-    private static readonly TimeSpan FrequencyPanelPttWatchdog = TimeSpan.FromMinutes(3);
     private static readonly TimeSpan FrequencyPanelSameBandHold = TimeSpan.FromSeconds(4);
     private readonly IGpsService _gps;
     private readonly ICloudlogRadioSyncService _cloudlog;
@@ -2668,15 +2667,16 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
 
         if (Frequencies.IsPttKeyed)
         {
+            var timeout = FrequencyPanelPttTimeout.Resolve(_settings.Current.Rig.FrequencyPanelPttTimeoutSeconds);
             var expired = _frequencyPanelPttKeyedAtUtc != default
-                && DateTime.UtcNow - _frequencyPanelPttKeyedAtUtc >= FrequencyPanelPttWatchdog;
+                && DateTime.UtcNow - _frequencyPanelPttKeyedAtUtc >= timeout;
             var contextChanged = !string.Equals(_frequencyPanelPttContext, FrequencyPanelPttContext(), StringComparison.Ordinal);
             var offered = available
                 && (Frequencies.IsMoonMode || (Frequencies.HasTransponderData && !Frequencies.IsBeaconOnly));
             if (!offered || blocked || expired || contextChanged)
             {
                 if (expired)
-                    Log.Warning("Frequency panel PTT watchdog unkeyed the radio after {Seconds} s", FrequencyPanelPttWatchdog.TotalSeconds);
+                    Log.Warning("Frequency panel PTT watchdog unkeyed the radio after {Seconds} s", timeout.TotalSeconds);
                 ReleaseFrequencyPanelPtt();
             }
             else if (_rig.RequiresSameBandTransmitHold)

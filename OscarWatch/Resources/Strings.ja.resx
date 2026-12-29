@@ -2079,6 +2079,12 @@ LOS: {2} UTC
   <data name="Settings.Radio.FrequencyPanelPttNote">
     <value>アップリンク無線機を CAT で送信できるとき、周波数パネルに PTT ボタンを表示します。既定ではオフ。ボタンはこの PC に残ります。</value>
   </data>
+  <data name="Settings.Radio.FrequencyPanelPttTimeout">
+    <value>PTT タイムアウト（秒）</value>
+  </data>
+  <data name="Settings.Radio.FrequencyPanelPttTimeoutNote">
+    <value>この時間 PTT が続いたら無線機を受信に戻します。既定は 180 秒（3 分）。10 秒から 600 秒まで。</value>
+  </data>
   <data name="Settings.Radio.UplinkResume">
     <value>ダイヤル後のアップリンクCAT待ち（ms）</value>
   </data>
@@ -7921,7 +7927,7 @@ LOS: {2} UTC
     <value>TX</value>
   </data>
   <data name="Freq.PttToolTip">
-    <value>アップリンク無線機を送信にします。もう一度押すと受信に戻ります。3 分後に自動で受信に戻ります。</value>
+    <value>アップリンク無線機を送信にします。もう一度押すと受信に戻ります。{0} 秒後に自動で受信に戻ります。</value>
   </data>
   <data name="Freq.PttOnToolTip">
     <value>無線機は送信中です。押すと受信に戻ります。</value>

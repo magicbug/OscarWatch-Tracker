@@ -3768,6 +3768,12 @@ Die Anzeige zeigt Sollwerte, keine ausgelesenen Frequenzen. Die Nachführung kan
   <data name="Settings.Radio.FrequencyPanelPttNote">
     <value>Zeigt eine PTT-Taste im Frequenzfeld, wenn das Uplink-Funkgerät per CAT getastet werden kann. Standardmäßig aus. Die Taste bleibt auf diesem PC.</value>
   </data>
+  <data name="Settings.Radio.FrequencyPanelPttTimeout">
+    <value>PTT-Zeitüberschreitung (Sekunden)</value>
+  </data>
+  <data name="Settings.Radio.FrequencyPanelPttTimeoutNote">
+    <value>Enttastet das Funkgerät, wenn PTT so lange gehalten wird. Standard 180 Sekunden (3 Minuten). Von 10 bis 600 Sekunden.</value>
+  </data>
   <data name="Settings.Radio.UplinkResume">
     <value>Uplink-CAT-Wartezeit nach VFO (ms)</value>
   </data>
@@ -7921,7 +7927,7 @@ Aktuell: {1} ({2})</value>
     <value>TX</value>
   </data>
   <data name="Freq.PttToolTip">
-    <value>Uplink-Funkgerät tasten. Erneut drücken zum Enttasten. Nach 3 Minuten wird selbstständig enttastet.</value>
+    <value>Uplink-Funkgerät tasten. Erneut drücken zum Enttasten. Nach {0} Sekunden wird selbstständig enttastet.</value>
   </data>
   <data name="Freq.PttOnToolTip">
     <value>Das Funkgerät sendet. Drücken zum Enttasten.</value>

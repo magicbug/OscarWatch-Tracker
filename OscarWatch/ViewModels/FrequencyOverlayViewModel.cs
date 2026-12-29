@@ -440,7 +440,7 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
             ? _l.Get("Freq.PttBusyToolTip")
             : IsPttKeyed
                 ? _l.Get("Freq.PttOnToolTip")
-                : _l.Get("Freq.PttToolTip");
+                : _l.Get("Freq.PttToolTip", FrequencyPanelPttTimeout.ResolveSeconds(_settings.Current.Rig.FrequencyPanelPttTimeoutSeconds));
 
     public void SetPttAvailability(bool available, bool blocked)
     {
@@ -834,6 +834,7 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowPassbandTuneControls));
         OnPropertyChanged(nameof(CanUseRemotePtt));
         OnPropertyChanged(nameof(ShowPttButton));
+        OnPropertyChanged(nameof(PttToolTip));
         var previousStrategy = DopplerStrategy;
         ApplyDopplerStrategyForSelectedMode();
         if (DopplerStrategy != previousStrategy)

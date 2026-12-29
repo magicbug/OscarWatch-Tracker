@@ -3768,6 +3768,12 @@ LOS: {2}
   <data name="Settings.Radio.FrequencyPanelPttNote">
     <value>แสดงปุ่ม PTT บนแผงความถี่เมื่อวิทยุอัปลิงก์คีย์ผ่าน CAT ได้ ปิดอยู่โดยค่าเริ่มต้น ปุ่มอยู่บนพีซีนี้</value>
   </data>
+  <data name="Settings.Radio.FrequencyPanelPttTimeout">
+    <value>หมดเวลา PTT (วินาที)</value>
+  </data>
+  <data name="Settings.Radio.FrequencyPanelPttTimeoutNote">
+    <value>ปล่อยวิทยุหาก PTT ค้างไว้นานเท่านี้ ค่าเริ่มต้น 180 วินาที (3 นาที) ตั้งแต่ 10 ถึง 600 วินาที</value>
+  </data>
   <data name="Settings.Radio.UplinkResume">
     <value>รอ CAT อัปลิงก์หลังหมุนลูกบิด (ms)</value>
   </data>
@@ -7921,7 +7927,7 @@ LOS: {2}
     <value>TX</value>
   </data>
   <data name="Freq.PttToolTip">
-    <value>คีย์วิทยุอัปลิงก์ กดอีกครั้งเพื่อปล่อย จะปล่อยเองหลัง 3 นาที</value>
+    <value>คีย์วิทยุอัปลิงก์ กดอีกครั้งเพื่อปล่อย จะปล่อยเองหลัง {0} วินาที</value>
   </data>
   <data name="Freq.PttOnToolTip">
     <value>วิทยุกำลังส่ง กดเพื่อปล่อย</value>

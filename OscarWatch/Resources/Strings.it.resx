@@ -3768,6 +3768,12 @@ Le frequenze visualizzate sono comandi, non letture. L’inseguimento può sovra
   <data name="Settings.Radio.FrequencyPanelPttNote">
     <value>Mostra un tasto PTT sul pannello frequenze quando la radio di uplink può essere messa in trasmissione via CAT. Disattivato per impostazione predefinita. Il tasto resta su questo PC.</value>
   </data>
+  <data name="Settings.Radio.FrequencyPanelPttTimeout">
+    <value>Timeout PTT (secondi)</value>
+  </data>
+  <data name="Settings.Radio.FrequencyPanelPttTimeoutNote">
+    <value>Rilascia la radio se il PTT resta attivo per questo tempo. Predefinito 180 secondi (3 minuti). Da 10 a 600 secondi.</value>
+  </data>
   <data name="Settings.Radio.UplinkResume">
     <value>Attesa CAT uplink dopo la manopola (ms)</value>
   </data>
@@ -7921,7 +7927,7 @@ Ultima versione: {1} ({2})</value>
     <value>TX</value>
   </data>
   <data name="Freq.PttToolTip">
-    <value>Metti in trasmissione la radio di uplink. Premi di nuovo per tornare in ricezione. Si rilascia da sola dopo 3 minuti.</value>
+    <value>Metti in trasmissione la radio di uplink. Premi di nuovo per tornare in ricezione. Si rilascia da sola dopo {0} secondi.</value>
   </data>
   <data name="Freq.PttOnToolTip">
     <value>La radio sta trasmettendo. Premi per tornare in ricezione.</value>

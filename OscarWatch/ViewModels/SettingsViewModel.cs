@@ -499,6 +499,9 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     private bool _rigFrequencyPanelPttEnabled;
 
     [ObservableProperty]
+    private int _rigFrequencyPanelPttTimeoutSeconds = FrequencyPanelPttTimeout.DefaultSeconds;
+
+    [ObservableProperty]
     private int _rigCatDelayMs = 50;
 
     [ObservableProperty]
@@ -1705,6 +1708,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             DopplerPassLogEnabled = RigDopplerPassLogEnabled,
             PassbandOnScreenTuneEnabled = RigPassbandOnScreenTuneEnabled,
             FrequencyPanelPttEnabled = RigFrequencyPanelPttEnabled,
+            FrequencyPanelPttTimeoutSeconds = FrequencyPanelPttTimeout.ResolveSeconds(RigFrequencyPanelPttTimeoutSeconds),
             CatDelayMs = RigCatDelayMs,
             KenwoodHardwareRtsEnabled = RigKenwoodHardwareRtsEnabled,
             KenwoodTraceEnabled = RigKenwoodTraceEnabled,
@@ -2236,6 +2240,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             RigDopplerPassLogEnabled = rig.DopplerPassLogEnabled;
             RigPassbandOnScreenTuneEnabled = rig.PassbandOnScreenTuneEnabled;
             RigFrequencyPanelPttEnabled = rig.FrequencyPanelPttEnabled;
+            RigFrequencyPanelPttTimeoutSeconds = FrequencyPanelPttTimeout.ResolveSeconds(rig.FrequencyPanelPttTimeoutSeconds);
             RigCatDelayMs = rig.CatDelayMs;
             RigKenwoodHardwareRtsEnabled = rig.KenwoodHardwareRtsEnabled;
             RigKenwoodTraceEnabled = rig.KenwoodTraceEnabled;
