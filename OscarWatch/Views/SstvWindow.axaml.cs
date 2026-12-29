@@ -15,6 +15,27 @@ public partial class SstvWindow : Window
         InitializeComponent();
         Opened += OnOpened;
         Closed += OnClosed;
+        Tabs.SelectionChanged += (_, e) =>
+        {
+            if (ReferenceEquals(e.Source, Tabs))
+                EnsureTransmitView();
+        };
+        AddHandler(KeyDownEvent, OnAbortKey, RoutingStrategies.Tunnel);
+    }
+
+    private void EnsureTransmitView()
+    {
+        if (Tabs.SelectedIndex == 1 && TransmitTab.Content is null && DataContext is SstvViewModel vm)
+            TransmitTab.Content = new SstvTxView { DataContext = vm.Tx };
+    }
+
+    private void OnAbortKey(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && DataContext is SstvViewModel { IsTransmitting: true } vm)
+        {
+            vm.Tx.AbortCommand.Execute(null);
+            e.Handled = true;
+        }
     }
 
     private void OnOpened(object? sender, EventArgs e)
@@ -29,6 +50,7 @@ public partial class SstvWindow : Window
         }
 
         vm.OnWindowOpened();
+        EnsureTransmitView();
     }
 
     private void OnClosed(object? sender, EventArgs e)
@@ -102,13 +124,18 @@ public partial class SstvWindow : Window
             vm.AddPostProcessedCopy(item, copyImage, copyPath);
     }
 
-    private async void OnSettingsClick(object? sender, RoutedEventArgs e)
+    private async void OnSettingsClick(object? sender, RoutedEventArgs e) =>
+        await ShowSettingsAsync(transmit: false).ConfigureAwait(true);
+
+    internal async Task ShowSettingsAsync(bool transmit)
     {
         if (DataContext is not SstvViewModel vm)
             return;
 
         vm.RefreshShareAvailability();
         var dialog = new SstvSettingsWindow { DataContext = vm };
+        if (transmit)
+            dialog.ShowTransmitTab();
         await dialog.ShowDialog(this).ConfigureAwait(true);
     }
 

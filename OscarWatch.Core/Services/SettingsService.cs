@@ -458,6 +458,13 @@ public sealed class SettingsService : ISettingsService, IDisposable
         settings.Sstv.InputDeviceId ??= "";
         settings.Sstv.InputDeviceDisplayName ??= "";
         settings.Sstv.ForcedMode ??= "";
+        settings.Sstv.OutputDeviceId ??= "";
+        settings.Sstv.OutputDeviceDisplayName ??= "";
+        settings.Sstv.SeparatePttPort ??= "";
+        settings.Sstv.TxMode ??= nameof(OscarWatch.Core.Sstv.SstvModeId.Robot36);
+        settings.Sstv.TxLevel = OscarWatch.Core.Sstv.SstvSettings.ClampTxLevel(settings.Sstv.TxLevel);
+        if (!Enum.IsDefined(settings.Sstv.Duplex))
+            settings.Sstv.Duplex = OscarWatch.Core.Sstv.SstvDuplexMode.Auto;
         settings.Eme ??= new EmeSettings();
         settings.Eme.Normalise();
         settings.CwDecoder ??= new OscarWatch.Core.CwDecode.CwDecodeSettings();

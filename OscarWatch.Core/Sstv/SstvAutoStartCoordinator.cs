@@ -14,7 +14,8 @@ public readonly record struct SstvAutoStartInput(
     double? ElevationDeg,
     double StartElevationDeg,
     bool ReceiverRunning,
-    bool ReceiverAutoStarted);
+    bool ReceiverAutoStarted,
+    bool Transmitting = false);
 
 /// <summary>
 /// Decides when SSTV listening should start and stop for the focused satellite. Call it at about
@@ -59,6 +60,11 @@ public sealed class SstvAutoStartCoordinator
 
     public SstvAutoStartAction Process(SstvAutoStartInput input)
     {
+        // Hold the state through a transmission, so a rise during it still starts listening afterwards.
+        if (input.Transmitting)
+            return SstvAutoStartAction.None;
+
+
         if (!input.Enabled)
         {
             var stopForDisable = input.ReceiverRunning && input.ReceiverAutoStarted

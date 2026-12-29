@@ -16,7 +16,7 @@ using Serilog;
 
 namespace OscarWatch.ViewModels;
 
-/// <summary>OscarWatch SSTV: receive-only picture decoder window.</summary>
+/// <summary>OscarWatch SSTV: picture decoder and transmitter window.</summary>
 public partial class SstvViewModel : ViewModelBase, IDisposable
 {
     private static readonly ILogger Log = Serilog.Log.ForContext<SstvViewModel>();
@@ -61,8 +61,10 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
         SstvReceiverService receiver,
         SstvPictureUploader shareQueue,
         ISatelliteDatabaseService satelliteDatabase,
-        IKeepAwake keepAwake)
+        IKeepAwake keepAwake,
+        SstvTxEnvironment? txEnvironment = null)
     {
+        _txEnvironment = txEnvironment;
         _settings = settings;
         _keepAwake = new KeepAwakeHold(keepAwake, "OscarWatch SSTV is listening for pictures");
         _satelliteDatabase = satelliteDatabase;
@@ -122,7 +124,7 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
         _receiver.Stopped += OnReceiverStopped;
 
         _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
-        _uiTimer.Tick += (_, _) => RefreshUiTick();
+        _uiTimer.Tick += (_, _) => { RefreshUiTick(); UpdateDownlink(); };
 
         lock (ActiveInstanceLock)
             _activeInstance = new WeakReference<SstvViewModel>(this);
@@ -289,9 +291,9 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
 
     public bool IsSlantTrimEnabled => !AutoSlant;
 
-    public bool CanStart => !IsRunning && !IsBusyLoading;
+    public bool CanStart => !IsRunning && !IsBusyLoading && !IsTransmitting;
 
-    public bool CanDecodeRecording => !IsRunning && !IsBusyLoading;
+    public bool CanDecodeRecording => !IsRunning && !IsBusyLoading && !IsTransmitting;
 
     /// <summary>Folder pictures and session audio are saved into (the default when the setting cannot be used).</summary>
     [ObservableProperty]
@@ -362,11 +364,14 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
         PictureFolder = SstvPaths.ResolveOutputDirectory(OutputFolder).Path;
         RefreshShareAvailability();
         ShowStoppedStatus();
+        _windowOpen = true;
         _uiTimer.Start();
     }
 
     public void OnWindowClosed()
     {
+        _windowOpen = false;
+        _tx?.Close();
         _uiTimer.Stop();
         StopReceiver();
         _fileName = null;
@@ -812,7 +817,7 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
     partial void OnIsRunningChanged(bool value) => UpdateKeepAwake();
 
     private void UpdateKeepAwake() =>
-        _keepAwake.Set(!_disposed && SstvSettings.ShouldKeepAwake(KeepAwakeWhileListening, IsRunning, _receiver.IsDecodingFile));
+        _keepAwake.Set(!_disposed && SstvSettings.ShouldKeepAwake(KeepAwakeWhileListening, IsRunning || IsTransmitting, _receiver.IsDecodingFile));
 
     partial void OnSelectedGalleryItemChanged(SstvGalleryItem? value)
     {
@@ -913,6 +918,8 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
     {
         UpdateDoppler();
         ProcessAutoStartTick();
+        if (_tx is not null && (SelectedTab == 1 || _tx.IsTransmitting))
+            _tx.Tick();
 
         if (!IsRunning)
         {
@@ -996,7 +1003,8 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
             ElevationDeg: elevation,
             StartElevationDeg: startElevation,
             ReceiverRunning: IsRunning,
-            ReceiverAutoStarted: _startedByAuto));
+            ReceiverAutoStarted: _startedByAuto,
+            Transmitting: IsTransmitting || Hardware.TransmitActivity.SstvTransmitting));
 
         switch (action)
         {
@@ -1187,6 +1195,7 @@ public partial class SstvViewModel : ViewModelBase, IDisposable
         try
         {
             _uiTimer.Stop();
+            _tx?.Dispose();
             _receiver.PictureReceived -= OnPictureReceived;
             _receiver.PictureStarted -= OnPictureStarted;
             _receiver.Faulted -= OnReceiverFaulted;

@@ -16,6 +16,7 @@ public enum PttTestBlockReason
     TestToneBusy,
     SeparatePortConflict,
     AlreadyRunning,
+    SstvBusy,
 }
 
 /// <summary>How a <see cref="PttTestSession"/> finished.</summary>
@@ -82,7 +83,8 @@ public sealed class PttTestSession : IDisposable
         bool cwSending,
         bool testToneBusy,
         bool separatePortConflict,
-        bool sessionActive)
+        bool sessionActive,
+        bool sstvTransmitting = false)
     {
         if (sessionActive)
             return PttTestBlockReason.AlreadyRunning;
@@ -94,6 +96,8 @@ public sealed class PttTestSession : IDisposable
             return PttTestBlockReason.Ft4Busy;
         if (cwSending)
             return PttTestBlockReason.CwBusy;
+        if (sstvTransmitting)
+            return PttTestBlockReason.SstvBusy;
         if (separatePortConflict)
             return PttTestBlockReason.SeparatePortConflict;
         if (NeedsRigConnection(method))
@@ -123,6 +127,7 @@ public sealed class PttTestSession : IDisposable
             _options.Invert,
             string.IsNullOrWhiteSpace(_options.SeparatePort) ? "-" : _options.SeparatePort.Trim());
 
+        TransmitActivity.TestStarted();
         try
         {
             await _keyer.KeyAsync(ct).ConfigureAwait(false);
@@ -158,6 +163,10 @@ public sealed class PttTestSession : IDisposable
         {
             _keyer.UnkeyNow();
             throw;
+        }
+        finally
+        {
+            TransmitActivity.TestEnded();
         }
     }
 

@@ -98,6 +98,11 @@ public sealed class SstvReceiverService : IDisposable
     /// </summary>
     public Func<IReadOnlyCollection<SstvModeId>?>? ExpectedModesProvider { get; set; }
 
+    /// <summary>Tracks the picture this station is sending in full duplex.</summary>
+    public Core.Sstv.Tx.SstvOwnEcho OwnEcho { get; } = new();
+
+    public bool ShareOwnEcho { get; set; }
+
     /// <summary>Merge repeat copies of a picture and save the merged picture too (with automatic saving).</summary>
     public bool CombineRepeats { get; set; }
 
@@ -347,7 +352,7 @@ public sealed class SstvReceiverService : IDisposable
 
                 decoder.FeedForwardHz = FeedForwardHz;
                 decoder.TimeCompressionPpm = TimeCompressionPpm;
-                decoder.Options.ExpectedModes = ExpectedModesProvider?.Invoke();
+                decoder.Options.ExpectedModes = OwnEcho.Expected(DateTime.UtcNow) ?? ExpectedModesProvider?.Invoke();
                 if (wavPath is not null && decoder.Options.ExpectedModes is { } expected)
                     LastSessionExpectedModes = expected;
                 decoder.Process(buffer.AsSpan(0, n));
@@ -442,7 +447,12 @@ public sealed class SstvReceiverService : IDisposable
     private SstvDecoder CreateDecoder(int rate, SstvDecoderOptions options, bool autoSave, string outputDir, string? satelliteOverride, DateTime? fileStart)
     {
         var decoder = new SstvDecoder(rate, options);
-        decoder.ImageStarted += (_, e) => PictureStarted?.Invoke(this, e);
+        var ownEcho = false;
+        decoder.ImageStarted += (_, e) =>
+        {
+            ownEcho = fileStart is null && OwnEcho.Matches(e.Mode.Id, DateTime.UtcNow);
+            PictureStarted?.Invoke(this, e);
+        };
         decoder.ImageCompleted += (_, image) =>
         {
             // For a recording, name pictures after the file and time them by their place in it.
@@ -453,7 +463,9 @@ public sealed class SstvReceiverService : IDisposable
                 saved = SavePicture(image, received, satellite, outputDir);
             if (autoSave && CombineRepeats)
                 SaveCombined(image, received, satellite, outputDir);
-            QueueForSharing(image, received, satellite, saved, fromRecording: fileStart is not null);
+            if (!ownEcho || ShareOwnEcho)
+                QueueForSharing(image, received, satellite, saved, fromRecording: fileStart is not null);
+            ownEcho = false;
             // The decoder has already let go of this picture, so the regular preview copy
             // never sees the last lines or the final re-sync redraw.
             lock (_previewGate)

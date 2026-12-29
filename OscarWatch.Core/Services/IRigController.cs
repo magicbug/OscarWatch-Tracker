@@ -98,6 +98,11 @@ public interface IRigController
     /// </summary>
     bool TryHoldSameBandTransmit(TimeSpan hold, TimeSpan timeout) => false;
 
+    /// <summary>End a same-band hold early, for example after a long transmission was aborted.</summary>
+    void ReleaseSameBandTransmitHold()
+    {
+    }
+
     /// <summary>
     /// Read the uplink radio’s set RF power in approximate watts when the driver supports it
     /// (e.g. ICOM CI-V 0x14 0x0A mapped via band maximum). Returns false when unsupported,

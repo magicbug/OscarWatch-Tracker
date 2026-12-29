@@ -1,6 +1,17 @@
+using OscarWatch.Core.Hardware;
+
 namespace OscarWatch.Core.Sstv;
 
-/// <summary>Persisted OscarWatch SSTV receive preferences.</summary>
+/// <summary>Whether SSTV keeps receiving while it transmits.</summary>
+public enum SstvDuplexMode
+{
+    /// <summary>Full duplex when the uplink and downlink are on different bands.</summary>
+    Auto,
+    Half,
+    Full,
+}
+
+/// <summary>Persisted OscarWatch SSTV receive and transmit preferences.</summary>
 public sealed class SstvSettings
 {
     public const double DefaultAutoStartElevationDeg = -5;
@@ -111,6 +122,42 @@ public sealed class SstvSettings
         double.IsFinite(value)
             ? Math.Clamp(value, MinAutoStartElevationDeg, MaxAutoStartElevationDeg)
             : DefaultAutoStartElevationDeg;
+
+    /// <summary>Durable PortAudio device name for transmit audio. Empty = system default.</summary>
+    public string OutputDeviceId { get; set; } = "";
+
+    public string OutputDeviceDisplayName { get; set; } = "";
+
+    /// <summary>Peak level of the transmit audio, 0.05 to 1.</summary>
+    public double TxLevel { get; set; } = 0.35;
+
+    /// <summary>Mode pictures are sent in.</summary>
+    public string TxMode { get; set; } = nameof(SstvModeId.Robot36);
+
+    public PttMethod PttMethod { get; set; } = PttMethod.Vox;
+    public PttLine PttLine { get; set; } = PttLine.Rts;
+    public bool PttInvert { get; set; }
+    public string SeparatePttPort { get; set; } = "";
+    public int PttLeadMs { get; set; } = 300;
+    public int PttTailMs { get; set; } = 200;
+
+    /// <summary>Refuse to transmit, and stop transmitting, while the focused satellite is below the horizon.</summary>
+    public bool BlockTxBelowHorizon { get; set; } = true;
+
+    public SstvDuplexMode Duplex { get; set; } = SstvDuplexMode.Auto;
+
+    /// <summary>Also share the downlink copy of your own transmissions with the gallery.</summary>
+    public bool ShareOwnEcho { get; set; }
+
+    public PttOptions ToPttOptions() =>
+        new(PttMethod, PttLine, PttInvert, SeparatePttPort ?? "", PttLeadMs, PttTailMs);
+
+    public SstvMode GetTxMode() =>
+        Enum.TryParse<SstvModeId>(TxMode, ignoreCase: true, out var id) && Enum.IsDefined(id)
+            ? SstvModeTable.Get(id)
+            : SstvModeTable.Robot36;
+
+    public static double ClampTxLevel(double value) => double.IsFinite(value) ? Math.Clamp(value, 0.05, 1.0) : 0.35;
 
     public int? WindowWidth { get; set; }
     public int? WindowHeight { get; set; }

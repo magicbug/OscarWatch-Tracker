@@ -86,7 +86,7 @@ jobs:
           else
             base="${{ github.event.before }}"
           fi
-          pattern='^(OscarWatch\.Core/Sstv/|OscarWatch/Sstv/|OscarWatch/ViewModels/Sstv|OscarWatch/Views/Sstv|OscarWatch/Controls/SstvSpectrumControl\.cs|OscarWatch\.Core/Services/SstvPictureShareService\.cs|OscarWatch\.Tests/Sstv/|\.github/workflows/ci\.yml)'
+          pattern='^(OscarWatch\.Core/Sstv/|OscarWatch/Sstv/|OscarWatch/ViewModels/Sstv|OscarWatch/Views/Sstv|OscarWatch/Controls/Sstv|OscarWatch/Hardware/TransmitActivity\.cs|OscarWatch\.Tests/Fixtures/sstv_tx_|OscarWatch\.Core/Services/SstvPictureShareService\.cs|OscarWatch\.Tests/Sstv/|\.github/workflows/ci\.yml)'
           if git diff --name-only "$base" "${{ github.sha }}" | grep -Eq "$pattern"; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "SSTV paths changed. Running SSTV tests."

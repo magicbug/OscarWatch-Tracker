@@ -144,6 +144,11 @@ public static class SerialPortConflictHelper
         TryDescribeSeparatePttConflict(
             "Terminal", separatePttPort, settings.Rig, settings.Rotator, settings.Gps, out message);
 
+    /// <summary>SSTV separate PTT port conflicts with the radio, rotator, or GPS.</summary>
+    public static bool TryDescribeSstvSeparatePttConflict(AppSettings settings, string? separatePttPort, out string message) =>
+        TryDescribeSeparatePttConflict(
+            "SSTV", separatePttPort, settings.Rig, settings.Rotator, settings.Gps, out message);
+
     /// <summary>
     /// True when the Terminal KISS serial TNC port is also the radio, rotator or GPS port, or the FT4 separate
     /// PTT port. The built-in modem's PTT port is not checked: only one Terminal transport is open at a time.

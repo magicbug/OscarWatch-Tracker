@@ -2,7 +2,10 @@ using OscarWatch.Core.Sstv;
 
 namespace OscarWatch.Tests.Sstv;
 
-/// <summary>Test-only SSTV transmitter, so decoder tests do not need recordings.</summary>
+/// <summary>
+/// The production <see cref="SstvEncoderStream"/> with channel impairments and header faults
+/// laid over it, so decoder tests do not need recordings.
+/// </summary>
 internal static class SstvTestEncoder
 {
     public sealed class Settings
@@ -89,111 +92,41 @@ internal static class SstvTestEncoder
         return settings.CnrDb is { } cnr ? FmLink(audio, rate, cnr, settings) : audio;
     }
 
+    /// <summary>Lay the FM link of <paramref name="settings"/> over clean audio at amplitude 0.5.</summary>
+    public static float[] OverFmLink(float[] audio, int rate, Settings settings) =>
+        FmLink(audio, rate, settings.CnrDb ?? 30, settings);
+
     private static float[] EncodeAudio(SstvMode mode, PixelSource pixel, int rate, Settings settings)
     {
         var totalMs = 1000 * (settings.LeadSeconds + (settings.IncludeVis ? 0.91 : 0) + mode.ImageSeconds);
-        var tone = new ToneWriter(rate, settings, totalMs);
-        tone.Silence(settings.LeadSeconds);
+        var noise = new NoiseSource(rate, settings);
+        var lead = (int)(settings.LeadSeconds * rate);
+        var tail = (int)(settings.TailSeconds * rate);
+        var stretch = settings.ClockRatio * (1 + Math.Abs(settings.TimeCompressionPpm) * 1e-6);
+        var audio = new float[lead + tail + (int)((mode.ImageSeconds + 1) * stretch * rate) + rate];
+        var n = 0;
+        for (; n < lead; n++)
+            audio[n] = (float)noise.Next();
 
-        if (settings.IncludeVis)
+        var stream = new SstvEncoderStream(mode, (x, y) => pixel(x, y), rate, 0.5, new SstvEncoderImpairments
         {
-            tone.Add(1900, 300);
-            tone.Add(1200, 10);
-            tone.Add(1900, 300);
-            tone.Add(1200, 30);
-            var code = settings.VisCodeOverride ?? mode.VisCode;
-            var ones = 0;
-            for (var i = 0; i < 7; i++)
-            {
-                var bit = (code >> i) & 1;
-                ones += bit;
-                tone.Add(i == settings.DoubtfulVisBit ? 1200 : bit == 1 ? 1100 : 1300, 30);
-            }
-
-            var parity = (ones & 1) ^ (settings.FlipParity ? 1 : 0);
-            tone.Add(parity == 1 ? 1100 : 1300, 30);
-            tone.Add(1200, 30);
-        }
-
-        if (mode.LeadInMs > 0)
-            tone.Add(1200, mode.LeadInMs);
-
-        for (var line = 0; line < mode.TransmittedLines; line++)
-            EncodeLine(mode, pixel, line, tone);
-
-        tone.Silence(settings.TailSeconds);
-        return tone.ToArray();
+            ClockRatio = settings.ClockRatio,
+            OffsetHz = settings.OffsetHz,
+            DriftHzPerSecond = settings.DriftHzPerSecond,
+            TimeCompressionPpm = settings.TimeCompressionPpm,
+            TotalMs = totalMs,
+            IncludeVis = settings.IncludeVis,
+            VisCodeOverride = settings.VisCodeOverride,
+            DoubtfulVisBit = settings.DoubtfulVisBit,
+            FlipParity = settings.FlipParity,
+            Noise = noise.IsSilent ? null : noise.Next,
+        });
+        n += stream.Read(audio.AsSpan(n));
+        for (var i = 0; i < tail; i++)
+            audio[n++] = (float)noise.Next();
+        Array.Resize(ref audio, n);
+        return audio;
     }
-
-    private static void EncodeLine(SstvMode mode, PixelSource pixel, int line, ToneWriter tone)
-    {
-        var row = line * mode.RowsPerLine;
-        var segments = mode.Segments;
-        for (var s = 0; s < segments.Count; s++)
-        {
-            var seg = segments[s];
-            switch (seg.Channel)
-            {
-                case SstvChannel.Sync:
-                    tone.Add(1200, seg.Ms);
-                    break;
-                case SstvChannel.Gap:
-                    tone.Add(GapHz(mode, segments, s, line), seg.Ms);
-                    break;
-                default:
-                    var values = new double[mode.Width];
-                    for (var x = 0; x < mode.Width; x++)
-                        values[x] = ChannelValue(mode, pixel, seg.Channel, x, row, line);
-                    tone.Scan(values, seg.Ms);
-                    break;
-            }
-        }
-    }
-
-    private static double GapHz(SstvMode mode, IReadOnlyList<SstvSegment> segments, int index, int line)
-    {
-        if (mode.Id is not (SstvModeId.Robot36 or SstvModeId.Robot72))
-            return 1500;
-
-        var seg = segments[index];
-        if (seg.Ms == 1.5)
-            return 1900;
-        if (seg.Ms != 4.5)
-            return 1500;
-
-        var next = segments[index + 2].Channel;
-        var blue = next == SstvChannel.BMinusY
-            || (next == SstvChannel.AlternatingChroma && line % 2 == 1);
-        return blue ? 2300 : 1500;
-    }
-
-    private static double ChannelValue(SstvMode mode, PixelSource pixel, SstvChannel channel, int x, int row, int line)
-    {
-        (double R, double G, double B) Px(int y) => pixel(x, Math.Clamp(y, 0, mode.Height - 1));
-
-        switch (channel)
-        {
-            case SstvChannel.Red: return Px(row).R;
-            case SstvChannel.Green: return Px(row).G;
-            case SstvChannel.Blue: return Px(row).B;
-            case SstvChannel.Y0: return Luma(Px(row));
-            case SstvChannel.Y1: return Luma(Px(row + 1));
-            case SstvChannel.RMinusY:
-                return mode.RowsPerLine == 2 ? (Cr(Px(row)) + Cr(Px(row + 1))) / 2 : Cr(Px(row));
-            case SstvChannel.BMinusY:
-                return mode.RowsPerLine == 2 ? (Cb(Px(row)) + Cb(Px(row + 1))) / 2 : Cb(Px(row));
-            case SstvChannel.AlternatingChroma:
-                return line % 2 == 0
-                    ? (Cr(Px(row)) + Cr(Px(row + 1))) / 2
-                    : (Cb(Px(row - 1)) + Cb(Px(row))) / 2;
-            default:
-                return 0;
-        }
-    }
-
-    public static double Luma((double R, double G, double B) p) => 0.299 * p.R + 0.587 * p.G + 0.114 * p.B;
-    public static double Cb((double R, double G, double B) p) => 128 - 0.168736 * p.R - 0.331264 * p.G + 0.5 * p.B;
-    public static double Cr((double R, double G, double B) p) => 128 + 0.5 * p.R - 0.418688 * p.G - 0.081312 * p.B;
 
     /// <summary>
     /// FM radio link: frequency-modulate the audio onto a carrier, fade it, add complex noise
@@ -294,64 +227,22 @@ internal static class SstvTestEncoder
         return Math.Sqrt(-2 * Math.Log(u1)) * Math.Cos(2 * Math.PI * u2);
     }
 
-    private sealed class ToneWriter(int rate, Settings settings, double totalMs)
+    private sealed class NoiseSource(int rate, Settings settings)
     {
-        private readonly List<float> _samples = new();
         private readonly Random _random = new(settings.Seed);
         private readonly Random _clickRandom = new(settings.Seed + 1);
-        private double _phase;
-        private double _timeMs;
+        private int _index;
         private int _clickLeft;
         private int _clickLength;
         private double _clickPeak;
 
-        public void Silence(double seconds)
-        {
-            var n = (int)(seconds * rate);
-            for (var i = 0; i < n; i++)
-                _samples.Add((float)Noise());
-        }
-
-        public void Add(double hz, double ms) => Generate(ms, _ => hz);
-
-        /// <summary>One tone per pixel, 1500 Hz black to 2300 Hz white.</summary>
-        public void Scan(double[] values, double ms)
-        {
-            var w = values.Length;
-            Generate(ms, fraction =>
-            {
-                var x = Math.Clamp((int)(fraction * w), 0, w - 1);
-                return 1500 + Math.Clamp(values[x], 0, 255) / 255.0 * 800;
-            });
-        }
-
-        /// <summary>Emit samples for a span of sender time, keeping the phase continuous.</summary>
-        private void Generate(double ms, Func<double, double> hzAt)
-        {
-            var startMs = _timeMs;
-            var compression = settings.TimeCompressionPpm * (1 - 2 * Math.Clamp(_timeMs / totalMs, 0, 1)) * 1e-6;
-            var endMs = _timeMs + ms * settings.ClockRatio * (1 + compression);
-            var firstSample = (long)Math.Ceiling(startMs * rate / 1000.0);
-            var lastSample = (long)Math.Ceiling(endMs * rate / 1000.0);
-            for (var n = firstSample; n < lastSample; n++)
-            {
-                var tMs = n * 1000.0 / rate;
-                var fraction = (tMs - startMs) / (endMs - startMs);
-                var seconds = tMs / 1000.0;
-                var hz = hzAt(fraction) + settings.OffsetHz + settings.DriftHzPerSecond * seconds;
-                _phase += 2 * Math.PI * hz / rate;
-                if (_phase > 2 * Math.PI)
-                    _phase -= 2 * Math.PI;
-                _samples.Add((float)(0.5 * Math.Sin(_phase) + Noise()));
-            }
-
-            _timeMs = endMs;
-        }
+        public bool IsSilent => settings.NoiseRms <= 0 && settings.ClicksPerSecond <= 0
+            && (settings.BurstEveryMs <= 0 || settings.BurstMs <= 0);
 
         /// <summary>Impairments for the next sample: Gaussian noise, noise bursts and impulses.</summary>
-        private double Noise()
+        public double Next()
         {
-            var n = _samples.Count;
+            var n = _index++;
             var rms = settings.NoiseRms;
             if (settings.BurstEveryMs > 0 && settings.BurstMs > 0)
             {
@@ -388,7 +279,5 @@ internal static class SstvTestEncoder
 
             return value;
         }
-
-        public float[] ToArray() => _samples.ToArray();
     }
 }

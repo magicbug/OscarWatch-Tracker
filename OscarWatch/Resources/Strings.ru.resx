@@ -9273,4 +9273,301 @@ LOS: {2}
   <data name="Freq.IfToolTip">
     <value>Частота на шкале трансивера за трансвертером или LNB</value>
   </data>
+  <data name="Sstv.Tab.Receive">
+    <value>Приём</value>
+  </data>
+  <data name="Sstv.Tab.Transmit">
+    <value>Передача</value>
+  </data>
+  <data name="Sstv.Tx.Transmit">
+    <value>Передать</value>
+  </data>
+  <data name="Sstv.Tx.Abort">
+    <value>Прервать</value>
+  </data>
+  <data name="Sstv.Tx.Loopback">
+    <value>Самопроверка</value>
+  </data>
+  <data name="Sstv.Tx.Loopback.Tip">
+    <value>Закодировать это изображение и снова декодировать его, не включая передатчик, чтобы проверить, как оно будет выглядеть.</value>
+  </data>
+  <data name="Sstv.Tx.LoopbackRunning">
+    <value>Декодирование тестового изображения…</value>
+  </data>
+  <data name="Sstv.Tx.LoopbackFailed">
+    <value>Не удалось декодировать тестовое изображение.</value>
+  </data>
+  <data name="Sstv.Tx.LoopbackDone">
+    <value>{0} декодирован, синхро {1:0}%</value>
+  </data>
+  <data name="Sstv.Tx.Header">
+    <value>Отправка заголовка</value>
+  </data>
+  <data name="Sstv.Tx.Ready">
+    <value>Готово к передаче через {0} ({1}), аплинк {2} МГц</value>
+  </data>
+  <data name="Sstv.Tx.PassShort">
+    <value>Спутник зайдёт через {0}, раньше, чем закончится это изображение.</value>
+  </data>
+  <data name="Sstv.Tx.ConfirmLong">
+    <value>Нажмите «Передать» ещё раз, чтобы всё равно отправить.</value>
+  </data>
+  <data name="Sstv.Tx.Sending">
+    <value>Передача {0}</value>
+  </data>
+  <data name="Sstv.Tx.Sent">
+    <value>Изображение {0} отправлено</value>
+  </data>
+  <data name="Sstv.Tx.Stopped">
+    <value>Передача остановлена. {0}</value>
+  </data>
+  <data name="Sstv.Tx.Watchdog">
+    <value>Сторож остановил передачу, так как она длилась слишком долго.</value>
+  </data>
+  <data name="Sstv.Tx.Failed">
+    <value>Что-то пошло не так: {0}</value>
+  </data>
+  <data name="Sstv.Tx.Aborted">
+    <value>Передача прервана</value>
+  </data>
+  <data name="Sstv.Tx.ReceivePaused">
+    <value>Во время передачи приём приостановлен.</value>
+  </data>
+  <data name="Sstv.Tx.Loaded">
+    <value>Загружено: {0}</value>
+  </data>
+  <data name="Sstv.Tx.NeedName">
+    <value>Сначала введите имя шаблона.</value>
+  </data>
+  <data name="Sstv.Tx.TemplateSaved">
+    <value>Шаблон {0} сохранён</value>
+  </data>
+  <data name="Sstv.Tx.ImageFailed">
+    <value>Не удалось открыть {0} как изображение.</value>
+  </data>
+  <data name="Sstv.Tx.Tool">
+    <value>Инструмент рисования</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Select">
+    <value>Выбор</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Rectangle">
+    <value>Прямоугольник</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Ellipse">
+    <value>Эллипс</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Line">
+    <value>Линия</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Freehand">
+    <value>От руки</value>
+  </data>
+  <data name="Sstv.Tx.AddShape">
+    <value>Добавить фигуру</value>
+  </data>
+  <data name="Sstv.Tx.AddImage">
+    <value>Добавить изображение</value>
+  </data>
+  <data name="Sstv.Tx.AddText">
+    <value>Добавить текст</value>
+  </data>
+  <data name="Sstv.Tx.AddLogo">
+    <value>Добавить логотип</value>
+  </data>
+  <data name="Sstv.Tx.Downlink">
+    <value>Приём</value>
+  </data>
+  <data name="Sstv.Tx.Duplex.Tip">
+    <value>В полном дуплексе приём продолжается во время передачи, и вы видите, как возвращается ваше изображение. В автоматическом режиме он включается, когда аплинк и даунлинк в разных диапазонах. Станция должна уметь принимать во время передачи.</value>
+  </data>
+  <data name="Sstv.Tx.ShareOwnEcho">
+    <value>Публиковать в галерее свои принятые изображения</value>
+  </data>
+  <data name="Sstv.Tx.AddStamp">
+    <value>Добавить позывной</value>
+  </data>
+  <data name="Sstv.Tx.Redo">
+    <value>Повторить</value>
+  </data>
+  <data name="Sstv.Tx.To">
+    <value>Кому</value>
+  </data>
+  <data name="Sstv.Tx.Report">
+    <value>RSV</value>
+  </data>
+  <data name="Sstv.Tx.Canvas">
+    <value>Изображение для передачи</value>
+  </data>
+  <data name="Sstv.Tx.Canvas.Tip">
+    <value>Выберите слой для правки. Перетащите его, чтобы переместить, потяните за угол, чтобы изменить размер, или за круглый маркер, чтобы повернуть. Стрелки сдвигают слой понемногу.</value>
+  </data>
+  <data name="Sstv.Tx.UseReceived">
+    <value>Взять для передачи</value>
+  </data>
+  <data name="Sstv.Tx.Layers">
+    <value>Слои</value>
+  </data>
+  <data name="Sstv.Tx.EmptyPhoto">
+    <value>Пустое место для фото</value>
+  </data>
+  <data name="Sstv.Tx.Kind.Image">
+    <value>Изображение</value>
+  </data>
+  <data name="Sstv.Tx.Kind.Text">
+    <value>Текст</value>
+  </data>
+  <data name="Sstv.Tx.Hidden">
+    <value>скрыт</value>
+  </data>
+  <data name="Sstv.Tx.Visible">
+    <value>Видимый</value>
+  </data>
+  <data name="Sstv.Tx.Locked">
+    <value>Закреплён</value>
+  </data>
+  <data name="Sstv.Tx.Font">
+    <value>Шрифт</value>
+  </data>
+  <data name="Sstv.Tx.FontDefault">
+    <value>Шрифт по умолчанию</value>
+  </data>
+  <data name="Sstv.Tx.FontSize">
+    <value>Размер</value>
+  </data>
+  <data name="Sstv.Tx.Align">
+    <value>Выравнивание</value>
+  </data>
+  <data name="Sstv.Tx.Align.Left">
+    <value>Слева</value>
+  </data>
+  <data name="Sstv.Tx.Align.Centre">
+    <value>По центру</value>
+  </data>
+  <data name="Sstv.Tx.Align.Right">
+    <value>Справа</value>
+  </data>
+  <data name="Sstv.Tx.Bold">
+    <value>Жирный</value>
+  </data>
+  <data name="Sstv.Tx.Italic">
+    <value>Курсив</value>
+  </data>
+  <data name="Sstv.Tx.Shadow">
+    <value>Тень</value>
+  </data>
+  <data name="Sstv.Tx.Fit">
+    <value>Подгонка изображения</value>
+  </data>
+  <data name="Sstv.Tx.Fit.Fill">
+    <value>Заполнить с обрезкой</value>
+  </data>
+  <data name="Sstv.Tx.Fit.Fit">
+    <value>Вписать целиком</value>
+  </data>
+  <data name="Sstv.Tx.Fit.Stretch">
+    <value>Растянуть</value>
+  </data>
+  <data name="Sstv.Tx.Fill">
+    <value>Заливка</value>
+  </data>
+  <data name="Sstv.Tx.Outline">
+    <value>Обводка</value>
+  </data>
+  <data name="Sstv.Tx.OutlineWidth">
+    <value>Толщина обводки</value>
+  </data>
+  <data name="Sstv.Tx.Opacity">
+    <value>Непрозрачность</value>
+  </data>
+  <data name="Sstv.Tx.Geometry">
+    <value>Положение и размер (% от изображения)</value>
+  </data>
+  <data name="Sstv.Tx.Width">
+    <value>Ширина</value>
+  </data>
+  <data name="Sstv.Tx.Height">
+    <value>Высота</value>
+  </data>
+  <data name="Sstv.Tx.Rotation">
+    <value>Угол</value>
+  </data>
+  <data name="Sstv.Tx.Templates">
+    <value>Шаблоны</value>
+  </data>
+  <data name="Sstv.Tx.TemplateName">
+    <value>Имя шаблона</value>
+  </data>
+  <data name="Sstv.Tx.History">
+    <value>Отправленные изображения</value>
+  </data>
+  <data name="Sstv.Tx.Starter.CallsignBar">
+    <value>CQ с плашкой позывного</value>
+  </data>
+  <data name="Sstv.Tx.Starter.IssCaption">
+    <value>Подпись в стиле МКС</value>
+  </data>
+  <data name="Sstv.Tx.Starter.PhotoCallsign">
+    <value>Фото и позывной</value>
+  </data>
+  <data name="Sstv.Tx.Starter.Reply">
+    <value>Ответ с рапортом</value>
+  </data>
+  <data name="Sstv.Tx.TimeoutNote">
+    <value>Длинные режимы SSTV занимают до пяти минут. Убедитесь, что таймер ограничения передачи (TOT) рации больше длительности изображения.</value>
+  </data>
+  <data name="Sstv.Tx.Block.AlreadyTransmitting">
+    <value>SSTV уже ведёт передачу.</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoCallsign">
+    <value>Перед передачей укажите позывной в настройках.</value>
+  </data>
+  <data name="Sstv.Tx.Block.Standby">
+    <value>Слежение в режиме ожидания.</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoSatellite">
+    <value>Выберите спутник в главном окне, чтобы передавать.</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoUplink">
+    <value>У этого транспондера нет аплинка. Выберите в главном окне транспондер с аплинком.</value>
+  </data>
+  <data name="Sstv.Tx.Block.UnsupportedUplinkMode">
+    <value>Этот режим аплинка не подходит для звука SSTV.</value>
+  </data>
+  <data name="Sstv.Tx.Block.BelowHorizon">
+    <value>Спутник за горизонтом.</value>
+  </data>
+  <data name="Sstv.Tx.Block.RigDisabled">
+    <value>Включите управление рацией, чтобы передавать.</value>
+  </data>
+  <data name="Sstv.Tx.Block.DummyUplink">
+    <value>Рация аплинка фиктивная. Вместо этого нажмите «Самопроверка».</value>
+  </data>
+  <data name="Sstv.Tx.Block.SdrConsole">
+    <value>SSTV не может передавать через SDR Console.</value>
+  </data>
+  <data name="Sstv.Tx.Block.RigDisconnected">
+    <value>Рация не подключена.</value>
+  </data>
+  <data name="Sstv.Tx.Block.OneWayCat">
+    <value>Этот аплинк использует односторонний CAT. Выберите VOX или отдельный порт PTT.</value>
+  </data>
+  <data name="Sstv.Tx.Block.CatPttUnsupported">
+    <value>PTT через CAT недоступен для этого аплинка. Выберите другой метод PTT.</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoPttPort">
+    <value>Выберите COM-порт PTT в настройках SSTV.</value>
+  </data>
+  <data name="Sstv.Tx.Block.PttPortConflict">
+    <value>COM-порт PTT уже занят.</value>
+  </data>
+  <data name="Sstv.Tx.Block.OtherTransmitter">
+    <value>Передатчик занят другой частью OscarWatch.</value>
+  </data>
+  <data name="Sstv.Tx.Block.SatelliteChanged">
+    <value>Спутник или транспондер изменился.</value>
+  </data>
+  <data name="Sstv.Tx.Block.UplinkHoldFailed">
+    <value>Рация не смогла переключиться на аплинк.</value>
+  </data>
 </root>

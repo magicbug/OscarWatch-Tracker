@@ -9273,4 +9273,301 @@
   <data name="Freq.IfToolTip">
     <value>经变频器或 LNB 转换后电台刻度盘上的频率</value>
   </data>
+  <data name="Sstv.Tab.Receive">
+    <value>接收</value>
+  </data>
+  <data name="Sstv.Tab.Transmit">
+    <value>发射</value>
+  </data>
+  <data name="Sstv.Tx.Transmit">
+    <value>发射</value>
+  </data>
+  <data name="Sstv.Tx.Abort">
+    <value>中止</value>
+  </data>
+  <data name="Sstv.Tx.Loopback">
+    <value>环回测试</value>
+  </data>
+  <data name="Sstv.Tx.Loopback.Tip">
+    <value>编码此图像后再解码，不键控电台，用于查看实际效果。</value>
+  </data>
+  <data name="Sstv.Tx.LoopbackRunning">
+    <value>正在解码测试图像…</value>
+  </data>
+  <data name="Sstv.Tx.LoopbackFailed">
+    <value>无法解码测试图像。</value>
+  </data>
+  <data name="Sstv.Tx.LoopbackDone">
+    <value>{0} 解码完成，同步锁定 {1:0}%</value>
+  </data>
+  <data name="Sstv.Tx.Header">
+    <value>正在发送报头</value>
+  </data>
+  <data name="Sstv.Tx.Ready">
+    <value>可通过 {0}（{1}）发射，上行 {2} MHz</value>
+  </data>
+  <data name="Sstv.Tx.PassShort">
+    <value>卫星将在 {0} 后落下，届时此图像尚未发完。</value>
+  </data>
+  <data name="Sstv.Tx.ConfirmLong">
+    <value>如仍要发送，请再按一次“发射”。</value>
+  </data>
+  <data name="Sstv.Tx.Sending">
+    <value>正在发射 {0}</value>
+  </data>
+  <data name="Sstv.Tx.Sent">
+    <value>{0} 图像已发送</value>
+  </data>
+  <data name="Sstv.Tx.Stopped">
+    <value>发射已停止。{0}</value>
+  </data>
+  <data name="Sstv.Tx.Watchdog">
+    <value>发射时间过长，看门狗已停止发射。</value>
+  </data>
+  <data name="Sstv.Tx.Failed">
+    <value>出现问题：{0}</value>
+  </data>
+  <data name="Sstv.Tx.Aborted">
+    <value>发射已中止</value>
+  </data>
+  <data name="Sstv.Tx.ReceivePaused">
+    <value>发射期间暂停接收。</value>
+  </data>
+  <data name="Sstv.Tx.Loaded">
+    <value>已加载 {0}</value>
+  </data>
+  <data name="Sstv.Tx.NeedName">
+    <value>请先输入模板名称。</value>
+  </data>
+  <data name="Sstv.Tx.TemplateSaved">
+    <value>模板 {0} 已保存</value>
+  </data>
+  <data name="Sstv.Tx.ImageFailed">
+    <value>无法将 {0} 作为图像打开。</value>
+  </data>
+  <data name="Sstv.Tx.Tool">
+    <value>绘图工具</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Select">
+    <value>选择</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Rectangle">
+    <value>矩形</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Ellipse">
+    <value>椭圆</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Line">
+    <value>直线</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Freehand">
+    <value>手绘</value>
+  </data>
+  <data name="Sstv.Tx.AddShape">
+    <value>添加形状</value>
+  </data>
+  <data name="Sstv.Tx.AddImage">
+    <value>添加图像</value>
+  </data>
+  <data name="Sstv.Tx.AddText">
+    <value>添加文字</value>
+  </data>
+  <data name="Sstv.Tx.AddLogo">
+    <value>添加徽标</value>
+  </data>
+  <data name="Sstv.Tx.Downlink">
+    <value>下行</value>
+  </data>
+  <data name="Sstv.Tx.Duplex.Tip">
+    <value>全双工在发射时继续接收，您可以看到自己的图像传回来。自动模式会在上行和下行位于不同波段时启用。您的电台必须能在发射时接收。</value>
+  </data>
+  <data name="Sstv.Tx.ShareOwnEcho">
+    <value>将接收回来的自己的图像分享到图库</value>
+  </data>
+  <data name="Sstv.Tx.AddStamp">
+    <value>添加呼号</value>
+  </data>
+  <data name="Sstv.Tx.Redo">
+    <value>重做</value>
+  </data>
+  <data name="Sstv.Tx.To">
+    <value>对方呼号</value>
+  </data>
+  <data name="Sstv.Tx.Report">
+    <value>RSV</value>
+  </data>
+  <data name="Sstv.Tx.Canvas">
+    <value>发射图像</value>
+  </data>
+  <data name="Sstv.Tx.Canvas.Tip">
+    <value>选择一个图层进行编辑。拖动可移动，拖动角点可调整大小，拖动圆形手柄可旋转。方向键可微调图层位置。</value>
+  </data>
+  <data name="Sstv.Tx.UseReceived">
+    <value>用于发射图像</value>
+  </data>
+  <data name="Sstv.Tx.Layers">
+    <value>图层</value>
+  </data>
+  <data name="Sstv.Tx.EmptyPhoto">
+    <value>空照片位</value>
+  </data>
+  <data name="Sstv.Tx.Kind.Image">
+    <value>图像</value>
+  </data>
+  <data name="Sstv.Tx.Kind.Text">
+    <value>文字</value>
+  </data>
+  <data name="Sstv.Tx.Hidden">
+    <value>已隐藏</value>
+  </data>
+  <data name="Sstv.Tx.Visible">
+    <value>可见</value>
+  </data>
+  <data name="Sstv.Tx.Locked">
+    <value>锁定</value>
+  </data>
+  <data name="Sstv.Tx.Font">
+    <value>字体</value>
+  </data>
+  <data name="Sstv.Tx.FontDefault">
+    <value>默认字体</value>
+  </data>
+  <data name="Sstv.Tx.FontSize">
+    <value>大小</value>
+  </data>
+  <data name="Sstv.Tx.Align">
+    <value>对齐</value>
+  </data>
+  <data name="Sstv.Tx.Align.Left">
+    <value>左</value>
+  </data>
+  <data name="Sstv.Tx.Align.Centre">
+    <value>居中</value>
+  </data>
+  <data name="Sstv.Tx.Align.Right">
+    <value>右</value>
+  </data>
+  <data name="Sstv.Tx.Bold">
+    <value>粗体</value>
+  </data>
+  <data name="Sstv.Tx.Italic">
+    <value>斜体</value>
+  </data>
+  <data name="Sstv.Tx.Shadow">
+    <value>阴影</value>
+  </data>
+  <data name="Sstv.Tx.Fit">
+    <value>图像适配</value>
+  </data>
+  <data name="Sstv.Tx.Fit.Fill">
+    <value>填满并裁剪</value>
+  </data>
+  <data name="Sstv.Tx.Fit.Fit">
+    <value>完整显示</value>
+  </data>
+  <data name="Sstv.Tx.Fit.Stretch">
+    <value>拉伸</value>
+  </data>
+  <data name="Sstv.Tx.Fill">
+    <value>填充</value>
+  </data>
+  <data name="Sstv.Tx.Outline">
+    <value>描边</value>
+  </data>
+  <data name="Sstv.Tx.OutlineWidth">
+    <value>描边宽度</value>
+  </data>
+  <data name="Sstv.Tx.Opacity">
+    <value>不透明度</value>
+  </data>
+  <data name="Sstv.Tx.Geometry">
+    <value>位置和大小（占图像的 %）</value>
+  </data>
+  <data name="Sstv.Tx.Width">
+    <value>宽度</value>
+  </data>
+  <data name="Sstv.Tx.Height">
+    <value>高度</value>
+  </data>
+  <data name="Sstv.Tx.Rotation">
+    <value>角度</value>
+  </data>
+  <data name="Sstv.Tx.Templates">
+    <value>模板</value>
+  </data>
+  <data name="Sstv.Tx.TemplateName">
+    <value>模板名称</value>
+  </data>
+  <data name="Sstv.Tx.History">
+    <value>已发送图像</value>
+  </data>
+  <data name="Sstv.Tx.Starter.CallsignBar">
+    <value>带呼号栏的 CQ</value>
+  </data>
+  <data name="Sstv.Tx.Starter.IssCaption">
+    <value>ISS 风格字幕</value>
+  </data>
+  <data name="Sstv.Tx.Starter.PhotoCallsign">
+    <value>照片和呼号</value>
+  </data>
+  <data name="Sstv.Tx.Starter.Reply">
+    <value>带报告的回复</value>
+  </data>
+  <data name="Sstv.Tx.TimeoutNote">
+    <value>较长的 SSTV 模式最长需要五分钟。请确保电台的发射超时定时器长于图像发送时间。</value>
+  </data>
+  <data name="Sstv.Tx.Block.AlreadyTransmitting">
+    <value>SSTV 已在发射中。</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoCallsign">
+    <value>发射前请在设置中填写您的呼号。</value>
+  </data>
+  <data name="Sstv.Tx.Block.Standby">
+    <value>跟踪处于待机状态。</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoSatellite">
+    <value>请在主窗口中选择一颗卫星以进行发射。</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoUplink">
+    <value>此转发器没有上行。请在主窗口中选择有上行的转发器。</value>
+  </data>
+  <data name="Sstv.Tx.Block.UnsupportedUplinkMode">
+    <value>此上行模式无法传送 SSTV 音频。</value>
+  </data>
+  <data name="Sstv.Tx.Block.BelowHorizon">
+    <value>卫星在地平线以下。</value>
+  </data>
+  <data name="Sstv.Tx.Block.RigDisabled">
+    <value>请开启电台控制以进行发射。</value>
+  </data>
+  <data name="Sstv.Tx.Block.DummyUplink">
+    <value>上行电台是虚拟电台。请改用环回测试。</value>
+  </data>
+  <data name="Sstv.Tx.Block.SdrConsole">
+    <value>SSTV 无法通过 SDR Console 发射。</value>
+  </data>
+  <data name="Sstv.Tx.Block.RigDisconnected">
+    <value>电台未连接。</value>
+  </data>
+  <data name="Sstv.Tx.Block.OneWayCat">
+    <value>此上行使用单向 CAT。请选择 VOX 或独立的 PTT 端口。</value>
+  </data>
+  <data name="Sstv.Tx.Block.CatPttUnsupported">
+    <value>此上行不支持 CAT PTT。请选择其他 PTT 方式。</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoPttPort">
+    <value>请在 SSTV 设置中选择 PTT COM 端口。</value>
+  </data>
+  <data name="Sstv.Tx.Block.PttPortConflict">
+    <value>PTT COM 端口已被占用。</value>
+  </data>
+  <data name="Sstv.Tx.Block.OtherTransmitter">
+    <value>OscarWatch 的其他功能正在使用发射机。</value>
+  </data>
+  <data name="Sstv.Tx.Block.SatelliteChanged">
+    <value>卫星或转发器已更改。</value>
+  </data>
+  <data name="Sstv.Tx.Block.UplinkHoldFailed">
+    <value>电台无法切换到上行。</value>
+  </data>
 </root>

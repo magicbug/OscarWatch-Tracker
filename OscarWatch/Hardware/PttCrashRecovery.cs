@@ -17,15 +17,15 @@ public sealed class PttCrashRecovery : IDisposable
 
     private readonly IRigController _rig;
     private readonly PttSessionMarker _marker;
-    private readonly PttSessionMarker? _extraMarker;
+    private readonly PttSessionMarker[] _extraMarkers;
     private readonly CancellationTokenSource _cts = new();
     private volatile bool _hasNotice;
 
-    public PttCrashRecovery(IRigController rig, PttSessionMarker marker, PttSessionMarker? extraMarker = null)
+    public PttCrashRecovery(IRigController rig, PttSessionMarker marker, params PttSessionMarker?[] extraMarkers)
     {
         _rig = rig;
         _marker = marker;
-        _extraMarker = extraMarker;
+        _extraMarkers = extraMarkers.OfType<PttSessionMarker>().ToArray();
     }
 
     public PttSessionMarker Marker => _marker;
@@ -64,8 +64,8 @@ public sealed class PttCrashRecovery : IDisposable
     private IEnumerable<PttSessionMarker> Markers()
     {
         yield return _marker;
-        if (_extraMarker is not null)
-            yield return _extraMarker;
+        foreach (var extra in _extraMarkers)
+            yield return extra;
     }
 
     private async Task UnkeyWhenConnectedAsync(CancellationToken cancellationToken)

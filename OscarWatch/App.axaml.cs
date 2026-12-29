@@ -178,7 +178,8 @@ public partial class App : Application
             return new OscarWatch.Hardware.PttCrashRecovery(
                 sp.GetRequiredService<IRigController>(),
                 OscarWatch.Hardware.PttSessionMarker.ForTerminal(settingsPath),
-                OscarWatch.Hardware.PttSessionMarker.ForFrequencyPanel(settingsPath));
+                OscarWatch.Hardware.PttSessionMarker.ForFrequencyPanel(settingsPath),
+                OscarWatch.Hardware.PttSessionMarker.ForSstv(settingsPath));
         });
         services.AddSingleton(sp => new OscarWatch.Terminal.TerminalService(
             sp.GetRequiredService<ISettingsService>(),
@@ -195,6 +196,7 @@ public partial class App : Application
         services.AddSingleton<OscarWatch.Ssdv.SsdvAudioService>();
         services.AddSingleton<OscarWatch.Ssdv.SsdvReceiverService>();
         services.AddSingleton<IKeepAwake, KeepAwakeService>();
+        services.AddSingleton<OscarWatch.Sstv.SstvTxEnvironment>();
         services.AddSingleton<SstvViewModel>();
         services.AddSingleton<SsdvViewModel>();
         services.AddSingleton<OscarWatch.Services.QsoLogbookEntryBridge>();

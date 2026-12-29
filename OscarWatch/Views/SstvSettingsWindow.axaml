@@ -24,7 +24,7 @@
               MinWidth="100" />
     </StackPanel>
 
-    <TabControl>
+    <TabControl x:Name="Tabs">
       <TabControl.Styles>
         <Style Selector="TabItem">
           <Setter Property="FontSize" Value="13" />
@@ -161,6 +161,67 @@
                          Margin="0"
                          VerticalAlignment="Center" />
             </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem x:Name="TransmitTab" Header="{loc:Localize Key=Sstv.Tab.Transmit}">
+        <ScrollViewer Margin="8,10,4,4" VerticalScrollBarVisibility="Auto">
+          <StackPanel DataContext="{Binding Tx}" x:DataType="vm:SstvTxViewModel" Spacing="6" Margin="0,0,14,0"
+                      IsEnabled="{Binding CanEdit}">
+            <TextBlock Text="{loc:Localize Key=Ft4.Audio.Output}" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+              <ComboBox ItemsSource="{Binding OutputDeviceOptions}" SelectedItem="{Binding SelectedOutputDevice}"
+                        HorizontalAlignment="Stretch" AutomationProperties.Name="{loc:Localize Key=Ft4.Audio.Output}" />
+              <Button Grid.Column="1" Content="{loc:Localize Key=Sstv.Refresh}" Command="{Binding RefreshDevicesCommand}" />
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+              <TextBlock Text="{loc:Localize Key=Ft4.TxLevel}" VerticalAlignment="Center" />
+              <Slider Grid.Column="1" Minimum="0.05" Maximum="1" Value="{Binding TxLevel}"
+                      AutomationProperties.Name="{loc:Localize Key=Ft4.TxLevel}" />
+            </Grid>
+
+            <Separator Classes="sstv-rule" />
+            <TextBlock Classes="sstv-section" Text="{loc:Localize Key=Terminal.Modem.Ptt}" />
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="4">
+              <TextBlock Text="{loc:Localize Key=Ft4.PttMethod}" VerticalAlignment="Center" />
+              <ComboBox Grid.Column="1" ItemsSource="{Binding PttMethodOptions}" SelectedItem="{Binding SelectedPttMethod}"
+                        MinWidth="200" AutomationProperties.Name="{loc:Localize Key=Ft4.PttMethod}" />
+              <TextBlock Grid.Row="1" Text="{loc:Localize Key=Ft4.Ptt.Line}" VerticalAlignment="Center"
+                         IsVisible="{Binding ShowLineOptions}" />
+              <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="10" IsVisible="{Binding ShowLineOptions}">
+                <ComboBox ItemsSource="{Binding PttLineOptions}" SelectedItem="{Binding SelectedPttLine}" MinWidth="100"
+                          AutomationProperties.Name="{loc:Localize Key=Ft4.Ptt.Line}" />
+                <CheckBox Content="{loc:Localize Key=Ft4.Ptt.Invert}" IsChecked="{Binding PttInvert}" />
+              </StackPanel>
+              <TextBlock Grid.Row="2" Text="{loc:Localize Key=Ft4.Ptt.SeparatePort}" VerticalAlignment="Center"
+                         IsVisible="{Binding ShowSeparatePort}" />
+              <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding PttPortOptions}" SelectedItem="{Binding SeparatePttPort}"
+                        MinWidth="200" IsVisible="{Binding ShowSeparatePort}"
+                        AutomationProperties.Name="{loc:Localize Key=Ft4.Ptt.SeparatePort}" />
+              <TextBlock Grid.Row="3" Text="{loc:Localize Key=Ft4.Ptt.LeadMs}" VerticalAlignment="Center" />
+              <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding PttLeadMs}" Minimum="0" Maximum="2000" Increment="50"
+                             FormatString="0" Width="140" HorizontalAlignment="Left"
+                             AutomationProperties.Name="{loc:Localize Key=Ft4.Ptt.LeadMs}" />
+              <TextBlock Grid.Row="4" Text="{loc:Localize Key=Ft4.Ptt.TailMs}" VerticalAlignment="Center" />
+              <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding PttTailMs}" Minimum="0" Maximum="2000" Increment="50"
+                             FormatString="0" Width="140" HorizontalAlignment="Left"
+                             AutomationProperties.Name="{loc:Localize Key=Ft4.Ptt.TailMs}" />
+            </Grid>
+            <TextBlock Text="{Binding PortConflictText}" TextWrapping="Wrap" Foreground="{DynamicResource StaleTleForegroundBrush}"
+                       IsVisible="{Binding PortConflictText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Classes="sstv-note" Margin="0" Text="{loc:Localize Key=Terminal.Modem.Ptt.Help}" />
+            <TextBlock Classes="sstv-note" Margin="0" Text="{loc:Localize Key=Sstv.Tx.TimeoutNote}" />
+
+            <Separator Classes="sstv-rule" />
+            <CheckBox Content="{loc:Localize Key=Terminal.Modem.BlockBelowHorizon}" IsChecked="{Binding BlockBelowHorizon}" />
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+              <TextBlock Text="{loc:Localize Key=Terminal.Modem.Duplex}" VerticalAlignment="Center" />
+              <ComboBox Grid.Column="1" ItemsSource="{Binding DuplexOptions}" SelectedItem="{Binding SelectedDuplex}"
+                        HorizontalAlignment="Stretch" AutomationProperties.Name="{loc:Localize Key=Terminal.Modem.Duplex}" />
+            </Grid>
+            <TextBlock Classes="sstv-note" Margin="0" Text="{loc:Localize Key=Sstv.Tx.Duplex.Tip}" />
+            <CheckBox Content="{loc:Localize Key=Sstv.Tx.ShareOwnEcho}" IsChecked="{Binding ShareOwnEcho}" />
           </StackPanel>
         </ScrollViewer>
       </TabItem>

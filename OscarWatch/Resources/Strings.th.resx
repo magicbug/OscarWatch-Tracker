@@ -9273,4 +9273,301 @@ LOS: {2}
   <data name="Freq.IfToolTip">
     <value>ความถี่บนหน้าปัดวิทยุที่อยู่หลังทรานสเวอร์เตอร์หรือ LNB ของคุณ</value>
   </data>
+  <data name="Sstv.Tab.Receive">
+    <value>รับ</value>
+  </data>
+  <data name="Sstv.Tab.Transmit">
+    <value>ส่ง</value>
+  </data>
+  <data name="Sstv.Tx.Transmit">
+    <value>ส่ง</value>
+  </data>
+  <data name="Sstv.Tx.Abort">
+    <value>ยกเลิก</value>
+  </data>
+  <data name="Sstv.Tx.Loopback">
+    <value>ลูปแบ็ก</value>
+  </data>
+  <data name="Sstv.Tx.Loopback.Tip">
+    <value>เข้ารหัสภาพนี้แล้วถอดรหัสกลับ โดยไม่คีย์วิทยุ เพื่อดูว่าภาพจะออกมาเป็นอย่างไร</value>
+  </data>
+  <data name="Sstv.Tx.LoopbackRunning">
+    <value>กำลังถอดรหัสภาพทดสอบ…</value>
+  </data>
+  <data name="Sstv.Tx.LoopbackFailed">
+    <value>ถอดรหัสภาพทดสอบไม่ได้</value>
+  </data>
+  <data name="Sstv.Tx.LoopbackDone">
+    <value>ถอดรหัส {0} แล้ว ล็อกซิงค์ {1:0}%</value>
+  </data>
+  <data name="Sstv.Tx.Header">
+    <value>กำลังส่งส่วนหัว</value>
+  </data>
+  <data name="Sstv.Tx.Ready">
+    <value>พร้อมส่งผ่าน {0} ({1}) อัปลิงก์ {2} MHz</value>
+  </data>
+  <data name="Sstv.Tx.PassShort">
+    <value>ดาวเทียมจะตกลับขอบฟ้าในอีก {0} ก่อนที่ภาพนี้จะส่งเสร็จ</value>
+  </data>
+  <data name="Sstv.Tx.ConfirmLong">
+    <value>กดส่งอีกครั้งหากยังต้องการส่ง</value>
+  </data>
+  <data name="Sstv.Tx.Sending">
+    <value>กำลังส่ง {0}</value>
+  </data>
+  <data name="Sstv.Tx.Sent">
+    <value>ส่งภาพ {0} แล้ว</value>
+  </data>
+  <data name="Sstv.Tx.Stopped">
+    <value>หยุดการส่งแล้ว {0}</value>
+  </data>
+  <data name="Sstv.Tx.Watchdog">
+    <value>ตัวเฝ้าการส่งหยุดการส่งเพราะใช้เวลานานเกินไป</value>
+  </data>
+  <data name="Sstv.Tx.Failed">
+    <value>เกิดข้อผิดพลาด: {0}</value>
+  </data>
+  <data name="Sstv.Tx.Aborted">
+    <value>ยกเลิกการส่งแล้ว</value>
+  </data>
+  <data name="Sstv.Tx.ReceivePaused">
+    <value>หยุดรับชั่วคราวขณะส่ง</value>
+  </data>
+  <data name="Sstv.Tx.Loaded">
+    <value>โหลด {0} แล้ว</value>
+  </data>
+  <data name="Sstv.Tx.NeedName">
+    <value>พิมพ์ชื่อเทมเพลตก่อน</value>
+  </data>
+  <data name="Sstv.Tx.TemplateSaved">
+    <value>บันทึกเทมเพลต {0} แล้ว</value>
+  </data>
+  <data name="Sstv.Tx.ImageFailed">
+    <value>เปิด {0} เป็นภาพไม่ได้</value>
+  </data>
+  <data name="Sstv.Tx.Tool">
+    <value>เครื่องมือวาด</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Select">
+    <value>เลือก</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Rectangle">
+    <value>สี่เหลี่ยม</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Ellipse">
+    <value>วงรี</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Line">
+    <value>เส้นตรง</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Freehand">
+    <value>วาดอิสระ</value>
+  </data>
+  <data name="Sstv.Tx.AddShape">
+    <value>เพิ่มรูปทรง</value>
+  </data>
+  <data name="Sstv.Tx.AddImage">
+    <value>เพิ่มภาพ</value>
+  </data>
+  <data name="Sstv.Tx.AddText">
+    <value>เพิ่มข้อความ</value>
+  </data>
+  <data name="Sstv.Tx.AddLogo">
+    <value>เพิ่มโลโก้</value>
+  </data>
+  <data name="Sstv.Tx.Downlink">
+    <value>ดาวน์ลิงก์</value>
+  </data>
+  <data name="Sstv.Tx.Duplex.Tip">
+    <value>ฟูลดูเพล็กซ์จะรับสัญญาณต่อไปขณะส่ง คุณจึงเห็นภาพของตัวเองที่ส่งกลับมา โหมดอัตโนมัติจะใช้เมื่ออัปลิงก์และดาวน์ลิงก์อยู่คนละย่าน สถานีของคุณต้องรับสัญญาณขณะส่งได้</value>
+  </data>
+  <data name="Sstv.Tx.ShareOwnEcho">
+    <value>แชร์ภาพของฉันที่รับกลับมาไปยังแกลเลอรี</value>
+  </data>
+  <data name="Sstv.Tx.AddStamp">
+    <value>เพิ่มสัญญาณเรียกขาน</value>
+  </data>
+  <data name="Sstv.Tx.Redo">
+    <value>ทำซ้ำ</value>
+  </data>
+  <data name="Sstv.Tx.To">
+    <value>ถึง</value>
+  </data>
+  <data name="Sstv.Tx.Report">
+    <value>RSV</value>
+  </data>
+  <data name="Sstv.Tx.Canvas">
+    <value>ภาพที่จะส่ง</value>
+  </data>
+  <data name="Sstv.Tx.Canvas.Tip">
+    <value>เลือกเลเยอร์เพื่อแก้ไข ลากเพื่อย้าย ลากมุมเพื่อปรับขนาด หรือลากจุดจับวงกลมเพื่อหมุน ใช้ปุ่มลูกศรเพื่อขยับเลเยอร์ทีละน้อย</value>
+  </data>
+  <data name="Sstv.Tx.UseReceived">
+    <value>ใช้ในภาพที่จะส่ง</value>
+  </data>
+  <data name="Sstv.Tx.Layers">
+    <value>เลเยอร์</value>
+  </data>
+  <data name="Sstv.Tx.EmptyPhoto">
+    <value>ช่องภาพถ่ายว่าง</value>
+  </data>
+  <data name="Sstv.Tx.Kind.Image">
+    <value>ภาพ</value>
+  </data>
+  <data name="Sstv.Tx.Kind.Text">
+    <value>ข้อความ</value>
+  </data>
+  <data name="Sstv.Tx.Hidden">
+    <value>ซ่อนอยู่</value>
+  </data>
+  <data name="Sstv.Tx.Visible">
+    <value>แสดง</value>
+  </data>
+  <data name="Sstv.Tx.Locked">
+    <value>ล็อก</value>
+  </data>
+  <data name="Sstv.Tx.Font">
+    <value>แบบอักษร</value>
+  </data>
+  <data name="Sstv.Tx.FontDefault">
+    <value>แบบอักษรเริ่มต้น</value>
+  </data>
+  <data name="Sstv.Tx.FontSize">
+    <value>ขนาด</value>
+  </data>
+  <data name="Sstv.Tx.Align">
+    <value>การจัดแนว</value>
+  </data>
+  <data name="Sstv.Tx.Align.Left">
+    <value>ซ้าย</value>
+  </data>
+  <data name="Sstv.Tx.Align.Centre">
+    <value>กลาง</value>
+  </data>
+  <data name="Sstv.Tx.Align.Right">
+    <value>ขวา</value>
+  </data>
+  <data name="Sstv.Tx.Bold">
+    <value>ตัวหนา</value>
+  </data>
+  <data name="Sstv.Tx.Italic">
+    <value>ตัวเอียง</value>
+  </data>
+  <data name="Sstv.Tx.Shadow">
+    <value>เงา</value>
+  </data>
+  <data name="Sstv.Tx.Fit">
+    <value>การจัดภาพ</value>
+  </data>
+  <data name="Sstv.Tx.Fit.Fill">
+    <value>เต็มกรอบและครอบตัด</value>
+  </data>
+  <data name="Sstv.Tx.Fit.Fit">
+    <value>แสดงทั้งภาพ</value>
+  </data>
+  <data name="Sstv.Tx.Fit.Stretch">
+    <value>ยืด</value>
+  </data>
+  <data name="Sstv.Tx.Fill">
+    <value>สีพื้น</value>
+  </data>
+  <data name="Sstv.Tx.Outline">
+    <value>เส้นขอบ</value>
+  </data>
+  <data name="Sstv.Tx.OutlineWidth">
+    <value>ความหนาเส้นขอบ</value>
+  </data>
+  <data name="Sstv.Tx.Opacity">
+    <value>ความทึบ</value>
+  </data>
+  <data name="Sstv.Tx.Geometry">
+    <value>ตำแหน่งและขนาด (% ของภาพ)</value>
+  </data>
+  <data name="Sstv.Tx.Width">
+    <value>ความกว้าง</value>
+  </data>
+  <data name="Sstv.Tx.Height">
+    <value>ความสูง</value>
+  </data>
+  <data name="Sstv.Tx.Rotation">
+    <value>มุม</value>
+  </data>
+  <data name="Sstv.Tx.Templates">
+    <value>เทมเพลต</value>
+  </data>
+  <data name="Sstv.Tx.TemplateName">
+    <value>ชื่อเทมเพลต</value>
+  </data>
+  <data name="Sstv.Tx.History">
+    <value>ภาพที่ส่งแล้ว</value>
+  </data>
+  <data name="Sstv.Tx.Starter.CallsignBar">
+    <value>CQ พร้อมแถบสัญญาณเรียกขาน</value>
+  </data>
+  <data name="Sstv.Tx.Starter.IssCaption">
+    <value>คำบรรยายแบบ ISS</value>
+  </data>
+  <data name="Sstv.Tx.Starter.PhotoCallsign">
+    <value>ภาพถ่ายและสัญญาณเรียกขาน</value>
+  </data>
+  <data name="Sstv.Tx.Starter.Reply">
+    <value>ตอบกลับพร้อมรายงาน</value>
+  </data>
+  <data name="Sstv.Tx.TimeoutNote">
+    <value>โหมด SSTV ที่ยาวใช้เวลาได้ถึงห้านาที ตรวจสอบว่าตัวตั้งเวลาจำกัดการส่งของวิทยุนานกว่าเวลาส่งภาพ</value>
+  </data>
+  <data name="Sstv.Tx.Block.AlreadyTransmitting">
+    <value>SSTV กำลังส่งอยู่แล้ว</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoCallsign">
+    <value>ระบุสัญญาณเรียกขานของคุณในการตั้งค่าก่อนส่ง</value>
+  </data>
+  <data name="Sstv.Tx.Block.Standby">
+    <value>การติดตามอยู่ในโหมดสแตนด์บาย</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoSatellite">
+    <value>เลือกดาวเทียมในหน้าต่างหลักเพื่อส่ง</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoUplink">
+    <value>ทรานสปอนเดอร์นี้ไม่มีอัปลิงก์ เลือกทรานสปอนเดอร์ที่มีอัปลิงก์ในหน้าต่างหลัก</value>
+  </data>
+  <data name="Sstv.Tx.Block.UnsupportedUplinkMode">
+    <value>โหมดอัปลิงก์นี้ส่งเสียง SSTV ไม่ได้</value>
+  </data>
+  <data name="Sstv.Tx.Block.BelowHorizon">
+    <value>ดาวเทียมอยู่ใต้ขอบฟ้า</value>
+  </data>
+  <data name="Sstv.Tx.Block.RigDisabled">
+    <value>เปิดการควบคุมวิทยุเพื่อส่ง</value>
+  </data>
+  <data name="Sstv.Tx.Block.DummyUplink">
+    <value>วิทยุอัปลิงก์เป็นเครื่องจำลอง ใช้ลูปแบ็กเพื่อทดสอบแทน</value>
+  </data>
+  <data name="Sstv.Tx.Block.SdrConsole">
+    <value>SSTV ส่งผ่าน SDR Console ไม่ได้</value>
+  </data>
+  <data name="Sstv.Tx.Block.RigDisconnected">
+    <value>ยังไม่ได้เชื่อมต่อวิทยุ</value>
+  </data>
+  <data name="Sstv.Tx.Block.OneWayCat">
+    <value>อัปลิงก์นี้ใช้ CAT ทางเดียว เลือก VOX หรือพอร์ต PTT แยก</value>
+  </data>
+  <data name="Sstv.Tx.Block.CatPttUnsupported">
+    <value>ใช้ CAT PTT กับอัปลิงก์นี้ไม่ได้ เลือกวิธี PTT อื่น</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoPttPort">
+    <value>เลือกพอร์ต COM ของ PTT ในการตั้งค่า SSTV</value>
+  </data>
+  <data name="Sstv.Tx.Block.PttPortConflict">
+    <value>พอร์ต COM ของ PTT ถูกใช้งานอยู่แล้ว</value>
+  </data>
+  <data name="Sstv.Tx.Block.OtherTransmitter">
+    <value>ส่วนอื่นของ OscarWatch กำลังใช้เครื่องส่งอยู่</value>
+  </data>
+  <data name="Sstv.Tx.Block.SatelliteChanged">
+    <value>ดาวเทียมหรือทรานสปอนเดอร์เปลี่ยนไป</value>
+  </data>
+  <data name="Sstv.Tx.Block.UplinkHoldFailed">
+    <value>วิทยุสลับไปที่อัปลิงก์ไม่ได้</value>
+  </data>
 </root>

@@ -9273,4 +9273,301 @@ Ultima versione: {1} ({2})</value>
   <data name="Freq.IfToolTip">
     <value>La frequenza sul quadrante della radio dietro il transverter o l'LNB</value>
   </data>
+  <data name="Sstv.Tab.Receive">
+    <value>Ricezione</value>
+  </data>
+  <data name="Sstv.Tab.Transmit">
+    <value>Trasmissione</value>
+  </data>
+  <data name="Sstv.Tx.Transmit">
+    <value>Trasmetti</value>
+  </data>
+  <data name="Sstv.Tx.Abort">
+    <value>Interrompi</value>
+  </data>
+  <data name="Sstv.Tx.Loopback">
+    <value>Loopback</value>
+  </data>
+  <data name="Sstv.Tx.Loopback.Tip">
+    <value>Codifica questa immagine e la decodifica di nuovo senza attivare la trasmissione della radio, per verificare come apparirà.</value>
+  </data>
+  <data name="Sstv.Tx.LoopbackRunning">
+    <value>Decodifica dell'immagine di prova…</value>
+  </data>
+  <data name="Sstv.Tx.LoopbackFailed">
+    <value>Impossibile decodificare l'immagine di prova.</value>
+  </data>
+  <data name="Sstv.Tx.LoopbackDone">
+    <value>{0} decodificato, aggancio di sincronismo {1:0}%</value>
+  </data>
+  <data name="Sstv.Tx.Header">
+    <value>Invio dell'intestazione</value>
+  </data>
+  <data name="Sstv.Tx.Ready">
+    <value>Pronto a trasmettere tramite {0} ({1}), uplink {2} MHz</value>
+  </data>
+  <data name="Sstv.Tx.PassShort">
+    <value>Il satellite tramonta tra {0}, prima che questa immagine sia completata.</value>
+  </data>
+  <data name="Sstv.Tx.ConfirmLong">
+    <value>Premi di nuovo Trasmetti per inviare comunque.</value>
+  </data>
+  <data name="Sstv.Tx.Sending">
+    <value>Trasmissione {0} in corso</value>
+  </data>
+  <data name="Sstv.Tx.Sent">
+    <value>Immagine {0} inviata</value>
+  </data>
+  <data name="Sstv.Tx.Stopped">
+    <value>Trasmissione fermata. {0}</value>
+  </data>
+  <data name="Sstv.Tx.Watchdog">
+    <value>Il controllo di sicurezza ha fermato la trasmissione perché durava troppo a lungo.</value>
+  </data>
+  <data name="Sstv.Tx.Failed">
+    <value>Si è verificato un errore: {0}</value>
+  </data>
+  <data name="Sstv.Tx.Aborted">
+    <value>Trasmissione interrotta</value>
+  </data>
+  <data name="Sstv.Tx.ReceivePaused">
+    <value>La ricezione è in pausa durante la trasmissione.</value>
+  </data>
+  <data name="Sstv.Tx.Loaded">
+    <value>Caricato: {0}</value>
+  </data>
+  <data name="Sstv.Tx.NeedName">
+    <value>Inserisci prima un nome per il modello.</value>
+  </data>
+  <data name="Sstv.Tx.TemplateSaved">
+    <value>Modello {0} salvato</value>
+  </data>
+  <data name="Sstv.Tx.ImageFailed">
+    <value>Impossibile aprire {0} come immagine.</value>
+  </data>
+  <data name="Sstv.Tx.Tool">
+    <value>Strumento di disegno</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Select">
+    <value>Seleziona</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Rectangle">
+    <value>Rettangolo</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Ellipse">
+    <value>Ellisse</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Line">
+    <value>Linea</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Freehand">
+    <value>Mano libera</value>
+  </data>
+  <data name="Sstv.Tx.AddShape">
+    <value>Aggiungi forma</value>
+  </data>
+  <data name="Sstv.Tx.AddImage">
+    <value>Aggiungi immagine</value>
+  </data>
+  <data name="Sstv.Tx.AddText">
+    <value>Aggiungi testo</value>
+  </data>
+  <data name="Sstv.Tx.AddLogo">
+    <value>Aggiungi logo</value>
+  </data>
+  <data name="Sstv.Tx.Downlink">
+    <value>Downlink</value>
+  </data>
+  <data name="Sstv.Tx.Duplex.Tip">
+    <value>Il full duplex continua a ricevere mentre trasmetti, così vedi tornare la tua immagine. La modalità automatica lo usa quando uplink e downlink sono su bande diverse. La tua stazione deve poter ricevere mentre trasmette.</value>
+  </data>
+  <data name="Sstv.Tx.ShareOwnEcho">
+    <value>Condividi nella galleria le mie immagini ricevute indietro</value>
+  </data>
+  <data name="Sstv.Tx.AddStamp">
+    <value>Aggiungi nominativo</value>
+  </data>
+  <data name="Sstv.Tx.Redo">
+    <value>Ripeti</value>
+  </data>
+  <data name="Sstv.Tx.To">
+    <value>A</value>
+  </data>
+  <data name="Sstv.Tx.Report">
+    <value>RSV</value>
+  </data>
+  <data name="Sstv.Tx.Canvas">
+    <value>Immagine da trasmettere</value>
+  </data>
+  <data name="Sstv.Tx.Canvas.Tip">
+    <value>Seleziona un livello per modificarlo. Trascina per spostarlo, trascina un angolo per ridimensionarlo o trascina la maniglia rotonda per ruotarlo. I tasti freccia spostano il livello a piccoli passi.</value>
+  </data>
+  <data name="Sstv.Tx.UseReceived">
+    <value>Usa nell'immagine da trasmettere</value>
+  </data>
+  <data name="Sstv.Tx.Layers">
+    <value>Livelli</value>
+  </data>
+  <data name="Sstv.Tx.EmptyPhoto">
+    <value>Spazio foto vuoto</value>
+  </data>
+  <data name="Sstv.Tx.Kind.Image">
+    <value>Immagine</value>
+  </data>
+  <data name="Sstv.Tx.Kind.Text">
+    <value>Testo</value>
+  </data>
+  <data name="Sstv.Tx.Hidden">
+    <value>nascosto</value>
+  </data>
+  <data name="Sstv.Tx.Visible">
+    <value>Visibile</value>
+  </data>
+  <data name="Sstv.Tx.Locked">
+    <value>Bloccato</value>
+  </data>
+  <data name="Sstv.Tx.Font">
+    <value>Carattere</value>
+  </data>
+  <data name="Sstv.Tx.FontDefault">
+    <value>Carattere predefinito</value>
+  </data>
+  <data name="Sstv.Tx.FontSize">
+    <value>Dimensione</value>
+  </data>
+  <data name="Sstv.Tx.Align">
+    <value>Allineamento</value>
+  </data>
+  <data name="Sstv.Tx.Align.Left">
+    <value>Sinistra</value>
+  </data>
+  <data name="Sstv.Tx.Align.Centre">
+    <value>Centro</value>
+  </data>
+  <data name="Sstv.Tx.Align.Right">
+    <value>Destra</value>
+  </data>
+  <data name="Sstv.Tx.Bold">
+    <value>Grassetto</value>
+  </data>
+  <data name="Sstv.Tx.Italic">
+    <value>Corsivo</value>
+  </data>
+  <data name="Sstv.Tx.Shadow">
+    <value>Ombra</value>
+  </data>
+  <data name="Sstv.Tx.Fit">
+    <value>Adattamento immagine</value>
+  </data>
+  <data name="Sstv.Tx.Fit.Fill">
+    <value>Riempi e ritaglia</value>
+  </data>
+  <data name="Sstv.Tx.Fit.Fit">
+    <value>Adatta immagine intera</value>
+  </data>
+  <data name="Sstv.Tx.Fit.Stretch">
+    <value>Estendi</value>
+  </data>
+  <data name="Sstv.Tx.Fill">
+    <value>Riempimento</value>
+  </data>
+  <data name="Sstv.Tx.Outline">
+    <value>Contorno</value>
+  </data>
+  <data name="Sstv.Tx.OutlineWidth">
+    <value>Spessore contorno</value>
+  </data>
+  <data name="Sstv.Tx.Opacity">
+    <value>Opacità</value>
+  </data>
+  <data name="Sstv.Tx.Geometry">
+    <value>Posizione e dimensione (% dell'immagine)</value>
+  </data>
+  <data name="Sstv.Tx.Width">
+    <value>Larghezza</value>
+  </data>
+  <data name="Sstv.Tx.Height">
+    <value>Altezza</value>
+  </data>
+  <data name="Sstv.Tx.Rotation">
+    <value>Angolo</value>
+  </data>
+  <data name="Sstv.Tx.Templates">
+    <value>Modelli</value>
+  </data>
+  <data name="Sstv.Tx.TemplateName">
+    <value>Nome del modello</value>
+  </data>
+  <data name="Sstv.Tx.History">
+    <value>Immagini inviate</value>
+  </data>
+  <data name="Sstv.Tx.Starter.CallsignBar">
+    <value>CQ con barra del nominativo</value>
+  </data>
+  <data name="Sstv.Tx.Starter.IssCaption">
+    <value>Didascalia in stile ISS</value>
+  </data>
+  <data name="Sstv.Tx.Starter.PhotoCallsign">
+    <value>Foto e nominativo</value>
+  </data>
+  <data name="Sstv.Tx.Starter.Reply">
+    <value>Risposta con rapporto</value>
+  </data>
+  <data name="Sstv.Tx.TimeoutNote">
+    <value>I modi SSTV lunghi richiedono fino a cinque minuti. Assicurati che il timer di timeout della radio sia più lungo della durata dell'immagine.</value>
+  </data>
+  <data name="Sstv.Tx.Block.AlreadyTransmitting">
+    <value>SSTV sta già trasmettendo.</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoCallsign">
+    <value>Imposta il tuo nominativo nelle Impostazioni prima di trasmettere.</value>
+  </data>
+  <data name="Sstv.Tx.Block.Standby">
+    <value>Il tracciamento è in standby.</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoSatellite">
+    <value>Seleziona un satellite nella finestra principale per trasmettere.</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoUplink">
+    <value>Questo transponder non ha uplink. Scegline uno con uplink nella finestra principale.</value>
+  </data>
+  <data name="Sstv.Tx.Block.UnsupportedUplinkMode">
+    <value>Questo modo uplink non può trasportare audio SSTV.</value>
+  </data>
+  <data name="Sstv.Tx.Block.BelowHorizon">
+    <value>Il satellite è sotto l'orizzonte.</value>
+  </data>
+  <data name="Sstv.Tx.Block.RigDisabled">
+    <value>Attiva il controllo della radio per trasmettere.</value>
+  </data>
+  <data name="Sstv.Tx.Block.DummyUplink">
+    <value>La radio di uplink è fittizia. Per le prove usa invece Loopback.</value>
+  </data>
+  <data name="Sstv.Tx.Block.SdrConsole">
+    <value>SSTV non può trasmettere tramite SDR Console.</value>
+  </data>
+  <data name="Sstv.Tx.Block.RigDisconnected">
+    <value>La radio non è connessa.</value>
+  </data>
+  <data name="Sstv.Tx.Block.OneWayCat">
+    <value>Questo uplink usa CAT unidirezionale. Scegli VOX o una porta PTT separata.</value>
+  </data>
+  <data name="Sstv.Tx.Block.CatPttUnsupported">
+    <value>Il PTT via CAT non è disponibile per questo uplink. Scegli un altro metodo PTT.</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoPttPort">
+    <value>Scegli una porta COM PTT nelle impostazioni SSTV.</value>
+  </data>
+  <data name="Sstv.Tx.Block.PttPortConflict">
+    <value>La porta COM PTT è già in uso.</value>
+  </data>
+  <data name="Sstv.Tx.Block.OtherTransmitter">
+    <value>Un'altra parte di OscarWatch sta usando il trasmettitore.</value>
+  </data>
+  <data name="Sstv.Tx.Block.SatelliteChanged">
+    <value>Il satellite o il transponder è cambiato.</value>
+  </data>
+  <data name="Sstv.Tx.Block.UplinkHoldFailed">
+    <value>La radio non è riuscita a passare all'uplink.</value>
+  </data>
 </root>

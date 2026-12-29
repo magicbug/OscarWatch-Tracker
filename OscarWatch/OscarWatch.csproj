@@ -110,6 +110,8 @@
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
     <AvaloniaResource Remove="Assets\AprsSymbols\COPYRIGHT.md" />
+    <AvaloniaResource Remove="Assets\sstv-logo.png" />
+    <EmbeddedResource Include="Assets\sstv-logo.png" LogicalName="OscarWatch.sstv-logo.png" />
     <AvaloniaResource Include="icons\**" />
     <Content Include="Assets\satellite_database.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

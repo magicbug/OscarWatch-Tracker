@@ -17,5 +17,7 @@ public partial class SstvSettingsWindow : Window
             await vm.BrowseOutputFolderAsync(this).ConfigureAwait(true);
     }
 
+    public void ShowTransmitTab() => Tabs.SelectedItem = TransmitTab;
+
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
 }

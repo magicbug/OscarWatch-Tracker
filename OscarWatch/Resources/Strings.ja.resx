@@ -9273,4 +9273,301 @@ LOS: {2} UTC
   <data name="Freq.IfToolTip">
     <value>トランスバーターや LNB を介した無線機のダイヤル周波数</value>
   </data>
+  <data name="Sstv.Tab.Receive">
+    <value>受信</value>
+  </data>
+  <data name="Sstv.Tab.Transmit">
+    <value>送信</value>
+  </data>
+  <data name="Sstv.Tx.Transmit">
+    <value>送信</value>
+  </data>
+  <data name="Sstv.Tx.Abort">
+    <value>中止</value>
+  </data>
+  <data name="Sstv.Tx.Loopback">
+    <value>ループバック</value>
+  </data>
+  <data name="Sstv.Tx.Loopback.Tip">
+    <value>無線機を送信状態にせずに、この画像をエンコードして再度デコードし、仕上がりを確認します。</value>
+  </data>
+  <data name="Sstv.Tx.LoopbackRunning">
+    <value>テスト画像をデコード中…</value>
+  </data>
+  <data name="Sstv.Tx.LoopbackFailed">
+    <value>テスト画像をデコードできませんでした。</value>
+  </data>
+  <data name="Sstv.Tx.LoopbackDone">
+    <value>{0} のデコード完了、同期ロック {1:0}%</value>
+  </data>
+  <data name="Sstv.Tx.Header">
+    <value>ヘッダー送信中</value>
+  </data>
+  <data name="Sstv.Tx.Ready">
+    <value>{0} ({1}) 経由で送信可能、アップリンク {2} MHz</value>
+  </data>
+  <data name="Sstv.Tx.PassShort">
+    <value>この画像の送信が終わる前に、衛星が {0} 後に沈みます。</value>
+  </data>
+  <data name="Sstv.Tx.ConfirmLong">
+    <value>それでも送信するには、もう一度「送信」を押してください。</value>
+  </data>
+  <data name="Sstv.Tx.Sending">
+    <value>{0} を送信中</value>
+  </data>
+  <data name="Sstv.Tx.Sent">
+    <value>{0} 画像を送信しました</value>
+  </data>
+  <data name="Sstv.Tx.Stopped">
+    <value>送信を停止しました。{0}</value>
+  </data>
+  <data name="Sstv.Tx.Watchdog">
+    <value>送信が長すぎたため、ウォッチドッグが送信を停止しました。</value>
+  </data>
+  <data name="Sstv.Tx.Failed">
+    <value>問題が発生しました: {0}</value>
+  </data>
+  <data name="Sstv.Tx.Aborted">
+    <value>送信を中止しました</value>
+  </data>
+  <data name="Sstv.Tx.ReceivePaused">
+    <value>送信中は受信を一時停止します。</value>
+  </data>
+  <data name="Sstv.Tx.Loaded">
+    <value>{0} を読み込みました</value>
+  </data>
+  <data name="Sstv.Tx.NeedName">
+    <value>先にテンプレート名を入力してください。</value>
+  </data>
+  <data name="Sstv.Tx.TemplateSaved">
+    <value>テンプレート {0} を保存しました</value>
+  </data>
+  <data name="Sstv.Tx.ImageFailed">
+    <value>{0} を画像として開けませんでした。</value>
+  </data>
+  <data name="Sstv.Tx.Tool">
+    <value>描画ツール</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Select">
+    <value>選択</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Rectangle">
+    <value>長方形</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Ellipse">
+    <value>楕円</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Line">
+    <value>直線</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Freehand">
+    <value>フリーハンド</value>
+  </data>
+  <data name="Sstv.Tx.AddShape">
+    <value>図形を追加</value>
+  </data>
+  <data name="Sstv.Tx.AddImage">
+    <value>画像を追加</value>
+  </data>
+  <data name="Sstv.Tx.AddText">
+    <value>文字を追加</value>
+  </data>
+  <data name="Sstv.Tx.AddLogo">
+    <value>ロゴを追加</value>
+  </data>
+  <data name="Sstv.Tx.Downlink">
+    <value>ダウンリンク</value>
+  </data>
+  <data name="Sstv.Tx.Duplex.Tip">
+    <value>全二重では送信中も受信を続けるので、自分の画像が戻ってくる様子を確認できます。自動では、アップリンクとダウンリンクが別のバンドのときに使います。送信中に受信できる設備が必要です。</value>
+  </data>
+  <data name="Sstv.Tx.ShareOwnEcho">
+    <value>戻ってきた自分の画像もギャラリーで共有する</value>
+  </data>
+  <data name="Sstv.Tx.AddStamp">
+    <value>コールサインを追加</value>
+  </data>
+  <data name="Sstv.Tx.Redo">
+    <value>やり直し</value>
+  </data>
+  <data name="Sstv.Tx.To">
+    <value>相手局</value>
+  </data>
+  <data name="Sstv.Tx.Report">
+    <value>RSV</value>
+  </data>
+  <data name="Sstv.Tx.Canvas">
+    <value>送信画像</value>
+  </data>
+  <data name="Sstv.Tx.Canvas.Tip">
+    <value>編集するレイヤーを選択してください。ドラッグで移動、角をドラッグでサイズ変更、丸いハンドルをドラッグで回転します。矢印キーでレイヤーを少しずつ動かせます。</value>
+  </data>
+  <data name="Sstv.Tx.UseReceived">
+    <value>送信画像に使用</value>
+  </data>
+  <data name="Sstv.Tx.Layers">
+    <value>レイヤー</value>
+  </data>
+  <data name="Sstv.Tx.EmptyPhoto">
+    <value>空の写真枠</value>
+  </data>
+  <data name="Sstv.Tx.Kind.Image">
+    <value>画像</value>
+  </data>
+  <data name="Sstv.Tx.Kind.Text">
+    <value>テキスト</value>
+  </data>
+  <data name="Sstv.Tx.Hidden">
+    <value>非表示</value>
+  </data>
+  <data name="Sstv.Tx.Visible">
+    <value>表示</value>
+  </data>
+  <data name="Sstv.Tx.Locked">
+    <value>ロック</value>
+  </data>
+  <data name="Sstv.Tx.Font">
+    <value>フォント</value>
+  </data>
+  <data name="Sstv.Tx.FontDefault">
+    <value>既定のフォント</value>
+  </data>
+  <data name="Sstv.Tx.FontSize">
+    <value>サイズ</value>
+  </data>
+  <data name="Sstv.Tx.Align">
+    <value>配置</value>
+  </data>
+  <data name="Sstv.Tx.Align.Left">
+    <value>左</value>
+  </data>
+  <data name="Sstv.Tx.Align.Centre">
+    <value>中央</value>
+  </data>
+  <data name="Sstv.Tx.Align.Right">
+    <value>右</value>
+  </data>
+  <data name="Sstv.Tx.Bold">
+    <value>太字</value>
+  </data>
+  <data name="Sstv.Tx.Italic">
+    <value>斜体</value>
+  </data>
+  <data name="Sstv.Tx.Shadow">
+    <value>影</value>
+  </data>
+  <data name="Sstv.Tx.Fit">
+    <value>画像の収め方</value>
+  </data>
+  <data name="Sstv.Tx.Fit.Fill">
+    <value>全面に表示 (切り抜き)</value>
+  </data>
+  <data name="Sstv.Tx.Fit.Fit">
+    <value>画像全体を表示</value>
+  </data>
+  <data name="Sstv.Tx.Fit.Stretch">
+    <value>引き伸ばし</value>
+  </data>
+  <data name="Sstv.Tx.Fill">
+    <value>塗りつぶし</value>
+  </data>
+  <data name="Sstv.Tx.Outline">
+    <value>輪郭</value>
+  </data>
+  <data name="Sstv.Tx.OutlineWidth">
+    <value>輪郭の太さ</value>
+  </data>
+  <data name="Sstv.Tx.Opacity">
+    <value>不透明度</value>
+  </data>
+  <data name="Sstv.Tx.Geometry">
+    <value>位置とサイズ (画像に対する %)</value>
+  </data>
+  <data name="Sstv.Tx.Width">
+    <value>幅</value>
+  </data>
+  <data name="Sstv.Tx.Height">
+    <value>高さ</value>
+  </data>
+  <data name="Sstv.Tx.Rotation">
+    <value>角度</value>
+  </data>
+  <data name="Sstv.Tx.Templates">
+    <value>テンプレート</value>
+  </data>
+  <data name="Sstv.Tx.TemplateName">
+    <value>テンプレート名</value>
+  </data>
+  <data name="Sstv.Tx.History">
+    <value>送信した画像</value>
+  </data>
+  <data name="Sstv.Tx.Starter.CallsignBar">
+    <value>CQ とコールサインバー</value>
+  </data>
+  <data name="Sstv.Tx.Starter.IssCaption">
+    <value>ISS 風キャプション</value>
+  </data>
+  <data name="Sstv.Tx.Starter.PhotoCallsign">
+    <value>写真とコールサイン</value>
+  </data>
+  <data name="Sstv.Tx.Starter.Reply">
+    <value>レポート付き応答</value>
+  </data>
+  <data name="Sstv.Tx.TimeoutNote">
+    <value>長い SSTV モードは最大 5 分かかります。無線機のタイムアウトタイマーが画像の送信時間より長く設定されていることを確認してください。</value>
+  </data>
+  <data name="Sstv.Tx.Block.AlreadyTransmitting">
+    <value>SSTV はすでに送信中です。</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoCallsign">
+    <value>送信する前に、設定でコールサインを入力してください。</value>
+  </data>
+  <data name="Sstv.Tx.Block.Standby">
+    <value>追跡はスタンバイ中です。</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoSatellite">
+    <value>送信するには、メインウィンドウで衛星を選択してください。</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoUplink">
+    <value>このトランスポンダーにはアップリンクがありません。メインウィンドウでアップリンクのあるものを選択してください。</value>
+  </data>
+  <data name="Sstv.Tx.Block.UnsupportedUplinkMode">
+    <value>このアップリンクモードでは SSTV 音声を送信できません。</value>
+  </data>
+  <data name="Sstv.Tx.Block.BelowHorizon">
+    <value>衛星が地平線より下にあります。</value>
+  </data>
+  <data name="Sstv.Tx.Block.RigDisabled">
+    <value>送信するにはリグ制御を有効にしてください。</value>
+  </data>
+  <data name="Sstv.Tx.Block.DummyUplink">
+    <value>アップリンク無線機がダミーです。テストにはループバックを使ってください。</value>
+  </data>
+  <data name="Sstv.Tx.Block.SdrConsole">
+    <value>SDR Console 経由では SSTV を送信できません。</value>
+  </data>
+  <data name="Sstv.Tx.Block.RigDisconnected">
+    <value>無線機が接続されていません。</value>
+  </data>
+  <data name="Sstv.Tx.Block.OneWayCat">
+    <value>このアップリンクは片方向 CAT を使用しています。VOX または別の PTT ポートを選択してください。</value>
+  </data>
+  <data name="Sstv.Tx.Block.CatPttUnsupported">
+    <value>このアップリンクでは CAT PTT を使用できません。別の PTT 方式を選択してください。</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoPttPort">
+    <value>SSTV 設定で PTT COM ポートを選択してください。</value>
+  </data>
+  <data name="Sstv.Tx.Block.PttPortConflict">
+    <value>PTT COM ポートはすでに使用中です。</value>
+  </data>
+  <data name="Sstv.Tx.Block.OtherTransmitter">
+    <value>OscarWatch の別の機能が送信機を使用中です。</value>
+  </data>
+  <data name="Sstv.Tx.Block.SatelliteChanged">
+    <value>衛星またはトランスポンダーが変更されました。</value>
+  </data>
+  <data name="Sstv.Tx.Block.UplinkHoldFailed">
+    <value>無線機をアップリンクに切り替えられませんでした。</value>
+  </data>
 </root>

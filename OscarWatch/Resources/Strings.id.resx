@@ -9273,4 +9273,301 @@ Terbaru: {1} ({2})</value>
   <data name="Freq.IfToolTip">
     <value>Frekuensi pada dial radio di belakang transverter atau LNB Anda</value>
   </data>
+  <data name="Sstv.Tab.Receive">
+    <value>Terima</value>
+  </data>
+  <data name="Sstv.Tab.Transmit">
+    <value>Pancar</value>
+  </data>
+  <data name="Sstv.Tx.Transmit">
+    <value>Pancar</value>
+  </data>
+  <data name="Sstv.Tx.Abort">
+    <value>Batalkan</value>
+  </data>
+  <data name="Sstv.Tx.Loopback">
+    <value>Loopback</value>
+  </data>
+  <data name="Sstv.Tx.Loopback.Tip">
+    <value>Enkode gambar ini lalu dekode kembali tanpa mengaktifkan pemancar radio, untuk memeriksa tampilannya.</value>
+  </data>
+  <data name="Sstv.Tx.LoopbackRunning">
+    <value>Mendekode gambar uji…</value>
+  </data>
+  <data name="Sstv.Tx.LoopbackFailed">
+    <value>Gambar uji tidak dapat didekode.</value>
+  </data>
+  <data name="Sstv.Tx.LoopbackDone">
+    <value>{0} didekode, kunci sinkron {1:0}%</value>
+  </data>
+  <data name="Sstv.Tx.Header">
+    <value>Mengirim header</value>
+  </data>
+  <data name="Sstv.Tx.Ready">
+    <value>Siap memancar lewat {0} ({1}), uplink {2} MHz</value>
+  </data>
+  <data name="Sstv.Tx.PassShort">
+    <value>Satelit terbenam dalam {0}, sebelum gambar ini selesai.</value>
+  </data>
+  <data name="Sstv.Tx.ConfirmLong">
+    <value>Tekan Pancar lagi untuk tetap mengirim.</value>
+  </data>
+  <data name="Sstv.Tx.Sending">
+    <value>Memancarkan {0}</value>
+  </data>
+  <data name="Sstv.Tx.Sent">
+    <value>Gambar {0} terkirim</value>
+  </data>
+  <data name="Sstv.Tx.Stopped">
+    <value>Pancaran dihentikan. {0}</value>
+  </data>
+  <data name="Sstv.Tx.Watchdog">
+    <value>Pengawas menghentikan pancaran karena berlangsung terlalu lama.</value>
+  </data>
+  <data name="Sstv.Tx.Failed">
+    <value>Terjadi kesalahan: {0}</value>
+  </data>
+  <data name="Sstv.Tx.Aborted">
+    <value>Pancaran dibatalkan</value>
+  </data>
+  <data name="Sstv.Tx.ReceivePaused">
+    <value>Penerimaan dijeda selama memancar.</value>
+  </data>
+  <data name="Sstv.Tx.Loaded">
+    <value>{0} dimuat</value>
+  </data>
+  <data name="Sstv.Tx.NeedName">
+    <value>Ketik nama templat terlebih dahulu.</value>
+  </data>
+  <data name="Sstv.Tx.TemplateSaved">
+    <value>Templat {0} tersimpan</value>
+  </data>
+  <data name="Sstv.Tx.ImageFailed">
+    <value>{0} tidak dapat dibuka sebagai gambar.</value>
+  </data>
+  <data name="Sstv.Tx.Tool">
+    <value>Alat gambar</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Select">
+    <value>Pilih</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Rectangle">
+    <value>Persegi panjang</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Ellipse">
+    <value>Elips</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Line">
+    <value>Garis</value>
+  </data>
+  <data name="Sstv.Tx.Tool.Freehand">
+    <value>Tangan bebas</value>
+  </data>
+  <data name="Sstv.Tx.AddShape">
+    <value>Tambah bentuk</value>
+  </data>
+  <data name="Sstv.Tx.AddImage">
+    <value>Tambah gambar</value>
+  </data>
+  <data name="Sstv.Tx.AddText">
+    <value>Tambah teks</value>
+  </data>
+  <data name="Sstv.Tx.AddLogo">
+    <value>Tambah logo</value>
+  </data>
+  <data name="Sstv.Tx.Downlink">
+    <value>Downlink</value>
+  </data>
+  <data name="Sstv.Tx.Duplex.Tip">
+    <value>Dupleks penuh tetap menerima saat Anda memancar, sehingga Anda melihat gambar sendiri kembali. Otomatis memakainya bila uplink dan downlink berada di band berbeda. Stasiun Anda harus bisa menerima sambil memancar.</value>
+  </data>
+  <data name="Sstv.Tx.ShareOwnEcho">
+    <value>Bagikan gambar saya sendiri yang diterima kembali ke galeri</value>
+  </data>
+  <data name="Sstv.Tx.AddStamp">
+    <value>Tambah callsign</value>
+  </data>
+  <data name="Sstv.Tx.Redo">
+    <value>Ulangi</value>
+  </data>
+  <data name="Sstv.Tx.To">
+    <value>Ke</value>
+  </data>
+  <data name="Sstv.Tx.Report">
+    <value>RSV</value>
+  </data>
+  <data name="Sstv.Tx.Canvas">
+    <value>Gambar pancar</value>
+  </data>
+  <data name="Sstv.Tx.Canvas.Tip">
+    <value>Pilih lapisan untuk menyuntingnya. Seret untuk memindahkan, seret sudut untuk mengubah ukuran, atau seret pegangan bulat untuk memutar. Tombol panah menggeser lapisan sedikit demi sedikit.</value>
+  </data>
+  <data name="Sstv.Tx.UseReceived">
+    <value>Pakai di gambar pancar</value>
+  </data>
+  <data name="Sstv.Tx.Layers">
+    <value>Lapisan</value>
+  </data>
+  <data name="Sstv.Tx.EmptyPhoto">
+    <value>Slot foto kosong</value>
+  </data>
+  <data name="Sstv.Tx.Kind.Image">
+    <value>Gambar</value>
+  </data>
+  <data name="Sstv.Tx.Kind.Text">
+    <value>Teks</value>
+  </data>
+  <data name="Sstv.Tx.Hidden">
+    <value>tersembunyi</value>
+  </data>
+  <data name="Sstv.Tx.Visible">
+    <value>Terlihat</value>
+  </data>
+  <data name="Sstv.Tx.Locked">
+    <value>Terkunci</value>
+  </data>
+  <data name="Sstv.Tx.Font">
+    <value>Font</value>
+  </data>
+  <data name="Sstv.Tx.FontDefault">
+    <value>Font bawaan</value>
+  </data>
+  <data name="Sstv.Tx.FontSize">
+    <value>Ukuran</value>
+  </data>
+  <data name="Sstv.Tx.Align">
+    <value>Perataan</value>
+  </data>
+  <data name="Sstv.Tx.Align.Left">
+    <value>Kiri</value>
+  </data>
+  <data name="Sstv.Tx.Align.Centre">
+    <value>Tengah</value>
+  </data>
+  <data name="Sstv.Tx.Align.Right">
+    <value>Kanan</value>
+  </data>
+  <data name="Sstv.Tx.Bold">
+    <value>Tebal</value>
+  </data>
+  <data name="Sstv.Tx.Italic">
+    <value>Miring</value>
+  </data>
+  <data name="Sstv.Tx.Shadow">
+    <value>Bayangan</value>
+  </data>
+  <data name="Sstv.Tx.Fit">
+    <value>Penyesuaian gambar</value>
+  </data>
+  <data name="Sstv.Tx.Fit.Fill">
+    <value>Isi dan potong</value>
+  </data>
+  <data name="Sstv.Tx.Fit.Fit">
+    <value>Muat seluruh gambar</value>
+  </data>
+  <data name="Sstv.Tx.Fit.Stretch">
+    <value>Regangkan</value>
+  </data>
+  <data name="Sstv.Tx.Fill">
+    <value>Isian</value>
+  </data>
+  <data name="Sstv.Tx.Outline">
+    <value>Garis tepi</value>
+  </data>
+  <data name="Sstv.Tx.OutlineWidth">
+    <value>Lebar garis tepi</value>
+  </data>
+  <data name="Sstv.Tx.Opacity">
+    <value>Opasitas</value>
+  </data>
+  <data name="Sstv.Tx.Geometry">
+    <value>Posisi dan ukuran (% dari gambar)</value>
+  </data>
+  <data name="Sstv.Tx.Width">
+    <value>Lebar</value>
+  </data>
+  <data name="Sstv.Tx.Height">
+    <value>Tinggi</value>
+  </data>
+  <data name="Sstv.Tx.Rotation">
+    <value>Sudut</value>
+  </data>
+  <data name="Sstv.Tx.Templates">
+    <value>Templat</value>
+  </data>
+  <data name="Sstv.Tx.TemplateName">
+    <value>Nama templat</value>
+  </data>
+  <data name="Sstv.Tx.History">
+    <value>Gambar terkirim</value>
+  </data>
+  <data name="Sstv.Tx.Starter.CallsignBar">
+    <value>CQ dengan bilah callsign</value>
+  </data>
+  <data name="Sstv.Tx.Starter.IssCaption">
+    <value>Keterangan ala ISS</value>
+  </data>
+  <data name="Sstv.Tx.Starter.PhotoCallsign">
+    <value>Foto dan callsign</value>
+  </data>
+  <data name="Sstv.Tx.Starter.Reply">
+    <value>Balasan dengan laporan</value>
+  </data>
+  <data name="Sstv.Tx.TimeoutNote">
+    <value>Mode SSTV yang panjang memakan waktu hingga lima menit. Pastikan batas waktu pancar (TOT) radio lebih lama daripada durasi gambar.</value>
+  </data>
+  <data name="Sstv.Tx.Block.AlreadyTransmitting">
+    <value>SSTV sedang memancar.</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoCallsign">
+    <value>Atur callsign Anda di Pengaturan sebelum memancar.</value>
+  </data>
+  <data name="Sstv.Tx.Block.Standby">
+    <value>Pelacakan dalam mode siaga.</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoSatellite">
+    <value>Pilih satelit di jendela utama untuk memancar.</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoUplink">
+    <value>Transponder ini tidak memiliki uplink. Pilih transponder yang memiliki uplink di jendela utama.</value>
+  </data>
+  <data name="Sstv.Tx.Block.UnsupportedUplinkMode">
+    <value>Mode uplink ini tidak dapat membawa audio SSTV.</value>
+  </data>
+  <data name="Sstv.Tx.Block.BelowHorizon">
+    <value>Satelit berada di bawah cakrawala.</value>
+  </data>
+  <data name="Sstv.Tx.Block.RigDisabled">
+    <value>Aktifkan kontrol radio untuk memancar.</value>
+  </data>
+  <data name="Sstv.Tx.Block.DummyUplink">
+    <value>Radio uplink adalah dummy. Gunakan Loopback untuk menguji.</value>
+  </data>
+  <data name="Sstv.Tx.Block.SdrConsole">
+    <value>SSTV tidak dapat memancar lewat SDR Console.</value>
+  </data>
+  <data name="Sstv.Tx.Block.RigDisconnected">
+    <value>Radio tidak terhubung.</value>
+  </data>
+  <data name="Sstv.Tx.Block.OneWayCat">
+    <value>Uplink ini memakai CAT satu arah. Pilih VOX atau port PTT terpisah.</value>
+  </data>
+  <data name="Sstv.Tx.Block.CatPttUnsupported">
+    <value>PTT lewat CAT tidak tersedia untuk uplink ini. Pilih metode PTT lain.</value>
+  </data>
+  <data name="Sstv.Tx.Block.NoPttPort">
+    <value>Pilih port COM PTT di pengaturan SSTV.</value>
+  </data>
+  <data name="Sstv.Tx.Block.PttPortConflict">
+    <value>Port COM PTT sedang dipakai.</value>
+  </data>
+  <data name="Sstv.Tx.Block.OtherTransmitter">
+    <value>Bagian lain dari OscarWatch sedang memakai pemancar.</value>
+  </data>
+  <data name="Sstv.Tx.Block.SatelliteChanged">
+    <value>Satelit atau transponder berubah.</value>
+  </data>
+  <data name="Sstv.Tx.Block.UplinkHoldFailed">
+    <value>Radio tidak dapat beralih ke uplink.</value>
+  </data>
 </root>

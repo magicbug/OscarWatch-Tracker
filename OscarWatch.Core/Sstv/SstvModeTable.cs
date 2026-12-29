@@ -1,7 +1,7 @@
 namespace OscarWatch.Core.Sstv;
 
 /// <summary>
-/// Receive modes, from the published SSTV mode specifications (JL Barber, "Proposal for
+/// Receive and transmit modes, from the published SSTV mode specifications (JL Barber, "Proposal for
 /// SSTV mode specifications", Dayton 2000). Scottie's sync sits before the red scan,
 /// part way through the line, so its line starts with the separator before green.
 /// </summary>

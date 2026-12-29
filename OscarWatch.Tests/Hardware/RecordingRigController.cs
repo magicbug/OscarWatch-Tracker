@@ -29,7 +29,7 @@ internal sealed class RecordingRigController : IRigController
         }
     }
 
-    private void Record(string call)
+    public void Record(string call)
     {
         lock (_gate)
             _calls.Add(call);
@@ -46,8 +46,13 @@ internal sealed class RecordingRigController : IRigController
     public void SetPtt(bool transmit) => Record(transmit ? "ptt:on" : "ptt:off");
     public void SetHandshakePtt(bool useRts, bool assert) => Record($"{(useRts ? "rts" : "dtr")}:{(assert ? "on" : "off")}");
 
+    public bool RequiresSameBandTransmitHold { get; set; }
+    public TimeSpan LastHold { get; private set; }
+    public void ReleaseSameBandTransmitHold() => Record("hold:release");
+
     public bool TryHoldSameBandTransmit(TimeSpan hold, TimeSpan timeout)
     {
+        LastHold = hold;
         Record("hold");
         return SameBandHoldResult;
     }

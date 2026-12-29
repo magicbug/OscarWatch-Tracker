@@ -2318,6 +2318,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
 
         try
         {
+            OscarWatch.Hardware.TransmitActivity.AbortSstv();
             ReleaseFrequencyPanelPtt();
             _cwUplinkAlign?.AbortForStandby();
             _cwKeyer?.Stop();
@@ -2532,6 +2533,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
 
         if (IsStandby)
         {
+            OscarWatch.Hardware.TransmitActivity.AbortSstv();
             ReleaseFrequencyPanelPtt();
             _cwUplinkAlign?.AbortForStandby();
             _cwKeyer?.Stop();
@@ -2688,7 +2690,14 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             Frequencies.SetPttKeyed(true);
     }
 
-    private bool FrequencyPanelTransmitBusy()
+    private bool FrequencyPanelTransmitBusy() =>
+        OscarWatch.Hardware.TransmitActivity.BlocksOtherTransmitters(OtherTransmitterBusy);
+
+    /// <summary>True when anything other than SSTV has the transmitter.</summary>
+    internal bool OtherThanSstvTransmitting() =>
+        _frequencyPanelPttKeyedAtUtc != default || _cwUplinkAlign?.IsActive == true || OtherTransmitterBusy();
+
+    private bool OtherTransmitterBusy()
     {
         if (_ft4Modem.IsRunning || _ft4Modem.IsTransmissionActive)
             return true;
@@ -3955,6 +3964,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         }
 
         UpdateMoonDxMarker();
+        OscarWatch.Hardware.TransmitActivity.AbortSstv();
         ReleaseFrequencyPanelPtt();
         Frequencies.SetMoonMode(true);
         UpdateMoonLiveTelemetry();

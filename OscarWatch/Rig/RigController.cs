@@ -408,6 +408,17 @@ public sealed partial class RigController : IRigController, IDisposable
         return command.Succeeded;
     }
 
+    public void ReleaseSameBandTransmitHold()
+    {
+        try
+        {
+            Enqueue(new RigCommand(RigCommandKind.ReleaseSameBandTransmit));
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+
     public bool TryGetUplinkRfPowerWatts(out double watts)
     {
         watts = 0;
@@ -731,6 +742,10 @@ public sealed partial class RigController : IRigController, IDisposable
 
                 case RigCommandKind.HoldSameBandTransmit:
                     command.Succeeded = BeginSameBandTransmitHoldOnWorker(command.Hold);
+                    break;
+
+                case RigCommandKind.ReleaseSameBandTransmit:
+                    EndSameBandTransmitHold(force: true);
                     break;
 
                 case RigCommandKind.ReadUplinkRfPower:
@@ -4396,6 +4411,7 @@ public sealed partial class RigController : IRigController, IDisposable
         SetCwTextDopplerHold,
         ForceFt4DopplerStep,
         HoldSameBandTransmit,
+        ReleaseSameBandTransmit,
         ReadUplinkRfPower,
         SetUplinkRfPower,
         SendCwText,
