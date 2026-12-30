@@ -124,6 +124,35 @@ public sealed class Ft4OscarWatchSpotTests
     }
 
     [Fact]
+    public void So131_fm_is_spotted_on_utc_wednesday()
+    {
+        var wednesday = new DateTime(2026, 12, 30, 17, 47, 0, DateTimeKind.Utc);
+        Ft4MessageCodec.TryParse("CQ W1AW FN31", out var to, out var de, out var extra);
+        var decode = new Ft4DecodedMessage(wednesday, "CQ W1AW FN31", 1500, 0.1f, -9.4f, to, de, extra, false);
+
+        Assert.True(Ft4OscarWatchSpots.TryCreate(
+            decode,
+            Snapshot("SO-131", uplinkMode: "FM", downlinkMode: "FM"),
+            "MM9SQL",
+            "client",
+            "101101",
+            out var spot));
+        Assert.Equal("SO-131", spot.Satellite);
+    }
+
+    [Fact]
+    public void So131_fm_is_not_spotted_outside_utc_wednesday()
+    {
+        Assert.False(Ft4OscarWatchSpots.TryCreate(
+            Decode("CQ W1AW FN31"),
+            Snapshot("SO-131", uplinkMode: "FM", downlinkMode: "FM"),
+            "MM9SQL",
+            "client",
+            "101101",
+            out _));
+    }
+
+    [Fact]
     public void Missing_satellite_is_not_spotted() =>
         Assert.False(Ft4OscarWatchSpots.TryCreate(Decode("CQ W1AW FN31"), Snapshot(satellite: "  "), "MM9SQL", "client", out _));
 

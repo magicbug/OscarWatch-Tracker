@@ -46,4 +46,23 @@ public sealed class Ft4SlotGateTests
         Assert.False(Ft4SlotGate.ShouldHold(sessionRunning: false, Mode("FT4")));
         Assert.False(Ft4SlotGate.ShouldHold(sessionRunning: false, Mode("FT4 Asia")));
     }
+
+    [Fact]
+    public void So131_fm_holds_on_utc_wednesday()
+    {
+        var fm = new SatelliteTransponderMode
+        {
+            Type = "FM Repeater",
+            UplinkMode = "FM",
+            DownlinkMode = "FM",
+            UplinkKHz = 145925
+        };
+        var wednesday = new DateTime(2026, 12, 30, 12, 0, 0, DateTimeKind.Utc);
+        var thursday = new DateTime(2026, 12, 31, 12, 0, 0, DateTimeKind.Utc);
+
+        Assert.True(Ft4SlotGate.ShouldHold(true, fm, "SO-131", "101101", wednesday));
+        Assert.False(Ft4SlotGate.ShouldHold(true, fm, "SO-131", "101101", thursday));
+        Assert.False(Ft4SlotGate.ShouldHold(true, fm, "SO-50", "27607", wednesday));
+        Assert.True(Ft4SlotGate.IsFt4OperatingMode(Mode("FT4 FM"), "SO-131", "101101", thursday));
+    }
 }

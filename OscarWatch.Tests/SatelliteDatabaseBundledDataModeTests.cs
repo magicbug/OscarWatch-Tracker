@@ -64,6 +64,7 @@ public sealed class SatelliteDatabaseBundledDataModeTests
         var so131 = entries.Single(e => e.Name == "SO-131");
         var fm = so131.Modes.Single(m => m.Type == "FM Repeater");
         var ft4 = so131.Modes.Single(m => m.Type == "FT4");
+        var ft4Fm = so131.Modes.Single(m => m.Type == "FT4 FM");
 
         Assert.Equal(fm.DownlinkKHz, ft4.DownlinkKHz);
         Assert.Equal(fm.UplinkKHz, ft4.UplinkKHz);
@@ -71,6 +72,19 @@ public sealed class SatelliteDatabaseBundledDataModeTests
         Assert.Equal("DATA-USB", ft4.UplinkMode);
         Assert.Equal("NOR", ft4.Doppler);
         Assert.True(Ft4SatelliteEligibility.IsAllowed(so131.Name, so131.NoradId, ft4));
+
+        Assert.Equal(fm.DownlinkKHz, ft4Fm.DownlinkKHz);
+        Assert.Equal(fm.UplinkKHz, ft4Fm.UplinkKHz);
+        Assert.Equal("DATA-FM", ft4Fm.DownlinkMode);
+        Assert.Equal("DATA-FM", ft4Fm.UplinkMode);
+        Assert.Equal("NOR", ft4Fm.Doppler);
+        Assert.True(Ft4SlotGate.IsFt4Transponder(ft4Fm));
+        var wednesday = new DateTime(2026, 12, 30, 12, 0, 0, DateTimeKind.Utc);
+        var thursday = new DateTime(2026, 12, 31, 12, 0, 0, DateTimeKind.Utc);
+        Assert.True(Ft4SatelliteEligibility.IsAllowed(so131.Name, so131.NoradId, ft4Fm, wednesday));
+        Assert.False(Ft4SatelliteEligibility.IsAllowed(so131.Name, so131.NoradId, ft4Fm, thursday));
+        Assert.True(Ft4SatelliteEligibility.IsAllowed(so131.Name, so131.NoradId, fm, wednesday));
+        Assert.False(Ft4SatelliteEligibility.IsAllowed(so131.Name, so131.NoradId, fm, thursday));
     }
 
     [Fact]

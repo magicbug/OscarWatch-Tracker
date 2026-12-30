@@ -444,7 +444,7 @@ public sealed class Ft4ModemService : IDisposable
     private void OnSelectedModeChanged()
     {
         var mode = _frequencies.SelectedMode;
-        if (!Ft4SlotGate.IsModemTransponder(mode))
+        if (!IsFt4OperatingMode(mode))
             return;
 
         var next = Ft4ProtocolProfile.For(mode);
@@ -483,7 +483,12 @@ public sealed class Ft4ModemService : IDisposable
     /// </summary>
     private void SyncSlotGate(bool sessionRunning)
     {
-        var hold = Ft4SlotGate.ShouldHold(sessionRunning, _frequencies.SelectedMode);
+        var hold = Ft4SlotGate.ShouldHold(
+            sessionRunning,
+            _frequencies.SelectedMode,
+            FocusedSatelliteName(),
+            FocusedNoradId(),
+            Ft4Clock.UtcNow);
         lock (_slotGateLock)
         {
             if (hold == _slotGateHeld)
@@ -1046,15 +1051,32 @@ public sealed class Ft4ModemService : IDisposable
 
     private Ft4SatelliteEligibility.BlockReason EvaluateTransmitBlock()
     {
+        return Ft4SatelliteEligibility.Evaluate(
+            FocusedSatelliteName(),
+            FocusedNoradId(),
+            _frequencies.SelectedMode,
+            Ft4Clock.UtcNow);
+    }
+
+    private bool IsFt4OperatingMode(SatelliteTransponderMode? mode) =>
+        Ft4SlotGate.IsFt4OperatingMode(
+            mode,
+            FocusedSatelliteName(),
+            FocusedNoradId(),
+            Ft4Clock.UtcNow);
+
+    private string? FocusedSatelliteName()
+    {
         var snap = _snapshot.GetCurrent();
-        var name = !string.IsNullOrWhiteSpace(snap.SatelliteName)
+        return !string.IsNullOrWhiteSpace(snap.SatelliteName)
             ? snap.SatelliteName
             : _frequencies.SatelliteName;
-        var norad = !string.IsNullOrWhiteSpace(_snapshot.FocusedNoradId)
+    }
+
+    private string? FocusedNoradId() =>
+        !string.IsNullOrWhiteSpace(_snapshot.FocusedNoradId)
             ? _snapshot.FocusedNoradId
             : _tracking.FocusedNoradId;
-        return Ft4SatelliteEligibility.Evaluate(name, norad, _frequencies.SelectedMode);
-    }
 
     /// <summary>Clear the on-screen decode / activity list (does not stop the modem).</summary>
     public void ClearDecodes()
@@ -1181,7 +1203,7 @@ public sealed class Ft4ModemService : IDisposable
                         KickTransmit(slotStart, ct);
                     SyncSlotGate(sessionRunning: true);
                     if (!CatTransmitOwnsTheRig(slotStart)
-                        && Ft4SlotGate.IsModemTransponder(_frequencies.SelectedMode))
+                        && IsFt4OperatingMode(_frequencies.SelectedMode))
                         _rig.ForceFt4DopplerStep();
                     RefreshClockFromGps();
 
@@ -1679,7 +1701,7 @@ public sealed class Ft4ModemService : IDisposable
 
     private void WaitAndKickTransmit(DateTime slot, CancellationToken ct, CancellationToken loopCt)
     {
-        if (CatPttSharesRig() && Ft4SlotGate.IsModemTransponder(_frequencies.SelectedMode))
+        if (CatPttSharesRig() && IsFt4OperatingMode(_frequencies.SelectedMode))
         {
             var dopplerAt = slot - _profile.PreTransmitCatLead;
             Ft4SlotWait.UntilUtc(dopplerAt, ct);
@@ -1712,7 +1734,7 @@ public sealed class Ft4ModemService : IDisposable
             return;
 
         KickTransmit(slot, loopCt);
-        if (!CatPttSharesRig() && Ft4SlotGate.IsModemTransponder(_frequencies.SelectedMode))
+        if (!CatPttSharesRig() && IsFt4OperatingMode(_frequencies.SelectedMode))
             _rig.ForceFt4DopplerStep();
     }
 
@@ -2771,7 +2793,7 @@ public sealed class Ft4ModemService : IDisposable
 
         var sat = ResolveCalibrationSatellite();
         var mode = _frequencies.SelectedMode;
-        if (sat is null || !Ft4SlotGate.IsModemTransponder(mode))
+        if (sat is null || !IsFt4OperatingMode(mode))
             return;
 
         // Positive audio error (echo above the marker) needs a higher uplink dial on a

@@ -4228,20 +4228,28 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     }
 
     [RelayCommand(CanExecute = nameof(CanOpenFt4))]
-    private void OpenFt4() => OpenFt4Window(Ft4SlotGate.IsFt4Transponder);
+    private void OpenFt4() => OpenFt4Window(ft8: false);
 
     [RelayCommand(CanExecute = nameof(CanOpenFt8))]
-    private void OpenFt8() => OpenFt4Window(Ft4SlotGate.IsFt8Transponder);
+    private void OpenFt8() => OpenFt4Window(ft8: true);
 
     /// <summary>
     /// Opens the shared FT4 / FT8 window. The protocol follows the selected transponder, so the
     /// menu item first selects the matching transponder when the satellite has one. An open window
     /// is reused and restarts its modem through the normal mode change path.
+    /// SO-131 FM on a UTC Wednesday stays on the FM path instead of switching to DATA-USB.
     /// </summary>
-    private void OpenFt4Window(Func<SatelliteTransponderMode, bool> wantedTransponder)
+    private void OpenFt4Window(bool ft8)
     {
         _trackerSnapshot.FocusedNoradId = FocusedNoradId;
-        var wanted = Frequencies.AvailableModes.FirstOrDefault(wantedTransponder);
+        var wanted = ft8
+            ? Frequencies.AvailableModes.FirstOrDefault(Ft4SlotGate.IsFt8Transponder)
+            : Ft4TransponderPicker.PickFt4(
+                Frequencies.AvailableModes,
+                Frequencies.SelectedMode,
+                Frequencies.SatelliteName,
+                FocusedNoradId,
+                DateTime.UtcNow);
         if (wanted is not null && !ReferenceEquals(Frequencies.SelectedMode, wanted))
             Frequencies.SelectedMode = wanted;
 
@@ -4355,16 +4363,25 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         && (Ft4SatelliteEligibility.IsAllowed(
                 Frequencies.SatelliteName,
                 FocusedNoradId,
-                Frequencies.SelectedMode)
+                Frequencies.SelectedMode,
+                DateTime.UtcNow)
             || Frequencies.AvailableModes.Any(mode =>
                 Ft4SlotGate.IsFt4Transponder(mode)
-                && Ft4SatelliteEligibility.IsAllowed(Frequencies.SatelliteName, FocusedNoradId, mode)));
+                && Ft4SatelliteEligibility.IsAllowed(
+                    Frequencies.SatelliteName,
+                    FocusedNoradId,
+                    mode,
+                    DateTime.UtcNow)));
 
     private bool CanOpenFt8() =>
         !IsTrackingMoon
         && Frequencies.AvailableModes.Any(mode =>
             Ft4SlotGate.IsFt8Transponder(mode)
-            && Ft4SatelliteEligibility.IsAllowed(Frequencies.SatelliteName, FocusedNoradId, mode));
+            && Ft4SatelliteEligibility.IsAllowed(
+                Frequencies.SatelliteName,
+                FocusedNoradId,
+                mode,
+                DateTime.UtcNow));
 
     [RelayCommand]
     private async Task OpenSettingsAsync()
