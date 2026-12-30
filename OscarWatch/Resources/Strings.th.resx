@@ -9801,4 +9801,10 @@ LOS: {2}
   <data name="Main.Record.Ft4Busy" xml:space="preserve">
     <value>กรุณาหยุด OscarWatch FT4/FT8 ก่อนเริ่มบันทึกเสียงรอบผ่าน</value>
   </data>
+  <data name="Terminal.Filter.All" xml:space="preserve">
+    <value>ทั้งหมด</value>
+  </data>
+  <data name="Terminal.Filter.MyTraffic" xml:space="preserve">
+    <value>TX / Digi ของฉัน</value>
+  </data>
 </root>

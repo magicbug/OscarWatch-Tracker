@@ -9801,4 +9801,10 @@ Latest: {1} ({2})</value>
   <data name="Main.Record.Ft4Busy" xml:space="preserve">
     <value>Stop OscarWatch FT4/FT8 before starting pass recording.</value>
   </data>
+  <data name="Terminal.Filter.All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Terminal.Filter.MyTraffic" xml:space="preserve">
+    <value>My TX / Digi</value>
+  </data>
 </root>

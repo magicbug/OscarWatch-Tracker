@@ -9801,4 +9801,10 @@ Está utilizando la versión {0}.
   <data name="Main.Record.Ft4Busy" xml:space="preserve">
     <value>Detén OscarWatch FT4/FT8 antes de iniciar la grabación.</value>
   </data>
+  <data name="Terminal.Filter.All" xml:space="preserve">
+    <value>Todo</value>
+  </data>
+  <data name="Terminal.Filter.MyTraffic" xml:space="preserve">
+    <value>Mi TX / Digi</value>
+  </data>
 </root>

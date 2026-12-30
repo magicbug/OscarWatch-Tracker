@@ -9801,4 +9801,10 @@ Aktuell: {1} ({2})</value>
   <data name="Main.Record.Ft4Busy" xml:space="preserve">
     <value>Beende OscarWatch FT4/FT8, bevor du eine Aufnahme startest.</value>
   </data>
+  <data name="Terminal.Filter.All" xml:space="preserve">
+    <value>Alle</value>
+  </data>
+  <data name="Terminal.Filter.MyTraffic" xml:space="preserve">
+    <value>Mein TX / Digi</value>
+  </data>
 </root>

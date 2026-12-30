@@ -206,6 +206,8 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty] private string _toCall = TerminalMessageCodec.CqTo;
     [ObservableProperty] private string _messageText = "";
+    private string? _pendingTypedMessageText;
+    private string? _pendingTypedToCall;
     [ObservableProperty] private string _statusLine = "";
     [ObservableProperty] private TerminalMessageRowViewModel? _selectedRow;
     [ObservableProperty] private TerminalStationRowViewModel? _selectedStation;
@@ -288,6 +290,20 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private bool _scrollToLastLine;
     [ObservableProperty] private bool _showCallers;
     [ObservableProperty] private bool _showOwnOnly;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFilterAll))]
+    [NotifyPropertyChangedFor(nameof(IsFilterToMe))]
+    [NotifyPropertyChangedFor(nameof(IsFilterCq))]
+    [NotifyPropertyChangedFor(nameof(IsFilterMyTraffic))]
+    [NotifyPropertyChangedFor(nameof(IsFilterWatch))]
+    private TerminalTrafficFilter _trafficFilter = TerminalTrafficFilter.All;
+
+    public bool IsFilterAll => TrafficFilter == TerminalTrafficFilter.All;
+    public bool IsFilterToMe => TrafficFilter == TerminalTrafficFilter.ToMe;
+    public bool IsFilterCq => TrafficFilter == TerminalTrafficFilter.Cq;
+    public bool IsFilterMyTraffic => TrafficFilter == TerminalTrafficFilter.MyTraffic;
+    public bool IsFilterWatch => TrafficFilter == TerminalTrafficFilter.Watch;
+
     [ObservableProperty] private int _txDelaySeconds;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LogZoom))]
@@ -479,7 +495,30 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
         _settings.RequestSave();
     }
 
-    partial void OnShowOwnOnlyChanged(bool value) => RebuildRows();
+    partial void OnShowOwnOnlyChanged(bool value)
+    {
+        if (value && TrafficFilter != TerminalTrafficFilter.MyTraffic)
+            TrafficFilter = TerminalTrafficFilter.MyTraffic;
+        else if (!value && TrafficFilter == TerminalTrafficFilter.MyTraffic)
+            TrafficFilter = TerminalTrafficFilter.All;
+        else
+            RebuildRows();
+    }
+
+    partial void OnTrafficFilterChanged(TerminalTrafficFilter value)
+    {
+        var ownOnly = value == TerminalTrafficFilter.MyTraffic;
+        if (ShowOwnOnly != ownOnly)
+            ShowOwnOnly = ownOnly;
+        RebuildRows();
+    }
+
+    [RelayCommand]
+    private void SetTrafficFilter(string? filterName)
+    {
+        if (Enum.TryParse<TerminalTrafficFilter>(filterName, ignoreCase: true, out var parsed))
+            TrafficFilter = parsed;
+    }
 
     [RelayCommand]
     private void TextLarger(string? panel) => ChangeTextSize(panel, +1);
@@ -798,7 +837,40 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
             _ => ModemSendFailureText(result) ?? _l.Get("Terminal.Status.SendFailed"),
         };
         if (result == TerminalSendResult.Sent && clearMessage)
+        {
+            _pendingTypedMessageText = body;
+            _pendingTypedToCall = NormaliseTo(to);
+        }
+    }
+
+    internal void TrackPendingTypedMessageForTest(string? to, string text)
+    {
+        _pendingTypedToCall = NormaliseTo(to);
+        _pendingTypedMessageText = text.Trim();
+    }
+
+    internal void MaybeClearDigipeatedTypedMessage(TerminalLogEntry entry)
+    {
+        if (entry.Kind != TerminalMessageKind.MyDigipeated || string.IsNullOrEmpty(_pendingTypedMessageText))
+            return;
+
+        var entryText = (entry.Text ?? "").Trim();
+        if (!string.Equals(entryText, _pendingTypedMessageText, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        if (!string.IsNullOrEmpty(_pendingTypedToCall))
+        {
+            var entryTo = NormaliseTo(entry.To);
+            if (!string.IsNullOrEmpty(entryTo)
+                && !string.Equals(entryTo, _pendingTypedToCall, StringComparison.OrdinalIgnoreCase))
+                return;
+        }
+
+        if (string.Equals((MessageText ?? "").Trim(), _pendingTypedMessageText, StringComparison.OrdinalIgnoreCase))
             MessageText = "";
+
+        _pendingTypedMessageText = null;
+        _pendingTypedToCall = null;
     }
 
     private static bool IsBroadcast(string? to)
@@ -857,6 +929,7 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
         Dispatcher.UIThread.Post(() =>
         {
             AddRow(entry);
+            MaybeClearDigipeatedTypedMessage(entry);
             MaybeAlertWatch(entry);
         });
 
@@ -873,12 +946,27 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
             Rows.Remove(removed);
         }
 
-        if (ShowOwnOnly && !row.InvolvesMe)
+        if (!MatchesTrafficFilter(row))
             return;
         Rows.Add(row);
         HasRows = true;
         if (ScrollToLastLine)
             ScrollRequested?.Invoke(row);
+    }
+
+    private bool MatchesTrafficFilter(TerminalMessageRowViewModel row)
+    {
+        if (ShowOwnOnly && !row.InvolvesMe)
+            return false;
+
+        return TrafficFilter switch
+        {
+            TerminalTrafficFilter.ToMe => row.Entry.Kind == TerminalMessageKind.ToMe,
+            TerminalTrafficFilter.Cq => row.Entry.Kind == TerminalMessageKind.Cq,
+            TerminalTrafficFilter.MyTraffic => row.InvolvesMe,
+            TerminalTrafficFilter.Watch => TerminalWatchList.Match(row.Entry.From, _settings.Current.Terminal.WatchList) is not null,
+            _ => true
+        };
     }
 
     private void RebuildRows()
@@ -887,7 +975,7 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
         _allRows.Clear();
         _allRows.AddRange(rebuilt);
         Rows.Clear();
-        foreach (var row in _allRows.Where(r => !ShowOwnOnly || r.InvolvesMe))
+        foreach (var row in _allRows.Where(MatchesTrafficFilter))
             Rows.Add(row);
         HasRows = Rows.Count > 0;
         if (ScrollToLastLine && Rows.Count > 0)
@@ -1358,4 +1446,13 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
         _logbook.QsosChanged -= OnLogbookQsosChanged;
         _activeLogbook.Changed -= OnActiveLogbookChanged;
     }
+}
+
+public enum TerminalTrafficFilter
+{
+    All,
+    ToMe,
+    Cq,
+    MyTraffic,
+    Watch
 }

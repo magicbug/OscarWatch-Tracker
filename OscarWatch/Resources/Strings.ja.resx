@@ -9801,4 +9801,10 @@ LOS: {2} UTC
   <data name="Main.Record.Ft4Busy" xml:space="preserve">
     <value>パス録音を開始する前に OscarWatch FT4/FT8 を停止してください。</value>
   </data>
+  <data name="Terminal.Filter.All" xml:space="preserve">
+    <value>すべて</value>
+  </data>
+  <data name="Terminal.Filter.MyTraffic" xml:space="preserve">
+    <value>自局 TX / Digi</value>
+  </data>
 </root>

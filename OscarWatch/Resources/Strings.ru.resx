@@ -9801,4 +9801,10 @@ LOS: {2}
   <data name="Main.Record.Ft4Busy" xml:space="preserve">
     <value>Остановите OscarWatch FT4/FT8 перед началом записи пролёта.</value>
   </data>
+  <data name="Terminal.Filter.All" xml:space="preserve">
+    <value>Все</value>
+  </data>
+  <data name="Terminal.Filter.MyTraffic" xml:space="preserve">
+    <value>Мой TX / Digi</value>
+  </data>
 </root>

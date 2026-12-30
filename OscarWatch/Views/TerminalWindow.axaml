@@ -32,17 +32,18 @@
     </Style>
     <Style Selector="TextBlock.term-heading">
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Margin" Value="0,0,0,6" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Margin" Value="0,0,0,4" />
     </Style>
     <Style Selector="TabStrip.term-tabs TabStripItem">
-      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontSize" Value="12" />
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="MinHeight" Value="26" />
-      <Setter Property="Padding" Value="0,0,14,2" />
+      <Setter Property="MinHeight" Value="24" />
+      <Setter Property="Padding" Value="0,0,12,2" />
     </Style>
     <Style Selector="TextBlock.term-label">
       <Setter Property="FontSize" Value="12" />
-      <Setter Property="Opacity" Value="0.85" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.term-value">
@@ -53,7 +54,7 @@
     <Style Selector="TextBlock.term-col">
       <Setter Property="FontSize" Value="12" />
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Opacity" Value="0.85" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
     </Style>
     <Style Selector="ListBox.term-list ListBoxItem">
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -80,7 +81,7 @@
     </Style>
     <Style Selector="TextBlock.term-empty">
       <Setter Property="FontSize" Value="13" />
-      <Setter Property="Opacity" Value="0.7" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
       <Setter Property="TextWrapping" Value="Wrap" />
       <Setter Property="TextAlignment" Value="Center" />
       <Setter Property="HorizontalAlignment" Value="Center" />
@@ -101,28 +102,52 @@
     </Style>
     <Style Selector="CheckBox.term-bar">
       <Setter Property="MinHeight" Value="0" />
+      <Setter Property="FontSize" Value="12" />
       <Setter Property="Padding" Value="4,0,0,0" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="Button.term-bar">
-      <Setter Property="MinHeight" Value="0" />
-      <Setter Property="Padding" Value="10,2" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
     <Style Selector="Button.term-clear">
-      <Setter Property="FontSize" Value="11" />
-      <Setter Property="Padding" Value="6,1" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Padding" Value="7,2" />
       <Setter Property="MinHeight" Value="0" />
       <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="Margin" Value="0,0,6,0" />
+      <Setter Property="Margin" Value="0,0,4,0" />
     </Style>
     <Style Selector="Button.term-zoom">
-      <Setter Property="FontSize" Value="11" />
-      <Setter Property="Padding" Value="6,1" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Padding" Value="6,2" />
       <Setter Property="MinHeight" Value="0" />
       <Setter Property="MinWidth" Value="28" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.term-chip">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Padding" Value="8,2" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.term-chip.active">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemAccentColor}" />
+      <Setter Property="BorderThickness" Value="1.5" />
+    </Style>
+    <Style Selector="Button.term-log-qso">
+      <Setter Property="Background" Value="{DynamicResource PassInProgressBadgeBackgroundBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource PassInProgressBadgeForegroundBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Padding" Value="12,5" />
+    </Style>
+    <Style Selector="Button.term-log-qso:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource PassInProgressBadgeBackgroundBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource PassInProgressBadgeForegroundBrush}" />
+      <Setter Property="Opacity" Value="0.88" />
+    </Style>
+    <Style Selector="Button.term-log-qso:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource PassInProgressBadgeBackgroundBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource PassInProgressBadgeForegroundBrush}" />
+      <Setter Property="Opacity" Value="0.75" />
     </Style>
     <Style Selector="Thumb.term-grip">
       <Setter Property="Width" Value="9" />
@@ -143,383 +168,271 @@
       <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
     <Style Selector="Border.term-warning">
-      <Setter Property="Background" Value="#33FFB300" />
-      <Setter Property="BorderBrush" Value="#FFB300" />
+      <Setter Property="Background" Value="{DynamicResource StandbyBannerBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StandbyBannerBorderBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="4" />
       <Setter Property="Padding" Value="8,4" />
     </Style>
     <Style Selector="Border.term-swatch">
-      <Setter Property="Width" Value="14" />
-      <Setter Property="Height" Value="14" />
+      <Setter Property="Width" Value="10" />
+      <Setter Property="Height" Value="10" />
       <Setter Property="CornerRadius" Value="2" />
       <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Margin" Value="0,0,4,0" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
   </Window.Styles>
 
   <DockPanel Margin="10">
-    <!-- Status line and legend keep their height when the header is tall. -->
+    <!-- 1. COMPACT BOTTOM STATUS BAR -->
     <Border DockPanel.Dock="Bottom"
             BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
             BorderThickness="0,1,0,0"
             Padding="0,6,0,2"
             Margin="0,8,0,0">
-      <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" Height="22" VerticalAlignment="Center">
-        <Grid Grid.Column="0" ColumnDefinitions="Auto,*" Margin="0,0,18,0" VerticalAlignment="Center">
-          <Ellipse Grid.Column="0" Classes="term-dot" Fill="{Binding ModemDot}" />
-          <TextBlock Grid.Column="1" Classes="term-status" Text="{Binding ModemStatusText}" />
-        </Grid>
-        <TextBlock Grid.Column="1" Classes="term-status" Margin="0,0,18,0" Text="{Binding ProfileText}" />
-        <Grid Grid.Column="2" ColumnDefinitions="Auto,*" Margin="0,0,18,0" VerticalAlignment="Center">
-          <Ellipse Grid.Column="0" Classes="term-dot" Fill="{Binding AprsIsDot}" />
-          <TextBlock Grid.Column="1" Classes="term-status" Text="{Binding AprsIsStatusText}" />
-        </Grid>
-        <Grid Grid.Column="3" ColumnDefinitions="Auto,*" Margin="0,0,18,0" VerticalAlignment="Center"
-              ToolTip.Tip="{Binding UhmServerText}">
-          <Ellipse Grid.Column="0" Classes="term-dot" Fill="{Binding UhmDot}" />
-          <TextBlock Grid.Column="1" Classes="term-status" Text="{Binding UhmStatusText}" />
-        </Grid>
-        <TextBlock Grid.Column="4" Classes="term-status" Margin="0,0,18,0" Text="{Binding UhmServerText}"
-                   IsVisible="{Binding UhmServerText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        <TextBlock Grid.Column="5" Classes="term-status" Text="{Binding UtcClockText}" />
+      <DockPanel LastChildFill="True">
+        <TextBlock DockPanel.Dock="Right"
+                   Classes="term-status"
+                   FontFamily="Consolas,Courier New,monospace"
+                   FontWeight="SemiBold"
+                   Text="{Binding UtcClockText}" />
+        <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Ellipse Classes="term-dot" Fill="{Binding ModemDot}" />
+            <TextBlock Classes="term-status" Text="{Binding ModemStatusText}" />
+          </StackPanel>
+          <TextBlock Classes="term-status" Text="{Binding ProfileText}" />
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Ellipse Classes="term-dot" Fill="{Binding AprsIsDot}" />
+            <TextBlock Classes="term-status" Text="{Binding AprsIsStatusText}" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" ToolTip.Tip="{Binding UhmServerText}">
+            <Ellipse Classes="term-dot" Fill="{Binding UhmDot}" />
+            <TextBlock Classes="term-status" Text="{Binding UhmStatusText}" />
+          </StackPanel>
+          <TextBlock Classes="term-status"
+                     Text="{Binding UhmServerText}"
+                     IsVisible="{Binding UhmServerText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- 2. UNIFIED TOP PASS & SESSION HEADER -->
+    <Border DockPanel.Dock="Top" Classes="term-panel" Padding="10,7" Margin="0,0,0,8">
+      <Grid x:Name="ShortcutHeaderGrid" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <!-- Left: Live Satellite Telemetry + Pass Progress -->
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Ellipse Classes="term-dot" Margin="0" Fill="{Binding ModemDot}" />
+            <TextBlock Text="{Binding SatelliteText}"
+                       FontSize="14"
+                       FontWeight="SemiBold"
+                       VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis"
+                       MaxWidth="190"
+                       ToolTip.Tip="{Binding SatelliteText}" />
+            <Border Background="{DynamicResource ThemeInsetBackgroundBrush}"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="6,1"
+                    VerticalAlignment="Center"
+                    IsVisible="{Binding ModemHintText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Text="{Binding ModemHintText}"
+                         FontSize="12"
+                         FontFamily="Consolas,Courier New,monospace"
+                         VerticalAlignment="Center" />
+            </Border>
+          </StackPanel>
+
+          <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <TextBlock Text="{loc:Localize Key=Terminal.Station.Elevation}" Classes="term-label" />
+            <TextBlock Text="{Binding ElevationText}"
+                       Classes="term-value"
+                       FontWeight="SemiBold"
+                       Opacity="{Binding ElevationOpacity}" />
+          </StackPanel>
+
+          <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <TextBlock Text="{loc:Localize Key=Terminal.Station.Azimuth}" Classes="term-label" />
+            <TextBlock Text="{Binding AzimuthText}" Classes="term-value" FontWeight="SemiBold" />
+          </StackPanel>
+
+          <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <TextBlock Text="{loc:Localize Key=Terminal.Station.Range}" Classes="term-label" />
+            <TextBlock Text="{Binding RangeText}" Classes="term-value" FontWeight="SemiBold" />
+          </StackPanel>
+
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <TextBlock Text="{Binding HorizonLabel}" Classes="term-label" />
+            <TextBlock Text="{Binding LosText}"
+                       Classes="term-value"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource StaleTleForegroundBrush}" />
+            <ProgressBar Minimum="0" Maximum="90"
+                         Value="{Binding ElevationBarValue}"
+                         Width="68" Height="6" MinHeight="6"
+                         VerticalAlignment="Center"
+                         ToolTip.Tip="{loc:Localize Key=Terminal.Station.ElevationBar.Tip}"
+                         AutomationProperties.Name="{loc:Localize Key=Terminal.Station.Elevation}" />
+          </StackPanel>
+        </StackPanel>
+
+        <!-- Right: Station Identity + Map + Settings + Connect/Disconnect -->
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <Border Background="{DynamicResource ThemeInsetBackgroundBrush}"
+                  BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                  BorderThickness="1"
+                  CornerRadius="4"
+                  Padding="8,3"
+                  VerticalAlignment="Center"
+                  ToolTip.Tip="{loc:Localize Key=Terminal.Station.CallGrid.Tip}">
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <TextBlock Text="{Binding MyCallText}" Classes="term-value" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding MyGridText}" Classes="term-value" />
+              <Border IsVisible="{Binding ShowGridSource}"
+                      VerticalAlignment="Center"
+                      BorderBrush="{DynamicResource ThemeForegroundBrush}"
+                      BorderThickness="1"
+                      CornerRadius="3"
+                      Padding="4,0"
+                      ToolTip.Tip="{Binding GridSourceTip}"
+                      AutomationProperties.Name="{Binding GridSourceTip}">
+                <TextBlock Text="{Binding GridSourceText}" FontSize="12" />
+              </Border>
+            </StackPanel>
+          </Border>
+
+          <Button Click="OnMapClick"
+                  Padding="7,4"
+                  MinWidth="32"
+                  VerticalAlignment="Center"
+                  ToolTip.Tip="{loc:Localize Key=Terminal.OpenMap}"
+                  AutomationProperties.Name="{loc:Localize Key=Terminal.OpenMap}"
+                  AutomationProperties.HelpText="{loc:Localize Key=Terminal.OpenMap.Tip}">
+            <Viewbox Width="16" Height="16">
+              <Path Stretch="Uniform"
+                    Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.2"
+                    Data="M8,1 A7,7 0 1 1 7.99,1 Z M8,1 A3.2,7 0 1 1 7.99,1 Z M1,8 H15 M2.2,4.5 H13.8 M2.2,11.5 H13.8 M8,1 V15" />
+            </Viewbox>
+          </Button>
+          <Button Content="{loc:Localize Key=Terminal.OpenSettings}"
+                  Click="OnSettingsClick"
+                  VerticalAlignment="Center" />
+          <Button Content="{loc:Localize Key=Terminal.Connect}"
+                  Command="{Binding ConnectCommand}"
+                  IsVisible="{Binding !IsRunning}"
+                  Classes="accent"
+                  VerticalAlignment="Center" />
+          <Button Content="{loc:Localize Key=Terminal.Disconnect}"
+                  Command="{Binding DisconnectCommand}"
+                  IsVisible="{Binding IsRunning}"
+                  VerticalAlignment="Center" />
+        </StackPanel>
       </Grid>
     </Border>
 
-    <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-        <CheckBox Classes="term-bar" Content="{loc:Localize Key=Terminal.ScrollToLast}" IsChecked="{Binding ScrollToLastLine}" />
-        <CheckBox Classes="term-bar" Content="{loc:Localize Key=Terminal.ShowCallers}" IsChecked="{Binding ShowCallers}" />
-        <CheckBox Classes="term-bar" Content="{loc:Localize Key=Terminal.ShowOwnOnly}" IsChecked="{Binding ShowOwnOnly}" />
-        <Button Classes="term-bar" Content="{loc:Localize Key=Terminal.ClearLog}" Command="{Binding ClearLogCommand}" />
-      </StackPanel>
-      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-        <TextBlock Text="{loc:Localize Key=Terminal.Legend}" Classes="term-label" Margin="0,0,8,0" />
-        <Border Classes="term-swatch" Background="{Binding LegendToMeBrushHex, Converter={x:Static ft4:Ft4HexBrushConverter.Instance}}" />
-        <TextBlock Text="{loc:Localize Key=Terminal.Tag.ToMe}" FontSize="12" Margin="0,0,12,0" VerticalAlignment="Center" />
-        <Border Classes="term-swatch" Background="{Binding LegendCqBrushHex, Converter={x:Static ft4:Ft4HexBrushConverter.Instance}}" />
-        <TextBlock Text="{loc:Localize Key=Terminal.Tag.Cq}" FontSize="12" Margin="0,0,12,0" VerticalAlignment="Center" />
-        <Border Classes="term-swatch" Background="{Binding LegendMyTxBrushHex, Converter={x:Static ft4:Ft4HexBrushConverter.Instance}}" />
-        <TextBlock Text="{loc:Localize Key=Terminal.Tag.MyTx}" FontSize="12" Margin="0,0,12,0" VerticalAlignment="Center" />
-        <Border Classes="term-swatch" Background="{Binding LegendMyDigipeatedBrushHex, Converter={x:Static ft4:Ft4HexBrushConverter.Instance}}" />
-        <TextBlock Text="{loc:Localize Key=Terminal.Tag.MyDigipeated}" FontSize="12" Margin="0,0,12,0" VerticalAlignment="Center" />
-        <Border Classes="term-swatch" Background="{Binding LegendWatchBrushHex, Converter={x:Static ft4:Ft4HexBrushConverter.Instance}}" />
-        <TextBlock Text="{loc:Localize Key=Terminal.Tag.Watch}" FontSize="12" VerticalAlignment="Center" />
-      </StackPanel>
-    </DockPanel>
-
-    <!-- Top: shortcuts and send box, then one station and statistics panel -->
-    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,8">
-      <Border Grid.Column="0" Classes="term-panel">
-        <StackPanel Spacing="6">
-          <Grid x:Name="ShortcutHeaderGrid" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
-            <TextBlock Grid.Column="0"
-                       Text="{loc:Localize Key=Terminal.Shortcuts}"
-                       Classes="term-heading"
-                       VerticalAlignment="Center"
-                       Margin="0"
-                       TextTrimming="CharacterEllipsis" />
-            <Button Grid.Column="1"
-                    Content="{loc:Localize Key=Terminal.Connect}"
-                    Command="{Binding ConnectCommand}"
-                    IsVisible="{Binding !IsRunning}"
-                    Classes="accent"
-                    VerticalAlignment="Center" />
-            <Button Grid.Column="1"
-                    Content="{loc:Localize Key=Terminal.Disconnect}"
-                    Command="{Binding DisconnectCommand}"
-                    IsVisible="{Binding IsRunning}"
-                    VerticalAlignment="Center" />
-            <Button Grid.Column="2"
-                    Click="OnMapClick"
-                    Padding="6,4"
-                    MinWidth="32"
-                    VerticalAlignment="Stretch"
-                    ToolTip.Tip="{loc:Localize Key=Terminal.OpenMap}"
-                    AutomationProperties.Name="{loc:Localize Key=Terminal.OpenMap}"
-                    AutomationProperties.HelpText="{loc:Localize Key=Terminal.OpenMap.Tip}">
-              <Viewbox Width="16" Height="16">
-                <Path Stretch="Uniform"
-                      Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.2"
-                      Data="M8,1 A7,7 0 1 1 7.99,1 Z M8,1 A3.2,7 0 1 1 7.99,1 Z M1,8 H15 M2.2,4.5 H13.8 M2.2,11.5 H13.8 M8,1 V15" />
-              </Viewbox>
-            </Button>
-            <Button Grid.Column="3"
-                    Content="{loc:Localize Key=Terminal.OpenSettings}"
-                    Click="OnSettingsClick"
-                    VerticalAlignment="Center" />
-          </Grid>
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
-            <ItemsControl Grid.Column="0" ItemsSource="{Binding Macros}" IsEnabled="{Binding !HasModemBanner}">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <UniformGrid Columns="4" />
-                </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:TerminalMacroButtonViewModel">
-                  <Button Content="{Binding Caption}"
-                          Command="{Binding Command}"
-                          CommandParameter="{Binding Parameter}"
-                          IsEnabled="{Binding HasMacro}"
-                          ToolTip.Tip="{Binding Text}"
-                          AutomationProperties.Name="{Binding Caption}"
-                          HorizontalAlignment="Stretch"
-                          HorizontalContentAlignment="Left"
-                          Padding="8,3"
-                          Margin="0,0,4,4" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <Button Grid.Column="1"
-                    Command="{Binding LogCallCommand}"
-                    ToolTip.Tip="{loc:Localize Key=Terminal.LogCall.Tip}"
-                    AutomationProperties.Name="{loc:Localize Key=Terminal.LogCall}"
-                    VerticalAlignment="Stretch"
-                    HorizontalContentAlignment="Center"
-                    VerticalContentAlignment="Center"
-                    MinWidth="96"
-                    Margin="0,0,0,4">
-              <TextBlock Text="{loc:Localize Key=Terminal.LogCall}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="90" />
-            </Button>
-          </Grid>
-
-          <TextBlock Text="{loc:Localize Key=Terminal.Send}" Classes="term-heading" Margin="0,4,0,0" />
-          <Grid ColumnDefinitions="Auto,130,Auto,*,Auto,Auto" ColumnSpacing="6">
-            <TextBlock Grid.Column="0" Text="{loc:Localize Key=Terminal.To}" Classes="term-label" />
-            <TextBox Grid.Column="1"
-                     Text="{Binding ToCall}"
-                     FontFamily="Consolas,Courier New,monospace"
-                     ToolTip.Tip="{loc:Localize Key=Terminal.To.Tip}"
-                     AutomationProperties.Name="{loc:Localize Key=Terminal.To}" />
-            <TextBlock Grid.Column="2" Text="{loc:Localize Key=Terminal.Message}" Classes="term-label" />
-            <TextBox Grid.Column="3"
-                     x:Name="MessageBox"
-                     Text="{Binding MessageText}"
-                     MaxLength="67"
-                     FontFamily="Consolas,Courier New,monospace"
-                     AutomationProperties.Name="{loc:Localize Key=Terminal.Message}" />
-            <Button Grid.Column="4"
-                    Content="{loc:Localize Key=Terminal.SendButton}"
-                    Command="{Binding SendCommand}"
-                    IsEnabled="{Binding !HasModemBanner}"
-                    IsDefault="True"
-                    Classes="accent"
-                    MinWidth="96" />
-            <Button Grid.Column="5"
-                    Content="{loc:Localize Key=Terminal.SendPosition}"
-                    Command="{Binding SendPositionCommand}"
-                    IsEnabled="{Binding CanSendPosition}"
-                    ToolTip.Tip="{Binding SendPositionTip}"
-                    ToolTip.ShowOnDisabled="True"
-                    AutomationProperties.Name="{loc:Localize Key=Terminal.SendPosition}"
-                    AutomationProperties.HelpText="{Binding SendPositionTip}"
-                    MinWidth="96" />
-          </Grid>
-          <DockPanel>
-            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-              <TextBlock Text="{loc:Localize Key=Terminal.TxDelay}" Classes="term-label" Margin="0,0,6,0" />
-              <NumericUpDown Value="{Binding TxDelaySeconds}"
-                             Minimum="0" Maximum="60" Increment="1"
-                             FormatString="0"
-                             Width="110"
-                             AutomationProperties.Name="{loc:Localize Key=Terminal.TxDelay}"
-                             Margin="0,0,16,0" />
-              <TextBlock Text="{loc:Localize Key=Terminal.Format}" Classes="term-label" Margin="0,0,6,0" />
-              <RadioButton GroupName="TerminalFormat"
-                           Content="{loc:Localize Key=Terminal.Format.Aprs}"
-                           IsChecked="{Binding IsAprsFormat}"
-                           IsEnabled="{Binding HasProfile}"
-                           Margin="0,0,8,0" />
-              <RadioButton GroupName="TerminalFormat"
-                           Content="{loc:Localize Key=Terminal.Format.Plain}"
-                           IsChecked="{Binding IsPlainFormat}"
-                           IsEnabled="{Binding HasProfile}"
-                           Margin="0,0,16,0" />
-            </StackPanel>
-            <TextBlock Text="{Binding StatusLine}" FontSize="12" Opacity="0.85"
-                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                       ToolTip.Tip="{Binding StatusLine}" />
-          </DockPanel>
-          <Border Classes="term-warning" IsVisible="{Binding IsBelowHorizon}">
-            <TextBlock Text="{Binding HorizonWarningText}" FontSize="12" TextWrapping="Wrap" />
-          </Border>
-          <Border Classes="term-warning" IsVisible="{Binding HasModemBanner}">
-            <TextBlock Text="{Binding ModemBannerText}" FontSize="12" TextWrapping="Wrap" />
-          </Border>
-          <Border Classes="term-warning" IsVisible="{Binding HasPttRecoveryNotice}">
-            <DockPanel>
-              <Button DockPanel.Dock="Right"
-                      Content="{loc:Localize Key=Terminal.PttRecovered.Dismiss}"
-                      Command="{Binding DismissPttRecoveryNoticeCommand}"
-                      Padding="6,2" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center" />
-              <TextBlock Text="{loc:Localize Key=Terminal.PttRecovered}" FontSize="12" TextWrapping="Wrap"
-                         VerticalAlignment="Center" />
-            </DockPanel>
-          </Border>
-        </StackPanel>
-      </Border>
-
-      <Border Grid.Column="1" Classes="term-panel" MinWidth="420">
-        <DockPanel>
-            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
-                          ToolTip.Tip="{loc:Localize Key=Terminal.Station.CallGrid.Tip}">
-                <TextBlock Text="{Binding MyCallText}" Classes="term-value" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding MyGridText}" Classes="term-value" />
-                <Border IsVisible="{Binding ShowGridSource}" VerticalAlignment="Center"
-                        BorderBrush="{DynamicResource ThemeForegroundBrush}" BorderThickness="1"
-                        CornerRadius="3" Padding="4,0"
-                        ToolTip.Tip="{Binding GridSourceTip}"
-                        AutomationProperties.Name="{Binding GridSourceTip}">
-                  <TextBlock Text="{Binding GridSourceText}" FontSize="12" />
-                </Border>
-              </StackPanel>
-              <TabStrip Classes="term-tabs" SelectedIndex="{Binding StationTabIndex}" VerticalAlignment="Center"
-                        AutomationProperties.Name="{loc:Localize Key=Terminal.Station.Tabs}">
-                <TabStripItem Content="{loc:Localize Key=Terminal.Station}" />
-                <TabStripItem Content="{loc:Localize Key=Terminal.Waterfall}"
-                              ToolTip.Tip="{loc:Localize Key=Terminal.Waterfall.Tip}" />
-              </TabStrip>
-            </DockPanel>
-        <Grid>
-        <Grid RowDefinitions="Auto,Auto,*" IsHitTestVisible="{Binding !IsWaterfallTab}">
-          <StackPanel Spacing="6">
-            <TextBlock Text="{Binding SatelliteText}" FontSize="15" FontWeight="SemiBold"
-                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SatelliteText}" />
-            <UniformGrid Columns="4">
-              <StackPanel>
-                <TextBlock Text="{Binding ElevationText}"
-                           FontSize="18" FontWeight="SemiBold"
-                           FontFamily="Consolas,Courier New,monospace"
-                           TextAlignment="Center"
-                           TextTrimming="CharacterEllipsis"
-                           Opacity="{Binding ElevationOpacity}" />
-                <TextBlock Text="{loc:Localize Key=Terminal.Station.Elevation}" Classes="term-label" TextAlignment="Center" />
-              </StackPanel>
-              <StackPanel>
-                <TextBlock Text="{Binding AzimuthText}"
-                           FontSize="18" FontWeight="SemiBold"
-                           FontFamily="Consolas,Courier New,monospace"
-                           TextAlignment="Center"
-                           TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{loc:Localize Key=Terminal.Station.Azimuth}" Classes="term-label" TextAlignment="Center" />
-              </StackPanel>
-              <StackPanel>
-                <TextBlock Text="{Binding RangeText}"
-                           FontSize="18" FontWeight="SemiBold"
-                           FontFamily="Consolas,Courier New,monospace"
-                           TextAlignment="Center"
-                           TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{loc:Localize Key=Terminal.Station.Range}" Classes="term-label" TextAlignment="Center" />
-              </StackPanel>
-              <StackPanel>
-                <TextBlock Text="{Binding LosText}"
-                           FontSize="18" FontWeight="SemiBold"
-                           FontFamily="Consolas,Courier New,monospace"
-                           TextAlignment="Center"
-                           TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{Binding HorizonLabel}" Classes="term-label" TextAlignment="Center" />
-              </StackPanel>
-            </UniformGrid>
-            <ProgressBar Minimum="0" Maximum="90" Value="{Binding ElevationBarValue}"
-                         Height="6" MinHeight="6"
-                         ToolTip.Tip="{loc:Localize Key=Terminal.Station.ElevationBar.Tip}"
-                         AutomationProperties.Name="{loc:Localize Key=Terminal.Station.Elevation}" />
-            <TextBlock Text="{Binding ModemHintText}" FontSize="12" TextWrapping="Wrap" Opacity="0.85"
-                       IsVisible="{Binding ModemHintText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-          </StackPanel>
-
-          <Border Grid.Row="1" Height="1" Margin="0,10,0,8"
-                  Background="{DynamicResource SystemControlForegroundBaseLowBrush}" />
-
-          <Grid Grid.Row="2" RowDefinitions="Auto,*">
-            <DockPanel>
-              <Button DockPanel.Dock="Right"
-                      Content="{loc:Localize Key=Terminal.Stats.Reset}"
-                      Command="{Binding ResetStatisticsCommand}"
-                      ToolTip.Tip="{loc:Localize Key=Terminal.Stats.Reset.Tip}"
-                      Padding="6,2"
-                      FontSize="12" />
-              <TextBlock Text="{loc:Localize Key=Terminal.Stats}" Classes="term-heading" VerticalAlignment="Center" Margin="0" />
-            </DockPanel>
-            <Grid Grid.Row="1" RowDefinitions="*,*,*,*" ColumnDefinitions="*,*" ColumnSpacing="16">
-              <Grid Grid.Row="0" Grid.Column="0" ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalAlignment="Center">
-                <TextBlock Text="{loc:Localize Key=Terminal.Stats.Unique}" Classes="term-label" TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="1" Text="{Binding UniqueCallsignsText}" Classes="term-value" />
-              </Grid>
-              <Grid Grid.Row="0" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalAlignment="Center">
-                <TextBlock Text="{loc:Localize Key=Terminal.Stats.MyTx}" Classes="term-label" TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="1" Text="{Binding MyTxText}" Classes="term-value" />
-              </Grid>
-              <Grid Grid.Row="1" Grid.Column="0" ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalAlignment="Center">
-                <TextBlock Text="{loc:Localize Key=Terminal.Stats.MyRx}" Classes="term-label" TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="1" Text="{Binding MyRxText}" Classes="term-value" />
-              </Grid>
-              <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalAlignment="Center"
-                    ToolTip.Tip="{loc:Localize Key=Terminal.Stats.Success.Tip}">
-                <TextBlock Text="{loc:Localize Key=Terminal.Stats.Success}" Classes="term-label" TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="1" Text="{Binding SuccessText}" Classes="term-value" />
-              </Grid>
-              <Grid Grid.Row="2" Grid.Column="0" ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalAlignment="Center">
-                <TextBlock Text="{loc:Localize Key=Terminal.Stats.Digipeated}" Classes="term-label" TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="1" Text="{Binding DigipeatedText}" Classes="term-value" />
-              </Grid>
-              <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalAlignment="Center">
-                <TextBlock Text="{loc:Localize Key=Terminal.Stats.Delay}" Classes="term-label" TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="1" Text="{Binding MedianDelayText}" Classes="term-value" />
-              </Grid>
-              <Grid Grid.Row="3" Grid.Column="0" ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalAlignment="Center"
-                    ToolTip.Tip="{loc:Localize Key=Terminal.Stats.UhmUsers.Tip}">
-                <TextBlock Text="{loc:Localize Key=Terminal.Stats.UhmUsers}" Classes="term-label" TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="1" Text="{Binding UhmUsersText}" Classes="term-value" />
-              </Grid>
-            </Grid>
-          </Grid>
-        </Grid>
-        <ctl:Ft4WaterfallControl IsVisible="{Binding IsWaterfallTab}"
-                                 MinHeight="0"
-                                 Spectrum="{Binding PacketSpectrum}"
-                                 MinHz="{x:Static vm:TerminalViewModel.WaterfallMinHz}"
-                                 MaxHz="{x:Static vm:TerminalViewModel.WaterfallMaxHz}"
-                                 ShowTuningBrackets="False"
-                                 MinNoiseFloorDb="{x:Static vm:TerminalViewModel.WaterfallMinNoiseFloorDb}"
-                                 DisplayRangeDb="{x:Static vm:TerminalViewModel.WaterfallRangeDb}"
-                                 RenderOptions.BitmapInterpolationMode="HighQuality"
-                                 Cursor="Arrow"
-                                 Focusable="False"
-                                 ToneMarkersHz="{x:Static vm:TerminalViewModel.PacketToneMarkersHz}"
-                                 StatusText="{Binding WaterfallStatusText}"
-                                 AutomationProperties.Name="{loc:Localize Key=Terminal.Waterfall}"
-                                 AutomationProperties.HelpText="{loc:Localize Key=Terminal.Waterfall.Tip}" />
-        </Grid>
-        </DockPanel>
-      </Border>
-    </Grid>
-
-    <!-- Message log and station lists -->
+    <!-- 3. MAIN WORKSPACE: LEFT (Traffic + Bottom Compose Dock) | RIGHT (QSO + Heard + Waterfall/Stats) -->
     <Grid x:Name="BodyGrid" ColumnDefinitions="*,Auto,460">
-      <Border Grid.Column="0" Classes="term-panel" Padding="4">
-        <DockPanel>
-          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" Margin="6,0,0,0">
-              <Button Classes="term-clear"
-                      Content="{loc:Localize Key=Terminal.Clear}"
-                      Command="{Binding ClearLogCommand}"
-                      ToolTip.Tip="{loc:Localize Key=Terminal.ClearLog.Tip}"
-                      AutomationProperties.Name="{loc:Localize Key=Terminal.ClearLog}" />
-              <Button Classes="term-zoom" Content="A−"
-                      Command="{Binding TextSmallerCommand}" CommandParameter="log"
-                      ToolTip.Tip="{loc:Localize Key=Terminal.TextSmaller}"
-                      AutomationProperties.Name="{loc:Localize Key=Terminal.TextSmaller}" />
-              <Button Classes="term-zoom" Content="A+"
-                      Command="{Binding TextLargerCommand}" CommandParameter="log"
-                      ToolTip.Tip="{loc:Localize Key=Terminal.TextLarger}"
-                      AutomationProperties.Name="{loc:Localize Key=Terminal.TextLarger}" />
-            </StackPanel>
-            <ctl:ZoomDecorator Zoom="{Binding LogZoom}" VerticalAlignment="Bottom">
+
+      <!-- LEFT COLUMN: Traffic Hero on top, Action & Compose Dock directly underneath -->
+      <Grid Grid.Column="0" RowDefinitions="*,Auto" RowSpacing="8">
+
+        <!-- Traffic Panel -->
+        <Border Grid.Row="0" Classes="term-panel" Padding="6">
+          <DockPanel>
+            <!-- Filter Chips + Traffic Controls Bar -->
+            <Border DockPanel.Dock="Top"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="0,0,0,6"
+                    Margin="0,0,0,6">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="8,0,0,0">
+                <CheckBox Classes="term-bar"
+                          Content="{loc:Localize Key=Terminal.ScrollToLast}"
+                          IsChecked="{Binding ScrollToLastLine}" />
+                <CheckBox Classes="term-bar"
+                          Content="{loc:Localize Key=Terminal.ShowCallers}"
+                          IsChecked="{Binding ShowCallers}" />
+                <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                  <Button Classes="term-zoom" Content="A−"
+                          Command="{Binding TextSmallerCommand}" CommandParameter="log"
+                          ToolTip.Tip="{loc:Localize Key=Terminal.TextSmaller}"
+                          AutomationProperties.Name="{loc:Localize Key=Terminal.TextSmaller}" />
+                  <Button Classes="term-zoom" Content="A+"
+                          Command="{Binding TextLargerCommand}" CommandParameter="log"
+                          ToolTip.Tip="{loc:Localize Key=Terminal.TextLarger}"
+                          AutomationProperties.Name="{loc:Localize Key=Terminal.TextLarger}" />
+                </StackPanel>
+                <Button Classes="term-clear"
+                        Margin="0"
+                        Content="{loc:Localize Key=Terminal.Clear}"
+                        Command="{Binding ClearLogCommand}"
+                        ToolTip.Tip="{loc:Localize Key=Terminal.ClearLog.Tip}"
+                        AutomationProperties.Name="{loc:Localize Key=Terminal.ClearLog}" />
+              </StackPanel>
+
+              <!-- Clickable Filter Chips (replace passive legend) -->
+              <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Classes="term-chip"
+                        Classes.active="{Binding IsFilterAll}"
+                        Content="{loc:Localize Key=Terminal.Filter.All}"
+                        Command="{Binding SetTrafficFilterCommand}"
+                        CommandParameter="All"
+                        Margin="0,0,4,0" />
+                <Button Classes="term-chip"
+                        Classes.active="{Binding IsFilterToMe}"
+                        Command="{Binding SetTrafficFilterCommand}"
+                        CommandParameter="ToMe"
+                        Margin="0,0,4,0">
+                  <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                    <Border Classes="term-swatch"
+                            Background="{Binding LegendToMeBrushHex, Converter={x:Static ft4:Ft4HexBrushConverter.Instance}}" />
+                    <TextBlock Text="{loc:Localize Key=Terminal.Tag.ToMe}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="term-chip"
+                        Classes.active="{Binding IsFilterCq}"
+                        Command="{Binding SetTrafficFilterCommand}"
+                        CommandParameter="Cq"
+                        Margin="0,0,4,0">
+                  <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                    <Border Classes="term-swatch"
+                            Background="{Binding LegendCqBrushHex, Converter={x:Static ft4:Ft4HexBrushConverter.Instance}}" />
+                    <TextBlock Text="{loc:Localize Key=Terminal.Tag.Cq}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="term-chip"
+                        Classes.active="{Binding IsFilterMyTraffic}"
+                        Command="{Binding SetTrafficFilterCommand}"
+                        CommandParameter="MyTraffic"
+                        Margin="0,0,4,0">
+                  <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                    <Border Classes="term-swatch"
+                            Background="{Binding LegendMyTxBrushHex, Converter={x:Static ft4:Ft4HexBrushConverter.Instance}}" />
+                    <Border Classes="term-swatch"
+                            Background="{Binding LegendMyDigipeatedBrushHex, Converter={x:Static ft4:Ft4HexBrushConverter.Instance}}" />
+                    <TextBlock Text="{loc:Localize Key=Terminal.Filter.MyTraffic}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="term-chip"
+                        Classes.active="{Binding IsFilterWatch}"
+                        Command="{Binding SetTrafficFilterCommand}"
+                        CommandParameter="Watch">
+                  <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                    <Border Classes="term-swatch"
+                            Background="{Binding LegendWatchBrushHex, Converter={x:Static ft4:Ft4HexBrushConverter.Instance}}" />
+                    <TextBlock Text="{loc:Localize Key=Terminal.Tag.Watch}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </WrapPanel>
+            </DockPanel>
+            </Border>
+
+            <!-- Column Headers -->
+            <ctl:ZoomDecorator DockPanel.Dock="Top" Zoom="{Binding LogZoom}" Margin="0,0,0,4">
               <Grid ColumnDefinitions="12,76,96,104,92,56,48,*" ctl:TableColumns.Layout="{Binding LogColumns}" Margin="4,0,4,0">
                 <TextBlock Grid.Column="1" Text="{loc:Localize Key=Terminal.Col.Time}" Classes="term-col" />
                 <TextBlock Grid.Column="2" Text="{loc:Localize Key=Terminal.Col.Type}" Classes="term-col" />
@@ -539,54 +452,191 @@
                        IsVisible="{Binding ShowQualityColumn}" />
               </Grid>
             </ctl:ZoomDecorator>
+
+            <!-- Traffic List -->
+            <Grid>
+              <ListBox x:Name="LogList"
+                       Classes="term-list"
+                       ItemsSource="{Binding Rows}"
+                       SelectedItem="{Binding SelectedRow}"
+                       FontFamily="Consolas,Courier New,monospace"
+                       FontSize="13"
+                       DoubleTapped="OnLogDoubleTapped"
+                       AutomationProperties.Name="{loc:Localize Key=Terminal.Log}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:TerminalMessageRowViewModel">
+                    <ctl:ZoomDecorator Zoom="{Binding $parent[ListBox].((vm:TerminalViewModel)DataContext).LogZoom}">
+                      <Border Classes="term-row"
+                              Background="{Binding Background}"
+                              ToolTip.Tip="{Binding Monitor}"
+                              AutomationProperties.Name="{Binding AccessibleText}">
+                        <Grid ColumnDefinitions="12,76,96,104,92,56,48,*" ctl:TableColumns.Layout="{Binding $parent[ListBox].((vm:TerminalViewModel)DataContext).LogColumns}">
+                          <Border Grid.Column="0" Width="4" HorizontalAlignment="Left" CornerRadius="2"
+                                  Background="{Binding Accent}" />
+                          <TextBlock Grid.Column="1" Text="{Binding TimeText}" Opacity="0.85" VerticalAlignment="Center" />
+                          <Border Grid.Column="2" Classes="term-pill" Classes.hl="{Binding IsHighlighted}"
+                                  Background="{Binding Accent}">
+                            <TextBlock Text="{Binding Tag}" FontFamily="{DynamicResource ContentControlThemeFontFamily}" />
+                          </Border>
+                          <TextBlock Grid.Column="3" Text="{Binding From}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="4" Text="{Binding To}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="5" Text="{Binding DelayText}" Opacity="0.85" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="6" Text="{Binding QualityText}" Opacity="0.85" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="7" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        </Grid>
+                      </Border>
+                    </ctl:ZoomDecorator>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <TextBlock Classes="term-empty" Text="{loc:Localize Key=Terminal.Empty.Log}" IsVisible="{Binding !HasRows}" />
+            </Grid>
           </DockPanel>
-          <Grid>
-            <ListBox x:Name="LogList"
-                     Classes="term-list"
-                     ItemsSource="{Binding Rows}"
-                     SelectedItem="{Binding SelectedRow}"
-                     FontFamily="Consolas,Courier New,monospace"
-                     FontSize="13"
-                     DoubleTapped="OnLogDoubleTapped"
-                     AutomationProperties.Name="{loc:Localize Key=Terminal.Log}">
-              <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="vm:TerminalMessageRowViewModel">
-                  <ctl:ZoomDecorator Zoom="{Binding $parent[ListBox].((vm:TerminalViewModel)DataContext).LogZoom}">
-                    <Border Classes="term-row"
-                            Background="{Binding Background}"
-                            ToolTip.Tip="{Binding Monitor}"
-                            AutomationProperties.Name="{Binding AccessibleText}">
-                      <Grid ColumnDefinitions="12,76,96,104,92,56,48,*" ctl:TableColumns.Layout="{Binding $parent[ListBox].((vm:TerminalViewModel)DataContext).LogColumns}">
-                        <Border Grid.Column="0" Width="4" HorizontalAlignment="Left" CornerRadius="2"
-                                Background="{Binding Accent}" />
-                        <TextBlock Grid.Column="1" Text="{Binding TimeText}" Opacity="0.8" VerticalAlignment="Center" />
-                        <Border Grid.Column="2" Classes="term-pill" Classes.hl="{Binding IsHighlighted}"
-                                Background="{Binding Accent}">
-                          <TextBlock Text="{Binding Tag}" FontFamily="{DynamicResource ContentControlThemeFontFamily}" />
-                        </Border>
-                        <TextBlock Grid.Column="3" Text="{Binding From}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="4" Text="{Binding To}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="5" Text="{Binding DelayText}" Opacity="0.8" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="6" Text="{Binding QualityText}" Opacity="0.8" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="7" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                      </Grid>
-                    </Border>
-                  </ctl:ZoomDecorator>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-            <TextBlock Classes="term-empty" Text="{loc:Localize Key=Terminal.Empty.Log}" IsVisible="{Binding !HasRows}" />
-          </Grid>
-        </DockPanel>
-      </Border>
+        </Border>
+
+        <!-- Bottom-Docked Action & Compose Console -->
+        <Border Grid.Row="1" Classes="term-panel" Padding="8">
+          <StackPanel Spacing="6">
+            <!-- Warnings (horizon, modem banner, PTT recovery) -->
+            <Border Classes="term-warning" IsVisible="{Binding IsBelowHorizon}">
+              <TextBlock Text="{Binding HorizonWarningText}"
+                         FontSize="12"
+                         TextWrapping="Wrap"
+                         Foreground="{DynamicResource StandbyBannerForegroundBrush}" />
+            </Border>
+            <Border Classes="term-warning" IsVisible="{Binding HasModemBanner}">
+              <TextBlock Text="{Binding ModemBannerText}"
+                         FontSize="12"
+                         TextWrapping="Wrap"
+                         Foreground="{DynamicResource StandbyBannerForegroundBrush}" />
+            </Border>
+            <Border Classes="term-warning" IsVisible="{Binding HasPttRecoveryNotice}">
+              <DockPanel>
+                <Button DockPanel.Dock="Right"
+                        Content="{loc:Localize Key=Terminal.PttRecovered.Dismiss}"
+                        Command="{Binding DismissPttRecoveryNoticeCommand}"
+                        Padding="6,2" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center" />
+                <TextBlock Text="{loc:Localize Key=Terminal.PttRecovered}"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource StandbyBannerForegroundBrush}" />
+              </DockPanel>
+            </Border>
+
+            <!-- Row 1: Compact Macros + Prominent F12 Log QSO -->
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+              <ItemsControl Grid.Column="0" ItemsSource="{Binding Macros}" IsEnabled="{Binding !HasModemBanner}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="4" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:TerminalMacroButtonViewModel">
+                    <Button Content="{Binding Caption}"
+                            Command="{Binding Command}"
+                            CommandParameter="{Binding Parameter}"
+                            IsEnabled="{Binding HasMacro}"
+                            ToolTip.Tip="{Binding Text}"
+                            AutomationProperties.Name="{Binding Caption}"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Padding="8,3"
+                            Margin="0,0,4,4" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Grid.Column="1"
+                      Classes="term-log-qso"
+                      Command="{Binding LogCallCommand}"
+                      ToolTip.Tip="{loc:Localize Key=Terminal.LogCall.Tip}"
+                      AutomationProperties.Name="{loc:Localize Key=Terminal.LogCall}"
+                      VerticalAlignment="Stretch"
+                      HorizontalContentAlignment="Center"
+                      VerticalContentAlignment="Center"
+                      MinWidth="100"
+                      Margin="0,0,0,4">
+                <TextBlock Text="{loc:Localize Key=Terminal.LogCall}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="92" />
+              </Button>
+            </Grid>
+
+            <!-- Row 2: Compose Bar (To + Message + Send + Send Position) -->
+            <Grid ColumnDefinitions="Auto,116,Auto,*,Auto,Auto" ColumnSpacing="6">
+              <TextBlock Grid.Column="0" Text="{loc:Localize Key=Terminal.To}" Classes="term-label" />
+              <TextBox Grid.Column="1"
+                       Text="{Binding ToCall}"
+                       FontFamily="Consolas,Courier New,monospace"
+                       ToolTip.Tip="{loc:Localize Key=Terminal.To.Tip}"
+                       AutomationProperties.Name="{loc:Localize Key=Terminal.To}" />
+              <TextBlock Grid.Column="2" Text="{loc:Localize Key=Terminal.Message}" Classes="term-label" />
+              <TextBox Grid.Column="3"
+                       x:Name="MessageBox"
+                       Text="{Binding MessageText}"
+                       MaxLength="67"
+                       FontFamily="Consolas,Courier New,monospace"
+                       AutomationProperties.Name="{loc:Localize Key=Terminal.Message}" />
+              <Button Grid.Column="4"
+                      Content="{loc:Localize Key=Terminal.SendButton}"
+                      Command="{Binding SendCommand}"
+                      IsEnabled="{Binding !HasModemBanner}"
+                      IsDefault="True"
+                      Classes="accent"
+                      MinWidth="88" />
+              <Button Grid.Column="5"
+                      Content="{loc:Localize Key=Terminal.SendPosition}"
+                      Command="{Binding SendPositionCommand}"
+                      IsEnabled="{Binding CanSendPosition}"
+                      ToolTip.Tip="{Binding SendPositionTip}"
+                      ToolTip.ShowOnDisabled="True"
+                      AutomationProperties.Name="{loc:Localize Key=Terminal.SendPosition}"
+                      AutomationProperties.HelpText="{Binding SendPositionTip}"
+                      MinWidth="96" />
+            </Grid>
+
+            <!-- Row 3: Compact TX Options + Status Feedback -->
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="{loc:Localize Key=Terminal.TxDelay}" Classes="term-label" Margin="0,0,6,0" />
+                <NumericUpDown Value="{Binding TxDelaySeconds}"
+                               Minimum="0" Maximum="60" Increment="1"
+                               FormatString="0"
+                               Width="104"
+                               AutomationProperties.Name="{loc:Localize Key=Terminal.TxDelay}"
+                               Margin="0,0,14,0" />
+                <TextBlock Text="{loc:Localize Key=Terminal.Format}" Classes="term-label" Margin="0,0,6,0" />
+                <RadioButton GroupName="TerminalFormat"
+                             Content="{loc:Localize Key=Terminal.Format.Aprs}"
+                             IsChecked="{Binding IsAprsFormat}"
+                             IsEnabled="{Binding HasProfile}"
+                             Margin="0,0,8,0" />
+                <RadioButton GroupName="TerminalFormat"
+                             Content="{loc:Localize Key=Terminal.Format.Plain}"
+                             IsChecked="{Binding IsPlainFormat}"
+                             IsEnabled="{Binding HasProfile}"
+                             Margin="0,0,14,0" />
+              </StackPanel>
+              <TextBlock Text="{Binding StatusLine}"
+                         FontSize="12"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                         TextTrimming="CharacterEllipsis"
+                         TextAlignment="Right"
+                         VerticalAlignment="Center"
+                         ToolTip.Tip="{Binding StatusLine}" />
+            </DockPanel>
+          </StackPanel>
+        </Border>
+      </Grid>
 
       <GridSplitter x:Name="CallersSplitter" Grid.Column="1" Width="8" Background="Transparent" ResizeDirection="Columns"
                     IsVisible="{Binding ShowCallers}" />
 
-      <Grid x:Name="CallersGrid" Grid.Column="2" RowDefinitions="*,8,2*" IsVisible="{Binding ShowCallers}">
-        <Border Grid.Row="0" Classes="term-panel" Padding="4">
+      <!-- RIGHT COLUMN: OPERATOR RAIL (QSOs, Heard Stations, Tabbed Pass Stats / Waterfall) -->
+      <Grid x:Name="CallersGrid" Grid.Column="2" RowDefinitions="*,8,1.5*,8,Auto" IsVisible="{Binding ShowCallers}">
+        <!-- Panel A: Active QSOs -->
+        <Border Grid.Row="0" Classes="term-panel" Padding="6">
           <DockPanel>
-            <DockPanel DockPanel.Dock="Top" Margin="4,0,0,4">
+            <DockPanel DockPanel.Dock="Top" Margin="2,0,0,4">
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2">
                 <Button Classes="term-clear"
                         Content="{loc:Localize Key=Terminal.Clear}"
@@ -605,7 +655,7 @@
               <TextBlock Text="{loc:Localize Key=Terminal.Qso}" Classes="term-heading" Margin="0" VerticalAlignment="Center" />
             </DockPanel>
             <ctl:ZoomDecorator DockPanel.Dock="Top" Zoom="{Binding QsoZoom}">
-              <Grid ColumnDefinitions="88,60,44,*,72,60" ctl:TableColumns.Layout="{Binding QsoColumns}" Margin="8,0,4,4">
+              <Grid ColumnDefinitions="88,60,44,*,72,60" ctl:TableColumns.Layout="{Binding QsoColumns}" Margin="6,0,4,4">
                 <TextBlock Grid.Column="0" Text="{loc:Localize Key=Terminal.Col.Call}" Classes="term-col" />
                 <TextBlock Grid.Column="1" Text="{loc:Localize Key=Terminal.Col.Grid}" Classes="term-col" />
                 <TextBlock Grid.Column="2" Text="{loc:Localize Key=Terminal.Col.El}" Classes="term-col" />
@@ -621,40 +671,41 @@
               </Grid>
             </ctl:ZoomDecorator>
             <Grid>
-            <TextBlock Classes="term-empty" Text="{loc:Localize Key=Terminal.Empty.Qso}" IsVisible="{Binding !HasQsoStations}" />
-            <ListBox x:Name="QsoList"
-                     Classes="term-list"
-                     ItemsSource="{Binding QsoStations}"
-                     FontSize="12"
-                     Background="Transparent"
-                     SelectionChanged="OnQsoSelectionChanged"
-                     AutomationProperties.Name="{loc:Localize Key=Terminal.Qso}">
-              <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="vm:TerminalStationRowViewModel">
-                  <ctl:ZoomDecorator Zoom="{Binding $parent[ListBox].((vm:TerminalViewModel)DataContext).QsoZoom}">
-                    <Border Classes="term-row" AutomationProperties.Name="{Binding AccessibleText}">
-                      <Grid ColumnDefinitions="88,60,44,*,72,60" ctl:TableColumns.Layout="{Binding $parent[ListBox].((vm:TerminalViewModel)DataContext).QsoColumns}">
-                        <TextBlock Grid.Column="0" Text="{Binding Call}" FontFamily="Consolas,Courier New,monospace" FontWeight="SemiBold" />
-                        <TextBlock Grid.Column="1" Text="{Binding Grid}" FontFamily="Consolas,Courier New,monospace" />
-                        <TextBlock Grid.Column="2" Text="{Binding ElevationText}" />
-                        <TextBlock Grid.Column="3" Text="{Binding StateText}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Grid.Column="4" Text="{Binding UhmText}" />
-                        <TextBlock Grid.Column="5" Text="{Binding LoggedText}" />
-                      </Grid>
-                    </Border>
-                  </ctl:ZoomDecorator>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
+              <TextBlock Classes="term-empty" Text="{loc:Localize Key=Terminal.Empty.Qso}" IsVisible="{Binding !HasQsoStations}" />
+              <ListBox x:Name="QsoList"
+                       Classes="term-list"
+                       ItemsSource="{Binding QsoStations}"
+                       FontSize="12"
+                       Background="Transparent"
+                       SelectionChanged="OnQsoSelectionChanged"
+                       AutomationProperties.Name="{loc:Localize Key=Terminal.Qso}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:TerminalStationRowViewModel">
+                    <ctl:ZoomDecorator Zoom="{Binding $parent[ListBox].((vm:TerminalViewModel)DataContext).QsoZoom}">
+                      <Border Classes="term-row" AutomationProperties.Name="{Binding AccessibleText}">
+                        <Grid ColumnDefinitions="88,60,44,*,72,60" ctl:TableColumns.Layout="{Binding $parent[ListBox].((vm:TerminalViewModel)DataContext).QsoColumns}">
+                          <TextBlock Grid.Column="0" Text="{Binding Call}" FontFamily="Consolas,Courier New,monospace" FontWeight="SemiBold" />
+                          <TextBlock Grid.Column="1" Text="{Binding Grid}" FontFamily="Consolas,Courier New,monospace" />
+                          <TextBlock Grid.Column="2" Text="{Binding ElevationText}" />
+                          <TextBlock Grid.Column="3" Text="{Binding StateText}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="4" Text="{Binding UhmText}" />
+                          <TextBlock Grid.Column="5" Text="{Binding LoggedText}" />
+                        </Grid>
+                      </Border>
+                    </ctl:ZoomDecorator>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
             </Grid>
           </DockPanel>
         </Border>
 
         <GridSplitter x:Name="QsoHeardSplitter" Grid.Row="1" Height="8" Background="Transparent" ResizeDirection="Rows" />
 
-        <Border Grid.Row="2" Classes="term-panel" Padding="4">
+        <!-- Panel B: Heard Stations -->
+        <Border Grid.Row="2" Classes="term-panel" Padding="6">
           <DockPanel>
-            <DockPanel DockPanel.Dock="Top" Margin="4,0,0,4">
+            <DockPanel DockPanel.Dock="Top" Margin="2,0,0,4">
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2">
                 <Button Classes="term-clear"
                         Content="{loc:Localize Key=Terminal.Clear}"
@@ -673,7 +724,7 @@
               <TextBlock Text="{loc:Localize Key=Terminal.Heard}" Classes="term-heading" Margin="0" VerticalAlignment="Center" />
             </DockPanel>
             <ctl:ZoomDecorator DockPanel.Dock="Top" Zoom="{Binding HeardZoom}">
-              <Grid ColumnDefinitions="88,60,52,52,44,96,72,*" ctl:TableColumns.Layout="{Binding HeardColumns}" Margin="8,0,4,4">
+              <Grid ColumnDefinitions="88,60,52,52,44,96,72,*" ctl:TableColumns.Layout="{Binding HeardColumns}" Margin="6,0,4,4">
                 <TextBlock Grid.Column="0" Text="{loc:Localize Key=Terminal.Col.Call}" Classes="term-col" />
                 <TextBlock Grid.Column="1" Text="{loc:Localize Key=Terminal.Col.Grid}" Classes="term-col" />
                 <TextBlock Grid.Column="2" Text="{loc:Localize Key=Terminal.Col.Since}" Classes="term-col" />
@@ -695,35 +746,111 @@
               </Grid>
             </ctl:ZoomDecorator>
             <Grid>
-            <TextBlock Classes="term-empty" Text="{loc:Localize Key=Terminal.Empty.Heard}" IsVisible="{Binding !HasHeardStations}" />
-            <ListBox x:Name="HeardList"
-                     Classes="term-list"
-                     ItemsSource="{Binding HeardStations}"
-                     SelectedItem="{Binding SelectedStation}"
-                     FontSize="12"
-                     Background="Transparent"
-                     AutomationProperties.Name="{loc:Localize Key=Terminal.Heard}">
-              <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="vm:TerminalStationRowViewModel">
-                  <ctl:ZoomDecorator Zoom="{Binding $parent[ListBox].((vm:TerminalViewModel)DataContext).HeardZoom}">
-                    <Border Classes="term-row"
-                            ToolTip.Tip="{Binding WatchNote}"
-                            AutomationProperties.Name="{Binding AccessibleText}">
-                      <Grid ColumnDefinitions="88,60,52,52,44,96,72,*" ctl:TableColumns.Layout="{Binding $parent[ListBox].((vm:TerminalViewModel)DataContext).HeardColumns}">
-                        <TextBlock Grid.Column="0" Text="{Binding Call}" FontFamily="Consolas,Courier New,monospace" FontWeight="SemiBold" />
-                        <TextBlock Grid.Column="1" Text="{Binding Grid}" FontFamily="Consolas,Courier New,monospace" />
-                        <TextBlock Grid.Column="2" Text="{Binding SinceText}" FontFamily="Consolas,Courier New,monospace" />
-                        <TextBlock Grid.Column="3" Text="{Binding CqTxText}" />
-                        <TextBlock Grid.Column="4" Text="{Binding ElevationText}" />
-                        <TextBlock Grid.Column="5" Text="{Binding DistanceText}" FontFamily="Consolas,Courier New,monospace" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Grid.Column="6" Text="{Binding UhmText}" />
-                        <TextBlock Grid.Column="7" Text="{Binding MarkerText}" TextTrimming="CharacterEllipsis" />
-                      </Grid>
-                    </Border>
-                  </ctl:ZoomDecorator>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
+              <TextBlock Classes="term-empty" Text="{loc:Localize Key=Terminal.Empty.Heard}" IsVisible="{Binding !HasHeardStations}" />
+              <ListBox x:Name="HeardList"
+                       Classes="term-list"
+                       ItemsSource="{Binding HeardStations}"
+                       SelectedItem="{Binding SelectedStation}"
+                       FontSize="12"
+                       Background="Transparent"
+                       AutomationProperties.Name="{loc:Localize Key=Terminal.Heard}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:TerminalStationRowViewModel">
+                    <ctl:ZoomDecorator Zoom="{Binding $parent[ListBox].((vm:TerminalViewModel)DataContext).HeardZoom}">
+                      <Border Classes="term-row"
+                              ToolTip.Tip="{Binding WatchNote}"
+                              AutomationProperties.Name="{Binding AccessibleText}">
+                        <Grid ColumnDefinitions="88,60,52,52,44,96,72,*" ctl:TableColumns.Layout="{Binding $parent[ListBox].((vm:TerminalViewModel)DataContext).HeardColumns}">
+                          <TextBlock Grid.Column="0" Text="{Binding Call}" FontFamily="Consolas,Courier New,monospace" FontWeight="SemiBold" />
+                          <TextBlock Grid.Column="1" Text="{Binding Grid}" FontFamily="Consolas,Courier New,monospace" />
+                          <TextBlock Grid.Column="2" Text="{Binding SinceText}" FontFamily="Consolas,Courier New,monospace" />
+                          <TextBlock Grid.Column="3" Text="{Binding CqTxText}" />
+                          <TextBlock Grid.Column="4" Text="{Binding ElevationText}" />
+                          <TextBlock Grid.Column="5" Text="{Binding DistanceText}" FontFamily="Consolas,Courier New,monospace" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="6" Text="{Binding UhmText}" />
+                          <TextBlock Grid.Column="7" Text="{Binding MarkerText}" TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                      </Border>
+                    </ctl:ZoomDecorator>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </Grid>
+          </DockPanel>
+        </Border>
+
+        <!-- Panel C: Tabbed Pass Statistics & Live Waterfall -->
+        <Border Grid.Row="4" Classes="term-panel" Padding="8" Height="178">
+          <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+              <Button DockPanel.Dock="Right"
+                      Content="{loc:Localize Key=Terminal.Stats.Reset}"
+                      Command="{Binding ResetStatisticsCommand}"
+                      IsVisible="{Binding !IsWaterfallTab}"
+                      ToolTip.Tip="{loc:Localize Key=Terminal.Stats.Reset.Tip}"
+                      Padding="6,2"
+                      FontSize="12"
+                      VerticalAlignment="Center" />
+              <TabStrip Classes="term-tabs"
+                        SelectedIndex="{Binding StationTabIndex}"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="{loc:Localize Key=Terminal.Station.Tabs}">
+                <TabStripItem Content="{loc:Localize Key=Terminal.Stats}" />
+                <TabStripItem Content="{loc:Localize Key=Terminal.Waterfall}"
+                              ToolTip.Tip="{loc:Localize Key=Terminal.Waterfall.Tip}" />
+              </TabStrip>
+            </DockPanel>
+
+            <Grid>
+              <Grid RowDefinitions="*,*,*,*" ColumnDefinitions="*,*" ColumnSpacing="16"
+                    IsVisible="{Binding !IsWaterfallTab}">
+                <Grid Grid.Row="0" Grid.Column="0" ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalAlignment="Center">
+                  <TextBlock Text="{loc:Localize Key=Terminal.Stats.Unique}" Classes="term-label" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1" Text="{Binding UniqueCallsignsText}" Classes="term-value" />
+                </Grid>
+                <Grid Grid.Row="0" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalAlignment="Center">
+                  <TextBlock Text="{loc:Localize Key=Terminal.Stats.MyTx}" Classes="term-label" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1" Text="{Binding MyTxText}" Classes="term-value" />
+                </Grid>
+                <Grid Grid.Row="1" Grid.Column="0" ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalAlignment="Center">
+                  <TextBlock Text="{loc:Localize Key=Terminal.Stats.MyRx}" Classes="term-label" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1" Text="{Binding MyRxText}" Classes="term-value" />
+                </Grid>
+                <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalAlignment="Center"
+                      ToolTip.Tip="{loc:Localize Key=Terminal.Stats.Success.Tip}">
+                  <TextBlock Text="{loc:Localize Key=Terminal.Stats.Success}" Classes="term-label" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1" Text="{Binding SuccessText}" Classes="term-value" />
+                </Grid>
+                <Grid Grid.Row="2" Grid.Column="0" ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalAlignment="Center">
+                  <TextBlock Text="{loc:Localize Key=Terminal.Stats.Digipeated}" Classes="term-label" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1" Text="{Binding DigipeatedText}" Classes="term-value" />
+                </Grid>
+                <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalAlignment="Center">
+                  <TextBlock Text="{loc:Localize Key=Terminal.Stats.Delay}" Classes="term-label" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1" Text="{Binding MedianDelayText}" Classes="term-value" />
+                </Grid>
+                <Grid Grid.Row="3" Grid.Column="0" ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalAlignment="Center"
+                      ToolTip.Tip="{loc:Localize Key=Terminal.Stats.UhmUsers.Tip}">
+                  <TextBlock Text="{loc:Localize Key=Terminal.Stats.UhmUsers}" Classes="term-label" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1" Text="{Binding UhmUsersText}" Classes="term-value" />
+                </Grid>
+              </Grid>
+
+              <ctl:Ft4WaterfallControl IsVisible="{Binding IsWaterfallTab}"
+                                       MinHeight="0"
+                                       Spectrum="{Binding PacketSpectrum}"
+                                       MinHz="{x:Static vm:TerminalViewModel.WaterfallMinHz}"
+                                       MaxHz="{x:Static vm:TerminalViewModel.WaterfallMaxHz}"
+                                       ShowTuningBrackets="False"
+                                       MinNoiseFloorDb="{x:Static vm:TerminalViewModel.WaterfallMinNoiseFloorDb}"
+                                       DisplayRangeDb="{x:Static vm:TerminalViewModel.WaterfallRangeDb}"
+                                       RenderOptions.BitmapInterpolationMode="HighQuality"
+                                       Cursor="Arrow"
+                                       Focusable="False"
+                                       ToneMarkersHz="{x:Static vm:TerminalViewModel.PacketToneMarkersHz}"
+                                       StatusText="{Binding WaterfallStatusText}"
+                                       AutomationProperties.Name="{loc:Localize Key=Terminal.Waterfall}"
+                                       AutomationProperties.HelpText="{loc:Localize Key=Terminal.Waterfall.Tip}" />
             </Grid>
           </DockPanel>
         </Border>

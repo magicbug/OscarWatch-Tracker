@@ -9801,4 +9801,10 @@
   <data name="Main.Record.Ft4Busy" xml:space="preserve">
     <value>请先停止 OscarWatch FT4/FT8，再开始过境录音。</value>
   </data>
+  <data name="Terminal.Filter.All" xml:space="preserve">
+    <value>全部</value>
+  </data>
+  <data name="Terminal.Filter.MyTraffic" xml:space="preserve">
+    <value>我的 TX / Digi</value>
+  </data>
 </root>
