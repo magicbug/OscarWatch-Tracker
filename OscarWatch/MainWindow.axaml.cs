@@ -202,12 +202,19 @@ public partial class MainWindow : Window
         if (SidebarLayoutGrid is null)
             return;
 
-        // Top section takes leftover height. Passes and roves stay Auto at the bottom,
-        // matching the fixed-height roves list.
-        SidebarLayoutGrid.RowDefinitions[0].Height = new GridLength(1, GridUnitType.Star);
-        SidebarLayoutGrid.RowDefinitions[1].Height = GridLength.Auto;
+        // Default to the star row (docked list) until MainViewModel is available. Treating a
+        // missing DataContext as "not docked" made the passes row Auto and let the list grow
+        // over the Live / sky plot section.
+        var docked = DataContext is not MainViewModel vm || vm.IsPassesDockedVisible;
+        SidebarLayoutGrid.RowDefinitions[0].Height = GridLength.Auto;
+        SidebarLayoutGrid.RowDefinitions[1].Height = docked
+            ? new GridLength(1, GridUnitType.Star)
+            : GridLength.Auto;
         if (PassesExpander is not null)
-            PassesExpander.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
+            PassesExpander.VerticalAlignment = docked
+                ? Avalonia.Layout.VerticalAlignment.Stretch
+                : Avalonia.Layout.VerticalAlignment.Top;
+        ClampDockedPassesListHeight();
     }
 
     private void UpdateSidebarTopMaxHeight(double sidebarHeight)
@@ -223,14 +230,30 @@ public partial class MainWindow : Window
 
     private double GetPassesReserve()
     {
+        const double minPassesListHeight = 140;
         const double expanderHeaderHeight = 32;
         var reserve = expanderHeaderHeight + 8;
         if (DataContext is MainViewModel vm && vm.IsPassesDockedVisible)
-            reserve += vm.PassesPanelHeight + PassesResizeGripHeight + 16;
+            reserve += minPassesListHeight;
         else if (DataContext is MainViewModel { IsPassesDetached: true, IsPassesExpanded: true })
             reserve += 28;
 
         return reserve;
+    }
+
+    private void ClampDockedPassesListHeight()
+    {
+        if (UpcomingPassesList is null)
+            return;
+
+        if (DataContext is not MainViewModel vm || !vm.IsPassesDockedVisible)
+        {
+            UpcomingPassesList.ClearValue(MaxHeightProperty);
+            return;
+        }
+
+        var maxListHeight = GetMaxPassesPanelHeight() + PassesResizeGripHeight + 8;
+        UpcomingPassesList.MaxHeight = maxListHeight;
     }
 
     private void OnPassesResizePointerPressed(object? sender, PointerPressedEventArgs e)
@@ -440,10 +463,24 @@ public partial class MainWindow : Window
             return PassesMaxPanelHeight;
 
         const double expanderHeaderHeight = 32;
-        const double topSectionFloor = 120;
-        var sidebarHeight = SidebarLayoutGrid.Bounds.Height;
-        var computed = sidebarHeight - GetRovesReserve() - expanderHeaderHeight - PassesResizeGripHeight - topSectionFloor - 16;
-        return Math.Clamp(computed, PassesMinPanelHeight, PassesMaxPanelHeight);
+        // Docked passes sit in the star row under Live / Sky plot. Growing the list may
+        // use leftover space in that row, but it must not cover the top section.
+        double available;
+        if (DataContext is MainViewModel { IsPassesDockedVisible: true }
+            && PassesExpander is { Bounds.Height: > 0 })
+        {
+            available = PassesExpander.Bounds.Height - expanderHeaderHeight - PassesResizeGripHeight - 8;
+        }
+        else
+        {
+            var topHeight = SidebarTopScrollViewer?.Extent.Height
+                ?? SidebarTopScrollViewer?.Bounds.Height
+                ?? 0;
+            available = SidebarLayoutGrid.Bounds.Height - topHeight - GetRovesReserve()
+                - expanderHeaderHeight - PassesResizeGripHeight - 16;
+        }
+
+        return Math.Clamp(available, PassesMinPanelHeight, PassesMaxPanelHeight);
     }
 
     private double GetMaxHamsAtRovesPanelHeight()

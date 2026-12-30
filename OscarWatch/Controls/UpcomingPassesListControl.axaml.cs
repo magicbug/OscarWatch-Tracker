@@ -73,7 +73,9 @@ public partial class UpcomingPassesListControl : UserControl
 
     private void OnControlPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property == ShowResizeGripProperty || e.Property == FixedListHeightProperty)
+        if (e.Property == ShowResizeGripProperty
+            || e.Property == FixedListHeightProperty
+            || e.Property == MaxHeightProperty)
             ApplyChrome();
     }
 
@@ -89,7 +91,13 @@ public partial class UpcomingPassesListControl : UserControl
 
         if (FixedListHeight is double height && !double.IsNaN(height) && height > 0)
         {
-            // Sidebar: fixed height so the Auto grid row above Live/Sky plot stays stable.
+            // Sidebar: fixed height, but never taller than the star row under Live / Sky plot.
+            if (!double.IsNaN(MaxHeight) && !double.IsInfinity(MaxHeight) && MaxHeight > 0)
+            {
+                var grip = ShowResizeGrip ? 14 : 0;
+                height = Math.Min(height, Math.Max(0, MaxHeight - grip));
+            }
+
             PassesListBox.Height = height;
             PassesListBox.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
             if (listRow is not null)
