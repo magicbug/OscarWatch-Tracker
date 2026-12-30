@@ -9807,4 +9807,13 @@ LOS: {2}
   <data name="Terminal.Filter.MyTraffic" xml:space="preserve">
     <value>Мой TX / Digi</value>
   </data>
+  <data name="Terminal.Dcd" xml:space="preserve">
+    <value>DCD</value>
+  </data>
+  <data name="Terminal.Dcd.Tip" xml:space="preserve">
+    <value>Data Carrier Detect: загорается при обнаружении несущей пакета на аудиовходе.</value>
+  </data>
+  <data name="Terminal.InputLevel.Tip" xml:space="preserve">
+    <value>Уровень аудиовхода встроенного модема. Оптимально от 30% до 75% без перегрузки.</value>
+  </data>
 </root>

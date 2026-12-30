@@ -9807,4 +9807,13 @@ Terbaru: {1} ({2})</value>
   <data name="Terminal.Filter.MyTraffic" xml:space="preserve">
     <value>TX / Digi saya</value>
   </data>
+  <data name="Terminal.Dcd" xml:space="preserve">
+    <value>DCD</value>
+  </data>
+  <data name="Terminal.Dcd.Tip" xml:space="preserve">
+    <value>Data Carrier Detect: menyala saat pembawa sinyal paket terdeteksi pada input audio.</value>
+  </data>
+  <data name="Terminal.InputLevel.Tip" xml:space="preserve">
+    <value>Level input audio modem bawaan. Usahakan antara 30% hingga 75% tanpa kliping.</value>
+  </data>
 </root>

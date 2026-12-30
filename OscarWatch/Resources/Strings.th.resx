@@ -9807,4 +9807,13 @@ LOS: {2}
   <data name="Terminal.Filter.MyTraffic" xml:space="preserve">
     <value>TX / Digi ของฉัน</value>
   </data>
+  <data name="Terminal.Dcd" xml:space="preserve">
+    <value>DCD</value>
+  </data>
+  <data name="Terminal.Dcd.Tip" xml:space="preserve">
+    <value>Data Carrier Detect: สว่างขึ้นเมื่อตรวจพบสัญญาณพาหะของแพ็กเก็ตที่อินพุตเสียง</value>
+  </data>
+  <data name="Terminal.InputLevel.Tip" xml:space="preserve">
+    <value>ระดับสัญญาณเสียงเข้าของโมเด็มในตัว ควรอยู่ระหว่าง 30% ถึง 75% โดยไม่เกิดการตัดยอด</value>
+  </data>
 </root>

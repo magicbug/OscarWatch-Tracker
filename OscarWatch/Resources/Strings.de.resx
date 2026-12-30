@@ -9807,4 +9807,13 @@ Aktuell: {1} ({2})</value>
   <data name="Terminal.Filter.MyTraffic" xml:space="preserve">
     <value>Mein TX / Digi</value>
   </data>
+  <data name="Terminal.Dcd" xml:space="preserve">
+    <value>DCD</value>
+  </data>
+  <data name="Terminal.Dcd.Tip" xml:space="preserve">
+    <value>Data Carrier Detect: leuchtet auf, wenn ein Paketträger am Audioeingang erkannt wird.</value>
+  </data>
+  <data name="Terminal.InputLevel.Tip" xml:space="preserve">
+    <value>Audio-Eingangspegel des internen Modems. Ideal sind 30% bis 75% ohne Übersteuerung.</value>
+  </data>
 </root>

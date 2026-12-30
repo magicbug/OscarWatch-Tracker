@@ -9807,4 +9807,13 @@ Ultima versione: {1} ({2})</value>
   <data name="Terminal.Filter.MyTraffic" xml:space="preserve">
     <value>Mio TX / Digi</value>
   </data>
+  <data name="Terminal.Dcd" xml:space="preserve">
+    <value>DCD</value>
+  </data>
+  <data name="Terminal.Dcd.Tip" xml:space="preserve">
+    <value>Data Carrier Detect: si accende quando viene rilevata una portante packet in ingresso audio.</value>
+  </data>
+  <data name="Terminal.InputLevel.Tip" xml:space="preserve">
+    <value>Livello di ingresso audio del modem integrato. Punta tra il 30% e il 75% senza saturazione.</value>
+  </data>
 </root>

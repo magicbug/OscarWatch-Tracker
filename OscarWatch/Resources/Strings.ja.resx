@@ -9807,4 +9807,13 @@ LOS: {2} UTC
   <data name="Terminal.Filter.MyTraffic" xml:space="preserve">
     <value>自局 TX / Digi</value>
   </data>
+  <data name="Terminal.Dcd" xml:space="preserve">
+    <value>DCD</value>
+  </data>
+  <data name="Terminal.Dcd.Tip" xml:space="preserve">
+    <value>Data Carrier Detect: 音声入力でパケットキャリアを検出すると点灯します。</value>
+  </data>
+  <data name="Terminal.InputLevel.Tip" xml:space="preserve">
+    <value>内蔵モデムの音声入力レベル。クリップしない 30%〜75% を目安にしてください。</value>
+  </data>
 </root>

@@ -94,7 +94,7 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
             }
         };
         _waterfallTimer = new DispatcherTimer { Interval = WaterfallInterval };
-        _waterfallTimer.Tick += (_, _) => RefreshWaterfall();
+        _waterfallTimer.Tick += (_, _) => OnFastMeterTick();
         _stationTabIndex = terminal.ShowWaterfall ? WaterfallTab : 0;
         _waterfallStatusText = _l.Get("Terminal.Waterfall.Idle");
 
@@ -140,10 +140,40 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
 
     private void UpdateWaterfallTimer()
     {
-        if (_windowOpen && StationTabIndex == WaterfallTab)
+        if (_windowOpen && (StationTabIndex == WaterfallTab || _service.BuiltInModem is not null))
             _waterfallTimer.Start();
         else
             _waterfallTimer.Stop();
+    }
+
+    private void OnFastMeterTick()
+    {
+        RefreshModemMeters();
+        if (StationTabIndex == WaterfallTab)
+            RefreshWaterfall();
+    }
+
+    private void RefreshModemMeters()
+    {
+        var modem = _service.BuiltInModem;
+        var active = modem is not null && IsConnected;
+        ShowBuiltInModemMeters = active;
+        if (!active || modem is null)
+        {
+            IsDcdActive = false;
+            InputLevelPercent = 0;
+            InputLevelText = "0%";
+            IsInputLevelGood = false;
+            IsInputLevelHot = false;
+            return;
+        }
+
+        IsDcdActive = modem.Dcd;
+        var pct = Math.Clamp(modem.InputLevel * 100.0, 0, 100);
+        InputLevelPercent = pct;
+        InputLevelText = $"{Math.Round(pct):0}%";
+        IsInputLevelHot = pct >= 90;
+        IsInputLevelGood = pct >= 15 && pct < 90;
     }
 
     private void RefreshWaterfall()
@@ -264,6 +294,12 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private string _modemBannerText = "";
     [ObservableProperty] private bool _hasModemBanner;
     [ObservableProperty] private bool _hasPttRecoveryNotice;
+    [ObservableProperty] private bool _showBuiltInModemMeters;
+    [ObservableProperty] private bool _isDcdActive;
+    [ObservableProperty] private double _inputLevelPercent;
+    [ObservableProperty] private string _inputLevelText = "0%";
+    [ObservableProperty] private bool _isInputLevelGood;
+    [ObservableProperty] private bool _isInputLevelHot;
 
     /// <summary>The built-in modem reports how many of its decoders copied each frame.</summary>
     [ObservableProperty] private bool _showQualityColumn;
@@ -1168,6 +1204,8 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
         CanTransmit = IsConnected && !unsupported;
         HasPttRecoveryNotice = _pttRecovery?.HasNotice == true;
         ShowQualityColumn = _service.BuiltInModem is not null;
+        RefreshModemMeters();
+        UpdateWaterfallTimer();
 
         var terminal = _settings.Current.Terminal;
         var endpoint = terminal.Transport switch

@@ -9807,4 +9807,13 @@
   <data name="Terminal.Filter.MyTraffic" xml:space="preserve">
     <value>我的 TX / Digi</value>
   </data>
+  <data name="Terminal.Dcd" xml:space="preserve">
+    <value>DCD</value>
+  </data>
+  <data name="Terminal.Dcd.Tip" xml:space="preserve">
+    <value>数据载波检测: 当音频输入检测到分组载波时点亮。</value>
+  </data>
+  <data name="Terminal.InputLevel.Tip" xml:space="preserve">
+    <value>内置调制解调器音频输入电平。建议保持在 30% 至 75% 且不削波。</value>
+  </data>
 </root>

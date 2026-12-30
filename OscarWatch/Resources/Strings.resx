@@ -9807,4 +9807,13 @@ Latest: {1} ({2})</value>
   <data name="Terminal.Filter.MyTraffic" xml:space="preserve">
     <value>My TX / Digi</value>
   </data>
+  <data name="Terminal.Dcd" xml:space="preserve">
+    <value>DCD</value>
+  </data>
+  <data name="Terminal.Dcd.Tip" xml:space="preserve">
+    <value>Data Carrier Detect: lights up when a packet carrier is detected on the audio input.</value>
+  </data>
+  <data name="Terminal.InputLevel.Tip" xml:space="preserve">
+    <value>Built-in modem audio input level. Aim for 30% to 75% without clipping.</value>
+  </data>
 </root>

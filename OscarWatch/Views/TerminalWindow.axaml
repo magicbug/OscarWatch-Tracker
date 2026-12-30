@@ -149,6 +149,41 @@
       <Setter Property="Foreground" Value="{DynamicResource PassInProgressBadgeForegroundBrush}" />
       <Setter Property="Opacity" Value="0.75" />
     </Style>
+    <Style Selector="Border.term-dcd">
+      <Setter Property="Background" Value="{DynamicResource ThemeInsetBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="7,2" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.term-dcd.active">
+      <Setter Property="Background" Value="{DynamicResource PassInProgressBadgeBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource PassInProgressBadgeBackgroundBrush}" />
+    </Style>
+    <Style Selector="Border.term-dcd TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+    </Style>
+    <Style Selector="Border.term-dcd.active TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource PassInProgressBadgeForegroundBrush}" />
+    </Style>
+    <Style Selector="Ellipse.term-dcd-dot">
+      <Setter Property="Fill" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+      <Setter Property="Opacity" Value="0.5" />
+    </Style>
+    <Style Selector="Ellipse.term-dcd-dot.active">
+      <Setter Property="Fill" Value="{DynamicResource PassInProgressBadgeForegroundBrush}" />
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="ProgressBar.term-level">
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+    </Style>
+    <Style Selector="ProgressBar.term-level.good">
+      <Setter Property="Foreground" Value="{DynamicResource PassHighlightBrush}" />
+    </Style>
+    <Style Selector="ProgressBar.term-level.hot">
+      <Setter Property="Foreground" Value="{DynamicResource PassRecordingBadgeBackgroundBrush}" />
+    </Style>
     <Style Selector="Thumb.term-grip">
       <Setter Property="Width" Value="9" />
       <Setter Property="Margin" Value="0,0,-5,0" />
@@ -783,14 +818,60 @@
         <Border Grid.Row="4" Classes="term-panel" Padding="8" Height="178">
           <DockPanel>
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-              <Button DockPanel.Dock="Right"
-                      Content="{loc:Localize Key=Terminal.Stats.Reset}"
-                      Command="{Binding ResetStatisticsCommand}"
-                      IsVisible="{Binding !IsWaterfallTab}"
-                      ToolTip.Tip="{loc:Localize Key=Terminal.Stats.Reset.Tip}"
-                      Padding="6,2"
-                      FontSize="12"
-                      VerticalAlignment="Center" />
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <!-- Live DCD & Audio Input Meter (built-in modem) -->
+                <StackPanel Orientation="Horizontal"
+                            Spacing="8"
+                            VerticalAlignment="Center"
+                            IsVisible="{Binding ShowBuiltInModemMeters}">
+                  <Border Classes="term-dcd"
+                          Classes.active="{Binding IsDcdActive}"
+                          ToolTip.Tip="{loc:Localize Key=Terminal.Dcd.Tip}"
+                          AutomationProperties.Name="{loc:Localize Key=Terminal.Dcd}">
+                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                      <Ellipse Width="7" Height="7"
+                               Classes="term-dcd-dot"
+                               Classes.active="{Binding IsDcdActive}"
+                               VerticalAlignment="Center" />
+                      <TextBlock Text="{loc:Localize Key=Terminal.Dcd}"
+                                 FontSize="12"
+                                 FontWeight="SemiBold"
+                                 FontFamily="Consolas,Courier New,monospace"
+                                 VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Border>
+                  <StackPanel Orientation="Horizontal"
+                              Spacing="5"
+                              VerticalAlignment="Center"
+                              ToolTip.Tip="{loc:Localize Key=Terminal.InputLevel.Tip}">
+                    <ProgressBar Value="{Binding InputLevelPercent}"
+                                 Minimum="0"
+                                 Maximum="100"
+                                 Width="54"
+                                 Height="7"
+                                 MinHeight="7"
+                                 Classes="term-level"
+                                 Classes.good="{Binding IsInputLevelGood}"
+                                 Classes.hot="{Binding IsInputLevelHot}"
+                                 VerticalAlignment="Center"
+                                 AutomationProperties.Name="{loc:Localize Key=Terminal.InputLevel.Tip}" />
+                    <TextBlock Text="{Binding InputLevelText}"
+                               FontSize="12"
+                               FontFamily="Consolas,Courier New,monospace"
+                               Width="34"
+                               TextAlignment="Right"
+                               Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                               VerticalAlignment="Center" />
+                  </StackPanel>
+                </StackPanel>
+                <Button Content="{loc:Localize Key=Terminal.Stats.Reset}"
+                        Command="{Binding ResetStatisticsCommand}"
+                        IsVisible="{Binding !IsWaterfallTab}"
+                        ToolTip.Tip="{loc:Localize Key=Terminal.Stats.Reset.Tip}"
+                        Padding="6,2"
+                        FontSize="12"
+                        VerticalAlignment="Center" />
+              </StackPanel>
               <TabStrip Classes="term-tabs"
                         SelectedIndex="{Binding StationTabIndex}"
                         VerticalAlignment="Center"
