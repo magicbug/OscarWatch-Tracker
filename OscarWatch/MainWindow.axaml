@@ -644,18 +644,39 @@
               <Setter Property="BorderBrush" Value="{DynamicResource StandbyBannerBorderBrush}" />
               <Setter Property="Foreground" Value="{DynamicResource StandbyActionForegroundBrush}" />
             </Style>
+            <Style Selector="Border.recordingbanner">
+              <Setter Property="Background" Value="{DynamicResource RecordingBannerBackgroundBrush}" />
+              <Setter Property="BorderBrush" Value="{DynamicResource RecordingBannerBorderBrush}" />
+              <Setter Property="BorderThickness" Value="1" />
+              <Setter Property="CornerRadius" Value="4" />
+              <Setter Property="Padding" Value="8,6" />
+            </Style>
+            <Style Selector="Button.live-sidebar-action.recordingactive">
+              <Setter Property="Background" Value="{DynamicResource PassRecordingBadgeBackgroundBrush}" />
+              <Setter Property="Foreground" Value="{DynamicResource PassRecordingBadgeForegroundBrush}" />
+              <Setter Property="BorderBrush" Value="{DynamicResource RecordingBannerBorderBrush}" />
+            </Style>
+            <Style Selector="Button.live-sidebar-action.recordingactive:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+              <Setter Property="Background" Value="{DynamicResource RecordingActionHoverBackgroundBrush}" />
+              <Setter Property="BorderBrush" Value="{DynamicResource RecordingBannerBorderBrush}" />
+              <Setter Property="Foreground" Value="{DynamicResource PassRecordingBadgeForegroundBrush}" />
+            </Style>
+            <Style Selector="Button.live-sidebar-action.recordingactive:pressed /template/ ContentPresenter#PART_ContentPresenter">
+              <Setter Property="Background" Value="{DynamicResource RecordingActionPressedBackgroundBrush}" />
+              <Setter Property="BorderBrush" Value="{DynamicResource RecordingBannerBorderBrush}" />
+              <Setter Property="Foreground" Value="{DynamicResource PassRecordingBadgeForegroundBrush}" />
+            </Style>
         </Border.Styles>
         <Grid x:Name="SidebarLayoutGrid"
               RowDefinitions="Auto,*,Auto"
               MinHeight="0"
-              ClipToBounds="True"
               SizeChanged="OnSidebarLayoutSizeChanged">
           <ScrollViewer x:Name="SidebarTopScrollViewer"
                         Grid.Row="0"
                         VerticalScrollBarVisibility="Auto"
                         HorizontalScrollBarVisibility="Disabled">
             <StackPanel MinWidth="0">
-              <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" Margin="0,0,0,8">
             <TextBlock Grid.Column="0"
                        Text="{Binding SidebarModeTitle}"
                        FontWeight="SemiBold"
@@ -665,6 +686,31 @@
                        Classes.standbytitle="{Binding IsStandby}" />
             <Button Grid.Column="1"
                     Classes="live-sidebar-action"
+                    Classes.recordingactive="{Binding IsPassRecordingActive}"
+                    Command="{Binding ToggleManualRecordingCommand}"
+                    IsEnabled="{Binding !IsRecordingToggleBusy}"
+                    ToolTip.Tip="{Binding RecordingButtonToolTip}"
+                    AutomationProperties.Name="{Binding RecordingButtonText}"
+                    VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                <Ellipse Width="8"
+                         Height="8"
+                         Fill="{DynamicResource PassRecordingBadgeBackgroundBrush}"
+                         VerticalAlignment="Center"
+                         IsVisible="{Binding !IsPassRecordingActive}" />
+                <Border Width="8"
+                        Height="8"
+                        CornerRadius="1"
+                        Background="{DynamicResource PassRecordingBadgeForegroundBrush}"
+                        VerticalAlignment="Center"
+                        IsVisible="{Binding IsPassRecordingActive}" />
+                <TextBlock Text="{Binding RecordingButtonText}"
+                           FontFamily="Consolas,Courier New,monospace"
+                           VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="2"
+                    Classes="live-sidebar-action"
                     Classes.standbyengaged="{Binding IsStandby}"
                     Content="{Binding StandbyButtonText}"
                     Command="{Binding ToggleStandbyCommand}"
@@ -672,6 +718,60 @@
                     VerticalAlignment="Center" />
           </Grid>
           <StackPanel Spacing="8" Margin="0,0,0,8">
+            <Border Classes="recordingbanner"
+                    IsVisible="{Binding IsPassRecordingActive}">
+              <StackPanel Spacing="2">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                  <TextBlock Grid.Column="0"
+                             Text="{Binding RecordingBannerTitle}"
+                             FontSize="12"
+                             FontWeight="SemiBold"
+                             TextWrapping="Wrap"
+                             Foreground="{DynamicResource RecordingBannerForegroundBrush}" />
+                  <Border Grid.Column="1"
+                          CornerRadius="3"
+                          Padding="5,1"
+                          VerticalAlignment="Center"
+                          Background="{DynamicResource PassRecordingBadgeBackgroundBrush}">
+                    <TextBlock Text="{Binding RecordingFormatBadge}"
+                               FontSize="11"
+                               FontWeight="SemiBold"
+                               FontFamily="Consolas,Courier New,monospace"
+                               Foreground="{DynamicResource PassRecordingBadgeForegroundBrush}" />
+                  </Border>
+                </Grid>
+                <TextBlock Text="{Binding RecordingBannerDetail}"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource RecordingBannerForegroundBrush}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="standbybanner"
+                    IsVisible="{Binding ShowRecordingNoDeviceNotice}">
+              <StackPanel Spacing="6">
+                <TextBlock Text="{loc:Localize Key=Main.Record.NoDeviceTitle}"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource StandbyBannerForegroundBrush}" />
+                <TextBlock Text="{loc:Localize Key=Main.Record.NoDeviceBody}"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource StandbyBannerForegroundBrush}" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Button Content="{loc:Localize Key=Main.Record.OpenSettings}"
+                          Command="{Binding OpenRecordingSettingsCommand}"
+                          Padding="8,3"
+                          FontSize="12" />
+                  <Button Content="{loc:Localize Key=Common.Close}"
+                          Command="{Binding DismissRecordingNoDeviceNoticeCommand}"
+                          Padding="8,3"
+                          FontSize="12" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
             <Border Classes="standbybanner"
                     IsVisible="{Binding IsStandby}">
               <TextBlock Text="{loc:Localize Key=Main.Standby.Hint}"
@@ -1012,14 +1112,10 @@
               </DockPanel>
             </Expander.Header>
             <Grid MinHeight="0" MinWidth="0" ClipToBounds="True">
-              <ctrl:UpcomingPassesListControl x:Name="UpcomingPassesList"
-                                              IsVisible="{Binding IsPassesDockedVisible}"
-                                              ShowResizeGrip="True"
-                                              FixedListHeight="{Binding PassesPanelHeight}"
+              <ctrl:UpcomingPassesListControl IsVisible="{Binding IsPassesDockedVisible}"
                                               HorizontalAlignment="Stretch"
-                                              VerticalAlignment="Top"
-                                              MinHeight="0"
-                                              ResizeGripPressed="OnPassesResizePointerPressed" />
+                                              VerticalAlignment="Stretch"
+                                              MinHeight="0" />
               <TextBlock Text="{loc:Localize Key=Main.Passes.DetachedStatus}"
                          FontSize="13"
                          TextWrapping="Wrap"

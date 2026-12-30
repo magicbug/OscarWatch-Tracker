@@ -208,9 +208,6 @@
   <data name="Main.Passes.Auto.TipHold">
     <value>การติดตามอัตโนมัติหยุดชั่วคราวจนกว่าพาสนี้จะจบ</value>
   </data>
-  <data name="Main.Passes.ResizeGrip">
-    <value>ลากเพื่อปรับขนาดรายการผ่านดาวเทียม</value>
-  </data>
   <data name="Body.Moon">
     <value>ดวงจันทร์</value>
   </data>
@@ -9752,5 +9749,56 @@ LOS: {2}
   </data>
   <data name="SetupWizard.Finish" xml:space="preserve">
     <value>เสร็จสิ้น</value>
+  </data>
+  <data name="Main.Record.Button" xml:space="preserve">
+    <value>บันทึก</value>
+  </data>
+  <data name="Main.Record.StopButton" xml:space="preserve">
+    <value>หยุด {0}</value>
+  </data>
+  <data name="Main.Record.Tooltip.Idle" xml:space="preserve">
+    <value>เริ่มบันทึกเสียงทันทีโดยใช้อุปกรณ์อินพุตและโฟลเดอร์ที่ตั้งค่าไว้</value>
+  </data>
+  <data name="Main.Record.Tooltip.StopManual" xml:space="preserve">
+    <value>หยุดการบันทึกด้วยตนเองและบันทึกไฟล์เสียง</value>
+  </data>
+  <data name="Main.Record.Tooltip.StopAuto" xml:space="preserve">
+    <value>หยุดการบันทึกรอบผ่านอัตโนมัติที่กำลังทำงานอยู่ก่อนกำหนด</value>
+  </data>
+  <data name="Main.Record.Banner.ManualTitle" xml:space="preserve">
+    <value>กำลังบันทึก {0} (ด้วยตนเอง)</value>
+  </data>
+  <data name="Main.Record.Banner.AutoTitle" xml:space="preserve">
+    <value>กำลังบันทึก {0} (อัตโนมัติ)</value>
+  </data>
+  <data name="Main.Record.Banner.FileDetail" xml:space="preserve">
+    <value>ไฟล์: {0}</value>
+  </data>
+  <data name="Main.Record.Banner.ActiveFallback" xml:space="preserve">
+    <value>กำลังบันทึกเสียง</value>
+  </data>
+  <data name="Main.Record.NoDeviceTitle" xml:space="preserve">
+    <value>ยังไม่ได้เลือกอุปกรณ์อินพุตสำหรับบันทึกเสียง</value>
+  </data>
+  <data name="Main.Record.NoDeviceBody" xml:space="preserve">
+    <value>เลือกอุปกรณ์อินพุตเสียงใน การตั้งค่า, การบันทึก เพื่อบันทึกเสียงได้ตามต้องการ</value>
+  </data>
+  <data name="Main.Record.OpenSettings" xml:space="preserve">
+    <value>เปิดการตั้งค่าการบันทึก</value>
+  </data>
+  <data name="Main.Record.NoDeviceStatus" xml:space="preserve">
+    <value>กรุณาเลือกอุปกรณ์อินพุตเสียงใน การตั้งค่า, การบันทึก ก่อนเริ่มบันทึก</value>
+  </data>
+  <data name="Main.Record.Started" xml:space="preserve">
+    <value>เริ่มบันทึกเสียงด้วยตนเองแล้ว ({0})</value>
+  </data>
+  <data name="Main.Record.Stopped" xml:space="preserve">
+    <value>หยุดและบันทึกไฟล์เสียงเรียบร้อยแล้ว</value>
+  </data>
+  <data name="Main.Record.StartFailed" xml:space="preserve">
+    <value>ไม่สามารถเริ่มบันทึกเสียงได้: {0}</value>
+  </data>
+  <data name="Main.Record.Ft4Busy" xml:space="preserve">
+    <value>กรุณาหยุด OscarWatch FT4/FT8 ก่อนเริ่มบันทึกเสียงรอบผ่าน</value>
   </data>
 </root>

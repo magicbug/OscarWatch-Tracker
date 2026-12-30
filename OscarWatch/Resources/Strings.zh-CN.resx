@@ -208,9 +208,6 @@
   <data name="Main.Passes.Auto.TipHold">
     <value>自动跟踪已暂停，直到本次过境结束</value>
   </data>
-  <data name="Main.Passes.ResizeGrip">
-    <value>拖动以调整过境列表大小</value>
-  </data>
   <data name="Body.Moon">
     <value>月球</value>
   </data>
@@ -9752,5 +9749,56 @@
   </data>
   <data name="SetupWizard.Finish" xml:space="preserve">
     <value>完成</value>
+  </data>
+  <data name="Main.Record.Button" xml:space="preserve">
+    <value>录音</value>
+  </data>
+  <data name="Main.Record.StopButton" xml:space="preserve">
+    <value>停止 {0}</value>
+  </data>
+  <data name="Main.Record.Tooltip.Idle" xml:space="preserve">
+    <value>使用已配置的音频输入和文件夹立即开始录音</value>
+  </data>
+  <data name="Main.Record.Tooltip.StopManual" xml:space="preserve">
+    <value>停止手动录音并保存音频文件</value>
+  </data>
+  <data name="Main.Record.Tooltip.StopAuto" xml:space="preserve">
+    <value>提前停止当前自动过境录音</value>
+  </data>
+  <data name="Main.Record.Banner.ManualTitle" xml:space="preserve">
+    <value>正在录音 {0} (手动)</value>
+  </data>
+  <data name="Main.Record.Banner.AutoTitle" xml:space="preserve">
+    <value>正在录音 {0} (自动过境)</value>
+  </data>
+  <data name="Main.Record.Banner.FileDetail" xml:space="preserve">
+    <value>文件: {0}</value>
+  </data>
+  <data name="Main.Record.Banner.ActiveFallback" xml:space="preserve">
+    <value>正在录制音频</value>
+  </data>
+  <data name="Main.Record.NoDeviceTitle" xml:space="preserve">
+    <value>未选择录音输入设备</value>
+  </data>
+  <data name="Main.Record.NoDeviceBody" xml:space="preserve">
+    <value>请在“设置”的“录音”选项卡中选择音频输入设备，以便随时手动录音。</value>
+  </data>
+  <data name="Main.Record.OpenSettings" xml:space="preserve">
+    <value>打开录音设置</value>
+  </data>
+  <data name="Main.Record.NoDeviceStatus" xml:space="preserve">
+    <value>录音前请先在“设置”的“录音”选项卡中选择音频输入设备。</value>
+  </data>
+  <data name="Main.Record.Started" xml:space="preserve">
+    <value>已开始手动录音 ({0})。</value>
+  </data>
+  <data name="Main.Record.Stopped" xml:space="preserve">
+    <value>已停止录音并保存。</value>
+  </data>
+  <data name="Main.Record.StartFailed" xml:space="preserve">
+    <value>无法开始录音: {0}</value>
+  </data>
+  <data name="Main.Record.Ft4Busy" xml:space="preserve">
+    <value>请先停止 OscarWatch FT4/FT8，再开始过境录音。</value>
   </data>
 </root>

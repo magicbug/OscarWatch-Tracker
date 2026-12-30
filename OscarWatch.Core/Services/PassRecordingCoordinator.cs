@@ -11,6 +11,7 @@ public sealed class PassRecordingCoordinator
     private double _previousElevationDeg = -90.0;
     private string? _trackedNoradId;
     private int _belowStopTicks;
+    private string? _suppressedAutoNoradId;
 
     /// <summary>
     /// Require this many consecutive below-stop samples (~1 Hz ticks) before ending a pass recording.
@@ -21,15 +22,25 @@ public sealed class PassRecordingCoordinator
     public PassRecordingCoordinator(IRecordingTaskScheduler? taskScheduler = null) =>
         _tasks = taskScheduler ?? DefaultRecordingTaskScheduler.Instance;
 
+    /// <summary>
+    /// Prevents auto-recording from immediately restarting during the current pass after the operator
+    /// manually stops an auto-recorded pass. Cleared once elevation falls below StopElevationDeg or focus changes.
+    /// </summary>
+    public void SuppressAutoRestartForCurrentPass(string? noradId)
+    {
+        _suppressedAutoNoradId = string.IsNullOrWhiteSpace(noradId) ? null : noradId;
+    }
+
     public void Process(
         string? focusedNoradId,
         SatelliteTrackState? focusedState,
         PassRecordingSettings settings,
         IAudioRecordingService recording,
         DateTime utcNow,
-        PassRecordingStartInfo? startInfo = null)
+        PassRecordingStartInfo? startInfo = null,
+        bool isManualRecording = false)
     {
-        if (AudioRecordingSessions.IsManualTest(recording))
+        if (AudioRecordingSessions.IsManualTest(recording) || isManualRecording)
             return;
 
         if (recording.IsRecording
@@ -57,8 +68,12 @@ public sealed class PassRecordingCoordinator
 
         if (!string.Equals(_trackedNoradId, focusedNoradId, StringComparison.Ordinal))
         {
+            var preservedSuppression = string.Equals(_suppressedAutoNoradId, focusedNoradId, StringComparison.Ordinal)
+                ? _suppressedAutoNoradId
+                : null;
             ResetTracking();
             _trackedNoradId = focusedNoradId;
+            _suppressedAutoNoradId = preservedSuppression;
         }
 
         // Propagation can miss a tick; do not treat missing look angles as -90° or we
@@ -73,17 +88,23 @@ public sealed class PassRecordingCoordinator
         if (elevation < stopThreshold)
         {
             _belowStopTicks++;
-            if (_belowStopTicks >= BelowStopConfirmTicks
-                && recording.IsRecording
-                && string.Equals(recording.ActiveNoradId, focusedNoradId, StringComparison.Ordinal))
+            if (_belowStopTicks >= BelowStopConfirmTicks)
             {
-                _tasks.Schedule(() => recording.StopAsync(), "stop recording (below stop elevation)");
+                if (string.Equals(_suppressedAutoNoradId, focusedNoradId, StringComparison.Ordinal))
+                    _suppressedAutoNoradId = null;
+
+                if (recording.IsRecording
+                    && string.Equals(recording.ActiveNoradId, focusedNoradId, StringComparison.Ordinal))
+                {
+                    _tasks.Schedule(() => recording.StopAsync(), "stop recording (below stop elevation)");
+                }
             }
         }
         else
         {
             _belowStopTicks = 0;
-            if (!recording.IsRecording)
+            if (!recording.IsRecording
+                && !string.Equals(_suppressedAutoNoradId, focusedNoradId, StringComparison.Ordinal))
             {
                 var crossedStart = _hasSample
                     && _previousElevationDeg < startThreshold
@@ -98,6 +119,50 @@ public sealed class PassRecordingCoordinator
             _hasSample = true;
 
         _previousElevationDeg = elevation;
+    }
+
+    public static Task StartManualRecordingAsync(
+        string? noradId,
+        string? satelliteName,
+        PassRecordingSettings settings,
+        IAudioRecordingService recording,
+        DateTime utcNow,
+        PassRecordingStartInfo? startInfo = null,
+        CancellationToken cancellationToken = default)
+    {
+        var effectiveNoradId = string.IsNullOrWhiteSpace(noradId)
+            ? AudioRecordingSessions.ManualRecordingFallbackNoradId
+            : noradId.Trim();
+        var effectiveName = string.IsNullOrWhiteSpace(satelliteName)
+            ? AudioRecordingSessions.ManualRecordingFallbackName
+            : satelliteName.Trim();
+
+        var outputFolder = RecordingFileNameFormat.ResolveOutputFolder(settings.OutputFolder);
+        var preferredPath = RecordingFileNameFormat.ResolveUniquePath(
+            outputFolder,
+            effectiveName,
+            utcNow,
+            settings.Container);
+        var capturePath = RecordingFileNameFormat.GetCaptureWavPath(preferredPath);
+        var info = new PassRecordingStartInfo
+        {
+            PredictedAosUtc = startInfo?.PredictedAosUtc,
+            PredictedLosUtc = startInfo?.PredictedLosUtc,
+            StartElevationDeg = settings.StartElevationDeg,
+            StopElevationDeg = settings.StopElevationDeg,
+            InitialTransmitter = startInfo?.InitialTransmitter
+        };
+
+        return recording.StartAsync(
+            effectiveNoradId,
+            effectiveName,
+            settings.DeviceId,
+            settings.Format,
+            capturePath,
+            settings.DeviceDisplayName,
+            settings.Container,
+            info,
+            cancellationToken);
     }
 
     private static void TryStartRecording(
@@ -144,5 +209,6 @@ public sealed class PassRecordingCoordinator
         _previousElevationDeg = -90.0;
         _trackedNoradId = null;
         _belowStopTicks = 0;
+        _suppressedAutoNoradId = null;
     }
 }

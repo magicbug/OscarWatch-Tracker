@@ -19,17 +19,10 @@ public partial class MainWindow : Window
 {
     private const double HamsAtRovesMinPanelHeight = 80;
     private const double HamsAtRovesMaxPanelHeight = 400;
-    private const double PassesMinPanelHeight = 80;
-    private const double PassesMaxPanelHeight = 400;
     private const double HamsAtRovesResizeGripHeight = 14;
-    private const double PassesResizeGripHeight = 14;
     private const double TimelineResizeGripHeight = 10;
     private const double MapMinHeightForTimelineResize = 200;
 
-    private bool _isResizingPasses;
-    private double _passesResizeStartY;
-    private double _passesResizeStartHeight;
-    private IPointer? _passesResizePointer;
     private bool _isResizingHamsAtRoves;
     private double _hamsAtRovesResizeStartY;
     private double _hamsAtRovesResizeStartHeight;
@@ -206,15 +199,12 @@ public partial class MainWindow : Window
         // missing DataContext as "not docked" made the passes row Auto and let the list grow
         // over the Live / sky plot section.
         var docked = DataContext is not MainViewModel vm || vm.IsPassesDockedVisible;
-        SidebarLayoutGrid.RowDefinitions[0].Height = GridLength.Auto;
-        SidebarLayoutGrid.RowDefinitions[1].Height = docked
-            ? new GridLength(1, GridUnitType.Star)
-            : GridLength.Auto;
+        var row = SidebarLayoutGrid.RowDefinitions[1];
+        row.Height = docked ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
         if (PassesExpander is not null)
             PassesExpander.VerticalAlignment = docked
                 ? Avalonia.Layout.VerticalAlignment.Stretch
                 : Avalonia.Layout.VerticalAlignment.Top;
-        ClampDockedPassesListHeight();
     }
 
     private void UpdateSidebarTopMaxHeight(double sidebarHeight)
@@ -239,37 +229,6 @@ public partial class MainWindow : Window
             reserve += 28;
 
         return reserve;
-    }
-
-    private void ClampDockedPassesListHeight()
-    {
-        if (UpcomingPassesList is null)
-            return;
-
-        if (DataContext is not MainViewModel vm || !vm.IsPassesDockedVisible)
-        {
-            UpcomingPassesList.ClearValue(MaxHeightProperty);
-            return;
-        }
-
-        var maxListHeight = GetMaxPassesPanelHeight() + PassesResizeGripHeight + 8;
-        UpcomingPassesList.MaxHeight = maxListHeight;
-    }
-
-    private void OnPassesResizePointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (DataContext is not MainViewModel vm || !vm.IsPassesDockedVisible)
-            return;
-
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-            return;
-
-        _isResizingPasses = true;
-        _passesResizePointer = e.Pointer;
-        _passesResizeStartY = e.GetPosition(this).Y;
-        _passesResizeStartHeight = vm.PassesPanelHeight;
-        e.Pointer.Capture((IInputElement)sender!);
-        e.Handled = true;
     }
 
     private double GetRovesReserve()
@@ -308,18 +267,6 @@ public partial class MainWindow : Window
         if (DataContext is not MainViewModel vm)
             return;
 
-        if (_isResizingPasses)
-        {
-            if (_passesResizePointer is not null && !ReferenceEquals(e.Pointer, _passesResizePointer))
-                return;
-
-            var passesDeltaY = e.GetPosition(this).Y - _passesResizeStartY;
-            var nextPassesHeight = _passesResizeStartHeight - passesDeltaY;
-            vm.SetPassesPanelHeight(nextPassesHeight, GetMaxPassesPanelHeight());
-            e.Handled = true;
-            return;
-        }
-
         if (_isResizingHamsAtRoves)
         {
             if (_hamsAtRovesResizePointer is not null && !ReferenceEquals(e.Pointer, _hamsAtRovesResizePointer))
@@ -346,16 +293,6 @@ public partial class MainWindow : Window
 
     private void OnResizePointerReleased(object? sender, PointerReleasedEventArgs e)
     {
-        if (_isResizingPasses)
-        {
-            if (_passesResizePointer is not null && !ReferenceEquals(e.Pointer, _passesResizePointer))
-                return;
-
-            EndPassesResize(persist: true);
-            e.Handled = true;
-            return;
-        }
-
         if (_isResizingHamsAtRoves)
         {
             if (_hamsAtRovesResizePointer is not null && !ReferenceEquals(e.Pointer, _hamsAtRovesResizePointer))
@@ -378,15 +315,6 @@ public partial class MainWindow : Window
 
     private void OnResizePointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
     {
-        if (_isResizingPasses)
-        {
-            if (_passesResizePointer is not null && !ReferenceEquals(e.Pointer, _passesResizePointer))
-                return;
-
-            EndPassesResize(persist: true);
-            return;
-        }
-
         if (_isResizingHamsAtRoves)
         {
             if (_hamsAtRovesResizePointer is not null && !ReferenceEquals(e.Pointer, _hamsAtRovesResizePointer))
@@ -403,15 +331,6 @@ public partial class MainWindow : Window
             return;
 
         EndTimelineResize(persist: true);
-    }
-
-    private void EndPassesResize(bool persist)
-    {
-        _isResizingPasses = false;
-        _passesResizePointer = null;
-
-        if (persist && DataContext is MainViewModel vm)
-            vm.PersistPassesPanelHeight();
     }
 
     private void EndHamsAtRovesResize(bool persist)
@@ -455,32 +374,6 @@ public partial class MainWindow : Window
 
         var computed = MapColumn.Bounds.Height - MapMinHeightForTimelineResize - TimelineResizeGripHeight;
         return Math.Clamp(computed, MainViewModel.TimelineMinPanelHeight, MainViewModel.TimelineMaxPanelHeight);
-    }
-
-    private double GetMaxPassesPanelHeight()
-    {
-        if (SidebarLayoutGrid is null)
-            return PassesMaxPanelHeight;
-
-        const double expanderHeaderHeight = 32;
-        // Docked passes sit in the star row under Live / Sky plot. Growing the list may
-        // use leftover space in that row, but it must not cover the top section.
-        double available;
-        if (DataContext is MainViewModel { IsPassesDockedVisible: true }
-            && PassesExpander is { Bounds.Height: > 0 })
-        {
-            available = PassesExpander.Bounds.Height - expanderHeaderHeight - PassesResizeGripHeight - 8;
-        }
-        else
-        {
-            var topHeight = SidebarTopScrollViewer?.Extent.Height
-                ?? SidebarTopScrollViewer?.Bounds.Height
-                ?? 0;
-            available = SidebarLayoutGrid.Bounds.Height - topHeight - GetRovesReserve()
-                - expanderHeaderHeight - PassesResizeGripHeight - 16;
-        }
-
-        return Math.Clamp(available, PassesMinPanelHeight, PassesMaxPanelHeight);
     }
 
     private double GetMaxHamsAtRovesPanelHeight()

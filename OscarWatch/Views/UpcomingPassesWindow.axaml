@@ -77,6 +77,6 @@
                  VerticalAlignment="Center"
                  FontWeight="SemiBold" />
     </DockPanel>
-    <ctrl:UpcomingPassesListControl ShowResizeGrip="False" />
+    <ctrl:UpcomingPassesListControl />
   </DockPanel>
 </Window>

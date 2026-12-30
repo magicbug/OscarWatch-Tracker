@@ -208,9 +208,6 @@
   <data name="Main.Passes.Auto.TipHold">
     <value>Pelacakan otomatis dijeda sampai lintasan ini selesai</value>
   </data>
-  <data name="Main.Passes.ResizeGrip">
-    <value>Seret untuk mengubah ukuran daftar lintasan</value>
-  </data>
   <data name="Body.Moon">
     <value>Bulan</value>
   </data>
@@ -9752,5 +9749,56 @@ Terbaru: {1} ({2})</value>
   </data>
   <data name="SetupWizard.Finish" xml:space="preserve">
     <value>Selesai</value>
+  </data>
+  <data name="Main.Record.Button" xml:space="preserve">
+    <value>Rekam</value>
+  </data>
+  <data name="Main.Record.StopButton" xml:space="preserve">
+    <value>Stop {0}</value>
+  </data>
+  <data name="Main.Record.Tooltip.Idle" xml:space="preserve">
+    <value>Mulai merekam audio sekarang menggunakan perangkat input dan folder yang dikonfigurasi</value>
+  </data>
+  <data name="Main.Record.Tooltip.StopManual" xml:space="preserve">
+    <value>Hentikan rekaman manual dan simpan file audio</value>
+  </data>
+  <data name="Main.Record.Tooltip.StopAuto" xml:space="preserve">
+    <value>Hentikan rekaman lintasan otomatis yang sedang berjalan lebih awal</value>
+  </data>
+  <data name="Main.Record.Banner.ManualTitle" xml:space="preserve">
+    <value>Merekam {0} (Manual)</value>
+  </data>
+  <data name="Main.Record.Banner.AutoTitle" xml:space="preserve">
+    <value>Merekam {0} (Otomatis)</value>
+  </data>
+  <data name="Main.Record.Banner.FileDetail" xml:space="preserve">
+    <value>File: {0}</value>
+  </data>
+  <data name="Main.Record.Banner.ActiveFallback" xml:space="preserve">
+    <value>Perekaman audio sedang berlangsung</value>
+  </data>
+  <data name="Main.Record.NoDeviceTitle" xml:space="preserve">
+    <value>Perangkat input rekaman belum dipilih</value>
+  </data>
+  <data name="Main.Record.NoDeviceBody" xml:space="preserve">
+    <value>Pilih perangkat input audio di Pengaturan, Rekaman untuk merekam kapan saja.</value>
+  </data>
+  <data name="Main.Record.OpenSettings" xml:space="preserve">
+    <value>Buka Pengaturan Rekaman</value>
+  </data>
+  <data name="Main.Record.NoDeviceStatus" xml:space="preserve">
+    <value>Pilih perangkat input audio di Pengaturan, Rekaman sebelum merekam.</value>
+  </data>
+  <data name="Main.Record.Started" xml:space="preserve">
+    <value>Rekaman manual dimulai ({0}).</value>
+  </data>
+  <data name="Main.Record.Stopped" xml:space="preserve">
+    <value>Rekaman dihentikan dan disimpan.</value>
+  </data>
+  <data name="Main.Record.StartFailed" xml:space="preserve">
+    <value>Tidak dapat memulai rekaman: {0}</value>
+  </data>
+  <data name="Main.Record.Ft4Busy" xml:space="preserve">
+    <value>Hentikan OscarWatch FT4/FT8 sebelum memulai rekaman.</value>
   </data>
 </root>

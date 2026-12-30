@@ -193,6 +193,111 @@ public sealed class PassRecordingCoordinatorTests
                 Directory.Delete(settings.OutputFolder, recursive: true);
         }
     }
+
+    [Fact]
+    public async Task StartManualRecordingAsync_records_even_when_auto_record_is_disabled()
+    {
+        var utc = new DateTime(2026, 12, 30, 16, 52, 0, DateTimeKind.Utc);
+        var settings = new PassRecordingSettings
+        {
+            Enabled = false,
+            DeviceId = "Fake Input",
+            DeviceDisplayName = "Fake Input",
+            OutputFolder = Path.Combine(Path.GetTempPath(), "oscarwatch-manual-rec-" + Guid.NewGuid().ToString("N"))
+        };
+
+        try
+        {
+            await PassRecordingCoordinator.StartManualRecordingAsync("27607", "SO-50", settings, _recording, utc);
+
+            Assert.True(_recording.IsRecording);
+            Assert.Equal("27607", _recording.ActiveNoradId);
+            Assert.Contains("so-50-26-12-30-16-52", _recording.ActiveOutputPath!, StringComparison.OrdinalIgnoreCase);
+
+            // Process must leave an active manual recording running even below StopElevationDeg.
+            for (var i = 0; i < PassRecordingCoordinator.BelowStopConfirmTicks + 2; i++)
+                _coordinator.Process("27607", State("27607", -5.0), settings, _recording, utc, isManualRecording: true);
+
+            Assert.True(_recording.IsRecording);
+            Assert.Equal(0, _recording.StopCount);
+        }
+        finally
+        {
+            if (Directory.Exists(settings.OutputFolder))
+                Directory.Delete(settings.OutputFolder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task StartManualRecordingAsync_uses_manual_fallback_when_no_satellite_focused()
+    {
+        var utc = new DateTime(2026, 12, 30, 16, 52, 0, DateTimeKind.Utc);
+        var settings = new PassRecordingSettings
+        {
+            Enabled = false,
+            DeviceId = "Fake Input",
+            DeviceDisplayName = "Fake Input",
+            OutputFolder = Path.Combine(Path.GetTempPath(), "oscarwatch-manual-fallback-" + Guid.NewGuid().ToString("N"))
+        };
+
+        try
+        {
+            await PassRecordingCoordinator.StartManualRecordingAsync(null, null, settings, _recording, utc);
+
+            Assert.True(_recording.IsRecording);
+            Assert.Equal(AudioRecordingSessions.ManualRecordingFallbackNoradId, _recording.ActiveNoradId);
+            Assert.Contains("manual-26-12-30-16-52", _recording.ActiveOutputPath!, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            if (Directory.Exists(settings.OutputFolder))
+                Directory.Delete(settings.OutputFolder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task SuppressAutoRestartForCurrentPass_prevents_restart_until_pass_ends()
+    {
+        var utc = DateTime.UtcNow;
+        _coordinator.Process("25544", State("25544", 18.0), EnabledSettings, _recording, utc);
+        Assert.True(_recording.IsRecording);
+        Assert.Equal(1, _recording.StartCount);
+
+        // Operator manually stops the active auto-recorded pass.
+        _coordinator.SuppressAutoRestartForCurrentPass("25544");
+        await _recording.StopAsync();
+
+        // While the pass remains above start elevation, auto-record must not restart.
+        _coordinator.Process("25544", State("25544", 22.0), EnabledSettings, _recording, utc);
+        _coordinator.Process("25544", State("25544", 15.0), EnabledSettings, _recording, utc);
+        Assert.False(_recording.IsRecording);
+        Assert.Equal(1, _recording.StartCount);
+
+        // After the pass drops below StopElevationDeg, suppression clears for the next pass.
+        for (var i = 0; i < PassRecordingCoordinator.BelowStopConfirmTicks; i++)
+            _coordinator.Process("25544", State("25544", 1.0), EnabledSettings, _recording, utc);
+
+        _coordinator.Process("25544", State("25544", 8.0), EnabledSettings, _recording, utc);
+        Assert.True(_recording.IsRecording);
+        Assert.Equal(2, _recording.StartCount);
+    }
+
+    [Fact]
+    public async Task AudioRecordingSessions_detects_missing_and_changed_capture_devices()
+    {
+        var empty = new PassRecordingSettings { DeviceId = "", DeviceDisplayName = "" };
+        Assert.False(AudioRecordingSessions.HasConfiguredInputDevice(empty));
+        Assert.True(AudioRecordingSessions.HasConfiguredInputDevice(EnabledSettings));
+
+        await _recording.StartAsync("25544", "SO-50", "dev-1", RecordingFormatPreset.Mono44100, "out.wav", "USB Audio");
+        Assert.False(AudioRecordingSessions.DidCaptureDeviceChange(
+            _recording,
+            new PassRecordingSettings { DeviceId = "dev-1", DeviceDisplayName = "USB Audio" }));
+        Assert.True(AudioRecordingSessions.DidCaptureDeviceChange(
+            _recording,
+            new PassRecordingSettings { DeviceId = "dev-2", DeviceDisplayName = "Line In" }));
+        Assert.True(AudioRecordingSessions.DidCaptureDeviceChange(_recording, empty));
+    }
 }
 
 internal sealed class FakeAudioRecordingService : IAudioRecordingService

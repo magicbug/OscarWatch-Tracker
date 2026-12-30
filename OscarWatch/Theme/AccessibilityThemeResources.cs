@@ -40,6 +40,11 @@ public static class AccessibilityThemeResources
     public const string StandbyActionForegroundKey = "StandbyActionForegroundBrush";
     public const string StandbyActionHoverBackgroundKey = "StandbyActionHoverBackgroundBrush";
     public const string StandbyActionPressedBackgroundKey = "StandbyActionPressedBackgroundBrush";
+    public const string RecordingBannerBackgroundKey = "RecordingBannerBackgroundBrush";
+    public const string RecordingBannerForegroundKey = "RecordingBannerForegroundBrush";
+    public const string RecordingBannerBorderKey = "RecordingBannerBorderBrush";
+    public const string RecordingActionHoverBackgroundKey = "RecordingActionHoverBackgroundBrush";
+    public const string RecordingActionPressedBackgroundKey = "RecordingActionPressedBackgroundBrush";
     /// <summary>Same amber callout as standby; aliased so satellite notices stay theme-aware.</summary>
     public const string SatelliteNoticeBackgroundKey = "SatelliteNoticeBackgroundBrush";
     public const string SatelliteNoticeForegroundKey = "SatelliteNoticeForegroundBrush";
@@ -121,6 +126,16 @@ public static class AccessibilityThemeResources
             isDark ? Color.Parse("#F0B040") : Color.Parse("#D4890C"));
         resources[StandbyActionPressedBackgroundKey] = new SolidColorBrush(
             isDark ? Color.Parse("#C48412") : Color.Parse("#B8730A"));
+        resources[RecordingBannerBackgroundKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#3D1619") : Color.Parse("#FDECEC"));
+        resources[RecordingBannerForegroundKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#FCA5A5") : Color.Parse("#991B1B"));
+        resources[RecordingBannerBorderKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#EF4444") : Color.Parse("#DC2626"));
+        resources[RecordingActionHoverBackgroundKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#DC2626") : Color.Parse("#B91C1C"));
+        resources[RecordingActionPressedBackgroundKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#B91C1C") : Color.Parse("#991B1B"));
         resources[SatelliteNoticeBackgroundKey] = resources[StandbyBannerBackgroundKey];
         resources[SatelliteNoticeForegroundKey] = resources[StandbyBannerForegroundKey];
         resources[SatelliteNoticeBorderKey] = resources[StandbyBannerBorderKey];

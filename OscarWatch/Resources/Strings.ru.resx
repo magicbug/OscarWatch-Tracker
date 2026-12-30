@@ -208,9 +208,6 @@
   <data name="Main.Passes.Auto.TipHold">
     <value>Автосопровождение приостановлено до конца этого пролёта</value>
   </data>
-  <data name="Main.Passes.ResizeGrip">
-    <value>Потяните, чтобы изменить размер списка пролётов</value>
-  </data>
   <data name="Body.Moon">
     <value>Луна</value>
   </data>
@@ -9752,5 +9749,56 @@ LOS: {2}
   </data>
   <data name="SetupWizard.Finish" xml:space="preserve">
     <value>Готово</value>
+  </data>
+  <data name="Main.Record.Button" xml:space="preserve">
+    <value>Запись</value>
+  </data>
+  <data name="Main.Record.StopButton" xml:space="preserve">
+    <value>Стоп {0}</value>
+  </data>
+  <data name="Main.Record.Tooltip.Idle" xml:space="preserve">
+    <value>Начать запись звука сейчас с выбранным входом и папкой сохранения</value>
+  </data>
+  <data name="Main.Record.Tooltip.StopManual" xml:space="preserve">
+    <value>Остановить ручную запись и сохранить аудиофайл</value>
+  </data>
+  <data name="Main.Record.Tooltip.StopAuto" xml:space="preserve">
+    <value>Досрочно остановить автоматическую запись пролёта</value>
+  </data>
+  <data name="Main.Record.Banner.ManualTitle" xml:space="preserve">
+    <value>Запись {0} (Вручную)</value>
+  </data>
+  <data name="Main.Record.Banner.AutoTitle" xml:space="preserve">
+    <value>Запись {0} (Автопролёт)</value>
+  </data>
+  <data name="Main.Record.Banner.FileDetail" xml:space="preserve">
+    <value>Файл: {0}</value>
+  </data>
+  <data name="Main.Record.Banner.ActiveFallback" xml:space="preserve">
+    <value>Идёт запись звука</value>
+  </data>
+  <data name="Main.Record.NoDeviceTitle" xml:space="preserve">
+    <value>Устройство ввода для записи не выбрано</value>
+  </data>
+  <data name="Main.Record.NoDeviceBody" xml:space="preserve">
+    <value>Выберите аудиовход в Настройки, Запись, чтобы запускать запись вручную.</value>
+  </data>
+  <data name="Main.Record.OpenSettings" xml:space="preserve">
+    <value>Открыть настройки записи</value>
+  </data>
+  <data name="Main.Record.NoDeviceStatus" xml:space="preserve">
+    <value>Перед записью выберите аудиовход в Настройки, Запись.</value>
+  </data>
+  <data name="Main.Record.Started" xml:space="preserve">
+    <value>Ручная запись начата ({0}).</value>
+  </data>
+  <data name="Main.Record.Stopped" xml:space="preserve">
+    <value>Запись остановлена и сохранена.</value>
+  </data>
+  <data name="Main.Record.StartFailed" xml:space="preserve">
+    <value>Не удалось начать запись: {0}</value>
+  </data>
+  <data name="Main.Record.Ft4Busy" xml:space="preserve">
+    <value>Остановите OscarWatch FT4/FT8 перед началом записи пролёта.</value>
   </data>
 </root>

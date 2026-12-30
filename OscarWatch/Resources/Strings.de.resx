@@ -208,9 +208,6 @@
   <data name="Main.Passes.Auto.TipHold">
     <value>Automatische Verfolgung pausiert, bis dieser Überflug endet</value>
   </data>
-  <data name="Main.Passes.ResizeGrip">
-    <value>Ziehen, um die Passliste zu skalieren</value>
-  </data>
   <data name="Body.Moon">
     <value>Mond</value>
   </data>
@@ -9752,5 +9749,56 @@ Aktuell: {1} ({2})</value>
   </data>
   <data name="SetupWizard.Finish" xml:space="preserve">
     <value>Fertigstellen</value>
+  </data>
+  <data name="Main.Record.Button" xml:space="preserve">
+    <value>Aufn.</value>
+  </data>
+  <data name="Main.Record.StopButton" xml:space="preserve">
+    <value>Stopp {0}</value>
+  </data>
+  <data name="Main.Record.Tooltip.Idle" xml:space="preserve">
+    <value>Audioaufnahme sofort mit dem konfigurierten Eingang und Zielordner starten</value>
+  </data>
+  <data name="Main.Record.Tooltip.StopManual" xml:space="preserve">
+    <value>Manuelle Aufnahme beenden und Audiodatei speichern</value>
+  </data>
+  <data name="Main.Record.Tooltip.StopAuto" xml:space="preserve">
+    <value>Laufende automatische Überflugaufnahme vorzeitig beenden</value>
+  </data>
+  <data name="Main.Record.Banner.ManualTitle" xml:space="preserve">
+    <value>Aufnahme {0} (Manuell)</value>
+  </data>
+  <data name="Main.Record.Banner.AutoTitle" xml:space="preserve">
+    <value>Aufnahme {0} (Automatisch)</value>
+  </data>
+  <data name="Main.Record.Banner.FileDetail" xml:space="preserve">
+    <value>Datei: {0}</value>
+  </data>
+  <data name="Main.Record.Banner.ActiveFallback" xml:space="preserve">
+    <value>Audioaufnahme läuft</value>
+  </data>
+  <data name="Main.Record.NoDeviceTitle" xml:space="preserve">
+    <value>Kein Aufnahme-Eingabegerät gewählt</value>
+  </data>
+  <data name="Main.Record.NoDeviceBody" xml:space="preserve">
+    <value>Wähle ein Audio-Eingabegerät unter Einstellungen, Aufnahme, um bei Bedarf aufzunehmen.</value>
+  </data>
+  <data name="Main.Record.OpenSettings" xml:space="preserve">
+    <value>Aufnahme-Einstellungen öffnen</value>
+  </data>
+  <data name="Main.Record.NoDeviceStatus" xml:space="preserve">
+    <value>Wähle zuerst ein Audio-Eingabegerät unter Einstellungen, Aufnahme.</value>
+  </data>
+  <data name="Main.Record.Started" xml:space="preserve">
+    <value>Manuelle Aufnahme gestartet ({0}).</value>
+  </data>
+  <data name="Main.Record.Stopped" xml:space="preserve">
+    <value>Aufnahme beendet und gespeichert.</value>
+  </data>
+  <data name="Main.Record.StartFailed" xml:space="preserve">
+    <value>Aufnahme konnte nicht gestartet werden: {0}</value>
+  </data>
+  <data name="Main.Record.Ft4Busy" xml:space="preserve">
+    <value>Beende OscarWatch FT4/FT8, bevor du eine Aufnahme startest.</value>
   </data>
 </root>

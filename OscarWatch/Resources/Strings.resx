@@ -208,9 +208,6 @@
   <data name="Main.Passes.Auto.TipHold">
     <value>Auto tracking is paused until this pass ends</value>
   </data>
-  <data name="Main.Passes.ResizeGrip">
-    <value>Drag to resize the passes list</value>
-  </data>
   <data name="Body.Moon">
     <value>Moon</value>
   </data>
@@ -9752,5 +9749,56 @@ Latest: {1} ({2})</value>
   </data>
   <data name="SetupWizard.Finish" xml:space="preserve">
     <value>Finish</value>
+  </data>
+  <data name="Main.Record.Button" xml:space="preserve">
+    <value>Rec</value>
+  </data>
+  <data name="Main.Record.StopButton" xml:space="preserve">
+    <value>Stop {0}</value>
+  </data>
+  <data name="Main.Record.Tooltip.Idle" xml:space="preserve">
+    <value>Start recording audio now using your configured recording input and folder</value>
+  </data>
+  <data name="Main.Record.Tooltip.StopManual" xml:space="preserve">
+    <value>Stop manual recording and save the audio file</value>
+  </data>
+  <data name="Main.Record.Tooltip.StopAuto" xml:space="preserve">
+    <value>Stop the active auto-recorded pass early</value>
+  </data>
+  <data name="Main.Record.Banner.ManualTitle" xml:space="preserve">
+    <value>Recording {0} (Manual)</value>
+  </data>
+  <data name="Main.Record.Banner.AutoTitle" xml:space="preserve">
+    <value>Recording {0} (Auto pass)</value>
+  </data>
+  <data name="Main.Record.Banner.FileDetail" xml:space="preserve">
+    <value>File: {0}</value>
+  </data>
+  <data name="Main.Record.Banner.ActiveFallback" xml:space="preserve">
+    <value>Audio capture in progress</value>
+  </data>
+  <data name="Main.Record.NoDeviceTitle" xml:space="preserve">
+    <value>No recording input device selected</value>
+  </data>
+  <data name="Main.Record.NoDeviceBody" xml:space="preserve">
+    <value>Choose an audio input device in Settings, Recording to record passes on demand.</value>
+  </data>
+  <data name="Main.Record.OpenSettings" xml:space="preserve">
+    <value>Open Recording Settings</value>
+  </data>
+  <data name="Main.Record.NoDeviceStatus" xml:space="preserve">
+    <value>Select an audio input device in Settings, Recording before recording.</value>
+  </data>
+  <data name="Main.Record.Started" xml:space="preserve">
+    <value>Manual recording started ({0}).</value>
+  </data>
+  <data name="Main.Record.Stopped" xml:space="preserve">
+    <value>Recording stopped and saved.</value>
+  </data>
+  <data name="Main.Record.StartFailed" xml:space="preserve">
+    <value>Could not start recording: {0}</value>
+  </data>
+  <data name="Main.Record.Ft4Busy" xml:space="preserve">
+    <value>Stop OscarWatch FT4/FT8 before starting pass recording.</value>
   </data>
 </root>

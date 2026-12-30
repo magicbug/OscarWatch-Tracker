@@ -190,9 +190,6 @@
   <data name="Main.Passes.Auto.TipHold">
     <value>このパスが終わるまで自動追尾を一時停止しています</value>
   </data>
-  <data name="Main.Passes.ResizeGrip">
-    <value>ドラッグしてパス一覧の高さを変更</value>
-  </data>
   <data name="Body.Moon">
     <value>月</value>
   </data>
@@ -9752,5 +9749,56 @@ LOS: {2} UTC
   </data>
   <data name="SetupWizard.Finish" xml:space="preserve">
     <value>完了</value>
+  </data>
+  <data name="Main.Record.Button" xml:space="preserve">
+    <value>録音</value>
+  </data>
+  <data name="Main.Record.StopButton" xml:space="preserve">
+    <value>停止 {0}</value>
+  </data>
+  <data name="Main.Record.Tooltip.Idle" xml:space="preserve">
+    <value>設定済みの音声入力と保存先フォルダーで今すぐ録音を開始します</value>
+  </data>
+  <data name="Main.Record.Tooltip.StopManual" xml:space="preserve">
+    <value>手動録音を停止して音声ファイルを保存します</value>
+  </data>
+  <data name="Main.Record.Tooltip.StopAuto" xml:space="preserve">
+    <value>実行中の自動パス録音を途中で停止します</value>
+  </data>
+  <data name="Main.Record.Banner.ManualTitle" xml:space="preserve">
+    <value>{0} を録音中 (手動)</value>
+  </data>
+  <data name="Main.Record.Banner.AutoTitle" xml:space="preserve">
+    <value>{0} を録音中 (自動パス)</value>
+  </data>
+  <data name="Main.Record.Banner.FileDetail" xml:space="preserve">
+    <value>ファイル: {0}</value>
+  </data>
+  <data name="Main.Record.Banner.ActiveFallback" xml:space="preserve">
+    <value>音声を録音中</value>
+  </data>
+  <data name="Main.Record.NoDeviceTitle" xml:space="preserve">
+    <value>録音用の入力デバイスが未選択です</value>
+  </data>
+  <data name="Main.Record.NoDeviceBody" xml:space="preserve">
+    <value>手動で録音するには、設定の「録音」タブで音声入力デバイスを選択してください。</value>
+  </data>
+  <data name="Main.Record.OpenSettings" xml:space="preserve">
+    <value>録音設定を開く</value>
+  </data>
+  <data name="Main.Record.NoDeviceStatus" xml:space="preserve">
+    <value>録音する前に、設定の「録音」タブで音声入力デバイスを選択してください。</value>
+  </data>
+  <data name="Main.Record.Started" xml:space="preserve">
+    <value>手動録音を開始しました ({0})。</value>
+  </data>
+  <data name="Main.Record.Stopped" xml:space="preserve">
+    <value>録音を停止して保存しました。</value>
+  </data>
+  <data name="Main.Record.StartFailed" xml:space="preserve">
+    <value>録音を開始できませんでした: {0}</value>
+  </data>
+  <data name="Main.Record.Ft4Busy" xml:space="preserve">
+    <value>パス録音を開始する前に OscarWatch FT4/FT8 を停止してください。</value>
   </data>
 </root>

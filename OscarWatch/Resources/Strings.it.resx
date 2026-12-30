@@ -208,9 +208,6 @@
   <data name="Main.Passes.Auto.TipHold">
     <value>Il seguimento automatico è in pausa fino al termine di questo passaggio</value>
   </data>
-  <data name="Main.Passes.ResizeGrip">
-    <value>Trascina per ridimensionare l'elenco dei passaggi</value>
-  </data>
   <data name="Body.Moon">
     <value>Luna</value>
   </data>
@@ -9752,5 +9749,56 @@ Ultima versione: {1} ({2})</value>
   </data>
   <data name="SetupWizard.Finish" xml:space="preserve">
     <value>Fine</value>
+  </data>
+  <data name="Main.Record.Button" xml:space="preserve">
+    <value>Reg</value>
+  </data>
+  <data name="Main.Record.StopButton" xml:space="preserve">
+    <value>Stop {0}</value>
+  </data>
+  <data name="Main.Record.Tooltip.Idle" xml:space="preserve">
+    <value>Avvia subito la registrazione audio usando ingresso e cartella configurati</value>
+  </data>
+  <data name="Main.Record.Tooltip.StopManual" xml:space="preserve">
+    <value>Ferma la registrazione manuale e salva il file audio</value>
+  </data>
+  <data name="Main.Record.Tooltip.StopAuto" xml:space="preserve">
+    <value>Interrompi in anticipo la registrazione automatica del passaggio</value>
+  </data>
+  <data name="Main.Record.Banner.ManualTitle" xml:space="preserve">
+    <value>Registrazione {0} (Manuale)</value>
+  </data>
+  <data name="Main.Record.Banner.AutoTitle" xml:space="preserve">
+    <value>Registrazione {0} (Automatica)</value>
+  </data>
+  <data name="Main.Record.Banner.FileDetail" xml:space="preserve">
+    <value>File: {0}</value>
+  </data>
+  <data name="Main.Record.Banner.ActiveFallback" xml:space="preserve">
+    <value>Acquisizione audio in corso</value>
+  </data>
+  <data name="Main.Record.NoDeviceTitle" xml:space="preserve">
+    <value>Nessun dispositivo di ingresso selezionato</value>
+  </data>
+  <data name="Main.Record.NoDeviceBody" xml:space="preserve">
+    <value>Scegli un dispositivo di ingresso audio in Impostazioni, Registrazione per registrare su richiesta.</value>
+  </data>
+  <data name="Main.Record.OpenSettings" xml:space="preserve">
+    <value>Apri impostazioni registrazione</value>
+  </data>
+  <data name="Main.Record.NoDeviceStatus" xml:space="preserve">
+    <value>Seleziona un dispositivo audio in Impostazioni, Registrazione prima di registrare.</value>
+  </data>
+  <data name="Main.Record.Started" xml:space="preserve">
+    <value>Registrazione manuale avviata ({0}).</value>
+  </data>
+  <data name="Main.Record.Stopped" xml:space="preserve">
+    <value>Registrazione fermata e salvata.</value>
+  </data>
+  <data name="Main.Record.StartFailed" xml:space="preserve">
+    <value>Impossibile avviare la registrazione: {0}</value>
+  </data>
+  <data name="Main.Record.Ft4Busy" xml:space="preserve">
+    <value>Ferma OscarWatch FT4/FT8 prima di avviare la registrazione.</value>
   </data>
 </root>

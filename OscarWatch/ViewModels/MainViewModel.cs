@@ -83,6 +83,9 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     private DateTime? _recordingPassAosUtc;
     private DateTime? _recordingStartedUtc;
     private string? _recordingTransmitterPassKey;
+    private bool _isManualRecording;
+    private string _activeRecordingSatelliteName = "";
+    private DateTime? _recordingUiStartedUtc;
     private DateTime _lastGpsStationPersistUtc = DateTime.MinValue;
 
     public FrequencyOverlayViewModel Frequencies { get; }
@@ -224,6 +227,30 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
 #else
         false;
 #endif
+
+    [ObservableProperty]
+    private bool _isPassRecordingActive;
+
+    [ObservableProperty]
+    private bool _isRecordingToggleBusy;
+
+    [ObservableProperty]
+    private bool _showRecordingNoDeviceNotice;
+
+    [ObservableProperty]
+    private string _recordingButtonText = "Rec";
+
+    [ObservableProperty]
+    private string _recordingButtonToolTip = "";
+
+    [ObservableProperty]
+    private string _recordingBannerTitle = "";
+
+    [ObservableProperty]
+    private string _recordingBannerDetail = "";
+
+    [ObservableProperty]
+    private string _recordingFormatBadge = "WAV";
 
     private bool? _rigCatPausedBeforeStandby;
     private bool _suppressCatPausePersist;
@@ -473,9 +500,6 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     public bool IsPassesDockedVisible => IsPassesExpanded && !IsPassesDetached;
 
     [ObservableProperty]
-    private double _passesPanelHeight = 240;
-
-    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsTimelineDockedVisible))]
     [NotifyCanExecuteChangedFor(nameof(DetachPassElevationTimelineCommand))]
     private bool _isTimelineExpanded = true;
@@ -629,6 +653,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         _hamsAtRoves = hamsAtRoves;
         _satelliteStatus = satelliteStatus;
         _satelliteDatabase = satelliteDatabase;
+        UpdateRecordingUiState();
         Frequencies = frequencies;
         DxStation = dxStation;
         Frequencies.PropertyChanged += (_, e) =>
@@ -1022,24 +1047,6 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     public const double HamsAtRovesMinPanelHeight = 80;
     public const double HamsAtRovesMaxPanelHeight = 400;
 
-    public const double PassesMinPanelHeight = 80;
-    public const double PassesMaxPanelHeight = 400;
-
-    public void SetPassesPanelHeight(double height, double? maxHeight = null)
-    {
-        var max = maxHeight ?? PassesMaxPanelHeight;
-        PassesPanelHeight = Math.Clamp(height, PassesMinPanelHeight, max);
-    }
-
-    public void PersistPassesPanelHeight()
-    {
-        _settings.Current.PassesPanelHeightPx = (int)Math.Round(PassesPanelHeight);
-        _settings.RequestSave();
-    }
-
-    partial void OnPassesPanelHeightChanged(double value) =>
-        SidebarLayoutInvalidated?.Invoke();
-
     private void ApplyHamsAtSidebarSettings()
     {
         IsHamsAtRovesExpanded = _settings.Current.HamsAtRovesExpanded;
@@ -1223,10 +1230,6 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             IsSkyPlotExpanded = _settings.Current.SkyPlotExpanded;
             IsPassesExpanded = _settings.Current.PassesExpanded;
             IsPassesDetached = _settings.Current.IsPassesDetached;
-            PassesPanelHeight = Math.Clamp(
-                _settings.Current.PassesPanelHeightPx,
-                PassesMinPanelHeight,
-                PassesMaxPanelHeight);
             IsAutoPassTracking = _settings.Current.AutoPassTrackingEnabled;
             IsTimelineExpanded = _settings.Current.IsTimelineExpanded;
             IsTimelineDetached = _settings.Current.IsTimelineDetached && IsTimelineExpanded;
@@ -1409,6 +1412,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             PruneExpiredPasses();
             ApplyAutoPassTracking(operationalStates);
             ProcessPassRecording(operationalStates);
+            UpdateRecordingUiState();
             UpdatePassHighlightState();
             ProcessScheduledPassReminders();
             var focusedForOps = GetFocusedTrackState(operationalStates, FocusedNoradId);
@@ -2457,6 +2461,16 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         catch (Exception ex)
         {
             Log.Warning(ex, "Rotator disconnect during shutdown failed");
+        }
+
+        try
+        {
+            if (_recording.IsRecording)
+                _recording.StopAsync().Wait(TimeSpan.FromSeconds(3));
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Recording stop during shutdown failed");
         }
 
         try
@@ -3528,8 +3542,13 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
 
     private void StopPassRecordingForStandby()
     {
-        if (_recording.IsRecording && !AudioRecordingSessions.IsManualTest(_recording))
+        if (_recording.IsRecording
+            && !AudioRecordingSessions.IsManualTest(_recording)
+            && !_isManualRecording)
+        {
             _recordingTasks.Schedule(() => _recording.StopAsync(), "stop recording (standby)");
+        }
+
         _passRecordingCoordinator.ResetTracking();
     }
 
@@ -3557,6 +3576,33 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     private void ProcessPassRecording(IReadOnlyList<SatelliteTrackState> states)
     {
         var settings = _settings.Current.PassRecording ?? new PassRecordingSettings();
+
+        // FT4 opens the same downlink capture path; keep pass recording off while the modem runs.
+        if (_ft4Modem.IsRunning)
+        {
+            if (_recording.IsRecording && !AudioRecordingSessions.IsManualTest(_recording))
+            {
+                _isManualRecording = false;
+                _recordingTasks.Schedule(() => _recording.StopAsync(), "stop recording (FT4 modem)");
+            }
+
+            _passRecordingCoordinator.ResetTracking();
+            return;
+        }
+
+        if (_isManualRecording)
+        {
+            if (!_recording.IsRecording || AudioRecordingSessions.IsManualTest(_recording))
+            {
+                _isManualRecording = false;
+            }
+            else
+            {
+                NotifyRecordingTransmitterIfChanged();
+                return;
+            }
+        }
+
         if (!settings.Enabled)
         {
             if (_recording.IsRecording && !AudioRecordingSessions.IsManualTest(_recording))
@@ -3568,15 +3614,6 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         if (IsStandby)
         {
             StopPassRecordingForStandby();
-            return;
-        }
-
-        // FT4 opens the same downlink capture path; keep pass recording off while the modem runs.
-        if (_ft4Modem.IsRunning)
-        {
-            if (_recording.IsRecording && !AudioRecordingSessions.IsManualTest(_recording))
-                _recordingTasks.Schedule(() => _recording.StopAsync(), "stop recording (FT4 modem)");
-            _passRecordingCoordinator.ResetTracking();
             return;
         }
 
@@ -3647,9 +3684,192 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             captureSettings,
             _recording,
             DateTime.UtcNow,
-            startInfo);
+            startInfo,
+            isManualRecording: _isManualRecording);
 
         NotifyRecordingTransmitterIfChanged();
+    }
+
+    [RelayCommand]
+    private async Task ToggleManualRecordingAsync()
+    {
+        if (IsRecordingToggleBusy)
+            return;
+
+        IsRecordingToggleBusy = true;
+        try
+        {
+            if (_recording.IsRecording && !AudioRecordingSessions.IsManualTest(_recording))
+            {
+                if (!_isManualRecording)
+                    _passRecordingCoordinator.SuppressAutoRestartForCurrentPass(_recording.ActiveNoradId);
+
+                _isManualRecording = false;
+                await _recording.StopAsync().ConfigureAwait(true);
+                StatusText = _l.Get("Main.Record.Stopped");
+                UpdateRecordingUiState();
+                UpdatePassHighlightState();
+                return;
+            }
+
+            if (_ft4Modem.IsRunning)
+            {
+                StatusText = _l.Get("Main.Record.Ft4Busy");
+                return;
+            }
+
+            var settings = _settings.Current.PassRecording ?? new PassRecordingSettings();
+            var (deviceId, deviceDisplayName, _) = PassRecordingCaptureDevice.Resolve(
+                settings,
+                _settings.Current.Terminal?.BuiltIn,
+                Frequencies.SelectedMode?.Type);
+
+            var captureSettings = new PassRecordingSettings
+            {
+                Enabled = settings.Enabled,
+                DeviceId = deviceId,
+                DeviceDisplayName = deviceDisplayName,
+                Format = settings.Format,
+                Container = settings.Container,
+                StartElevationDeg = settings.StartElevationDeg,
+                StopElevationDeg = settings.StopElevationDeg,
+                OutputFolder = settings.OutputFolder,
+                PlaybackDeviceId = settings.PlaybackDeviceId,
+                PlaybackDeviceDisplayName = settings.PlaybackDeviceDisplayName
+            };
+
+            if (!AudioRecordingSessions.HasConfiguredInputDevice(captureSettings))
+            {
+                ShowRecordingNoDeviceNotice = true;
+                StatusText = _l.Get("Main.Record.NoDeviceStatus");
+                return;
+            }
+
+            ShowRecordingNoDeviceNotice = false;
+
+            var utcNow = DateTime.UtcNow;
+            var hasSatFocus = !IsMoonMode && !string.IsNullOrWhiteSpace(FocusedNoradId);
+            var noradId = hasSatFocus ? FocusedNoradId : null;
+            var satName = hasSatFocus
+                ? (LiveStates.FirstOrDefault(s => string.Equals(s.NoradId, noradId, StringComparison.Ordinal))?.Name
+                    ?? SelectedSatelliteName)
+                : null;
+
+            PassInfo? pass = hasSatFocus && !string.IsNullOrEmpty(noradId)
+                ? FindPassForRecording(noradId, utcNow)
+                : null;
+
+            var startInfo = new PassRecordingStartInfo
+            {
+                PredictedAosUtc = pass?.AosUtc,
+                PredictedLosUtc = pass?.LosUtc,
+                StartElevationDeg = captureSettings.StartElevationDeg,
+                StopElevationDeg = captureSettings.StopElevationDeg,
+                InitialTransmitter = BuildCurrentTransmitterEvent()
+            };
+
+            _isManualRecording = true;
+            _activeRecordingSatelliteName = string.IsNullOrWhiteSpace(satName)
+                ? AudioRecordingSessions.ManualRecordingFallbackName
+                : satName.Trim();
+            _recordingUiStartedUtc = utcNow;
+
+            try
+            {
+                await PassRecordingCoordinator.StartManualRecordingAsync(
+                    noradId,
+                    satName,
+                    captureSettings,
+                    _recording,
+                    utcNow,
+                    startInfo).ConfigureAwait(true);
+
+                StatusText = _l.Get("Main.Record.Started", _activeRecordingSatelliteName);
+            }
+            catch (Exception ex)
+            {
+                _isManualRecording = false;
+                _activeRecordingSatelliteName = "";
+                _recordingUiStartedUtc = null;
+                Log.Warning(ex, "Manual pass recording failed to start");
+                StatusText = _l.Get("Main.Record.StartFailed", ex.Message);
+            }
+
+            UpdateRecordingUiState();
+            UpdatePassHighlightState();
+        }
+        finally
+        {
+            IsRecordingToggleBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task OpenRecordingSettingsAsync()
+    {
+        ShowRecordingNoDeviceNotice = false;
+        await OpenSettingsAsync("Recording").ConfigureAwait(true);
+    }
+
+    [RelayCommand]
+    private void DismissRecordingNoDeviceNotice()
+    {
+        ShowRecordingNoDeviceNotice = false;
+    }
+
+    private void UpdateRecordingUiState()
+    {
+        var active = _recording.IsRecording && !AudioRecordingSessions.IsManualTest(_recording);
+        if (!active)
+        {
+            _isManualRecording = false;
+            _activeRecordingSatelliteName = "";
+            _recordingUiStartedUtc = null;
+            IsPassRecordingActive = false;
+            RecordingButtonText = _l.Get("Main.Record.Button");
+            RecordingButtonToolTip = _l.Get("Main.Record.Tooltip.Idle");
+            RecordingBannerTitle = "";
+            RecordingBannerDetail = "";
+            return;
+        }
+
+        ShowRecordingNoDeviceNotice = false;
+        _recordingUiStartedUtc ??= _recordingStartedUtc ?? DateTime.UtcNow;
+        var elapsed = DateTime.UtcNow - _recordingUiStartedUtc.Value;
+        if (elapsed < TimeSpan.Zero)
+            elapsed = TimeSpan.Zero;
+
+        var elapsedText = elapsed.TotalHours >= 1
+            ? $"{(int)elapsed.TotalHours}:{elapsed.Minutes:00}:{elapsed.Seconds:00}"
+            : $"{elapsed.Minutes:00}:{elapsed.Seconds:00}";
+
+        var satLabel = _activeRecordingSatelliteName;
+        if (string.IsNullOrWhiteSpace(satLabel))
+        {
+            var activeNorad = _recording.ActiveNoradId;
+            satLabel = LiveStates.FirstOrDefault(s => string.Equals(s.NoradId, activeNorad, StringComparison.Ordinal))?.Name
+                ?? (string.IsNullOrWhiteSpace(SelectedSatelliteName)
+                    ? AudioRecordingSessions.ManualRecordingFallbackName
+                    : SelectedSatelliteName);
+        }
+
+        var container = _settings.Current.PassRecording?.Container ?? RecordingContainerFormat.Wav;
+        RecordingFormatBadge = container == RecordingContainerFormat.Mp3 ? "MP3" : "WAV";
+        IsPassRecordingActive = true;
+        RecordingButtonText = _l.Get("Main.Record.StopButton", elapsedText);
+        RecordingButtonToolTip = _isManualRecording
+            ? _l.Get("Main.Record.Tooltip.StopManual")
+            : _l.Get("Main.Record.Tooltip.StopAuto");
+        RecordingBannerTitle = _isManualRecording
+            ? _l.Get("Main.Record.Banner.ManualTitle", satLabel)
+            : _l.Get("Main.Record.Banner.AutoTitle", satLabel);
+
+        var fileName = string.IsNullOrWhiteSpace(_recording.ActiveOutputPath)
+            ? ""
+            : Path.GetFileName(_recording.ActiveOutputPath);
+        RecordingBannerDetail = string.IsNullOrWhiteSpace(fileName)
+            ? _l.Get("Main.Record.Banner.ActiveFallback")
+            : _l.Get("Main.Record.Banner.FileDetail", fileName);
     }
 
     private PassRecordingTransmitterEvent? BuildCurrentTransmitterEvent()
@@ -4452,12 +4672,16 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
                 mode));
 
     [RelayCommand]
-    private async Task OpenSettingsAsync()
+    private Task OpenSettingsAsync() => OpenSettingsAsync(initialTabTag: null);
+
+    private async Task OpenSettingsAsync(string? initialTabTag)
     {
         var vm = App.Services.GetRequiredService<SettingsViewModel>();
         try
         {
             var window = new SettingsWindow { DataContext = vm };
+            if (!string.IsNullOrWhiteSpace(initialTabTag))
+                window.SelectTabByTag(initialTabTag);
             if (App.MainWindow is null)
                 return;
 
@@ -5063,9 +5287,22 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         ApplyRemoteLinkSettings();
         ApplyWsjtxUdpSettings();
         _cloudlog.ResetThrottle();
-        if (!_settings.Current.PassRecording.Enabled && _recording.IsRecording)
-            await _recording.StopAsync();
+        if (_recording.IsRecording && !AudioRecordingSessions.IsManualTest(_recording))
+        {
+            var deviceChanged = AudioRecordingSessions.DidCaptureDeviceChange(
+                _recording,
+                _settings.Current.PassRecording);
+            if (deviceChanged || (!_isManualRecording && !_settings.Current.PassRecording.Enabled))
+            {
+                _isManualRecording = false;
+                await _recording.StopAsync();
+            }
+        }
+
+        if (AudioRecordingSessions.HasConfiguredInputDevice(_settings.Current.PassRecording))
+            ShowRecordingNoDeviceNotice = false;
         _passRecordingCoordinator.ResetTracking();
+        UpdateRecordingUiState();
         await RefreshPassesAsync();
         UpdateStatus();
         RefreshGroundStationFromSettings();

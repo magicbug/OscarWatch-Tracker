@@ -14,27 +14,6 @@ namespace OscarWatch.Controls;
 
 public partial class UpcomingPassesListControl : UserControl
 {
-    public static readonly StyledProperty<bool> ShowResizeGripProperty =
-        AvaloniaProperty.Register<UpcomingPassesListControl, bool>(nameof(ShowResizeGrip));
-
-    public static readonly StyledProperty<double?> FixedListHeightProperty =
-        AvaloniaProperty.Register<UpcomingPassesListControl, double?>(nameof(FixedListHeight));
-
-    public bool ShowResizeGrip
-    {
-        get => GetValue(ShowResizeGripProperty);
-        set => SetValue(ShowResizeGripProperty, value);
-    }
-
-    public double? FixedListHeight
-    {
-        get => GetValue(FixedListHeightProperty);
-        set => SetValue(FixedListHeightProperty, value);
-    }
-
-    /// <summary>Raised when the operator presses the docked-panel resize grip.</summary>
-    public event EventHandler<PointerPressedEventArgs>? ResizeGripPressed;
-
     private static readonly TimeSpan PassListScrollResetIdle = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan PassListScrollResetCheckInterval = TimeSpan.FromSeconds(30);
     private const double PassListTopEpsilon = 1.0;
@@ -48,7 +27,6 @@ public partial class UpcomingPassesListControl : UserControl
     public UpcomingPassesListControl()
     {
         InitializeComponent();
-        PropertyChanged += OnControlPropertyChanged;
         PassesListBox.AddHandler(PointerPressedEvent, OnPassesListRightClickTunnel, RoutingStrategies.Tunnel);
         PassesListBox.ContainerPrepared += OnPassListContainerPrepared;
         PassesListBox.ContainerClearing += OnPassListContainerClearing;
@@ -64,60 +42,6 @@ public partial class UpcomingPassesListControl : UserControl
         _passListScrollResetTimer.Tick += OnPassListScrollResetTick;
         _passListScrollResetTimer.Start();
     }
-
-    protected override void OnLoaded(RoutedEventArgs e)
-    {
-        base.OnLoaded(e);
-        ApplyChrome();
-    }
-
-    private void OnControlPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
-    {
-        if (e.Property == ShowResizeGripProperty
-            || e.Property == FixedListHeightProperty
-            || e.Property == MaxHeightProperty)
-            ApplyChrome();
-    }
-
-    private void ApplyChrome()
-    {
-        if (PassesResizeGrip is not null)
-            PassesResizeGrip.IsVisible = ShowResizeGrip;
-
-        if (PassesListBox is null)
-            return;
-
-        var listRow = RootGrid?.RowDefinitions.Count > 1 ? RootGrid.RowDefinitions[1] : null;
-
-        if (FixedListHeight is double height && !double.IsNaN(height) && height > 0)
-        {
-            // Sidebar: fixed height, but never taller than the star row under Live / Sky plot.
-            if (!double.IsNaN(MaxHeight) && !double.IsInfinity(MaxHeight) && MaxHeight > 0)
-            {
-                var grip = ShowResizeGrip ? 14 : 0;
-                height = Math.Min(height, Math.Max(0, MaxHeight - grip));
-            }
-
-            PassesListBox.Height = height;
-            PassesListBox.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
-            if (listRow is not null)
-                listRow.Height = GridLength.Auto;
-            ClearValue(HeightProperty);
-            ClearValue(VerticalAlignmentProperty);
-        }
-        else
-        {
-            // Floating window: fill the host and scroll inside the list.
-            PassesListBox.ClearValue(HeightProperty);
-            PassesListBox.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Stretch;
-            if (listRow is not null)
-                listRow.Height = new GridLength(1, GridUnitType.Star);
-            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Stretch;
-        }
-    }
-
-    private void OnPassesResizePointerPressed(object? sender, PointerPressedEventArgs e) =>
-        ResizeGripPressed?.Invoke(this, e);
 
     private void OnDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {

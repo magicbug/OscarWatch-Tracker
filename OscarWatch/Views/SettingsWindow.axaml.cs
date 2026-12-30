@@ -14,6 +14,21 @@ public partial class SettingsWindow : Window
         InitializeComponent();
     }
 
+    public void SelectTabByTag(string tag)
+    {
+        if (SettingsTabControl?.Items is null)
+            return;
+
+        foreach (var item in SettingsTabControl.Items)
+        {
+            if (item is TabItem tab && string.Equals(tab.Tag as string, tag, StringComparison.OrdinalIgnoreCase))
+            {
+                SettingsTabControl.SelectedItem = tab;
+                return;
+            }
+        }
+    }
+
     private async void OnSaveClick(object? sender, RoutedEventArgs e)
     {
         if (sender is Button button)

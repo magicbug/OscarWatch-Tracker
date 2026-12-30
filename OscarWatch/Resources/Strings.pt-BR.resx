@@ -208,9 +208,6 @@
   <data name="Main.Passes.Auto.TipHold">
     <value>O rastreamento automático está em pausa até esta passagem terminar</value>
   </data>
-  <data name="Main.Passes.ResizeGrip">
-    <value>Arraste para redimensionar a lista de passagens</value>
-  </data>
   <data name="Body.Moon">
     <value>Lua</value>
   </data>
@@ -9752,5 +9749,56 @@ Mais recente: {1} ({2})</value>
   </data>
   <data name="SetupWizard.Finish" xml:space="preserve">
     <value>Concluir</value>
+  </data>
+  <data name="Main.Record.Button" xml:space="preserve">
+    <value>Gravar</value>
+  </data>
+  <data name="Main.Record.StopButton" xml:space="preserve">
+    <value>Parar {0}</value>
+  </data>
+  <data name="Main.Record.Tooltip.Idle" xml:space="preserve">
+    <value>Iniciar a gravação de áudio agora usando a entrada e a pasta configuradas</value>
+  </data>
+  <data name="Main.Record.Tooltip.StopManual" xml:space="preserve">
+    <value>Parar a gravação manual e salvar o arquivo de áudio</value>
+  </data>
+  <data name="Main.Record.Tooltip.StopAuto" xml:space="preserve">
+    <value>Encerrar antecipadamente a gravação automática da passagem</value>
+  </data>
+  <data name="Main.Record.Banner.ManualTitle" xml:space="preserve">
+    <value>Gravando {0} (Manual)</value>
+  </data>
+  <data name="Main.Record.Banner.AutoTitle" xml:space="preserve">
+    <value>Gravando {0} (Automática)</value>
+  </data>
+  <data name="Main.Record.Banner.FileDetail" xml:space="preserve">
+    <value>Arquivo: {0}</value>
+  </data>
+  <data name="Main.Record.Banner.ActiveFallback" xml:space="preserve">
+    <value>Captura de áudio em andamento</value>
+  </data>
+  <data name="Main.Record.NoDeviceTitle" xml:space="preserve">
+    <value>Nenhum dispositivo de entrada selecionado</value>
+  </data>
+  <data name="Main.Record.NoDeviceBody" xml:space="preserve">
+    <value>Escolha um dispositivo de entrada de áudio em Configurações, Gravação para gravar sob demanda.</value>
+  </data>
+  <data name="Main.Record.OpenSettings" xml:space="preserve">
+    <value>Abrir configurações de gravação</value>
+  </data>
+  <data name="Main.Record.NoDeviceStatus" xml:space="preserve">
+    <value>Selecione um dispositivo de entrada em Configurações, Gravação antes de gravar.</value>
+  </data>
+  <data name="Main.Record.Started" xml:space="preserve">
+    <value>Gravação manual iniciada ({0}).</value>
+  </data>
+  <data name="Main.Record.Stopped" xml:space="preserve">
+    <value>Gravação parada e salva.</value>
+  </data>
+  <data name="Main.Record.StartFailed" xml:space="preserve">
+    <value>Não foi possível iniciar a gravação: {0}</value>
+  </data>
+  <data name="Main.Record.Ft4Busy" xml:space="preserve">
+    <value>Pare o OscarWatch FT4/FT8 antes de iniciar a gravação.</value>
   </data>
 </root>
