@@ -1883,7 +1883,7 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
         var khz = 0d;
         var sat = ResolveFocusedSatelliteName();
         var mode = _frequencyOverlay.SelectedMode;
-        if (sat is not null && Ft4SlotGate.IsFt4OperatingMode(mode, sat, _tracker.FocusedNoradId))
+        if (sat is not null && Ft4SlotGate.IsFt4OperatingMode(mode))
             khz = _settings.Current.Ft4.GetUplinkCalibrationKHz(sat, mode);
 
         var signed = Ft4UplinkCalibration.FormatSignedHz(khz);
@@ -1895,7 +1895,7 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
     {
         var sat = ResolveFocusedSatelliteName();
         var mode = _frequencyOverlay.SelectedMode;
-        if (sat is null || !Ft4SlotGate.IsFt4OperatingMode(mode, sat, _tracker.FocusedNoradId))
+        if (sat is null || !Ft4SlotGate.IsFt4OperatingMode(mode))
             return null;
 
         var key = Ft4UplinkCalibration.FormatTransponderKey(sat, mode);

@@ -32,38 +32,16 @@ public static class Ft4SlotGate
     public static bool IsModemTransponder(SatelliteTransponderMode? mode) =>
         IsFt4Transponder(mode) || IsFt8Transponder(mode);
 
-    /// <summary>
-    /// FT4 or FT8 catalogue rows, plus SO-131 FM on a UTC Wednesday when the local
-    /// database has no FT4 FM row yet and the operator stays on the FM repeater.
-    /// </summary>
-    public static bool IsFt4OperatingMode(
-        SatelliteTransponderMode? mode,
-        string? satelliteName = null,
-        string? noradId = null,
-        DateTime? utc = null)
-    {
-        if (IsModemTransponder(mode))
-            return true;
-
-        return mode is { IsFmMode: true, IsBeaconOnly: false }
-            && Ft4SatelliteEligibility.AllowsSo131FmFt4(
-                satelliteName,
-                noradId,
-                utc ?? DateTime.UtcNow);
-    }
+    /// <summary>FT4 or FT8 catalogue rows on a sideband. FM rows are not used for the modem.</summary>
+    public static bool IsFt4OperatingMode(SatelliteTransponderMode? mode) =>
+        IsModemTransponder(mode) && mode is { IsFmMode: false };
 
     /// <summary>
     /// The dial only moves on the steps the running session sends each slot,
     /// so the hold needs a running session on an FT4 or FT8 transponder or the dial would freeze.
-    /// SO-131 FM on a UTC Wednesday also holds, so FM FT4 keeps the same slot Doppler.
     /// </summary>
-    public static bool ShouldHold(
-        bool sessionRunning,
-        SatelliteTransponderMode? mode,
-        string? satelliteName = null,
-        string? noradId = null,
-        DateTime? utc = null) =>
-        sessionRunning && IsFt4OperatingMode(mode, satelliteName, noradId, utc);
+    public static bool ShouldHold(bool sessionRunning, SatelliteTransponderMode? mode) =>
+        sessionRunning && IsFt4OperatingMode(mode);
 
     private static bool IsTypeOf(SatelliteTransponderMode? mode, string typeName)
     {

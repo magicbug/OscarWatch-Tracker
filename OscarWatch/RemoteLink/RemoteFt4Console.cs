@@ -851,7 +851,7 @@ public sealed class RemoteFt4Console : IRemoteFt4Console
             ElevationDeg = elevation,
             RangeRateKmPerSec = snap.RangeRateKmPerSec,
             Standby = snap.IsStandby,
-            ModemEligible = Ft4SlotGate.IsFt4OperatingMode(mode, snap.SatelliteName, norad),
+            ModemEligible = Ft4SlotGate.IsFt4OperatingMode(mode),
             TransponderId = mode is null ? "" : SelectedTransponderId(),
             RigEnabled = health.RigEnabled,
             RigConnected = health.RigConnected,

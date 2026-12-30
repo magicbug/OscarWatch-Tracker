@@ -4238,7 +4238,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     /// Opens the shared FT4 / FT8 window. The protocol follows the selected transponder, so the
     /// menu item first selects the matching transponder when the satellite has one. An open window
     /// is reused and restarts its modem through the normal mode change path.
-    /// SO-131 FM on a UTC Wednesday stays on the FM path instead of switching to DATA-USB.
+    /// Opening FT4 from an FM row, including the SO-131 repeater, selects the USB FT4 path.
     /// </summary>
     private void OpenFt4Window(bool ft8)
     {
@@ -4247,10 +4247,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             ? Frequencies.AvailableModes.FirstOrDefault(Ft4SlotGate.IsFt8Transponder)
             : Ft4TransponderPicker.PickFt4(
                 Frequencies.AvailableModes,
-                Frequencies.SelectedMode,
-                Frequencies.SatelliteName,
-                FocusedNoradId,
-                DateTime.UtcNow);
+                Frequencies.SelectedMode);
         if (wanted is not null && !ReferenceEquals(Frequencies.SelectedMode, wanted))
             Frequencies.SelectedMode = wanted;
 
@@ -4364,15 +4361,13 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         && (Ft4SatelliteEligibility.IsAllowed(
                 Frequencies.SatelliteName,
                 FocusedNoradId,
-                Frequencies.SelectedMode,
-                DateTime.UtcNow)
+                Frequencies.SelectedMode)
             || Frequencies.AvailableModes.Any(mode =>
                 Ft4SlotGate.IsFt4Transponder(mode)
                 && Ft4SatelliteEligibility.IsAllowed(
                     Frequencies.SatelliteName,
                     FocusedNoradId,
-                    mode,
-                    DateTime.UtcNow)));
+                    mode)));
 
     private bool CanOpenFt8() =>
         !IsTrackingMoon
@@ -4381,8 +4376,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             && Ft4SatelliteEligibility.IsAllowed(
                 Frequencies.SatelliteName,
                 FocusedNoradId,
-                mode,
-                DateTime.UtcNow));
+                mode));
 
     [RelayCommand]
     private async Task OpenSettingsAsync()

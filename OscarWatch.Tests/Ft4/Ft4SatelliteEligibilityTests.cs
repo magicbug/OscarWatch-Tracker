@@ -139,38 +139,27 @@ public sealed class Ft4SatelliteEligibilityTests
     }
 
     [Fact]
-    public void Allows_so131_fm_on_utc_wednesday()
+    public void Blocks_so131_fm_repeater()
     {
         var mode = FmRepeater();
-        var wednesday = new DateTime(2026, 12, 30, 12, 0, 0, DateTimeKind.Utc);
-
-        Assert.Equal(
-            Ft4SatelliteEligibility.BlockReason.None,
-            Ft4SatelliteEligibility.Evaluate("SO-131", "101101", mode, wednesday));
-        Assert.True(Ft4SatelliteEligibility.IsAllowed("UNNE-1B", null, mode, wednesday));
-        Assert.True(Ft4SatelliteEligibility.AllowsSo131FmFt4("SO-131", "101101", wednesday));
-    }
-
-    [Fact]
-    public void Blocks_so131_fm_outside_utc_wednesday()
-    {
-        var mode = FmRepeater();
-        var thursday = new DateTime(2026, 12, 31, 12, 0, 0, DateTimeKind.Utc);
 
         Assert.Equal(
             Ft4SatelliteEligibility.BlockReason.FmMode,
-            Ft4SatelliteEligibility.Evaluate("SO-131", "101101", mode, thursday));
-        Assert.False(Ft4SatelliteEligibility.AllowsSo131FmFt4("SO-131", "101101", thursday));
+            Ft4SatelliteEligibility.Evaluate("SO-131", "101101", mode));
+        Assert.False(Ft4SatelliteEligibility.IsAllowed("UNNE-1B", null, mode));
     }
 
     [Fact]
-    public void Other_fm_satellites_stay_blocked_on_wednesday()
+    public void Allows_so131_usb_ft4()
     {
-        var wednesday = new DateTime(2026, 12, 30, 12, 0, 0, DateTimeKind.Utc);
+        var mode = new SatelliteTransponderMode
+        {
+            Type = "FT4",
+            UplinkMode = "DATA-USB",
+            DownlinkMode = "DATA-USB"
+        };
 
-        Assert.Equal(
-            Ft4SatelliteEligibility.BlockReason.FmMode,
-            Ft4SatelliteEligibility.Evaluate("SO-50", "27607", FmRepeater(), wednesday));
+        Assert.True(Ft4SatelliteEligibility.IsAllowed("SO-131", "101101", mode));
     }
 
     private static SatelliteTransponderMode FmRepeater() => new()

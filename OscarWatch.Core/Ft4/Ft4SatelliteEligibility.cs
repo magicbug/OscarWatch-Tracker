@@ -3,8 +3,7 @@ using OscarWatch.Core.Models;
 namespace OscarWatch.Core.Ft4;
 
 /// <summary>
-/// Policy for where OscarWatch FT4 may be used. FM satellites are unsuitable for FT4,
-/// except SO-131 on UTC Wednesdays when AMSAT-EA runs FT4 FM/FM.
+/// Policy for where OscarWatch FT4 may be used. FM satellites are unsuitable for FT4.
 /// FO-29's licence does not permit this digital mode, and AMSAT has asked that FT4
 /// not be used on AO-7.
 /// </summary>
@@ -19,11 +18,6 @@ public static class Ft4SatelliteEligibility
     public const string Ao7NoradId = "7530";
 
     public const string Ao7Name = "AO-7";
-
-    /// <summary>NORAD catalog number for SO-131 (AMSAT EA / UNNE-1B).</summary>
-    public const string So131NoradId = "101101";
-
-    public const string So131Name = "SO-131";
 
     public enum BlockReason
     {
@@ -64,41 +58,10 @@ public static class Ft4SatelliteEligibility
             || name.Equals("OSCAR-7", StringComparison.OrdinalIgnoreCase);
     }
 
-    public static bool IsSo131(string? satelliteName, string? noradId)
-    {
-        if (NoradEquals(noradId, So131NoradId))
-            return true;
-
-        if (string.IsNullOrWhiteSpace(satelliteName))
-            return false;
-
-        var name = satelliteName.Trim();
-        return name.Equals(So131Name, StringComparison.OrdinalIgnoreCase)
-            || name.Equals("SO131", StringComparison.OrdinalIgnoreCase)
-            || name.Equals("UNNE-1B", StringComparison.OrdinalIgnoreCase)
-            || name.Equals("UNNE-1", StringComparison.OrdinalIgnoreCase);
-    }
-
-    /// <summary>
-    /// SO-131 FM FT4 is allowed on every UTC Wednesday. AMSAT-EA lists FM/FM FT4
-    /// on the 2nd and 5th Wednesday, and all modes on the 4th.
-    /// </summary>
-    public static bool AllowsSo131FmFt4(string? satelliteName, string? noradId, DateTime utc)
-    {
-        if (!IsSo131(satelliteName, noradId))
-            return false;
-
-        var instant = utc.Kind == DateTimeKind.Utc
-            ? utc
-            : DateTime.SpecifyKind(utc, DateTimeKind.Utc);
-        return instant.DayOfWeek == DayOfWeek.Wednesday;
-    }
-
     public static BlockReason Evaluate(
         string? satelliteName,
         string? noradId,
-        SatelliteTransponderMode? mode,
-        DateTime? utc = null)
+        SatelliteTransponderMode? mode)
     {
         if (IsFo29(satelliteName, noradId))
             return BlockReason.Fo29;
@@ -107,13 +70,7 @@ public static class Ft4SatelliteEligibility
             return BlockReason.Ao7;
 
         if (mode?.IsFmMode == true)
-        {
-            var when = utc ?? DateTime.UtcNow;
-            if (AllowsSo131FmFt4(satelliteName, noradId, when))
-                return BlockReason.None;
-
             return BlockReason.FmMode;
-        }
 
         return BlockReason.None;
     }
@@ -121,9 +78,8 @@ public static class Ft4SatelliteEligibility
     public static bool IsAllowed(
         string? satelliteName,
         string? noradId,
-        SatelliteTransponderMode? mode,
-        DateTime? utc = null) =>
-        Evaluate(satelliteName, noradId, mode, utc) == BlockReason.None;
+        SatelliteTransponderMode? mode) =>
+        Evaluate(satelliteName, noradId, mode) == BlockReason.None;
 
     /// <summary>Localisation key for <see cref="BlockReason"/> (empty when allowed).</summary>
     public static string StatusKey(BlockReason reason) => reason switch

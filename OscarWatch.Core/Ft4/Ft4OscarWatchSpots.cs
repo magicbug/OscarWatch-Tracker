@@ -15,7 +15,7 @@ public static class Ft4OscarWatchSpots
     /// Spot for an ordinary receive decode. The reporter callsign and grid come from the
     /// OscarWatch account, so they are not set here. Own transmissions and own echoes are skipped.
     /// Nothing is spotted when FT4 is blocked on this satellite (FM, FO-29, AO-7) or the
-    /// radio is not on a sideband. SO-131 FM on a UTC Wednesday is allowed.
+    /// radio is not on a sideband.
     /// </summary>
     public static bool TryCreate(
         Ft4DecodedMessage decode,
@@ -44,7 +44,7 @@ public static class Ft4OscarWatchSpots
         if (satellite.Length is 0 or > 64)
             return false;
 
-        if (!CanReport(satellite, noradId, snapshot, decode.SlotUtc))
+        if (!CanReport(satellite, noradId, snapshot))
             return false;
 
         var call = Ft4MessageCodec.NormalizeCall(decode.CallDe ?? "");
@@ -79,29 +79,23 @@ public static class Ft4OscarWatchSpots
 
     /// <summary>
     /// Same rule as operating FT4: not on an FM satellite, and not on FO-29 or AO-7.
-    /// SO-131 FM on a UTC Wednesday is allowed. A snapshot with no sideband is skipped
-    /// too, so a focus change cannot stamp the new satellite onto a spot before its
-    /// transponder mode is known, unless that SO-131 FM exception applies.
+    /// A snapshot with no sideband is skipped too, so a focus change cannot stamp the
+    /// new satellite onto a spot before its transponder mode is known.
     /// </summary>
     private static bool CanReport(
         string satellite,
         string? noradId,
-        LiveTrackerSnapshot snapshot,
-        DateTime utc)
+        LiveTrackerSnapshot snapshot)
     {
         var radio = new SatelliteTransponderMode
         {
             UplinkMode = snapshot.Mode ?? "",
             DownlinkMode = snapshot.ModeRx ?? ""
         };
-        if (!Ft4SatelliteEligibility.IsAllowed(satellite, noradId, radio, utc))
+        if (!Ft4SatelliteEligibility.IsAllowed(satellite, noradId, radio))
             return false;
 
-        if (IsSideband(snapshot.Mode) || IsSideband(snapshot.ModeRx))
-            return true;
-
-        return radio.IsFmMode
-            && Ft4SatelliteEligibility.AllowsSo131FmFt4(satellite, noradId, utc);
+        return IsSideband(snapshot.Mode) || IsSideband(snapshot.ModeRx);
     }
 
     private static bool IsSideband(string? mode)

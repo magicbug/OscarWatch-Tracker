@@ -485,10 +485,7 @@ public sealed class Ft4ModemService : IDisposable
     {
         var hold = Ft4SlotGate.ShouldHold(
             sessionRunning,
-            _frequencies.SelectedMode,
-            FocusedSatelliteName(),
-            FocusedNoradId(),
-            Ft4Clock.UtcNow);
+            _frequencies.SelectedMode);
         lock (_slotGateLock)
         {
             if (hold == _slotGateHeld)
@@ -1054,16 +1051,11 @@ public sealed class Ft4ModemService : IDisposable
         return Ft4SatelliteEligibility.Evaluate(
             FocusedSatelliteName(),
             FocusedNoradId(),
-            _frequencies.SelectedMode,
-            Ft4Clock.UtcNow);
+            _frequencies.SelectedMode);
     }
 
     private bool IsFt4OperatingMode(SatelliteTransponderMode? mode) =>
-        Ft4SlotGate.IsFt4OperatingMode(
-            mode,
-            FocusedSatelliteName(),
-            FocusedNoradId(),
-            Ft4Clock.UtcNow);
+        Ft4SlotGate.IsFt4OperatingMode(mode);
 
     private string? FocusedSatelliteName()
     {

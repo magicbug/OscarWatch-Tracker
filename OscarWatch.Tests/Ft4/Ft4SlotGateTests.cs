@@ -48,7 +48,7 @@ public sealed class Ft4SlotGateTests
     }
 
     [Fact]
-    public void So131_fm_holds_on_utc_wednesday()
+    public void Fm_repeater_does_not_hold()
     {
         var fm = new SatelliteTransponderMode
         {
@@ -57,12 +57,25 @@ public sealed class Ft4SlotGateTests
             DownlinkMode = "FM",
             UplinkKHz = 145925
         };
-        var wednesday = new DateTime(2026, 12, 30, 12, 0, 0, DateTimeKind.Utc);
-        var thursday = new DateTime(2026, 12, 31, 12, 0, 0, DateTimeKind.Utc);
 
-        Assert.True(Ft4SlotGate.ShouldHold(true, fm, "SO-131", "101101", wednesday));
-        Assert.False(Ft4SlotGate.ShouldHold(true, fm, "SO-131", "101101", thursday));
-        Assert.False(Ft4SlotGate.ShouldHold(true, fm, "SO-50", "27607", wednesday));
-        Assert.True(Ft4SlotGate.IsFt4OperatingMode(Mode("FT4 FM"), "SO-131", "101101", thursday));
+        Assert.False(Ft4SlotGate.ShouldHold(true, fm));
+        Assert.False(Ft4SlotGate.IsFt4OperatingMode(fm));
+        Assert.True(Ft4SlotGate.IsFt4OperatingMode(Mode("FT4")));
+    }
+
+    [Fact]
+    public void Fm_ft4_row_does_not_hold()
+    {
+        var fmFt4 = new SatelliteTransponderMode
+        {
+            Type = "FT4 FM",
+            UplinkMode = "DATA-FM",
+            DownlinkMode = "DATA-FM",
+            UplinkKHz = 145925
+        };
+
+        Assert.True(Ft4SlotGate.IsFt4Transponder(fmFt4));
+        Assert.False(Ft4SlotGate.IsFt4OperatingMode(fmFt4));
+        Assert.False(Ft4SlotGate.ShouldHold(true, fmFt4));
     }
 }

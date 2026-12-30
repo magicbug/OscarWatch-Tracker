@@ -1092,14 +1092,6 @@
         "doppler": "NOR"
       },
       {
-        "type": "FT4 FM",
-        "downlink": 436888,
-        "uplink": 145925,
-        "downlink_mode": "DATA-FM",
-        "uplink_mode": "DATA-FM",
-        "doppler": "NOR"
-      },
-      {
         "type": "200bps FSK Telemetry",
         "downlink": 436888,
         "uplink": 0,
