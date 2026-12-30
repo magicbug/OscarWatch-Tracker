@@ -1202,6 +1202,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             IsSkyPlotExpanded = _settings.Current.SkyPlotExpanded;
             IsPassesExpanded = _settings.Current.PassesExpanded;
             IsPassesDetached = _settings.Current.IsPassesDetached;
+            IsAutoPassTracking = _settings.Current.AutoPassTrackingEnabled;
             IsTimelineExpanded = _settings.Current.IsTimelineExpanded;
             IsTimelineDetached = _settings.Current.IsTimelineDetached && IsTimelineExpanded;
             TimelineWindowMinutes = TimelineWindowLimits.Clamp(_settings.Current.TimelineWindowMinutes);
@@ -3177,6 +3178,12 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             ClearAutoPassHold();
         else
             ApplyAutoPassTracking(_liveTracking.GetLiveNowSnapshot());
+
+        if (_settings.Current.AutoPassTrackingEnabled != value)
+        {
+            _settings.Current.AutoPassTrackingEnabled = value;
+            _settings.RequestSave();
+        }
 
         OnPropertyChanged(nameof(AutoPassTrackingToolTip));
     }

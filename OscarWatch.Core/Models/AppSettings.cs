@@ -74,6 +74,8 @@ public sealed class AppSettings
     /// NORAD ids starred for Auto tracking. Empty means Auto follows every satellite in the upcoming list.
     /// </summary>
     public List<string> AutoPassNoradIds { get; set; } = [];
+    /// <summary>When true, Auto tracking on the upcoming passes list is on.</summary>
+    public bool AutoPassTrackingEnabled { get; set; }
     public Dictionary<string, SatelliteFrequencySelection> FrequencySelections { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public double FrequencyOverlayX { get; set; } = 12;
     public double FrequencyOverlayY { get; set; } = 12;

@@ -643,6 +643,24 @@ public sealed class SettingsServiceTests
     }
 
     [Fact]
+    public void TryParse_defaults_auto_pass_tracking_off_and_round_trips_when_enabled()
+    {
+        Assert.True(SettingsService.TryParse("{ \"minimumElevationDeg\": 5 }", out var defaults, out _));
+        Assert.False(defaults.AutoPassTrackingEnabled);
+
+        const string json = """
+            {
+              "autoPassTrackingEnabled": true,
+              "autoPassNoradIds": [ "25544" ]
+            }
+            """;
+        Assert.True(SettingsService.TryParse(json, out var parsed, out var error));
+        Assert.Null(error);
+        Assert.True(parsed.AutoPassTrackingEnabled);
+        Assert.Equal(["25544"], parsed.AutoPassNoradIds);
+    }
+
+    [Fact]
     public void TryParse_turns_on_sstv_fade_defences_saved_under_the_old_defaults()
     {
         const string json = """
