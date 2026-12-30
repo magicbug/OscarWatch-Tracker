@@ -47,6 +47,20 @@ internal sealed class RecordingKenwoodCatTransport : IKenwoodCatTransport
 
     public void Open() => IsOpen = true;
 
+    /// <summary>Simulates RTS flow control: RTS cannot be used for PTT.</summary>
+    public bool RtsFlowControl { get; init; }
+
+    public List<(bool UseRts, bool Assert)> HandshakeLines { get; } = [];
+
+    public bool TrySetHandshakeLine(bool useRts, bool assert)
+    {
+        if (!IsOpen || (useRts && RtsFlowControl))
+            return false;
+
+        HandshakeLines.Add((useRts, assert));
+        return true;
+    }
+
     public bool SendFireAndForget(string command, int postDelayMs = 50) =>
         SendCommand(command, postDelayMs);
 

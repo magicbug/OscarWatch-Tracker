@@ -92,6 +92,9 @@ public sealed class KenwoodTs2000Driver : IRigDriver
         _transport.SendFireAndForget(KenwoodCatCodec.BuildPttCommand(transmit), _catDelayMs);
     }
 
+    public bool TrySetHandshakeLine(bool useRts, bool assert) =>
+        _transport.TrySetHandshakeLine(useRts, assert);
+
     public void Open()
     {
         _transport.Open();

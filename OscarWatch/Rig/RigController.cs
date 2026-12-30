@@ -4300,7 +4300,7 @@ public sealed partial class RigController : IRigController, IDisposable
             if (driver is null)
                 return;
             if (!driver.TrySetHandshakeLine(useRts, assert))
-                Log.Debug("Handshake PTT not available on {Rig}", driver.RigType);
+                Log.Warning("Handshake PTT not available on {Rig}", driver.RigType);
         }
         catch (Exception ex)
         {
