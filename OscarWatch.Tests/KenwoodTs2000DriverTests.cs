@@ -7,6 +7,32 @@ namespace OscarWatch.Tests;
 public sealed class KenwoodTs2000DriverTests
 {
     [Fact]
+    public void TrySetHandshakeLine_drives_the_cat_port_only_while_open()
+    {
+        var transport = new RecordingKenwoodCatTransport();
+        var driver = new KenwoodTs2000Driver(transport);
+        Assert.False(driver.TrySetHandshakeLine(useRts: true, assert: true));
+
+        driver.Open();
+        Assert.True(driver.TrySetHandshakeLine(useRts: true, assert: true));
+        Assert.True(driver.TrySetHandshakeLine(useRts: true, assert: false));
+
+        Assert.Equal([(true, true), (true, false)], transport.HandshakeLines);
+        Assert.DoesNotContain("TX;", transport.SentCommands);
+    }
+
+    [Fact]
+    public void TrySetHandshakeLine_refuses_RTS_when_it_is_used_for_flow_control()
+    {
+        var transport = new RecordingKenwoodCatTransport { RtsFlowControl = true };
+        var driver = new KenwoodTs2000Driver(transport);
+        driver.Open();
+
+        Assert.False(driver.TrySetHandshakeLine(useRts: true, assert: true));
+        Assert.True(driver.TrySetHandshakeLine(useRts: false, assert: true));
+    }
+
+    [Fact]
     public void Open_does_not_send_autoinfo_before_satellite_entry()
     {
         var transport = new RecordingKenwoodCatTransport();

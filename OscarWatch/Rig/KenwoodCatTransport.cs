@@ -150,6 +150,30 @@ internal sealed class KenwoodCatTransport : IKenwoodCatTransport
         }
     }
 
+    /// <summary>Runs without the command lock, so PTT does not wait behind a CAT reply.</summary>
+    public bool TrySetHandshakeLine(bool useRts, bool assert)
+    {
+        if (!_port.IsOpen)
+            return false;
+
+        if (!useRts)
+        {
+            _port.DtrEnable = assert;
+            return true;
+        }
+
+        if (_port.Handshake is Handshake.RequestToSend or Handshake.RequestToSendXOnXOff)
+        {
+            Log.Warning(
+                "RTS PTT is not available on {Port} while hardware RTS flow control is on. Turn off Hardware RTS in the radio settings",
+                _port.PortName);
+            return false;
+        }
+
+        _port.RtsEnable = assert;
+        return true;
+    }
+
     private void DrainInputBuffer()
     {
         try

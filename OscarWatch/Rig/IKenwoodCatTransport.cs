@@ -16,4 +16,10 @@ internal interface IKenwoodCatTransport : IDisposable
 
     /// <summary>Send and wait for a semicolon-terminated reply (FA;, SA;, RX;, etc.).</summary>
     string? Transact(string command, int postDelayMs = 50);
+
+    /// <summary>
+    /// Set RTS or DTR on the CAT serial port. Returns false when the line cannot be driven: port closed,
+    /// no serial port (network), or RTS already used for flow control.
+    /// </summary>
+    bool TrySetHandshakeLine(bool useRts, bool assert) => false;
 }
