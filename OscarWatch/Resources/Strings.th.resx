@@ -208,6 +208,9 @@
   <data name="Main.Passes.Auto.TipHold">
     <value>การติดตามอัตโนมัติหยุดชั่วคราวจนกว่าพาสนี้จะจบ</value>
   </data>
+  <data name="Main.Passes.ResizeGrip">
+    <value>ลากเพื่อปรับขนาดรายการผ่านดาวเทียม</value>
+  </data>
   <data name="Body.Moon">
     <value>ดวงจันทร์</value>
   </data>

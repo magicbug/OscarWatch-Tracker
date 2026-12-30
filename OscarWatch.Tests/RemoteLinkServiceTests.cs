@@ -214,6 +214,64 @@ public class RemoteLinkServiceTests
     }
 
     [Fact]
+    public async Task Auto_pass_tracking_and_stars_are_reported_and_can_be_changed()
+    {
+        var console = new FakeConsole { Running = true };
+        var port = FreePort();
+        await using var service = new RemoteLinkService(() => console);
+        service.ApplySettings(new RemoteLinkSettings { Enabled = true, Port = port, Token = "secret-token" });
+        await WaitUntilAsync(() => service.IsListening);
+
+        using var client = new ClientWebSocket();
+        await client.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
+        await SendAsync(client, """{"type":"auth","version":1,"requestId":"a","token":"secret-token","wantControl":true}""");
+        Assert.Equal("hello", TypeOf(await ReceiveAsync(client)));
+
+        var station = await ReceiveUntilAsync(client, "station");
+        Assert.False(station.GetProperty("autoPassTracking").GetBoolean());
+        Assert.False(station.GetProperty("autoPassHold").GetBoolean());
+        Assert.Equal("", station.GetProperty("autoPassHoldNoradId").GetString());
+
+        var satellites = await ReceiveUntilAsync(client, "satellites");
+        Assert.False(satellites.GetProperty("satellites")[0].GetProperty("autoStarred").GetBoolean());
+
+        await SendAsync(client, """{"type":"setAutoPassTracking","version":1,"requestId":"t","enabled":true}""");
+        var ok = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal("t", ok.GetProperty("requestId").GetString());
+        Assert.True(console.AutoPassTracking);
+        station = await ReceiveUntilAsync(client, "station");
+        Assert.True(station.GetProperty("autoPassTracking").GetBoolean());
+
+        await SendAsync(client, """{"type":"setAutoPassStar","version":1,"requestId":"s","noradId":"44909","enabled":true}""");
+        ok = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal("s", ok.GetProperty("requestId").GetString());
+        Assert.Contains("44909", console.Starred);
+        satellites = await ReceiveUntilAsync(client, "satellites");
+        Assert.True(satellites.GetProperty("satellites")[0].GetProperty("autoStarred").GetBoolean());
+        Assert.False(satellites.GetProperty("satellites")[1].GetProperty("autoStarred").GetBoolean());
+
+        console.AutoPassHold = true;
+        console.AutoPassHoldNoradId = "44909";
+        await SendAsync(client, """{"type":"setAutoPassStar","version":1,"requestId":"u","noradId":"44909","enabled":false}""");
+        ok = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal("u", ok.GetProperty("requestId").GetString());
+        Assert.DoesNotContain("44909", console.Starred);
+        station = await ReceiveUntilAsync(client, "station");
+        Assert.True(station.GetProperty("autoPassHold").GetBoolean());
+        Assert.Equal("44909", station.GetProperty("autoPassHoldNoradId").GetString());
+
+        await SendAsync(client, """{"type":"setAutoPassStar","version":1,"requestId":"m","noradId":"99999","enabled":true}""");
+        var missing = await ReceiveUntilAsync(client, "error");
+        Assert.Equal("satelliteNotFound", missing.GetProperty("code").GetString());
+
+        await SendAsync(client, """{"type":"setAutoPassTracking","version":1,"requestId":"x"}""");
+        var invalid = await ReceiveUntilAsync(client, "error");
+        Assert.Equal("invalidArgument", invalid.GetProperty("code").GetString());
+
+        await service.StopAsync();
+    }
+
+    [Fact]
     public async Task Authenticated_client_receives_snapshot_and_can_operate()
     {
         var console = new FakeConsole();
@@ -858,6 +916,9 @@ public class RemoteLinkServiceTests
             SatelliteName = "RS-44",
             ModemEligible = true,
             Standby = Standby,
+            AutoPassTracking = AutoPassTracking,
+            AutoPassHold = AutoPassHold,
+            AutoPassHoldNoradId = AutoPassHoldNoradId,
             RigEnabled = true,
             RigConnected = true,
             RotatorEnabled = true,
@@ -984,8 +1045,8 @@ public class RemoteLinkServiceTests
 
         public IReadOnlyList<RemoteLinkSatellite> ReadSatellites() =>
         [
-            new RemoteLinkSatellite { NoradId = "44909", Name = "RS-44", Focused = Focused == "44909", NextPass = NextPass },
-            new RemoteLinkSatellite { NoradId = "25544", Name = "ISS", Focused = Focused == "25544" }
+            new RemoteLinkSatellite { NoradId = "44909", Name = "RS-44", Focused = Focused == "44909", AutoStarred = Starred.Contains("44909"), NextPass = NextPass },
+            new RemoteLinkSatellite { NoradId = "25544", Name = "ISS", Focused = Focused == "25544", AutoStarred = Starred.Contains("25544") }
         ];
 
         public RemoteLinkResult SelectSatellite(string noradId)
@@ -1070,6 +1131,10 @@ public class RemoteLinkServiceTests
         }
 
         public bool Standby;
+        public bool AutoPassTracking;
+        public bool AutoPassHold;
+        public string AutoPassHoldNoradId = "";
+        public HashSet<string> Starred = new(StringComparer.Ordinal);
         public bool PassScheduled;
 
         public RemoteLinkResult SetPassScheduled(string noradId, DateTime? aosUtc, bool scheduled)
@@ -1087,6 +1152,28 @@ public class RemoteLinkServiceTests
             Standby = enabled;
             if (enabled)
                 TxArmed = false;
+            return RemoteLinkResult.Ok();
+        }
+
+        public RemoteLinkResult SetAutoPassTracking(bool enabled)
+        {
+            AutoPassTracking = enabled;
+            if (!enabled)
+            {
+                AutoPassHold = false;
+                AutoPassHoldNoradId = "";
+            }
+            return RemoteLinkResult.Ok();
+        }
+
+        public RemoteLinkResult SetAutoPassStar(string noradId, bool starred)
+        {
+            if (noradId is not "44909" and not "25544")
+                return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.SatelliteNotFound, "missing");
+            if (starred)
+                Starred.Add(noradId);
+            else
+                Starred.Remove(noradId);
             return RemoteLinkResult.Ok();
         }
 

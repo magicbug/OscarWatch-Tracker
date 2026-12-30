@@ -408,6 +408,33 @@ public sealed class RemoteFt4Console : IRemoteFt4Console
         return RemoteLinkResult.Ok();
     });
 
+    public RemoteLinkResult SetAutoPassTracking(bool enabled) => OnUi(() =>
+    {
+        var selector = _selector();
+        if (selector is null)
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Busy, "Auto tracking is not available.");
+        if (!selector.TrySetAutoPassTracking(enabled))
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Busy, "Auto tracking could not be changed.");
+        return RemoteLinkResult.Ok();
+    });
+
+    public RemoteLinkResult SetAutoPassStar(string noradId, bool starred) => OnUi(() =>
+    {
+        var selector = _selector();
+        if (selector is null)
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Busy, "Auto tracking is not available.");
+        var id = (noradId ?? "").Trim();
+        if (id.Length == 0)
+            return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "noradId is required.");
+
+        return selector.TrySetAutoPassStar(id, starred) switch
+        {
+            RemoteLinkStarResult.Ok => RemoteLinkResult.Ok(),
+            RemoteLinkStarResult.SatelliteNotFound => RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.SatelliteNotFound, "That satellite is not in the tracked list."),
+            _ => RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Blocked, "That satellite cannot be starred for Auto tracking.")
+        };
+    });
+
     public RemoteLinkResult DecodeAgain() => OnUi(() =>
         _ft4.RemoteDecodeAgain()
             ? RemoteLinkResult.Ok()
@@ -825,7 +852,9 @@ public sealed class RemoteFt4Console : IRemoteFt4Console
         }
 
         var mode = _frequencies.SelectedMode;
-        var health = _selector()?.ReadHealth() ?? new RemoteLinkStationHealth();
+        var selector = _selector();
+        var health = selector?.ReadHealth() ?? new RemoteLinkStationHealth();
+        var autoPass = selector?.ReadAutoPass() ?? new RemoteLinkAutoPassState();
         bool audio;
         try
         {
@@ -851,6 +880,9 @@ public sealed class RemoteFt4Console : IRemoteFt4Console
             ElevationDeg = elevation,
             RangeRateKmPerSec = snap.RangeRateKmPerSec,
             Standby = snap.IsStandby,
+            AutoPassTracking = autoPass.Enabled,
+            AutoPassHold = autoPass.Hold,
+            AutoPassHoldNoradId = autoPass.HoldNoradId,
             ModemEligible = Ft4SlotGate.IsFt4OperatingMode(mode),
             TransponderId = mode is null ? "" : SelectedTransponderId(),
             RigEnabled = health.RigEnabled,

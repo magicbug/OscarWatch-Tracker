@@ -951,6 +951,28 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
                     return standbyResult;
                 _lastStationSignature = null;
                 return standby ? Disarm(standbyResult) : standbyResult;
+            case RemoteLinkProtocol.Types.SetAutoPassTracking:
+                if (message.Enabled is not bool autoPass)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "enabled is required.");
+                var autoPassResult = console.SetAutoPassTracking(autoPass);
+                if (autoPassResult.Success)
+                {
+                    _lastStationSignature = null;
+                    _lastSatellitesSignature = null;
+                }
+                return autoPassResult;
+            case RemoteLinkProtocol.Types.SetAutoPassStar:
+                if (string.IsNullOrWhiteSpace(message.NoradId))
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "noradId is required.");
+                if (message.Enabled is not bool starred)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "enabled is required.");
+                var starResult = console.SetAutoPassStar(message.NoradId, starred);
+                if (starResult.Success)
+                {
+                    _lastStationSignature = null;
+                    _lastSatellitesSignature = null;
+                }
+                return starResult;
             case RemoteLinkProtocol.Types.DecodeAgain:
                 return console.DecodeAgain();
             case RemoteLinkProtocol.Types.SetBlockedCallsigns:
@@ -1394,7 +1416,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         var message = BuildStation(state);
         var signature = string.Create(
             System.Globalization.CultureInfo.InvariantCulture,
-            $"{state.SatelliteName}|{state.NoradId}|{state.ModeType}|{state.TransponderId}|{state.UplinkHz:0}|{state.DownlinkHz:0}|{state.UplinkMode}|{state.DownlinkMode}|{state.AzimuthDeg:0.0}|{state.ElevationDeg:0.0}|{state.Standby}|{state.ModemEligible}|{state.RigEnabled}|{state.RigConnected}|{state.CatPaused}|{state.RotatorEnabled}|{state.RotatorConnected}|{state.AudioAvailable}");
+            $"{state.SatelliteName}|{state.NoradId}|{state.ModeType}|{state.TransponderId}|{state.UplinkHz:0}|{state.DownlinkHz:0}|{state.UplinkMode}|{state.DownlinkMode}|{state.AzimuthDeg:0.0}|{state.ElevationDeg:0.0}|{state.Standby}|{state.AutoPassTracking}|{state.AutoPassHold}|{state.AutoPassHoldNoradId}|{state.ModemEligible}|{state.RigEnabled}|{state.RigConnected}|{state.CatPaused}|{state.RotatorEnabled}|{state.RotatorConnected}|{state.AudioAvailable}");
         var now = DateTime.UtcNow;
         if (signature == _lastStationSignature && now - _lastStationUtc < TimeSpan.FromSeconds(2))
             return;
@@ -1409,7 +1431,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         var satelliteSignature = string.Join('\n', satellites.Select(s =>
             string.Create(
                 System.Globalization.CultureInfo.InvariantCulture,
-                $"{s.NoradId}|{s.Name}|{s.ElevationDeg:0.0}|{s.Focused}|{s.NextPass?.AosUtc}|{s.NextPass?.LosUtc}|{s.NextPass?.MaxElevationDeg:0.0}|{s.NextPass?.InProgress}|{s.NextPass?.Scheduled}")));
+                $"{s.NoradId}|{s.Name}|{s.ElevationDeg:0.0}|{s.Focused}|{s.AutoStarred}|{s.NextPass?.AosUtc}|{s.NextPass?.LosUtc}|{s.NextPass?.MaxElevationDeg:0.0}|{s.NextPass?.InProgress}|{s.NextPass?.Scheduled}")));
         if (satelliteSignature != _lastSatellitesSignature)
         {
             _lastSatellitesSignature = satelliteSignature;
@@ -1580,6 +1602,9 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         ElevationDeg = state.ElevationDeg,
         RangeRateKmPerSec = state.RangeRateKmPerSec,
         Standby = state.Standby,
+        AutoPassTracking = state.AutoPassTracking,
+        AutoPassHold = state.AutoPassHold,
+        AutoPassHoldNoradId = state.AutoPassHoldNoradId,
         ModemEligible = state.ModemEligible,
         TransponderId = state.TransponderId,
         RigEnabled = state.RigEnabled,

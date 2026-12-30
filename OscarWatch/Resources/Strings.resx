@@ -208,6 +208,9 @@
   <data name="Main.Passes.Auto.TipHold">
     <value>Auto tracking is paused until this pass ends</value>
   </data>
+  <data name="Main.Passes.ResizeGrip">
+    <value>Drag to resize the passes list</value>
+  </data>
   <data name="Body.Moon">
     <value>Moon</value>
   </data>

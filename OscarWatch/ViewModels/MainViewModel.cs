@@ -473,6 +473,9 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     public bool IsPassesDockedVisible => IsPassesExpanded && !IsPassesDetached;
 
     [ObservableProperty]
+    private double _passesPanelHeight = 240;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsTimelineDockedVisible))]
     [NotifyCanExecuteChangedFor(nameof(DetachPassElevationTimelineCommand))]
     private bool _isTimelineExpanded = true;
@@ -1019,6 +1022,24 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     public const double HamsAtRovesMinPanelHeight = 80;
     public const double HamsAtRovesMaxPanelHeight = 400;
 
+    public const double PassesMinPanelHeight = 80;
+    public const double PassesMaxPanelHeight = 400;
+
+    public void SetPassesPanelHeight(double height, double? maxHeight = null)
+    {
+        var max = maxHeight ?? PassesMaxPanelHeight;
+        PassesPanelHeight = Math.Clamp(height, PassesMinPanelHeight, max);
+    }
+
+    public void PersistPassesPanelHeight()
+    {
+        _settings.Current.PassesPanelHeightPx = (int)Math.Round(PassesPanelHeight);
+        _settings.RequestSave();
+    }
+
+    partial void OnPassesPanelHeightChanged(double value) =>
+        SidebarLayoutInvalidated?.Invoke();
+
     private void ApplyHamsAtSidebarSettings()
     {
         IsHamsAtRovesExpanded = _settings.Current.HamsAtRovesExpanded;
@@ -1202,6 +1223,10 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             IsSkyPlotExpanded = _settings.Current.SkyPlotExpanded;
             IsPassesExpanded = _settings.Current.PassesExpanded;
             IsPassesDetached = _settings.Current.IsPassesDetached;
+            PassesPanelHeight = Math.Clamp(
+                _settings.Current.PassesPanelHeightPx,
+                PassesMinPanelHeight,
+                PassesMaxPanelHeight);
             IsAutoPassTracking = _settings.Current.AutoPassTrackingEnabled;
             IsTimelineExpanded = _settings.Current.IsTimelineExpanded;
             IsTimelineDetached = _settings.Current.IsTimelineDetached && IsTimelineExpanded;
@@ -1890,6 +1915,9 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
                 AzimuthDeg = track.LookAngles?.AzimuthDeg,
                 ElevationDeg = track.LookAngles?.ElevationDeg,
                 Focused = !IsMoonMode && string.Equals(track.NoradId, focused, StringComparison.Ordinal),
+                AutoStarred = AutoPassTracker.UsesStarredSet(_settings.Current.AutoPassNoradIds)
+                    && AutoPassTracker.IsInAutoSet(track.NoradId, _settings.Current.AutoPassNoradIds)
+                    && !string.Equals(track.NoradId, MoonWindows.MoonId, StringComparison.OrdinalIgnoreCase),
                 NextPass = NextRemotePass(track.NoradId, nextPasses, now, scheduled)
             })
             .ToList();
@@ -1930,6 +1958,51 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         if (IsStandby != enabled)
             ToggleStandby();
         return IsStandby == enabled;
+    }
+
+    OscarWatch.Core.RemoteLink.RemoteLinkAutoPassState OscarWatch.Core.RemoteLink.IRemoteStationSelector.ReadAutoPass()
+    {
+        var hold = IsAutoPassTracking
+            && AutoPassTracker.IsHoldActive(DateTime.UtcNow, _autoPassHoldUntilUtc, _autoPassHoldWithoutPass);
+        return new OscarWatch.Core.RemoteLink.RemoteLinkAutoPassState
+        {
+            Enabled = IsAutoPassTracking,
+            Hold = hold,
+            HoldNoradId = hold ? _autoPassHoldNoradId ?? "" : ""
+        };
+    }
+
+    bool OscarWatch.Core.RemoteLink.IRemoteStationSelector.TrySetAutoPassTracking(bool enabled)
+    {
+        IsAutoPassTracking = enabled;
+        return IsAutoPassTracking == enabled;
+    }
+
+    OscarWatch.Core.RemoteLink.RemoteLinkStarResult OscarWatch.Core.RemoteLink.IRemoteStationSelector.TrySetAutoPassStar(
+        string noradId,
+        bool starred)
+    {
+        var id = (noradId ?? "").Trim();
+        var states = LiveStates.Count > 0 ? LiveStates : _liveTracking.GetSnapshot();
+        var match = states.FirstOrDefault(s => string.Equals(s.NoradId, id, StringComparison.OrdinalIgnoreCase));
+        if (match is null)
+            return OscarWatch.Core.RemoteLink.RemoteLinkStarResult.SatelliteNotFound;
+        id = match.NoradId;
+        if (string.Equals(id, MoonWindows.MoonId, StringComparison.OrdinalIgnoreCase))
+            return OscarWatch.Core.RemoteLink.RemoteLinkStarResult.NotStarable;
+
+        var current = _settings.Current.AutoPassNoradIds ?? [];
+        var already = AutoPassTracker.IsInAutoSet(id, current) && AutoPassTracker.UsesStarredSet(current);
+        if (already != starred)
+        {
+            _settings.Current.AutoPassNoradIds = [.. AutoPassTracker.ToggleStar(current, id)];
+            _settings.RequestSave();
+            ApplyAutoStarFlagsToPassList();
+            if (IsAutoPassTracking)
+                ApplyAutoPassTracking(_liveTracking.GetLiveNowSnapshot());
+        }
+
+        return OscarWatch.Core.RemoteLink.RemoteLinkStarResult.Ok;
     }
 
     OscarWatch.Core.RemoteLink.RemoteLinkPttResult OscarWatch.Core.RemoteLink.IRemoteStationSelector.TrySetFrequencyPanelPtt(bool keyed)

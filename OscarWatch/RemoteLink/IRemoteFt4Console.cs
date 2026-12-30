@@ -77,6 +77,10 @@ public interface IRemoteFt4Console
 
     RemoteLinkResult SetStandby(bool enabled);
 
+    RemoteLinkResult SetAutoPassTracking(bool enabled);
+
+    RemoteLinkResult SetAutoPassStar(string noradId, bool starred);
+
     RemoteLinkResult DecodeAgain();
 
     RemoteLinkResult SetBlockedCallsigns(IReadOnlyList<string> callsigns);
@@ -157,6 +161,9 @@ public sealed class RemoteLinkStationState
     public double? ElevationDeg { get; init; }
     public double? RangeRateKmPerSec { get; init; }
     public bool Standby { get; init; }
+    public bool AutoPassTracking { get; init; }
+    public bool AutoPassHold { get; init; }
+    public string AutoPassHoldNoradId { get; init; } = "";
     public bool ModemEligible { get; init; }
     public string TransponderId { get; init; } = "";
     public bool RigEnabled { get; init; }

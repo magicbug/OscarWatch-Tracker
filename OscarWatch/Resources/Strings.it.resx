@@ -208,6 +208,9 @@
   <data name="Main.Passes.Auto.TipHold">
     <value>Il seguimento automatico è in pausa fino al termine di questo passaggio</value>
   </data>
+  <data name="Main.Passes.ResizeGrip">
+    <value>Trascina per ridimensionare l'elenco dei passaggi</value>
+  </data>
   <data name="Body.Moon">
     <value>Luna</value>
   </data>

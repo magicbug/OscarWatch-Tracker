@@ -12,6 +12,15 @@ public interface IRemoteStationSelector
     /// <summary>Turn Tracker standby on or off. Returns false when standby could not be changed.</summary>
     bool TrySetStandby(bool enabled);
 
+    /// <summary>Current Upcoming Passes Auto tracking state.</summary>
+    RemoteLinkAutoPassState ReadAutoPass();
+
+    /// <summary>Turn Upcoming Passes Auto tracking on or off.</summary>
+    bool TrySetAutoPassTracking(bool enabled);
+
+    /// <summary>Star or unstar a satellite for Auto tracking.</summary>
+    RemoteLinkStarResult TrySetAutoPassStar(string noradId, bool starred);
+
     /// <summary>
     /// Schedule or unschedule the pass for <paramref name="noradId"/>.
     /// When <paramref name="aosUtc"/> is null, the next pass of that satellite is used.
@@ -48,6 +57,20 @@ public enum RemoteLinkScheduleResult
     SatelliteNotFound,
     PassNotFound,
     NotSchedulable
+}
+
+public enum RemoteLinkStarResult
+{
+    Ok,
+    SatelliteNotFound,
+    NotStarable
+}
+
+public sealed class RemoteLinkAutoPassState
+{
+    public bool Enabled { get; init; }
+    public bool Hold { get; init; }
+    public string HoldNoradId { get; init; } = "";
 }
 
 public sealed class RemoteLinkStationHealth

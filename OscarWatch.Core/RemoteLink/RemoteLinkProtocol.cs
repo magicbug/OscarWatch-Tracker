@@ -74,6 +74,8 @@ public static class RemoteLinkProtocol
         public const string SetCallAlert = "setCallAlert";
         public const string SetPassScheduled = "setPassScheduled";
         public const string SetStandby = "setStandby";
+        public const string SetAutoPassTracking = "setAutoPassTracking";
+        public const string SetAutoPassStar = "setAutoPassStar";
         public const string Frequency = "frequency";
         public const string Terminal = "terminal";
         public const string TerminalMessage = "terminalMessage";
@@ -231,6 +233,8 @@ public static class RemoteLinkProtocol
         Types.SetCallAlert or
         Types.SetPassScheduled or
         Types.SetStandby or
+        Types.SetAutoPassTracking or
+        Types.SetAutoPassStar or
         Types.SetOperatingStyle or
         Types.SetDopplerStrategy or
         Types.SetOffsetLeg or
@@ -303,6 +307,8 @@ public static class RemoteLinkProtocol
         Types.SetCallAlert or
         Types.SetPassScheduled or
         Types.SetStandby or
+        Types.SetAutoPassTracking or
+        Types.SetAutoPassStar or
         Types.SetOperatingStyle or
         Types.SetDopplerStrategy or
         Types.SetOffsetLeg or
@@ -401,6 +407,9 @@ public sealed class RemoteLinkMessage
     public double? ElevationDeg { get; set; }
     public double? RangeRateKmPerSec { get; set; }
     public bool? Standby { get; set; }
+    public bool? AutoPassTracking { get; set; }
+    public bool? AutoPassHold { get; set; }
+    public string? AutoPassHoldNoradId { get; set; }
     public bool? ModemEligible { get; set; }
     public bool? RigEnabled { get; set; }
     public bool? RigConnected { get; set; }
@@ -555,6 +564,9 @@ public sealed class RemoteLinkSatellite
     public double? AzimuthDeg { get; set; }
     public double? ElevationDeg { get; set; }
     public bool Focused { get; set; }
+
+    /// <summary>True when this satellite is starred for Auto tracking.</summary>
+    public bool AutoStarred { get; set; }
 
     /// <summary>Pass in progress, or the next pass. Written as null when none is predicted.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
