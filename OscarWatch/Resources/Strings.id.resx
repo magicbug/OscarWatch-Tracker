@@ -9900,4 +9900,16 @@ Terbaru: {1} ({2})</value>
   <data name="Cw.Waterfall.ResizeGrip" xml:space="preserve">
     <value>Seret untuk mengubah tinggi waterfall</value>
   </data>
+  <data name="Ssdv.State.Listening" xml:space="preserve">
+    <value>Mendengarkan</value>
+  </data>
+  <data name="Ssdv.State.Idle" xml:space="preserve">
+    <value>Siaga</value>
+  </data>
+  <data name="Ssdv.Empty.Body" xml:space="preserve">
+    <value>Tekan Mulai untuk mendengarkan paket SSDV langsung, atau gunakan Impor .ssdv atau Dekode WAV untuk memeriksa rekaman lintasan.</value>
+  </data>
+  <data name="Ssdv.Gallery.Empty" xml:space="preserve">
+    <value>Gambar yang didekode akan muncul di sini saat paket masuk.</value>
+  </data>
 </root>

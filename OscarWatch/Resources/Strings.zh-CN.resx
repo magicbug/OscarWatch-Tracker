@@ -9900,4 +9900,16 @@
   <data name="Cw.Waterfall.ResizeGrip" xml:space="preserve">
     <value>拖动以调整瀑布图高度</value>
   </data>
+  <data name="Ssdv.State.Listening" xml:space="preserve">
+    <value>正在监听</value>
+  </data>
+  <data name="Ssdv.State.Idle" xml:space="preserve">
+    <value>空闲</value>
+  </data>
+  <data name="Ssdv.Empty.Body" xml:space="preserve">
+    <value>点击“开始”以监听实时 SSDV 数据包，或使用“导入 .ssdv”或“解码 WAV”分析已录制的过境。</value>
+  </data>
+  <data name="Ssdv.Gallery.Empty" xml:space="preserve">
+    <value>数据包到达时，解码后的图像将显示在此处。</value>
+  </data>
 </root>

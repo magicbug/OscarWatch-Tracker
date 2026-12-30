@@ -190,6 +190,12 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
             RefreshLiveInputAvailability();
         };
 
+        Gallery.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(GalleryCountText));
+            OnPropertyChanged(nameof(HasGalleryItems));
+        };
+
         lock (InstancesGate)
             ActiveInstances.Add(new WeakReference<SsdvViewModel>(this));
     }
@@ -222,13 +228,22 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(StartCommand))]
     [NotifyCanExecuteChangedFor(nameof(StopCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ToggleListenCommand))]
     [NotifyPropertyChangedFor(nameof(CanEditNetworkSettings))]
     [NotifyPropertyChangedFor(nameof(CanEditUdpPort))]
     [NotifyPropertyChangedFor(nameof(CanStart))]
+    [NotifyPropertyChangedFor(nameof(CanToggleListen))]
+    [NotifyPropertyChangedFor(nameof(ListenButtonText))]
+    [NotifyPropertyChangedFor(nameof(StateBadgeText))]
     private bool _isRunning;
 
     public bool CanEditNetworkSettings => !IsRunning;
     public bool CanEditUdpPort => !IsRunning && UdpListenEnabled;
+    public bool CanToggleListen => IsRunning || CanStart;
+    public string ListenButtonText => _l.Get(IsRunning ? "Ssdv.Stop" : "Ssdv.Start");
+    public string StateBadgeText => _l.Get(IsRunning ? "Ssdv.State.Listening" : "Ssdv.State.Idle");
+    public string GalleryCountText => Gallery.Count.ToString(CultureInfo.InvariantCulture);
+    public bool HasGalleryItems => Gallery.Count > 0;
 
     [ObservableProperty]
     private string _statusText;
@@ -243,7 +258,14 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
     private double _packetProgressPercent;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InputLevelText))]
+    [NotifyPropertyChangedFor(nameof(IsInputLevelGood))]
+    [NotifyPropertyChangedFor(nameof(IsInputLevelHot))]
     private double _inputLevelPercent;
+
+    public string InputLevelText => $"{Math.Round(InputLevelPercent):0}%";
+    public bool IsInputLevelGood => InputLevelPercent >= 15 && InputLevelPercent < 90;
+    public bool IsInputLevelHot => InputLevelPercent >= 90;
 
     [ObservableProperty]
     private bool _showInputLevel;
@@ -251,7 +273,9 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasLiveInputConfigured))]
     [NotifyPropertyChangedFor(nameof(CanStart))]
+    [NotifyPropertyChangedFor(nameof(CanToggleListen))]
     [NotifyCanExecuteChangedFor(nameof(StartCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ToggleListenCommand))]
     private SsdvProfileOption _selectedProfileOption;
 
     [ObservableProperty]
@@ -270,7 +294,9 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(CanEditUdpPort))]
     [NotifyPropertyChangedFor(nameof(HasLiveInputConfigured))]
     [NotifyPropertyChangedFor(nameof(CanStart))]
+    [NotifyPropertyChangedFor(nameof(CanToggleListen))]
     [NotifyCanExecuteChangedFor(nameof(StartCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ToggleListenCommand))]
     private bool _udpListenEnabled;
 
     [ObservableProperty]
@@ -290,7 +316,7 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
 
     public string DisplayedCaption =>
         SelectedGalleryItem is { } item
-            ? $"{item.Caption}  —  {item.DetailSummary}"
+            ? $"{item.Caption} · {item.DetailSummary}"
             : _l.Get("Ssdv.EmptyCaption");
 
     public bool HasSelectedItem => SelectedGalleryItem is not null;
@@ -314,7 +340,9 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
         _lastCanStart = canStart;
         OnPropertyChanged(nameof(HasLiveInputConfigured));
         OnPropertyChanged(nameof(CanStart));
+        OnPropertyChanged(nameof(CanToggleListen));
         StartCommand.NotifyCanExecuteChanged();
+        ToggleListenCommand.NotifyCanExecuteChanged();
 
         if (!IsRunning && string.IsNullOrWhiteSpace(_receiver.GetStatus().LastError))
         {
@@ -420,6 +448,9 @@ public sealed partial class SsdvViewModel : ObservableObject, IDisposable
             UpdateKeepAwake();
         }
     }
+
+    [RelayCommand(CanExecute = nameof(CanToggleListen))]
+    private Task ToggleListenAsync() => IsRunning ? StopAsync() : StartAsync();
 
     [RelayCommand(CanExecute = nameof(CanStart))]
     private async Task StartAsync()

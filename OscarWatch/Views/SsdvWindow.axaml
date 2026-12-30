@@ -5,8 +5,8 @@
         x:Class="OscarWatch.Views.SsdvWindow"
         x:DataType="vm:SsdvViewModel"
         Title="{loc:Localize Key=Window.Ssdv.Title}"
-        Width="1040" Height="740"
-        MinWidth="800" MinHeight="540"
+        Width="1060" Height="740"
+        MinWidth="820" MinHeight="540"
         WindowStartupLocation="CenterOwner">
   <Window.Styles>
     <Style Selector="Border.ssdv-panel">
@@ -18,159 +18,399 @@
     </Style>
     <Style Selector="TextBlock.ssdv-label">
       <Setter Property="FontSize" Value="12" />
-      <Setter Property="Opacity" Value="0.85" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.ssdv-mono">
-      <Setter Property="FontFamily" Value="Consolas,Courier New,monospace" />
+      <Setter Property="FontFamily" Value="Consolas,Cascadia Mono,Courier New,monospace" />
       <Setter Property="FontSize" Value="12" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Border.ssdv-divider">
       <Setter Property="Width" Value="1" />
-      <Setter Property="Height" Value="24" />
-      <Setter Property="Margin" Value="6,0,12,4" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="Margin" Value="4,0,4,0" />
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
     </Style>
-    <Style Selector="ListBoxItem">
+    <Style Selector="Border.ssdv-badge">
+      <Setter Property="Background" Value="{DynamicResource ThemeInsetBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="6,1" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.ssdv-state-badge">
+      <Setter Property="Background" Value="{DynamicResource ThemeInsetBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="7,1" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.ssdv-state-badge.listening">
+      <Setter Property="Background" Value="{DynamicResource PassInProgressBadgeBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource PassInProgressBadgeBackgroundBrush}" />
+    </Style>
+    <Style Selector="Border.ssdv-state-badge TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+    </Style>
+    <Style Selector="Border.ssdv-state-badge.listening TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource PassInProgressBadgeForegroundBrush}" />
+    </Style>
+    <Style Selector="Button.ssdv-btn">
+      <Setter Property="Padding" Value="10,5" />
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.ssdv-btn.stopping">
+      <Setter Property="Background" Value="{DynamicResource PassRecordingBadgeBackgroundBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource PassRecordingBadgeForegroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource RecordingBannerBorderBrush}" />
+    </Style>
+    <Style Selector="Button.ssdv-btn.stopping:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource RecordingActionHoverBackgroundBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource PassRecordingBadgeForegroundBrush}" />
+    </Style>
+    <Style Selector="Button.ssdv-btn.stopping:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource RecordingActionPressedBackgroundBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource PassRecordingBadgeForegroundBrush}" />
+    </Style>
+    <Style Selector="ProgressBar.ssdv-level">
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+    </Style>
+    <Style Selector="ProgressBar.ssdv-level.good">
+      <Setter Property="Foreground" Value="{DynamicResource PassHighlightBrush}" />
+    </Style>
+    <Style Selector="ProgressBar.ssdv-level.hot">
+      <Setter Property="Foreground" Value="{DynamicResource PassRecordingBadgeBackgroundBrush}" />
+    </Style>
+    <Style Selector="ListBox.ssdv-gallery ListBoxItem">
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-      <Setter Property="Padding" Value="4,6" />
+      <Setter Property="Padding" Value="6" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Margin" Value="0,0,0,4" />
     </Style>
   </Window.Styles>
 
   <DockPanel Margin="10">
-    <!-- Top toolbar -->
+    <!-- 1. UNIFIED TOP TOOLBAR WITH VECTOR ICONS -->
     <Border DockPanel.Dock="Top" Classes="ssdv-panel" Padding="8" Margin="0,0,0,8">
       <DockPanel>
         <Button DockPanel.Dock="Right"
-                Content="{loc:Localize Key=Ssdv.OpenSettings}"
+                Classes="ssdv-btn"
                 Click="OnSettingsClick"
-                VerticalAlignment="Top"
-                Margin="8,0,0,0" />
-        <WrapPanel Orientation="Horizontal">
-          <Button Content="{loc:Localize Key=Ssdv.Start}"
-                  Command="{Binding StartCommand}"
-                  Classes="accent"
-                  MinWidth="80"
-                  Margin="0,0,6,4" />
-          <Button Content="{loc:Localize Key=Ssdv.Stop}"
-                  Command="{Binding StopCommand}"
-                  MinWidth="80"
-                  Margin="0,0,6,4" />
+                VerticalAlignment="Center"
+                Margin="8,0,0,0">
+          <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+            <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+              <Path Stroke="{Binding $parent[Button].Foreground}"
+                    StrokeThickness="1.5"
+                    StrokeLineCap="Round"
+                    StrokeJoin="Round"
+                    Data="M8,5.2 A2.8,2.8 0 1 1 7.99,5.2 Z M8,1.5 V3 M8,13 V14.5 M1.5,8 H3 M13,8 H14.5 M3.4,3.4 L4.5,4.5 M11.5,11.5 L12.6,12.6 M12.6,3.4 L11.5,4.5 M4.5,11.5 L3.4,12.6" />
+            </Viewbox>
+            <TextBlock Text="{loc:Localize Key=Ssdv.OpenSettings}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Classes="ssdv-btn"
+                  Classes.accent="{Binding !IsRunning}"
+                  Classes.stopping="{Binding IsRunning}"
+                  Command="{Binding ToggleListenCommand}"
+                  MinWidth="88"
+                  FontWeight="SemiBold"
+                  Margin="0,0,6,0">
+            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <Grid Width="10" Height="10" VerticalAlignment="Center">
+                <Viewbox Width="10" Height="10" IsVisible="{Binding !IsRunning}">
+                  <Path Fill="{Binding $parent[Button].Foreground}" Data="M2,1 L13,8 L2,15 Z" />
+                </Viewbox>
+                <Border Width="9" Height="9" CornerRadius="1"
+                        Background="{Binding $parent[Button].Foreground}"
+                        IsVisible="{Binding IsRunning}" />
+              </Grid>
+              <TextBlock Text="{Binding ListenButtonText}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+
           <Border Classes="ssdv-divider" />
-          <TextBlock Text="{loc:Localize Key=Ssdv.Profile}" Classes="ssdv-label" Margin="0,0,6,4" />
-          <ComboBox ItemsSource="{Binding ProfileOptions}"
-                    SelectedItem="{Binding SelectedProfileOption}"
-                    MinWidth="190"
-                    AutomationProperties.Name="{loc:Localize Key=Ssdv.Profile}"
-                    Margin="0,0,6,4" />
+
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,6,0">
+            <TextBlock Text="{loc:Localize Key=Ssdv.Profile}" Classes="ssdv-label" />
+            <ComboBox ItemsSource="{Binding ProfileOptions}"
+                      SelectedItem="{Binding SelectedProfileOption}"
+                      MinWidth="190"
+                      FontSize="12"
+                      VerticalAlignment="Center"
+                      AutomationProperties.Name="{loc:Localize Key=Ssdv.Profile}" />
+          </StackPanel>
+
           <Border Classes="ssdv-divider" />
-          <Button Content="{loc:Localize Key=Ssdv.ImportPackets}"
-                  Click="OnImportPacketsClick"
-                  Margin="0,0,6,4" />
-          <Button Content="{loc:Localize Key=Ssdv.DecodeWav}"
-                  Click="OnDecodeWavClick"
-                  Margin="0,0,6,4" />
-          <Button Content="{loc:Localize Key=Ssdv.Clear}"
-                  Command="{Binding ClearSessionCommand}"
-                  Margin="0,0,6,4" />
-          <Button Content="{loc:Localize Key=Ssdv.OpenFolder}"
+
+          <Button Classes="ssdv-btn" Click="OnImportPacketsClick" Margin="0,0,6,0">
+            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+              <Viewbox Width="12" Height="12" VerticalAlignment="Center">
+                <Path Stroke="{Binding $parent[Button].Foreground}"
+                      StrokeThickness="1.5"
+                      StrokeLineCap="Round"
+                      StrokeJoin="Round"
+                      Data="M8,2 V10 M4.5,6.5 L8,10 L11.5,6.5 M2.5,11.5 V13.5 H13.5 V11.5" />
+              </Viewbox>
+              <TextBlock Text="{loc:Localize Key=Ssdv.ImportPackets}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+
+          <Button Classes="ssdv-btn" Click="OnDecodeWavClick" Margin="0,0,6,0">
+            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+              <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+                <Path Stroke="{Binding $parent[Button].Foreground}"
+                      StrokeThickness="1.5"
+                      StrokeLineCap="Round"
+                      Data="M2,8 V8.1 M5,5 V11 M8,2.5 V13.5 M11,5.5 V10.5 M14,7.5 V8.5" />
+              </Viewbox>
+              <TextBlock Text="{loc:Localize Key=Ssdv.DecodeWav}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+
+          <Button Classes="ssdv-btn" Command="{Binding ClearSessionCommand}" Margin="0,0,6,0">
+            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+              <Viewbox Width="12" Height="12" VerticalAlignment="Center">
+                <Path Stroke="{Binding $parent[Button].Foreground}"
+                      StrokeThickness="1.5"
+                      StrokeLineCap="Round"
+                      StrokeJoin="Round"
+                      Data="M2,4 H14 M5,4 V2.5 C5,2 5.4,1.5 6,1.5 H10 C10.6,1.5 11,2 11,2.5 V4 M4,4 L4.8,13.5 C4.9,14 5.3,14.5 5.8,14.5 H10.2 C10.7,14.5 11.1,14 11.2,13.5 L12,4" />
+              </Viewbox>
+              <TextBlock Text="{loc:Localize Key=Ssdv.Clear}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+
+          <Button Classes="ssdv-btn"
                   Command="{Binding OpenPictureFolderCommand}"
-                  ToolTip.Tip="{Binding PictureFolder}"
-                  Margin="0,0,6,4" />
+                  ToolTip.Tip="{Binding PictureFolder}">
+            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+              <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+                <Path Stroke="{Binding $parent[Button].Foreground}"
+                      StrokeThickness="1.5"
+                      StrokeJoin="Round"
+                      Data="M1,3 C1,2.2 1.6,1.5 2.4,1.5 H6 L7.5,3.2 H13.6 C14.4,3.2 15,3.8 15,4.6 V12.6 C15,13.4 14.4,14 13.6,14 H2.4 C1.6,14 1,13.4 1,12.6 Z" />
+              </Viewbox>
+              <TextBlock Text="{loc:Localize Key=Ssdv.OpenFolder}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
         </WrapPanel>
       </DockPanel>
     </Border>
 
-    <!-- Bottom status strip -->
+    <!-- 2. COMPACT STATUS FOOTER -->
     <Border DockPanel.Dock="Bottom"
             BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
             BorderThickness="0,1,0,0"
-            Padding="0,8,8,2"
+            Padding="2,6,2,2"
             Margin="0,8,0,0">
-      <StackPanel Spacing="6">
-        <DockPanel LastChildFill="True">
-          <StackPanel DockPanel.Dock="Right"
-                      Orientation="Horizontal"
-                      Spacing="8"
-                      Margin="12,0,0,0"
-                      VerticalAlignment="Center"
-                      IsVisible="{Binding ShowInputLevel}">
-            <TextBlock Text="{loc:Localize Key=Ssdv.Level}" Classes="ssdv-label" />
-            <ProgressBar Minimum="0" Maximum="100"
-                         Value="{Binding InputLevelPercent}"
-                         Width="140" Height="10"
-                         VerticalAlignment="Center"
-                         AutomationProperties.Name="{loc:Localize Key=Ssdv.Level}" />
-          </StackPanel>
-          <TextBlock Text="{Binding StatusText}"
-                     FontWeight="SemiBold"
-                     TextWrapping="Wrap"
-                     VerticalAlignment="Center" />
-        </DockPanel>
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10"
-              IsVisible="{Binding PacketSummaryText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-          <TextBlock Grid.Column="0" Text="{Binding PacketSummaryText}" Classes="ssdv-mono" MinWidth="180" />
-          <ProgressBar Grid.Column="1"
-                       Minimum="0" Maximum="100"
-                       Value="{Binding PacketProgressPercent}"
-                       Height="10"
-                       VerticalAlignment="Center"
-                       AutomationProperties.Name="{loc:Localize Key=Ssdv.Progress}" />
-        </Grid>
-        <TextBlock Text="{Binding TelemetryText}"
+      <DockPanel LastChildFill="True">
+        <TextBlock DockPanel.Dock="Right"
+                   Text="{Binding TelemetryText}"
                    Classes="ssdv-mono"
+                   Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                   Margin="12,0,0,0"
+                   VerticalAlignment="Center"
                    IsVisible="{Binding TelemetryText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-      </StackPanel>
+        <TextBlock Text="{Binding StatusText}"
+                   FontSize="12"
+                   FontWeight="SemiBold"
+                   TextTrimming="CharacterEllipsis"
+                   VerticalAlignment="Center" />
+      </DockPanel>
     </Border>
 
-    <!-- Main image & session gallery -->
+    <!-- 3. MAIN IMAGE CANVAS & SESSION GALLERY -->
     <Grid ColumnDefinitions="*,320" ColumnSpacing="10">
-      <Border Grid.Column="0" Classes="ssdv-panel">
+      <!-- Left: Image Canvas Card -->
+      <Border Grid.Column="0" Classes="ssdv-panel" Padding="0" ClipToBounds="True">
         <DockPanel>
-          <TextBlock DockPanel.Dock="Top"
-                     Text="{Binding DisplayedCaption}"
-                     Classes="ssdv-label"
-                     Margin="0,0,0,8" />
-          <Viewbox Stretch="Uniform" StretchDirection="Both">
-            <Image Source="{Binding DisplayedBitmap}"
-                   RenderOptions.BitmapInterpolationMode="MediumQuality"
-                   AutomationProperties.Name="{loc:Localize Key=Ssdv.Picture}" />
-          </Viewbox>
+          <!-- Image Card Header: Caption + State Pill + Colour-Coded Audio Level -->
+          <Border DockPanel.Dock="Top"
+                  BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                  BorderThickness="0,0,0,1"
+                  Padding="10,6">
+            <DockPanel LastChildFill="True">
+              <StackPanel DockPanel.Dock="Right"
+                          Orientation="Horizontal"
+                          Spacing="8"
+                          Margin="10,0,0,0"
+                          VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal"
+                            Spacing="6"
+                            VerticalAlignment="Center"
+                            IsVisible="{Binding ShowInputLevel}">
+                  <TextBlock Text="{loc:Localize Key=Ssdv.Level}" Classes="ssdv-label" />
+                  <ProgressBar Minimum="0" Maximum="100"
+                               Value="{Binding InputLevelPercent}"
+                               Width="100" Height="8" MinHeight="8"
+                               Classes="ssdv-level"
+                               Classes.good="{Binding IsInputLevelGood}"
+                               Classes.hot="{Binding IsInputLevelHot}"
+                               VerticalAlignment="Center"
+                               AutomationProperties.Name="{loc:Localize Key=Ssdv.Level}" />
+                  <TextBlock Text="{Binding InputLevelText}"
+                             Classes="ssdv-mono"
+                             Width="34"
+                             TextAlignment="Right"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                </StackPanel>
+                <Border Classes="ssdv-state-badge" Classes.listening="{Binding IsRunning}">
+                  <TextBlock Text="{Binding StateBadgeText}"
+                             FontSize="12"
+                             FontWeight="SemiBold" />
+                </Border>
+              </StackPanel>
+
+              <TextBlock Text="{Binding DisplayedCaption}"
+                         FontSize="12"
+                         FontWeight="SemiBold"
+                         TextTrimming="CharacterEllipsis"
+                         VerticalAlignment="Center" />
+            </DockPanel>
+          </Border>
+
+          <!-- Packet Progress Strip (bottom of image card, visible when packets arrive) -->
+          <Border DockPanel.Dock="Bottom"
+                  BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                  BorderThickness="0,1,0,0"
+                  Padding="10,6"
+                  IsVisible="{Binding PacketSummaryText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+              <TextBlock Grid.Column="0" Text="{Binding PacketSummaryText}" Classes="ssdv-mono" />
+              <ProgressBar Grid.Column="1"
+                           Minimum="0" Maximum="100"
+                           Value="{Binding PacketProgressPercent}"
+                           Height="8" MinHeight="8"
+                           VerticalAlignment="Center"
+                           AutomationProperties.Name="{loc:Localize Key=Ssdv.Progress}" />
+            </Grid>
+          </Border>
+
+          <!-- Image Viewport + Calm Empty State -->
+          <Border Background="{DynamicResource ThemeInsetBackgroundBrush}" Padding="10">
+            <Grid>
+              <Viewbox Stretch="Uniform" StretchDirection="Both" IsVisible="{Binding HasSelectedItem}">
+                <Image Source="{Binding DisplayedBitmap}"
+                       RenderOptions.BitmapInterpolationMode="MediumQuality"
+                       AutomationProperties.Name="{loc:Localize Key=Ssdv.Picture}" />
+              </Viewbox>
+
+              <StackPanel IsVisible="{Binding !HasSelectedItem}"
+                          IsHitTestVisible="False"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center"
+                          Spacing="8"
+                          Margin="24"
+                          MaxWidth="420">
+                <Viewbox Width="34" Height="34" HorizontalAlignment="Center" Opacity="0.45">
+                  <Path Stroke="{DynamicResource ThemeSecondaryForegroundBrush}"
+                        StrokeThickness="1.3"
+                        StrokeLineCap="Round"
+                        StrokeJoin="Round"
+                        Data="M2,3.5 C2,2.7 2.7,2 3.5,2 H12.5 C13.3,2 14,2.7 14,3.5 V12.5 C14,13.3 13.3,14 12.5,14 H3.5 C2.7,14 2,13.3 2,12.5 Z M5.5,6.2 A1.2,1.2 0 1 1 5.49,6.2 Z M2.5,11.5 L6,8 L8.8,10.8 L10.8,8.8 L13.5,11.5" />
+                </Viewbox>
+                <TextBlock Text="{Binding DisplayedCaption}"
+                           FontSize="14"
+                           FontWeight="SemiBold"
+                           TextAlignment="Center"
+                           Foreground="{DynamicResource ThemeForegroundBrush}" />
+                <TextBlock Text="{loc:Localize Key=Ssdv.Empty.Body}"
+                           FontSize="12"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+              </StackPanel>
+            </Grid>
+          </Border>
         </DockPanel>
       </Border>
 
-      <Border Grid.Column="1" Classes="ssdv-panel">
+      <!-- Right: Decoded Images Gallery Card -->
+      <Border Grid.Column="1" Classes="ssdv-panel" Padding="0" ClipToBounds="True">
         <DockPanel>
-          <TextBlock DockPanel.Dock="Top"
-                     Text="{loc:Localize Key=Ssdv.Gallery}"
-                     FontWeight="SemiBold"
-                     Margin="0,0,0,8" />
-          <Button DockPanel.Dock="Bottom"
-                  Content="{loc:Localize Key=Ssdv.SaveImage}"
-                  Command="{Binding SaveSelectedImageCommand}"
-                  HorizontalAlignment="Stretch"
-                  HorizontalContentAlignment="Center"
-                  Margin="0,8,0,0" />
-          <ListBox ItemsSource="{Binding Gallery}"
-                   SelectedItem="{Binding SelectedGalleryItem}"
-                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                   AutomationProperties.Name="{loc:Localize Key=Ssdv.Gallery}">
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="vm:SsdvGalleryItem">
-                <StackPanel Spacing="4" HorizontalAlignment="Stretch">
-                  <Image Source="{Binding Bitmap}"
-                         Stretch="Uniform"
-                         MaxHeight="150"
-                         HorizontalAlignment="Stretch"
-                         AutomationProperties.Name="{Binding Caption}" />
-                  <TextBlock Text="{Binding Caption}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
-                  <TextBlock Text="{Binding DetailSummary}" FontSize="11" Opacity="0.75" TextWrapping="Wrap" />
-                </StackPanel>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
+          <Border DockPanel.Dock="Top"
+                  BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                  BorderThickness="0,0,0,1"
+                  Padding="10,6">
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <TextBlock Text="{loc:Localize Key=Ssdv.Gallery}"
+                         FontSize="13"
+                         FontWeight="SemiBold"
+                         VerticalAlignment="Center" />
+              <Border Classes="ssdv-badge">
+                <TextBlock Text="{Binding GalleryCountText}"
+                           Classes="ssdv-mono"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+              </Border>
+            </StackPanel>
+          </Border>
+
+          <Border DockPanel.Dock="Bottom"
+                  BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                  BorderThickness="0,1,0,0"
+                  Padding="10,8">
+            <Button Classes="ssdv-btn"
+                    Command="{Binding SaveSelectedImageCommand}"
+                    HorizontalAlignment="Stretch">
+              <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Viewbox Width="12" Height="12" VerticalAlignment="Center">
+                  <Path Stroke="{Binding $parent[Button].Foreground}"
+                        StrokeThickness="1.5"
+                        StrokeLineCap="Round"
+                        StrokeJoin="Round"
+                        Data="M2.5,2 H11.5 L14,4.5 V13.5 C14,14 13.6,14.5 13,14.5 H3 C2.4,14.5 2,14 2,13.5 V2.5 C2,2.2 2.2,2 2.5,2 Z M5,2 V6 H10.5 V2 M4.5,14.5 V9.5 H11.5 V14.5" />
+                </Viewbox>
+                <TextBlock Text="{loc:Localize Key=Ssdv.SaveImage}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </Border>
+
+          <Grid Margin="6">
+            <ListBox Classes="ssdv-gallery"
+                     ItemsSource="{Binding Gallery}"
+                     SelectedItem="{Binding SelectedGalleryItem}"
+                     Background="Transparent"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     AutomationProperties.Name="{loc:Localize Key=Ssdv.Gallery}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:SsdvGalleryItem">
+                  <StackPanel Spacing="4" HorizontalAlignment="Stretch">
+                    <Image Source="{Binding Bitmap}"
+                           Stretch="Uniform"
+                           MaxHeight="150"
+                           HorizontalAlignment="Stretch"
+                           AutomationProperties.Name="{Binding Caption}" />
+                    <TextBlock Text="{Binding Caption}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding DetailSummary}"
+                               FontSize="12"
+                               Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                               TextWrapping="Wrap" />
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+
+            <TextBlock Text="{loc:Localize Key=Ssdv.Gallery.Empty}"
+                       IsVisible="{Binding !HasGalleryItems}"
+                       IsHitTestVisible="False"
+                       FontSize="12"
+                       TextAlignment="Center"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       Margin="16" />
+          </Grid>
         </DockPanel>
       </Border>
     </Grid>

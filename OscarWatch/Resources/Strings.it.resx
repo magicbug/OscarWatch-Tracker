@@ -9900,4 +9900,16 @@ Ultima versione: {1} ({2})</value>
   <data name="Cw.Waterfall.ResizeGrip" xml:space="preserve">
     <value>Trascina per ridimensionare il waterfall</value>
   </data>
+  <data name="Ssdv.State.Listening" xml:space="preserve">
+    <value>In ascolto</value>
+  </data>
+  <data name="Ssdv.State.Idle" xml:space="preserve">
+    <value>Inattivo</value>
+  </data>
+  <data name="Ssdv.Empty.Body" xml:space="preserve">
+    <value>Premi Avvia per ricevere pacchetti SSDV dal vivo, oppure usa Importa .ssdv o Decodifica WAV per analizzare un passaggio registrato.</value>
+  </data>
+  <data name="Ssdv.Gallery.Empty" xml:space="preserve">
+    <value>Le immagini decodificate appariranno qui mano a mano che arrivano i pacchetti.</value>
+  </data>
 </root>

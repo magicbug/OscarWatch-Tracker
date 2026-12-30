@@ -9900,4 +9900,16 @@ Mais recente: {1} ({2})</value>
   <data name="Cw.Waterfall.ResizeGrip" xml:space="preserve">
     <value>Arraste para redimensionar a cascata</value>
   </data>
+  <data name="Ssdv.State.Listening" xml:space="preserve">
+    <value>Ouvindo</value>
+  </data>
+  <data name="Ssdv.State.Idle" xml:space="preserve">
+    <value>Inativo</value>
+  </data>
+  <data name="Ssdv.Empty.Body" xml:space="preserve">
+    <value>Pressione Iniciar para receber pacotes SSDV ao vivo, ou use Importar .ssdv ou Decodificar WAV para inspecionar uma passagem gravada.</value>
+  </data>
+  <data name="Ssdv.Gallery.Empty" xml:space="preserve">
+    <value>As imagens decodificadas aparecem aqui conforme os pacotes chegam.</value>
+  </data>
 </root>

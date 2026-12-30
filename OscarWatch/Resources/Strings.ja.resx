@@ -9900,4 +9900,16 @@ LOS: {2} UTC
   <data name="Cw.Waterfall.ResizeGrip" xml:space="preserve">
     <value>ドラッグしてウォーターフォールの高さを変更</value>
   </data>
+  <data name="Ssdv.State.Listening" xml:space="preserve">
+    <value>受信中</value>
+  </data>
+  <data name="Ssdv.State.Idle" xml:space="preserve">
+    <value>待機中</value>
+  </data>
+  <data name="Ssdv.Empty.Body" xml:space="preserve">
+    <value>「開始」を押して SSDV パケットを受信するか、.ssdv インポートや WAV デコードで保存済みのパスを解析できます。</value>
+  </data>
+  <data name="Ssdv.Gallery.Empty" xml:space="preserve">
+    <value>パケットを受信するとデコードされた画像がここに表示されます。</value>
+  </data>
 </root>

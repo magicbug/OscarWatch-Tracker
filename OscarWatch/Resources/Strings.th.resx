@@ -9900,4 +9900,16 @@ LOS: {2}
   <data name="Cw.Waterfall.ResizeGrip" xml:space="preserve">
     <value>ลากเพื่อปรับความสูงของวอเตอร์ฟอล</value>
   </data>
+  <data name="Ssdv.State.Listening" xml:space="preserve">
+    <value>กำลังรับฟัง</value>
+  </data>
+  <data name="Ssdv.State.Idle" xml:space="preserve">
+    <value>พร้อมใช้งาน</value>
+  </data>
+  <data name="Ssdv.Empty.Body" xml:space="preserve">
+    <value>กดเริ่มเพื่อรับแพ็กเก็ต SSDV สด หรือใช้ นำเข้า .ssdv หรือ ถอดรหัส WAV เพื่อตรวจสอบรอบผ่านที่บันทึกไว้</value>
+  </data>
+  <data name="Ssdv.Gallery.Empty" xml:space="preserve">
+    <value>ภาพที่ถอดรหัสแล้วจะปรากฏที่นี่เมื่อมีแพ็กเก็ตเข้ามา</value>
+  </data>
 </root>

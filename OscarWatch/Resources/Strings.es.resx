@@ -9900,4 +9900,16 @@ Está utilizando la versión {0}.
   <data name="Cw.Waterfall.ResizeGrip" xml:space="preserve">
     <value>Arrastra para cambiar la altura de la cascada</value>
   </data>
+  <data name="Ssdv.State.Listening" xml:space="preserve">
+    <value>Escuchando</value>
+  </data>
+  <data name="Ssdv.State.Idle" xml:space="preserve">
+    <value>En espera</value>
+  </data>
+  <data name="Ssdv.Empty.Body" xml:space="preserve">
+    <value>Pulsa Iniciar para escuchar paquetes SSDV en directo, o usa Importar .ssdv o Decodificar WAV para analizar un paso grabado.</value>
+  </data>
+  <data name="Ssdv.Gallery.Empty" xml:space="preserve">
+    <value>Las imágenes decodificadas aparecerán aquí a medida que lleguen paquetes.</value>
+  </data>
 </root>

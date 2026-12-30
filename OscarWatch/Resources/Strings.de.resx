@@ -9900,4 +9900,16 @@ Aktuell: {1} ({2})</value>
   <data name="Cw.Waterfall.ResizeGrip" xml:space="preserve">
     <value>Ziehen, um die Wasserfallhöhe anzupassen</value>
   </data>
+  <data name="Ssdv.State.Listening" xml:space="preserve">
+    <value>Empfang aktiv</value>
+  </data>
+  <data name="Ssdv.State.Idle" xml:space="preserve">
+    <value>Bereit</value>
+  </data>
+  <data name="Ssdv.Empty.Body" xml:space="preserve">
+    <value>Drücke Start für Live-SSDV-Pakete oder nutze .ssdv importieren bzw. WAV dekodieren für eine gespeicherte Aufnahme.</value>
+  </data>
+  <data name="Ssdv.Gallery.Empty" xml:space="preserve">
+    <value>Dekodierte Bilder erscheinen hier, sobald Pakete eintreffen.</value>
+  </data>
 </root>

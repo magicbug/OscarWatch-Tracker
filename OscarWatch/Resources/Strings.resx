@@ -9900,4 +9900,16 @@ Latest: {1} ({2})</value>
   <data name="Cw.Waterfall.ResizeGrip" xml:space="preserve">
     <value>Drag to resize the waterfall</value>
   </data>
+  <data name="Ssdv.State.Listening" xml:space="preserve">
+    <value>Listening</value>
+  </data>
+  <data name="Ssdv.State.Idle" xml:space="preserve">
+    <value>Idle</value>
+  </data>
+  <data name="Ssdv.Empty.Body" xml:space="preserve">
+    <value>Press Start to listen for live SSDV packets, or use Import .ssdv or Decode WAV to inspect a captured pass.</value>
+  </data>
+  <data name="Ssdv.Gallery.Empty" xml:space="preserve">
+    <value>Decoded images appear here as packets arrive.</value>
+  </data>
 </root>
