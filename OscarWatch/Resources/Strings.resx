@@ -9816,4 +9816,58 @@ Latest: {1} ({2})</value>
   <data name="Terminal.InputLevel.Tip" xml:space="preserve">
     <value>Built-in modem audio input level. Aim for 30% to 75% without clipping.</value>
   </data>
+  <data name="RecordingPlayer.OpenFolder" xml:space="preserve">
+    <value>Folder</value>
+  </data>
+  <data name="RecordingPlayer.OpenFolder.Tip" xml:space="preserve">
+    <value>Open the recordings folder</value>
+  </data>
+  <data name="RecordingPlayer.SearchWatermark" xml:space="preserve">
+    <value>Search recordings…</value>
+  </data>
+  <data name="RecordingPlayer.ShowFile" xml:space="preserve">
+    <value>Show file</value>
+  </data>
+  <data name="RecordingPlayer.ShowFile.Tip" xml:space="preserve">
+    <value>Reveal the selected recording file in your file manager</value>
+  </data>
+  <data name="RecordingPlayer.QsoCount.One" xml:space="preserve">
+    <value>1 QSO</value>
+  </data>
+  <data name="RecordingPlayer.QsoCount.Many" xml:space="preserve">
+    <value>{0} QSOs</value>
+  </data>
+  <data name="RecordingPlayer.Play" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="RecordingPlayer.Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="RecordingPlayer.SeekPrevMarker" xml:space="preserve">
+    <value>Jump to previous marker (or start)</value>
+  </data>
+  <data name="RecordingPlayer.SeekNextMarker" xml:space="preserve">
+    <value>Jump to next marker (or end)</value>
+  </data>
+  <data name="RecordingPlayer.Markers.FilterAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="RecordingPlayer.Markers.FilterQso" xml:space="preserve">
+    <value>QSOs only</value>
+  </data>
+  <data name="RecordingPlayer.Markers.Empty" xml:space="preserve">
+    <value>No markers for this recording.</value>
+  </data>
+  <data name="RecordingPlayer.Legend.AosLos" xml:space="preserve">
+    <value>AOS / LOS</value>
+  </data>
+  <data name="RecordingPlayer.Legend.Qso" xml:space="preserve">
+    <value>QSO logged</value>
+  </data>
+  <data name="RecordingPlayer.Waveform.ScrubHint" xml:space="preserve">
+    <value>Click waveform to scrub</value>
+  </data>
+  <data name="RecordingPlayer.Waveform.HoverTime" xml:space="preserve">
+    <value>Cursor: {0}</value>
+  </data>
 </root>

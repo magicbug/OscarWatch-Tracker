@@ -9816,4 +9816,58 @@
   <data name="Terminal.InputLevel.Tip" xml:space="preserve">
     <value>内置调制解调器音频输入电平。建议保持在 30% 至 75% 且不削波。</value>
   </data>
+  <data name="RecordingPlayer.OpenFolder" xml:space="preserve">
+    <value>文件夹</value>
+  </data>
+  <data name="RecordingPlayer.OpenFolder.Tip" xml:space="preserve">
+    <value>打开录音文件夹</value>
+  </data>
+  <data name="RecordingPlayer.SearchWatermark" xml:space="preserve">
+    <value>搜索录音…</value>
+  </data>
+  <data name="RecordingPlayer.ShowFile" xml:space="preserve">
+    <value>显示文件</value>
+  </data>
+  <data name="RecordingPlayer.ShowFile.Tip" xml:space="preserve">
+    <value>在文件管理器中显示所选录音文件</value>
+  </data>
+  <data name="RecordingPlayer.QsoCount.One" xml:space="preserve">
+    <value>1 QSO</value>
+  </data>
+  <data name="RecordingPlayer.QsoCount.Many" xml:space="preserve">
+    <value>{0} QSO</value>
+  </data>
+  <data name="RecordingPlayer.Play" xml:space="preserve">
+    <value>播放</value>
+  </data>
+  <data name="RecordingPlayer.Pause" xml:space="preserve">
+    <value>暂停</value>
+  </data>
+  <data name="RecordingPlayer.SeekPrevMarker" xml:space="preserve">
+    <value>跳转到上一个标记 (或开头)</value>
+  </data>
+  <data name="RecordingPlayer.SeekNextMarker" xml:space="preserve">
+    <value>跳转到下一个标记 (或结尾)</value>
+  </data>
+  <data name="RecordingPlayer.Markers.FilterAll" xml:space="preserve">
+    <value>全部</value>
+  </data>
+  <data name="RecordingPlayer.Markers.FilterQso" xml:space="preserve">
+    <value>仅 QSO</value>
+  </data>
+  <data name="RecordingPlayer.Markers.Empty" xml:space="preserve">
+    <value>此录音没有标记。</value>
+  </data>
+  <data name="RecordingPlayer.Legend.AosLos" xml:space="preserve">
+    <value>AOS / LOS</value>
+  </data>
+  <data name="RecordingPlayer.Legend.Qso" xml:space="preserve">
+    <value>已记录 QSO</value>
+  </data>
+  <data name="RecordingPlayer.Waveform.ScrubHint" xml:space="preserve">
+    <value>点击波形跳转播放位置</value>
+  </data>
+  <data name="RecordingPlayer.Waveform.HoverTime" xml:space="preserve">
+    <value>光标: {0}</value>
+  </data>
 </root>

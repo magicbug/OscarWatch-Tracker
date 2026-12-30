@@ -9816,4 +9816,58 @@ LOS: {2} UTC
   <data name="Terminal.InputLevel.Tip" xml:space="preserve">
     <value>内蔵モデムの音声入力レベル。クリップしない 30%〜75% を目安にしてください。</value>
   </data>
+  <data name="RecordingPlayer.OpenFolder" xml:space="preserve">
+    <value>フォルダー</value>
+  </data>
+  <data name="RecordingPlayer.OpenFolder.Tip" xml:space="preserve">
+    <value>録音フォルダーを開く</value>
+  </data>
+  <data name="RecordingPlayer.SearchWatermark" xml:space="preserve">
+    <value>録音を検索…</value>
+  </data>
+  <data name="RecordingPlayer.ShowFile" xml:space="preserve">
+    <value>ファイルを表示</value>
+  </data>
+  <data name="RecordingPlayer.ShowFile.Tip" xml:space="preserve">
+    <value>選択した録音ファイルをファイルマネージャーで表示します</value>
+  </data>
+  <data name="RecordingPlayer.QsoCount.One" xml:space="preserve">
+    <value>1 QSO</value>
+  </data>
+  <data name="RecordingPlayer.QsoCount.Many" xml:space="preserve">
+    <value>{0} QSO</value>
+  </data>
+  <data name="RecordingPlayer.Play" xml:space="preserve">
+    <value>再生</value>
+  </data>
+  <data name="RecordingPlayer.Pause" xml:space="preserve">
+    <value>一時停止</value>
+  </data>
+  <data name="RecordingPlayer.SeekPrevMarker" xml:space="preserve">
+    <value>前のマーカー (または先頭) へ移動</value>
+  </data>
+  <data name="RecordingPlayer.SeekNextMarker" xml:space="preserve">
+    <value>次のマーカー (または末尾) へ移動</value>
+  </data>
+  <data name="RecordingPlayer.Markers.FilterAll" xml:space="preserve">
+    <value>すべて</value>
+  </data>
+  <data name="RecordingPlayer.Markers.FilterQso" xml:space="preserve">
+    <value>QSO のみ</value>
+  </data>
+  <data name="RecordingPlayer.Markers.Empty" xml:space="preserve">
+    <value>この録音にはマーカーがありません。</value>
+  </data>
+  <data name="RecordingPlayer.Legend.AosLos" xml:space="preserve">
+    <value>AOS / LOS</value>
+  </data>
+  <data name="RecordingPlayer.Legend.Qso" xml:space="preserve">
+    <value>記録済み QSO</value>
+  </data>
+  <data name="RecordingPlayer.Waveform.ScrubHint" xml:space="preserve">
+    <value>波形をクリックして再生位置を移動</value>
+  </data>
+  <data name="RecordingPlayer.Waveform.HoverTime" xml:space="preserve">
+    <value>カーソル: {0}</value>
+  </data>
 </root>

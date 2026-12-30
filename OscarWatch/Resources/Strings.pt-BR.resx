@@ -9816,4 +9816,58 @@ Mais recente: {1} ({2})</value>
   <data name="Terminal.InputLevel.Tip" xml:space="preserve">
     <value>Nível de entrada de áudio do modem integrado. Busque entre 30% e 75% sem distorção.</value>
   </data>
+  <data name="RecordingPlayer.OpenFolder" xml:space="preserve">
+    <value>Pasta</value>
+  </data>
+  <data name="RecordingPlayer.OpenFolder.Tip" xml:space="preserve">
+    <value>Abrir a pasta de gravações</value>
+  </data>
+  <data name="RecordingPlayer.SearchWatermark" xml:space="preserve">
+    <value>Pesquisar gravações…</value>
+  </data>
+  <data name="RecordingPlayer.ShowFile" xml:space="preserve">
+    <value>Mostrar arquivo</value>
+  </data>
+  <data name="RecordingPlayer.ShowFile.Tip" xml:space="preserve">
+    <value>Mostrar o arquivo de gravação selecionado no gerenciador de arquivos</value>
+  </data>
+  <data name="RecordingPlayer.QsoCount.One" xml:space="preserve">
+    <value>1 QSO</value>
+  </data>
+  <data name="RecordingPlayer.QsoCount.Many" xml:space="preserve">
+    <value>{0} QSOs</value>
+  </data>
+  <data name="RecordingPlayer.Play" xml:space="preserve">
+    <value>Reproduzir</value>
+  </data>
+  <data name="RecordingPlayer.Pause" xml:space="preserve">
+    <value>Pausar</value>
+  </data>
+  <data name="RecordingPlayer.SeekPrevMarker" xml:space="preserve">
+    <value>Ir para o marcador anterior (ou início)</value>
+  </data>
+  <data name="RecordingPlayer.SeekNextMarker" xml:space="preserve">
+    <value>Ir para o próximo marcador (ou fim)</value>
+  </data>
+  <data name="RecordingPlayer.Markers.FilterAll" xml:space="preserve">
+    <value>Todos</value>
+  </data>
+  <data name="RecordingPlayer.Markers.FilterQso" xml:space="preserve">
+    <value>Apenas QSOs</value>
+  </data>
+  <data name="RecordingPlayer.Markers.Empty" xml:space="preserve">
+    <value>Nenhum marcador para esta gravação.</value>
+  </data>
+  <data name="RecordingPlayer.Legend.AosLos" xml:space="preserve">
+    <value>AOS / LOS</value>
+  </data>
+  <data name="RecordingPlayer.Legend.Qso" xml:space="preserve">
+    <value>QSO registrado</value>
+  </data>
+  <data name="RecordingPlayer.Waveform.ScrubHint" xml:space="preserve">
+    <value>Clique na forma de onda para avançar ou voltar</value>
+  </data>
+  <data name="RecordingPlayer.Waveform.HoverTime" xml:space="preserve">
+    <value>Cursor: {0}</value>
+  </data>
 </root>

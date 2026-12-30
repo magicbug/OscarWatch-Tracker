@@ -9816,4 +9816,58 @@ LOS: {2}
   <data name="Terminal.InputLevel.Tip" xml:space="preserve">
     <value>ระดับสัญญาณเสียงเข้าของโมเด็มในตัว ควรอยู่ระหว่าง 30% ถึง 75% โดยไม่เกิดการตัดยอด</value>
   </data>
+  <data name="RecordingPlayer.OpenFolder" xml:space="preserve">
+    <value>โฟลเดอร์</value>
+  </data>
+  <data name="RecordingPlayer.OpenFolder.Tip" xml:space="preserve">
+    <value>เปิดโฟลเดอร์ไฟล์บันทึกเสียง</value>
+  </data>
+  <data name="RecordingPlayer.SearchWatermark" xml:space="preserve">
+    <value>ค้นหาไฟล์บันทึก…</value>
+  </data>
+  <data name="RecordingPlayer.ShowFile" xml:space="preserve">
+    <value>แสดงไฟล์</value>
+  </data>
+  <data name="RecordingPlayer.ShowFile.Tip" xml:space="preserve">
+    <value>แสดงไฟล์บันทึกเสียงที่เลือกในตัวจัดการไฟล์</value>
+  </data>
+  <data name="RecordingPlayer.QsoCount.One" xml:space="preserve">
+    <value>1 QSO</value>
+  </data>
+  <data name="RecordingPlayer.QsoCount.Many" xml:space="preserve">
+    <value>{0} QSO</value>
+  </data>
+  <data name="RecordingPlayer.Play" xml:space="preserve">
+    <value>เล่น</value>
+  </data>
+  <data name="RecordingPlayer.Pause" xml:space="preserve">
+    <value>หยุดชั่วคราว</value>
+  </data>
+  <data name="RecordingPlayer.SeekPrevMarker" xml:space="preserve">
+    <value>ข้ามไปยังเครื่องหมายก่อนหน้า (หรือจุดเริ่มต้น)</value>
+  </data>
+  <data name="RecordingPlayer.SeekNextMarker" xml:space="preserve">
+    <value>ข้ามไปยังเครื่องหมายถัดไป (หรือจุดสิ้นสุด)</value>
+  </data>
+  <data name="RecordingPlayer.Markers.FilterAll" xml:space="preserve">
+    <value>ทั้งหมด</value>
+  </data>
+  <data name="RecordingPlayer.Markers.FilterQso" xml:space="preserve">
+    <value>เฉพาะ QSO</value>
+  </data>
+  <data name="RecordingPlayer.Markers.Empty" xml:space="preserve">
+    <value>ไม่มีเครื่องหมายสำหรับไฟล์บันทึกนี้</value>
+  </data>
+  <data name="RecordingPlayer.Legend.AosLos" xml:space="preserve">
+    <value>AOS / LOS</value>
+  </data>
+  <data name="RecordingPlayer.Legend.Qso" xml:space="preserve">
+    <value>บันทึก QSO แล้ว</value>
+  </data>
+  <data name="RecordingPlayer.Waveform.ScrubHint" xml:space="preserve">
+    <value>คลิกที่รูปคลื่นเพื่อเลื่อนตำแหน่ง</value>
+  </data>
+  <data name="RecordingPlayer.Waveform.HoverTime" xml:space="preserve">
+    <value>เคอร์เซอร์: {0}</value>
+  </data>
 </root>

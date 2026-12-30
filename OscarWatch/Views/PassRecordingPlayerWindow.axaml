@@ -6,202 +6,552 @@
         x:Class="OscarWatch.Views.PassRecordingPlayerWindow"
         x:DataType="vm:PassRecordingPlayerViewModel"
         Title="{loc:Localize Key=Window.RecordingPlayer.Title}"
-        Width="1100"
+        Width="1120"
         Height="680"
-        MinWidth="900"
-        MinHeight="520"
+        MinWidth="920"
+        MinHeight="540"
         WindowStartupLocation="CenterOwner">
-  <DockPanel Margin="12">
-    <Grid DockPanel.Dock="Top"
-          ColumnDefinitions="Auto,*,Auto"
-          Margin="0,0,0,10">
-      <TextBlock Grid.Column="0"
-                 Text="{loc:Localize Key=RecordingPlayer.Header}"
-                 FontSize="20"
-                 FontWeight="SemiBold"
-                 VerticalAlignment="Center" />
-      <Button Grid.Column="2"
-              Content="{loc:Localize Key=RecordingPlayer.Help}"
-              Command="{Binding OpenHelpCommand}"
-              MinWidth="72"
-              ToolTip.Tip="{loc:Localize Key=RecordingPlayer.Help.Tip}" />
-    </Grid>
+  <Window.Styles>
+    <Style Selector="Border.ae-card">
+      <Setter Property="Background" Value="{DynamicResource ThemeSubtlePanelBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="Button.ae-icon-btn">
+      <Setter Property="Padding" Value="8,5" />
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.ae-transport">
+      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="MinWidth" Value="42" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, Courier New, monospace" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.ae-play">
+      <Setter Property="MinHeight" Value="34" />
+      <Setter Property="MinWidth" Value="86" />
+      <Setter Property="Padding" Value="14,0" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.ae-chip">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Padding" Value="8,2" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.ae-chip.active">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemAccentColor}" />
+      <Setter Property="BorderThickness" Value="1.5" />
+    </Style>
+    <Style Selector="Border.ae-badge">
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="6,1" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Background" Value="{DynamicResource ThemeInsetBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.ae-marker-pill">
+      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="Padding" Value="6,1" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Background" Value="{DynamicResource PassInProgressBadgeBackgroundBrush}" />
+    </Style>
+    <Style Selector="Border.ae-marker-pill.qso">
+      <Setter Property="Background" Value="{DynamicResource PassRecordingBadgeBackgroundBrush}" />
+    </Style>
+    <Style Selector="Border.ae-marker-pill.tx">
+      <Setter Property="Background" Value="#7C3AED" />
+    </Style>
+    <Style Selector="ListBox.ae-list ListBoxItem">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="8,6" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Margin" Value="0,1" />
+    </Style>
+  </Window.Styles>
 
-    <Grid ColumnDefinitions="280,*" ColumnSpacing="12">
-      <Border Grid.Column="0"
-              BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-              BorderThickness="1"
-              CornerRadius="8"
-              Padding="8">
-        <DockPanel>
-          <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
-            <DockPanel>
+  <Grid Margin="12" ColumnDefinitions="296,*" ColumnSpacing="12">
+    <!-- LEFT COLUMN: RECORDINGS LIBRARY -->
+    <Border Grid.Column="0" Classes="ae-card" Padding="10">
+      <DockPanel>
+        <!-- Library Header + Compact Filters + Search -->
+        <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
               <TextBlock Text="{loc:Localize Key=RecordingPlayer.Library}"
+                         FontSize="14"
                          FontWeight="SemiBold"
                          VerticalAlignment="Center" />
-              <Button DockPanel.Dock="Right"
-                      Content="{loc:Localize Key=RecordingPlayer.Refresh}"
-                      Command="{Binding RefreshLibraryCommand}"
-                      MinWidth="80" />
-            </DockPanel>
-            <StackPanel Spacing="4">
-              <TextBlock Text="{loc:Localize Key=RecordingPlayer.Filter.Satellite}"
-                         FontSize="12"
-                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-              <ComboBox ItemsSource="{Binding SatelliteFilterOptions}"
-                        SelectedItem="{Binding SelectedSatelliteFilter}"
-                        HorizontalAlignment="Stretch"
-                        AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.Filter.Satellite}" />
-              <TextBlock Text="{loc:Localize Key=RecordingPlayer.Filter.Day}"
-                         FontSize="12"
-                         Margin="0,4,0,0"
-                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-              <ComboBox ItemsSource="{Binding DayFilterOptions}"
-                        SelectedItem="{Binding SelectedDayFilter}"
-                        HorizontalAlignment="Stretch"
-                        AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.Filter.Day}" />
+              <Border Classes="ae-badge">
+                <TextBlock Text="{Binding RecordingCountText}"
+                           FontSize="12"
+                           FontFamily="Consolas, Cascadia Mono, Courier New, monospace"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+              </Border>
             </StackPanel>
-          </StackPanel>
-          <ListBox ItemsSource="{Binding Recordings}"
+
+            <Button Grid.Column="1"
+                    Classes="ae-icon-btn"
+                    Command="{Binding OpenRecordingsFolderCommand}"
+                    ToolTip.Tip="{loc:Localize Key=RecordingPlayer.OpenFolder.Tip}"
+                    AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.OpenFolder}">
+              <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+                  <Path Stroke="{Binding $parent[Button].Foreground}"
+                        StrokeThickness="1.5"
+                        StrokeJoin="Round"
+                        Data="M1,3 C1,2.2 1.6,1.5 2.4,1.5 H6 L7.5,3.2 H13.6 C14.4,3.2 15,3.8 15,4.6 V12.6 C15,13.4 14.4,14 13.6,14 H2.4 C1.6,14 1,13.4 1,12.6 Z" />
+                </Viewbox>
+                <TextBlock Text="{loc:Localize Key=RecordingPlayer.OpenFolder}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+
+            <Button Grid.Column="2"
+                    Classes="ae-icon-btn"
+                    Command="{Binding RefreshLibraryCommand}"
+                    ToolTip.Tip="{loc:Localize Key=RecordingPlayer.Refresh}"
+                    AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.Refresh}">
+              <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+                <Path Stroke="{Binding $parent[Button].Foreground}"
+                      StrokeThickness="1.6"
+                      StrokeLineCap="Round"
+                      StrokeJoin="Round"
+                      Data="M13.5,8 A5.5,5.5 0 1 1 12.1,4.3 M12.5,1.8 V4.6 H9.7" />
+              </Viewbox>
+            </Button>
+          </Grid>
+
+          <!-- Compact 2-Column Satellite / Day Filter Row -->
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+            <ComboBox Grid.Column="0"
+                      ItemsSource="{Binding SatelliteFilterOptions}"
+                      SelectedItem="{Binding SelectedSatelliteFilter}"
+                      HorizontalAlignment="Stretch"
+                      FontSize="12"
+                      ToolTip.Tip="{loc:Localize Key=RecordingPlayer.Filter.Satellite}"
+                      AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.Filter.Satellite}" />
+            <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding DayFilterOptions}"
+                      SelectedItem="{Binding SelectedDayFilter}"
+                      HorizontalAlignment="Stretch"
+                      FontSize="12"
+                      ToolTip.Tip="{loc:Localize Key=RecordingPlayer.Filter.Day}"
+                      AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.Filter.Day}" />
+          </Grid>
+
+          <!-- Quick Search Box -->
+          <TextBox x:Name="SearchBox"
+                   Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                   Watermark="{loc:Localize Key=RecordingPlayer.SearchWatermark}"
+                   FontSize="12"
+                   AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.SearchWatermark}" />
+        </StackPanel>
+
+        <!-- Library List -->
+        <Grid>
+          <ListBox Classes="ae-list"
+                   ItemsSource="{Binding Recordings}"
                    SelectedItem="{Binding SelectedRecording}"
+                   Background="Transparent"
                    AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.Library}">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:PassRecordingPlayerListItem">
-                <StackPanel Spacing="2" Margin="0,4">
-                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
-                  <TextBlock Text="{Binding Subtitle}"
+                <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="6" RowSpacing="2">
+                  <TextBlock Grid.Row="0" Grid.Column="0"
+                             Text="{Binding Title}"
+                             FontSize="13"
+                             FontWeight="SemiBold"
+                             TextTrimming="CharacterEllipsis"
+                             VerticalAlignment="Center" />
+                  <Border Grid.Row="0" Grid.Column="1" Classes="ae-badge">
+                    <TextBlock Text="{Binding FormatBadge}"
+                               FontSize="11"
+                               FontWeight="SemiBold"
+                               FontFamily="Consolas, Cascadia Mono, Courier New, monospace"
+                               Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                  </Border>
+                  <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
+                             Text="{Binding TimestampText}"
                              Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
                              FontSize="12"
-                             TextWrapping="Wrap" />
-                </StackPanel>
+                             TextTrimming="CharacterEllipsis" />
+                </Grid>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-        </DockPanel>
-      </Border>
-
-      <DockPanel Grid.Column="1">
-        <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,8">
-          <TextBlock Text="{Binding HeaderTitle}"
-                     FontSize="16"
-                     FontWeight="SemiBold"
-                     TextWrapping="Wrap" />
-          <TextBlock Text="{Binding HeaderSubtitle}"
+          <TextBlock Text="{Binding StatusText}"
+                     IsVisible="{Binding !HasRecordings}"
+                     FontSize="12"
                      Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
-                     TextWrapping="Wrap" />
+                     TextWrapping="Wrap"
+                     TextAlignment="Center"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center"
+                     Margin="12" />
+        </Grid>
+      </DockPanel>
+    </Border>
+
+    <!-- RIGHT COLUMN: PLAYER WORKSPACE -->
+    <DockPanel Grid.Column="1">
+      <!-- Top: Selected Recording Header + Utility Actions -->
+      <Border DockPanel.Dock="Top" Classes="ae-card" Padding="12,10" Margin="0,0,0,10">
+        <StackPanel Spacing="6">
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Text="{Binding HeaderTitle}"
+                           FontSize="17"
+                           FontWeight="SemiBold"
+                           TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" />
+                <Border Classes="ae-badge"
+                        IsVisible="{Binding SelectedFormatBadge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <TextBlock Text="{Binding SelectedFormatBadge}"
+                             FontSize="12"
+                             FontWeight="SemiBold"
+                             FontFamily="Consolas, Cascadia Mono, Courier New, monospace" />
+                </Border>
+                <Border CornerRadius="4"
+                        Padding="6,1"
+                        VerticalAlignment="Center"
+                        Background="{DynamicResource PassRecordingBadgeBackgroundBrush}"
+                        IsVisible="{Binding ShowSelectedQsoBadge}">
+                  <TextBlock Text="{Binding SelectedQsoCountText}"
+                             FontSize="12"
+                             FontWeight="SemiBold"
+                             Foreground="{DynamicResource PassRecordingBadgeForegroundBrush}" />
+                </Border>
+              </StackPanel>
+              <TextBlock Text="{Binding HeaderSubtitle}"
+                         FontSize="12"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                         TextWrapping="Wrap" />
+            </StackPanel>
+
+            <Button Grid.Column="1"
+                    Classes="ae-icon-btn"
+                    Command="{Binding RevealSelectedFileCommand}"
+                    IsEnabled="{Binding HasSelectedRecording}"
+                    ToolTip.Tip="{loc:Localize Key=RecordingPlayer.ShowFile.Tip}"
+                    AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.ShowFile}"
+                    VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+                  <Path Stroke="{Binding $parent[Button].Foreground}"
+                        StrokeThickness="1.5"
+                        StrokeLineCap="Round"
+                        StrokeJoin="Round"
+                        Data="M9,2 H14 V7 M14,2 L7.5,8.5 M12,9.5 V13 C12,13.6 11.6,14 11,14 H3 C2.4,14 2,13.6 2,13 V5 C2,4.4 2.4,4 3,4 H6.5" />
+                </Viewbox>
+                <TextBlock Text="{loc:Localize Key=RecordingPlayer.ShowFile}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+
+            <Button Grid.Column="2"
+                    Classes="ae-icon-btn"
+                    Command="{Binding OpenHelpCommand}"
+                    ToolTip.Tip="{loc:Localize Key=RecordingPlayer.Help.Tip}"
+                    AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.Help}"
+                    VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+                  <Path Stroke="{Binding $parent[Button].Foreground}"
+                        StrokeThickness="1.5"
+                        StrokeLineCap="Round"
+                        Data="M8,1 A7,7 0 1 1 7.99,1 Z M6.1,6.1 C6.1,5 7,4.3 8.1,4.3 C9.2,4.3 10,5 10,6 C10,7 9,7.4 8.2,8.1 V9 M8.1,11.6 V11.7" />
+                </Viewbox>
+                <TextBlock Text="{loc:Localize Key=RecordingPlayer.Help}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </Grid>
+
           <Border IsVisible="{Binding ShowBanner}"
-                  Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
+                  Background="{DynamicResource StandbyBannerBackgroundBrush}"
+                  BorderBrush="{DynamicResource StandbyBannerBorderBrush}"
+                  BorderThickness="1"
                   CornerRadius="6"
-                  Padding="10,8"
-                  Margin="0,4,0,0">
+                  Padding="10,6">
             <TextBlock Text="{Binding BannerText}"
+                       FontSize="12"
+                       Foreground="{DynamicResource StandbyBannerForegroundBrush}"
                        TextWrapping="Wrap"
                        AutomationProperties.LiveSetting="Polite" />
           </Border>
-          <TextBlock Text="{Binding StatusText}"
-                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
-                     TextWrapping="Wrap" />
         </StackPanel>
+      </Border>
 
-        <Border DockPanel.Dock="Bottom"
-                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="1"
-                CornerRadius="8"
-                Padding="10"
-                Margin="0,10,0,0"
-                MaxHeight="180">
-          <DockPanel>
-            <TextBlock DockPanel.Dock="Top"
-                       Text="{loc:Localize Key=RecordingPlayer.Markers}"
-                       FontWeight="SemiBold"
-                       Margin="0,0,0,6" />
-            <ListBox ItemsSource="{Binding MarkerRows}"
+      <!-- Bottom: Compact Output Footer -->
+      <Border DockPanel.Dock="Bottom"
+              BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+              BorderThickness="0,1,0,0"
+              Padding="2,6,2,0"
+              Margin="0,8,0,0">
+        <DockPanel LastChildFill="True">
+          <TextBlock DockPanel.Dock="Right"
+                     Text="{Binding StatusText}"
+                     FontSize="12"
+                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                     TextTrimming="CharacterEllipsis"
+                     VerticalAlignment="Center" />
+          <TextBlock Text="{Binding OutputDeviceText}"
+                     FontSize="12"
+                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                     TextTrimming="CharacterEllipsis"
+                     VerticalAlignment="Center"
+                     ToolTip.Tip="{Binding OutputDeviceText}" />
+        </DockPanel>
+      </Border>
+
+      <!-- Bottom (above footer): Markers Card -->
+      <Border DockPanel.Dock="Bottom"
+              Classes="ae-card"
+              Padding="10"
+              Margin="0,10,0,0"
+              Height="186">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+              <Button Classes="ae-chip"
+                      Classes.active="{Binding IsMarkerFilterAll}"
+                      Content="{loc:Localize Key=RecordingPlayer.Markers.FilterAll}"
+                      Command="{Binding SetMarkerFilterCommand}"
+                      CommandParameter="All" />
+              <Button Classes="ae-chip"
+                      Classes.active="{Binding IsMarkerFilterQso}"
+                      Content="{loc:Localize Key=RecordingPlayer.Markers.FilterQso}"
+                      Command="{Binding SetMarkerFilterCommand}"
+                      CommandParameter="Qso" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <TextBlock Text="{loc:Localize Key=RecordingPlayer.Markers}"
+                         FontSize="13"
+                         FontWeight="SemiBold"
+                         VerticalAlignment="Center" />
+              <Border Classes="ae-badge">
+                <TextBlock Text="{Binding MarkerCountText}"
+                           FontSize="12"
+                           FontFamily="Consolas, Cascadia Mono, Courier New, monospace"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+              </Border>
+            </StackPanel>
+          </DockPanel>
+
+          <Grid>
+            <ListBox Classes="ae-list"
+                     ItemsSource="{Binding MarkerRows}"
                      SelectedItem="{Binding SelectedMarker}"
+                     Background="Transparent"
                      AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.Markers}">
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:PassRecordingMarkerRow">
-                  <Grid ColumnDefinitions="88,100,*" ColumnSpacing="8" Margin="0,2">
+                  <Grid ColumnDefinitions="74,76,*" ColumnSpacing="8">
                     <TextBlock Grid.Column="0"
                                Text="{Binding TimeText}"
-                               FontFamily="Consolas, Cascadia Mono, monospace" />
-                    <TextBlock Grid.Column="1" Text="{Binding KindText}" />
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                               FontSize="12"
+                               FontFamily="Consolas, Cascadia Mono, Courier New, monospace"
+                               Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                               VerticalAlignment="Center" />
+                    <Border Grid.Column="1"
+                            Classes="ae-marker-pill"
+                            Classes.qso="{Binding IsQso}"
+                            Classes.tx="{Binding IsTransmitter}">
+                      <TextBlock Text="{Binding KindText}"
+                                 FontSize="11"
+                                 FontWeight="SemiBold"
+                                 Foreground="White" />
+                    </Border>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Title}"
+                                 FontSize="12"
+                                 FontWeight="SemiBold"
+                                 VerticalAlignment="Center" />
                       <TextBlock Text="{Binding Detail}"
-                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                                 FontSize="12"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                                 TextTrimming="CharacterEllipsis"
+                                 VerticalAlignment="Center" />
                     </StackPanel>
                   </Grid>
                 </DataTemplate>
               </ListBox.ItemTemplate>
             </ListBox>
-          </DockPanel>
-        </Border>
+            <TextBlock Text="{loc:Localize Key=RecordingPlayer.Markers.Empty}"
+                       IsVisible="{Binding !HasMarkers}"
+                       FontSize="12"
+                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center" />
+          </Grid>
+        </DockPanel>
+      </Border>
 
-        <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,10,0,0">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="|◀"
-                    Command="{Binding SeekStartCommand}"
-                    ToolTip.Tip="{loc:Localize Key=RecordingPlayer.SeekStart}"
-                    MinWidth="40" />
-            <Button Content="−60"
+      <!-- Bottom (above markers): Unified Transport Deck -->
+      <Border DockPanel.Dock="Bottom"
+              Classes="ae-card"
+              Padding="12,8"
+              Margin="0,10,0,0">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+          <!-- Left: Transport Controls -->
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+            <Button Classes="ae-transport"
+                    Command="{Binding SeekPreviousMarkerCommand}"
+                    ToolTip.Tip="{loc:Localize Key=RecordingPlayer.SeekPrevMarker}"
+                    AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.SeekPrevMarker}">
+              <Viewbox Width="12" Height="12" VerticalAlignment="Center">
+                <Path Fill="{Binding $parent[Button].Foreground}"
+                      Data="M2,2 H4 V14 H2 Z M13,2 L5.5,8 L13,14 Z" />
+              </Viewbox>
+            </Button>
+            <Button Classes="ae-transport"
+                    Content="−60"
                     Command="{Binding SeekBack60Command}"
-                    ToolTip.Tip="{loc:Localize Key=RecordingPlayer.SeekBack60}"
-                    MinWidth="48" />
-            <Button Content="−10"
+                    ToolTip.Tip="{loc:Localize Key=RecordingPlayer.SeekBack60}" />
+            <Button Classes="ae-transport"
+                    Content="−10"
                     Command="{Binding SeekBack10Command}"
-                    ToolTip.Tip="{loc:Localize Key=RecordingPlayer.SeekBack10}"
-                    MinWidth="48" />
-            <Button Content="{Binding PlayPauseLabel}"
+                    ToolTip.Tip="{loc:Localize Key=RecordingPlayer.SeekBack10}" />
+            <Button Classes="ae-play accent"
                     Command="{Binding TogglePlayPauseCommand}"
                     IsEnabled="{Binding CanPlay}"
-                    MinWidth="56"
-                    FontWeight="SemiBold"
-                    AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.PlayPause}" />
-            <Button Content="+10"
+                    AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.PlayPause}">
+              <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Grid Width="11" Height="11" VerticalAlignment="Center">
+                  <Viewbox Width="11" Height="11" IsVisible="{Binding !IsPlaying}">
+                    <Path Fill="{Binding $parent[Button].Foreground}" Data="M2,1 L13,8 L2,15 Z" />
+                  </Viewbox>
+                  <Viewbox Width="11" Height="11" IsVisible="{Binding IsPlaying}">
+                    <Path Fill="{Binding $parent[Button].Foreground}" Data="M2,1 H6 V15 H2 Z M10,1 H14 V15 H10 Z" />
+                  </Viewbox>
+                </Grid>
+                <TextBlock Text="{Binding PlayPauseButtonText}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="ae-transport"
+                    Content="+10"
                     Command="{Binding SeekForward10Command}"
-                    ToolTip.Tip="{loc:Localize Key=RecordingPlayer.SeekForward10}"
-                    MinWidth="48" />
-            <Button Content="+60"
+                    ToolTip.Tip="{loc:Localize Key=RecordingPlayer.SeekForward10}" />
+            <Button Classes="ae-transport"
+                    Content="+60"
                     Command="{Binding SeekForward60Command}"
-                    ToolTip.Tip="{loc:Localize Key=RecordingPlayer.SeekForward60}"
-                    MinWidth="48" />
-            <Button Content="▶|"
-                    Command="{Binding SeekEndCommand}"
-                    ToolTip.Tip="{loc:Localize Key=RecordingPlayer.SeekEnd}"
-                    MinWidth="40" />
-            <TextBlock VerticalAlignment="Center"
-                       Margin="8,0,0,0"
-                       FontFamily="Consolas, Cascadia Mono, monospace">
-              <TextBlock.Text>
-                <MultiBinding StringFormat="{}{0} / {1}">
-                  <Binding Path="PositionText" />
-                  <Binding Path="DurationText" />
-                </MultiBinding>
-              </TextBlock.Text>
-            </TextBlock>
-            <TextBlock Text="{loc:Localize Key=RecordingPlayer.Volume}"
-                       VerticalAlignment="Center"
-                       Margin="16,0,4,0" />
-            <Slider Width="140"
+                    ToolTip.Tip="{loc:Localize Key=RecordingPlayer.SeekForward60}" />
+            <Button Classes="ae-transport"
+                    Command="{Binding SeekNextMarkerCommand}"
+                    ToolTip.Tip="{loc:Localize Key=RecordingPlayer.SeekNextMarker}"
+                    AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.SeekNextMarker}">
+              <Viewbox Width="12" Height="12" VerticalAlignment="Center">
+                <Path Fill="{Binding $parent[Button].Foreground}"
+                      Data="M12,2 H14 V14 H12 Z M3,2 L10.5,8 L3,14 Z" />
+              </Viewbox>
+            </Button>
+          </StackPanel>
+
+          <!-- Centre: Timecode -->
+          <StackPanel Grid.Column="1"
+                      Orientation="Horizontal"
+                      Spacing="4"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center">
+            <TextBlock Text="{Binding PositionText}"
+                       FontSize="14"
+                       FontWeight="SemiBold"
+                       FontFamily="Consolas, Cascadia Mono, Courier New, monospace"
+                       VerticalAlignment="Center" />
+            <TextBlock Text="/"
+                       FontSize="12"
+                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                       VerticalAlignment="Center" />
+            <TextBlock Text="{Binding DurationText}"
+                       FontSize="12"
+                       FontFamily="Consolas, Cascadia Mono, Courier New, monospace"
+                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                       VerticalAlignment="Center" />
+          </StackPanel>
+
+          <!-- Right: Volume Icon + Slider + Percentage -->
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Viewbox Width="14" Height="14" VerticalAlignment="Center">
+              <Path Stroke="{DynamicResource ThemeSecondaryForegroundBrush}"
+                    StrokeThickness="1.5"
+                    StrokeLineCap="Round"
+                    StrokeJoin="Round"
+                    Data="M2,6 H5 L9,2.5 V13.5 L5,10 H2 Z M11.5,5.2 C12.6,6.3 12.6,9.7 11.5,10.8 M13.5,3.2 C15.4,5.4 15.4,10.6 13.5,12.8" />
+            </Viewbox>
+            <Slider Width="110"
                     Minimum="0"
                     Maximum="1.5"
                     Value="{Binding Volume}"
                     VerticalAlignment="Center"
                     AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.Volume}" />
+            <TextBlock Text="{Binding VolumePercentText}"
+                       FontSize="12"
+                       FontFamily="Consolas, Cascadia Mono, Courier New, monospace"
+                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                       Width="38"
+                       TextAlignment="Right"
+                       VerticalAlignment="Center" />
           </StackPanel>
-          <TextBlock Text="{Binding OutputDeviceText}"
-                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
-                     TextWrapping="Wrap"
-                     ToolTip.Tip="{Binding OutputDeviceText}" />
-        </StackPanel>
+        </Grid>
+      </Border>
 
-        <ctrl:RecordingWaveformControl Peaks="{Binding Peaks}"
-                                       Markers="{Binding Markers}"
-                                       DurationSeconds="{Binding DurationSeconds}"
-                                       PositionSeconds="{Binding PositionSeconds}"
-                                       MinHeight="160"
-                                       AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.Waveform}" />
-      </DockPanel>
-    </Grid>
-  </DockPanel>
+      <!-- Centre: Waveform Card -->
+      <Border Classes="ae-card" Padding="0" ClipToBounds="True">
+        <DockPanel>
+          <!-- Waveform Legend & Hover Timecode Strip -->
+          <Border DockPanel.Dock="Top"
+                  BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                  BorderThickness="0,0,0,1"
+                  Padding="10,5">
+            <DockPanel LastChildFill="True">
+              <TextBlock DockPanel.Dock="Right"
+                         Text="{Binding HoverTimeText}"
+                         FontSize="12"
+                         FontFamily="Consolas, Cascadia Mono, Courier New, monospace"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                         VerticalAlignment="Center" />
+              <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                  <Ellipse Width="8" Height="8" Fill="{DynamicResource PassInProgressBadgeBackgroundBrush}" VerticalAlignment="Center" />
+                  <TextBlock Text="{loc:Localize Key=RecordingPlayer.Legend.AosLos}"
+                             FontSize="12"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                             VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                  <Ellipse Width="8" Height="8" Fill="{DynamicResource PassRecordingBadgeBackgroundBrush}" VerticalAlignment="Center" />
+                  <TextBlock Text="{loc:Localize Key=RecordingPlayer.Legend.Qso}"
+                             FontSize="12"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                             VerticalAlignment="Center" />
+                </StackPanel>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+
+          <ctrl:RecordingWaveformControl x:Name="WaveformControl"
+                                         Peaks="{Binding Peaks}"
+                                         Markers="{Binding Markers}"
+                                         DurationSeconds="{Binding DurationSeconds}"
+                                         PositionSeconds="{Binding PositionSeconds}"
+                                         MinHeight="160"
+                                         AutomationProperties.Name="{loc:Localize Key=RecordingPlayer.Waveform}" />
+        </DockPanel>
+      </Border>
+    </DockPanel>
+  </Grid>
 </Window>

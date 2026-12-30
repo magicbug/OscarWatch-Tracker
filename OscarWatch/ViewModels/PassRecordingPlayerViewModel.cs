@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using OscarWatch.Core.Display;
 using OscarWatch.Core.Models;
 using OscarWatch.Core.Recording;
 using OscarWatch.Core.Services;
@@ -17,6 +19,8 @@ public sealed partial class PassRecordingPlayerListItem : ObservableObject
     public required string AudioPath { get; init; }
     public required string Title { get; init; }
     public required string Subtitle { get; init; }
+    public required string TimestampText { get; init; }
+    public required string FormatBadge { get; init; }
     public required bool IsMp3 { get; init; }
     public required bool HasSidecar { get; init; }
     public required DateTime? FileNameUtcMinute { get; init; }
@@ -42,6 +46,9 @@ public sealed partial class PassRecordingMarkerRow : ObservableObject
     public required string Title { get; init; }
     public required string Detail { get; init; }
     public required bool CanSeek { get; init; }
+    public bool IsQso => Marker.Kind == PassRecordingMarkerKind.Qso;
+    public bool IsTransmitter => Marker.Kind == PassRecordingMarkerKind.Transmitter;
+    public bool IsPassEvent => Marker.Kind is PassRecordingMarkerKind.PredictedAos or PassRecordingMarkerKind.PredictedLos;
 }
 
 public partial class PassRecordingPlayerViewModel : ViewModelBase, IDisposable
@@ -64,6 +71,7 @@ public partial class PassRecordingPlayerViewModel : ViewModelBase, IDisposable
     private PassRecordingTimeWindow? _timeWindow;
     private bool _disposed;
     private readonly List<PassRecordingPlayerListItem> _allRecordings = [];
+    private readonly List<PassRecordingMarkerRow> _allMarkerRows = [];
     private bool _suppressFilterApply;
 
     public PassRecordingPlayerViewModel(
@@ -117,21 +125,44 @@ public partial class PassRecordingPlayerViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private PassRecordingMarkerRow? _selectedMarker;
     [ObservableProperty] private PassRecordingSatelliteFilterOption? _selectedSatelliteFilter;
     [ObservableProperty] private PassRecordingDayFilterOption? _selectedDayFilter;
+    [ObservableProperty] private string _searchQuery = "";
+    [ObservableProperty] private string _recordingCountText = "0";
+    [ObservableProperty] private string _markerCountText = "0";
+    [ObservableProperty] private bool _hasRecordings;
+    [ObservableProperty] private bool _hasMarkers;
+    [ObservableProperty] private bool _hasSelectedRecording;
+    [ObservableProperty] private string _selectedFormatBadge = "";
+    [ObservableProperty] private string _selectedQsoCountText = "";
+    [ObservableProperty] private bool _showSelectedQsoBadge;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsMarkerFilterAll))]
+    [NotifyPropertyChangedFor(nameof(IsMarkerFilterQso))]
+    private bool _showQsoMarkersOnly;
+    public bool IsMarkerFilterAll => !ShowQsoMarkersOnly;
+    public bool IsMarkerFilterQso => ShowQsoMarkersOnly;
+    [ObservableProperty] private string _hoverTimeText = "";
     [ObservableProperty] private string _headerTitle = "";
     [ObservableProperty] private string _headerSubtitle = "";
     [ObservableProperty] private string _bannerText = "";
     [ObservableProperty] private bool _showBanner;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PlayPauseLabel))]
+    [NotifyPropertyChangedFor(nameof(PlayPauseButtonText))]
     private bool _isPlaying;
     [ObservableProperty] private bool _canPlay;
 
     public string PlayPauseLabel => IsPlaying ? "❚❚" : "▶";
+    public string PlayPauseButtonText => IsPlaying
+        ? _l.Get("RecordingPlayer.Pause")
+        : _l.Get("RecordingPlayer.Play");
     [ObservableProperty] private double _positionSeconds;
     [ObservableProperty] private double _durationSeconds;
     [ObservableProperty] private string _positionText = "00:00";
     [ObservableProperty] private string _durationText = "00:00";
-    [ObservableProperty] private double _volume = 1.0;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VolumePercentText))]
+    private double _volume = 1.0;
+    public string VolumePercentText => $"{Math.Round(Volume * 100):0}%";
     [ObservableProperty] private string _outputDeviceText = "";
     [ObservableProperty] private string _emptyListText = "";
     [ObservableProperty] private string _filterEmptyText = "";
@@ -144,6 +175,7 @@ public partial class PassRecordingPlayerViewModel : ViewModelBase, IDisposable
     {
         EmptyListText = _l.Get("RecordingPlayer.EmptyList");
         FilterEmptyText = _l.Get("RecordingPlayer.Filter.Empty");
+        HoverTimeText = _l.Get("RecordingPlayer.Waveform.ScrubHint");
         RefreshOutputDeviceText();
         await RefreshLibraryAsync().ConfigureAwait(true);
     }
@@ -169,6 +201,8 @@ public partial class PassRecordingPlayerViewModel : ViewModelBase, IDisposable
                 AudioPath = entry.AudioPath,
                 Title = entry.SatelliteDisplayName,
                 Subtitle = $"{stamp} · {container}",
+                TimestampText = stamp,
+                FormatBadge = container,
                 IsMp3 = entry.IsMp3,
                 HasSidecar = entry.HasSidecar,
                 FileNameUtcMinute = entry.FileNameUtcMinute,
@@ -201,8 +235,18 @@ public partial class PassRecordingPlayerViewModel : ViewModelBase, IDisposable
         ApplyFilters(preserveSelectionPath: SelectedRecording?.AudioPath);
     }
 
+    partial void OnSearchQueryChanged(string value)
+    {
+        if (_suppressFilterApply)
+            return;
+        ApplyFilters(preserveSelectionPath: SelectedRecording?.AudioPath);
+    }
+
+    partial void OnShowQsoMarkersOnlyChanged(bool value) => ApplyMarkerFilter();
+
     partial void OnSelectedRecordingChanged(PassRecordingPlayerListItem? value)
     {
+        HasSelectedRecording = value is not null;
         if (value is null)
             return;
         _ = LoadRecordingAsync(value);
@@ -273,9 +317,92 @@ public partial class PassRecordingPlayerViewModel : ViewModelBase, IDisposable
     private void SeekEnd() => SeekTo(DurationSeconds);
 
     [RelayCommand]
+    private void SeekPreviousMarker()
+    {
+        var previous = _allMarkerRows
+            .Where(r => r.CanSeek && r.Marker.SecondsFromStart is { } s && s < PositionSeconds - 1.5)
+            .Select(r => r.Marker.SecondsFromStart!.Value)
+            .OrderByDescending(s => s)
+            .FirstOrDefault();
+
+        SeekTo(previous);
+    }
+
+    [RelayCommand]
+    private void SeekNextMarker()
+    {
+        var next = _allMarkerRows
+            .Where(r => r.CanSeek && r.Marker.SecondsFromStart is { } s && s > PositionSeconds + 1.5)
+            .Select(r => r.Marker.SecondsFromStart!.Value)
+            .OrderBy(s => s)
+            .Cast<double?>()
+            .FirstOrDefault();
+
+        SeekTo(next ?? DurationSeconds);
+    }
+
+    [RelayCommand]
+    private void SetMarkerFilter(string? filter)
+    {
+        ShowQsoMarkersOnly = string.Equals(filter, "Qso", StringComparison.OrdinalIgnoreCase);
+    }
+
+    [RelayCommand]
+    private void OpenRecordingsFolder()
+    {
+        try
+        {
+            RecordingFileNameFormat.OpenOutputFolder(_settings.Current.PassRecording?.OutputFolder);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Could not open recordings folder from Audio Explorer");
+            StatusText = ex.Message;
+        }
+    }
+
+    [RelayCommand]
+    private void RevealSelectedFile()
+    {
+        var path = SelectedRecording?.AudioPath;
+        if (string.IsNullOrWhiteSpace(path))
+            return;
+
+        try
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+            }
+            else if (OperatingSystem.IsMacOS())
+            {
+                Process.Start(new ProcessStartInfo("open", $"-R \"{path}\"") { UseShellExecute = false });
+            }
+            else
+            {
+                var dir = Path.GetDirectoryName(path);
+                if (!string.IsNullOrEmpty(dir))
+                    RecordingFileNameFormat.OpenOutputFolder(dir);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Could not reveal recording file {Path}", path);
+            StatusText = ex.Message;
+        }
+    }
+
+    [RelayCommand]
     private void OpenHelp() => HelpLauncher.TryOpenHelp("pass-recordings");
 
     public void SeekFromWaveform(double seconds) => SeekTo(seconds);
+
+    public void UpdateHoverSeconds(double? seconds)
+    {
+        HoverTimeText = seconds is { } s
+            ? _l.Get("RecordingPlayer.Waveform.HoverTime", FormatClock(s))
+            : _l.Get("RecordingPlayer.Waveform.ScrubHint");
+    }
 
     public void Dispose()
     {
@@ -312,7 +439,13 @@ public partial class PassRecordingPlayerViewModel : ViewModelBase, IDisposable
         _positionTimer.Stop();
         _playback.Stop();
         CleanupTempDecode();
+        _allMarkerRows.Clear();
         MarkerRows.Clear();
+        HasMarkers = false;
+        MarkerCountText = "0";
+        SelectedFormatBadge = item.FormatBadge;
+        SelectedQsoCountText = "";
+        ShowSelectedQsoBadge = false;
         Markers = null;
         Peaks = null;
         ShowBanner = false;
@@ -378,7 +511,7 @@ public partial class PassRecordingPlayerViewModel : ViewModelBase, IDisposable
 
             await LoadMarkersAsync(item, ct).ConfigureAwait(true);
             Peaks = await peaksTask.ConfigureAwait(true);
-            Markers = MarkerRows.Select(r => r.Marker).ToList();
+            Markers = _allMarkerRows.Select(r => r.Marker).ToList();
 
             CanPlay = true;
             StatusText = "";
@@ -417,9 +550,13 @@ public partial class PassRecordingPlayerViewModel : ViewModelBase, IDisposable
 
     private async Task LoadMarkersAsync(PassRecordingPlayerListItem item, CancellationToken ct)
     {
+        _allMarkerRows.Clear();
         MarkerRows.Clear();
         if (_timeWindow is null)
+        {
+            ApplyMarkerFilter();
             return;
+        }
 
         IReadOnlyList<QsoRecord> qsos = [];
         var logbookId = _activeLogbook.ActiveLogbookId;
@@ -457,7 +594,7 @@ public partial class PassRecordingPlayerViewModel : ViewModelBase, IDisposable
                 _ => marker.Title
             };
 
-            MarkerRows.Add(new PassRecordingMarkerRow
+            _allMarkerRows.Add(new PassRecordingMarkerRow
             {
                 Marker = marker,
                 TimeText = timeText,
@@ -467,6 +604,28 @@ public partial class PassRecordingPlayerViewModel : ViewModelBase, IDisposable
                 CanSeek = !marker.BeforeRecording && marker.SecondsFromStart is >= 0
             });
         }
+
+        var qsoCount = _allMarkerRows.Count(r => r.IsQso);
+        ShowSelectedQsoBadge = qsoCount > 0;
+        SelectedQsoCountText = qsoCount == 1
+            ? _l.Get("RecordingPlayer.QsoCount.One")
+            : _l.Get("RecordingPlayer.QsoCount.Many", qsoCount);
+
+        ApplyMarkerFilter();
+    }
+
+    private void ApplyMarkerFilter()
+    {
+        MarkerRows.Clear();
+        foreach (var row in _allMarkerRows)
+        {
+            if (ShowQsoMarkersOnly && !row.IsQso)
+                continue;
+            MarkerRows.Add(row);
+        }
+
+        MarkerCountText = MarkerRows.Count.ToString();
+        HasMarkers = MarkerRows.Count > 0;
     }
 
     private void UpdateRadioOutputBanner(List<string>? banners = null)
@@ -565,11 +724,23 @@ public partial class PassRecordingPlayerViewModel : ViewModelBase, IDisposable
         if (SelectedDayFilter?.DayUtc is { } day)
             query = query.Where(r => r.DayUtc == day);
 
+        var q = SearchQuery.Trim();
+        if (q.Length > 0)
+        {
+            query = query.Where(r =>
+                r.Title.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || r.Subtitle.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || Path.GetFileName(r.AudioPath).Contains(q, StringComparison.OrdinalIgnoreCase));
+        }
+
         var filtered = query.ToList();
         var previous = SelectedRecording;
         Recordings.Clear();
         foreach (var item in filtered)
             Recordings.Add(item);
+
+        RecordingCountText = Recordings.Count.ToString();
+        HasRecordings = Recordings.Count > 0;
 
         if (filtered.Count == 0)
         {
@@ -604,9 +775,16 @@ public partial class PassRecordingPlayerViewModel : ViewModelBase, IDisposable
         _timeWindow = null;
         HeaderTitle = "";
         HeaderSubtitle = "";
+        SelectedFormatBadge = "";
+        SelectedQsoCountText = "";
+        ShowSelectedQsoBadge = false;
+        HasSelectedRecording = false;
         Peaks = null;
         Markers = null;
+        _allMarkerRows.Clear();
         MarkerRows.Clear();
+        MarkerCountText = "0";
+        HasMarkers = false;
         CanPlay = false;
         IsPlaying = false;
         DurationSeconds = 0;

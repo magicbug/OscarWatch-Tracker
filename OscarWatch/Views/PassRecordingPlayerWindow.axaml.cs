@@ -1,6 +1,5 @@
 using Avalonia.Controls;
 using Avalonia.Input;
-using OscarWatch.Controls;
 using OscarWatch.ViewModels;
 
 namespace OscarWatch.Views;
@@ -17,12 +16,11 @@ public partial class PassRecordingPlayerWindow : Window
 
     private void OnOpened(object? sender, EventArgs e)
     {
-        if (Content is not Control root)
+        if (DataContext is not PassRecordingPlayerViewModel vm)
             return;
 
-        var waveform = FindWaveform(root);
-        if (waveform is not null && DataContext is PassRecordingPlayerViewModel vm)
-            waveform.SeekRequested += (_, seconds) => vm.SeekFromWaveform(seconds);
+        WaveformControl.SeekRequested += (_, seconds) => vm.SeekFromWaveform(seconds);
+        WaveformControl.HoverSecondsChanged += (_, seconds) => vm.UpdateHoverSeconds(seconds);
     }
 
     private void OnClosed(object? sender, EventArgs e)
@@ -33,7 +31,7 @@ public partial class PassRecordingPlayerWindow : Window
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (DataContext is not PassRecordingPlayerViewModel vm)
+        if (e.Source is TextBox || DataContext is not PassRecordingPlayerViewModel vm)
             return;
 
         var shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
@@ -66,34 +64,5 @@ public partial class PassRecordingPlayerWindow : Window
                 e.Handled = true;
                 break;
         }
-    }
-
-    private static RecordingWaveformControl? FindWaveform(Control root)
-    {
-        if (root is RecordingWaveformControl waveform)
-            return waveform;
-
-        if (root is Panel panel)
-        {
-            foreach (var child in panel.Children)
-            {
-                if (child is Control control)
-                {
-                    var found = FindWaveform(control);
-                    if (found is not null)
-                        return found;
-                }
-            }
-        }
-        else if (root is Decorator decorator && decorator.Child is Control decorated)
-        {
-            return FindWaveform(decorated);
-        }
-        else if (root is ContentControl { Content: Control content })
-        {
-            return FindWaveform(content);
-        }
-
-        return null;
     }
 }

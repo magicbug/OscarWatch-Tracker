@@ -9816,4 +9816,58 @@ Terbaru: {1} ({2})</value>
   <data name="Terminal.InputLevel.Tip" xml:space="preserve">
     <value>Level input audio modem bawaan. Usahakan antara 30% hingga 75% tanpa kliping.</value>
   </data>
+  <data name="RecordingPlayer.OpenFolder" xml:space="preserve">
+    <value>Folder</value>
+  </data>
+  <data name="RecordingPlayer.OpenFolder.Tip" xml:space="preserve">
+    <value>Buka folder rekaman</value>
+  </data>
+  <data name="RecordingPlayer.SearchWatermark" xml:space="preserve">
+    <value>Cari rekaman…</value>
+  </data>
+  <data name="RecordingPlayer.ShowFile" xml:space="preserve">
+    <value>Lihat file</value>
+  </data>
+  <data name="RecordingPlayer.ShowFile.Tip" xml:space="preserve">
+    <value>Tampilkan file rekaman terpilih di pengelola file</value>
+  </data>
+  <data name="RecordingPlayer.QsoCount.One" xml:space="preserve">
+    <value>1 QSO</value>
+  </data>
+  <data name="RecordingPlayer.QsoCount.Many" xml:space="preserve">
+    <value>{0} QSO</value>
+  </data>
+  <data name="RecordingPlayer.Play" xml:space="preserve">
+    <value>Putar</value>
+  </data>
+  <data name="RecordingPlayer.Pause" xml:space="preserve">
+    <value>Jeda</value>
+  </data>
+  <data name="RecordingPlayer.SeekPrevMarker" xml:space="preserve">
+    <value>Lompat ke penanda sebelumnya (atau awal)</value>
+  </data>
+  <data name="RecordingPlayer.SeekNextMarker" xml:space="preserve">
+    <value>Lompat ke penanda berikutnya (atau akhir)</value>
+  </data>
+  <data name="RecordingPlayer.Markers.FilterAll" xml:space="preserve">
+    <value>Semua</value>
+  </data>
+  <data name="RecordingPlayer.Markers.FilterQso" xml:space="preserve">
+    <value>Hanya QSO</value>
+  </data>
+  <data name="RecordingPlayer.Markers.Empty" xml:space="preserve">
+    <value>Tidak ada penanda untuk rekaman ini.</value>
+  </data>
+  <data name="RecordingPlayer.Legend.AosLos" xml:space="preserve">
+    <value>AOS / LOS</value>
+  </data>
+  <data name="RecordingPlayer.Legend.Qso" xml:space="preserve">
+    <value>QSO tercatat</value>
+  </data>
+  <data name="RecordingPlayer.Waveform.ScrubHint" xml:space="preserve">
+    <value>Klik gelombang untuk memindah posisi</value>
+  </data>
+  <data name="RecordingPlayer.Waveform.HoverTime" xml:space="preserve">
+    <value>Kursor: {0}</value>
+  </data>
 </root>
