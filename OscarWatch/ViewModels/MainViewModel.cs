@@ -338,6 +338,27 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     [NotifyCanExecuteChangedFor(nameof(OpenFt8Command))]
     private string? _focusedNoradId;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AutoPassTrackingToolTip))]
+    private bool _isAutoPassTracking;
+
+    private bool _autoPassApplyingFocus;
+    private DateTime? _autoPassHoldUntilUtc;
+    private bool _autoPassHoldWithoutPass;
+    private string? _autoPassHoldNoradId;
+
+    public string AutoPassTrackingToolTip
+    {
+        get
+        {
+            if (!IsAutoPassTracking)
+                return _l.Get("Main.Passes.Auto.Tip");
+            if (AutoPassTracker.IsHoldActive(DateTime.UtcNow, _autoPassHoldUntilUtc, _autoPassHoldWithoutPass))
+                return _l.Get("Main.Passes.Auto.TipHold");
+            return _l.Get("Main.Passes.Auto.TipOn");
+        }
+    }
+
     private string? _ts2000SatlWarningPassKey;
 
     /// <summary>Last pass identity pushed to the rotator (<c>NoradId|AosUtc</c> ticks).</summary>
@@ -1360,6 +1381,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             // Keep pass-list maintenance first so a later failure cannot leave expired rows stuck.
             UpdateNextPassCountdown();
             PruneExpiredPasses();
+            ApplyAutoPassTracking(operationalStates);
             ProcessPassRecording(operationalStates);
             UpdatePassHighlightState();
             ProcessScheduledPassReminders();
@@ -2071,6 +2093,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             ApplySatelliteFocus(noradId);
         else
             FocusedNoradId = noradId;
+        BeginAutoPassHoldIfNeeded(noradId);
         return true;
     }
 
@@ -3107,6 +3130,20 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         }
     }
 
+    public void ToggleAutoPassStar(PassRowViewModel row)
+    {
+        if (row.IsCelestialBody)
+            return;
+
+        _settings.Current.AutoPassNoradIds = [.. AutoPassTracker.ToggleStar(
+            _settings.Current.AutoPassNoradIds,
+            row.NoradId)];
+        _settings.RequestSave();
+        ApplyAutoStarFlagsToPassList();
+        if (IsAutoPassTracking)
+            ApplyAutoPassTracking(_liveTracking.GetLiveNowSnapshot());
+    }
+
     public void TogglePassScheduled(PassRowViewModel row)
     {
         if (row.IsCelestialBody)
@@ -3132,6 +3169,143 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         var scheduled = _settings.Current.ScheduledPasses ?? [];
         foreach (var pass in Passes.OfType<PassRowViewModel>())
             pass.IsScheduled = ScheduledPassReminder.IsScheduled(scheduled, pass.NoradId, pass.AosUtc);
+    }
+
+    partial void OnIsAutoPassTrackingChanged(bool value)
+    {
+        if (!value)
+            ClearAutoPassHold();
+        else
+            ApplyAutoPassTracking(_liveTracking.GetLiveNowSnapshot());
+
+        OnPropertyChanged(nameof(AutoPassTrackingToolTip));
+    }
+
+    private void ApplyAutoPassTracking(IReadOnlyList<SatelliteTrackState> states)
+    {
+        if (!IsAutoPassTracking || IsStandby || IsMoonMode)
+            return;
+
+        var now = DateTime.UtcNow;
+        if (AutoPassTracker.IsHoldActive(now, _autoPassHoldUntilUtc, _autoPassHoldWithoutPass))
+        {
+            if (!string.IsNullOrEmpty(_autoPassHoldNoradId)
+                && !string.Equals(FocusedNoradId, _autoPassHoldNoradId, StringComparison.Ordinal))
+            {
+                ApplyAutoPassFocus(_autoPassHoldNoradId);
+            }
+
+            return;
+        }
+
+        if (_autoPassHoldUntilUtc is not null || _autoPassHoldWithoutPass)
+            ClearAutoPassHold();
+
+        var chosen = AutoPassTracker.ChooseNoradId(
+            now,
+            BuildAutoPassCandidates(),
+            BuildAutoPassElevations(states),
+            _settings.Current.AutoPassNoradIds,
+            FocusedNoradId);
+        if (string.IsNullOrEmpty(chosen)
+            || string.Equals(FocusedNoradId, chosen, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        ApplyAutoPassFocus(chosen);
+    }
+
+    private void ApplyAutoPassFocus(string noradId)
+    {
+        _autoPassApplyingFocus = true;
+        try
+        {
+            if (string.Equals(FocusedNoradId, noradId, StringComparison.Ordinal))
+                ApplySatelliteFocus(noradId);
+            else
+                FocusedNoradId = noradId;
+        }
+        finally
+        {
+            _autoPassApplyingFocus = false;
+        }
+    }
+
+    private void BeginAutoPassHoldIfNeeded(string? noradId)
+    {
+        if (_autoPassApplyingFocus || !IsAutoPassTracking || IsStandby || IsMoonMode)
+            return;
+        if (string.IsNullOrWhiteSpace(noradId))
+            return;
+
+        var now = DateTime.UtcNow;
+        var holding = AutoPassTracker.IsHoldActive(now, _autoPassHoldUntilUtc, _autoPassHoldWithoutPass);
+        if (!holding)
+        {
+            var chosen = AutoPassTracker.ChooseNoradId(
+                now,
+                BuildAutoPassCandidates(),
+                BuildAutoPassElevations(_liveTracking.GetLiveNowSnapshot()),
+                _settings.Current.AutoPassNoradIds,
+                FocusedNoradId);
+            if (string.Equals(noradId, chosen, StringComparison.Ordinal))
+                return;
+        }
+
+        _autoPassHoldNoradId = noradId;
+        _autoPassHoldUntilUtc = AutoPassTracker.HoldUntilUtc(noradId, now, BuildAutoPassCandidates());
+        _autoPassHoldWithoutPass = _autoPassHoldUntilUtc is null;
+        OnPropertyChanged(nameof(AutoPassTrackingToolTip));
+    }
+
+    private void ClearAutoPassHold()
+    {
+        _autoPassHoldNoradId = null;
+        _autoPassHoldUntilUtc = null;
+        _autoPassHoldWithoutPass = false;
+        OnPropertyChanged(nameof(AutoPassTrackingToolTip));
+    }
+
+    private List<AutoPassCandidate> BuildAutoPassCandidates()
+    {
+        var candidates = new List<AutoPassCandidate>();
+        foreach (var row in Passes.OfType<PassRowViewModel>())
+        {
+            candidates.Add(new AutoPassCandidate(
+                row.NoradId,
+                row.AosUtc,
+                row.LosUtc,
+                row.Source.MaxElevationDeg,
+                row.IsCelestialBody));
+        }
+
+        return candidates;
+    }
+
+    private static Dictionary<string, double?> BuildAutoPassElevations(IReadOnlyList<SatelliteTrackState> states)
+    {
+        var elevations = new Dictionary<string, double?>(StringComparer.Ordinal);
+        foreach (var state in states)
+        {
+            elevations[state.NoradId] = state.LookAngles is { } look && double.IsFinite(look.ElevationDeg)
+                ? look.ElevationDeg
+                : null;
+        }
+
+        return elevations;
+    }
+
+    private void ApplyAutoStarFlagsToPassList()
+    {
+        var starred = _settings.Current.AutoPassNoradIds;
+        var limitToStars = AutoPassTracker.UsesStarredSet(starred);
+        foreach (var pass in Passes.OfType<PassRowViewModel>())
+        {
+            pass.IsAutoStarred = !pass.IsCelestialBody
+                && limitToStars
+                && AutoPassTracker.IsInAutoSet(pass.NoradId, starred);
+        }
     }
 
     private void RematchScheduledPasses(IReadOnlyList<PassInfo> upcoming, DateTime coveredUntilUtc)
@@ -3616,6 +3790,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         if (IsMoonMode)
         {
             ExitMoonModeToSatellite(row.NoradId);
+            BeginAutoPassHoldIfNeeded(row.NoradId);
             return;
         }
 
@@ -3626,12 +3801,14 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         }
 
         FocusedNoradId = row.NoradId;
+        BeginAutoPassHoldIfNeeded(row.NoradId);
     }
 
     partial void OnFocusedNoradIdChanged(string? value)
     {
         _liveTracking.FocusedNoradId = value;
         _trackerSnapshot.FocusedNoradId = value;
+        BeginAutoPassHoldIfNeeded(value);
 
         if (string.IsNullOrEmpty(value))
         {
@@ -5412,6 +5589,8 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
 
                     var row = PassRowViewModel.From(p, clockFormat, useUtc);
                     row.IsScheduled = ScheduledPassReminder.IsScheduled(scheduled, p.NoradId, p.AosUtc);
+                    row.IsAutoStarred = AutoPassTracker.UsesStarredSet(_settings.Current.AutoPassNoradIds)
+                        && AutoPassTracker.IsInAutoSet(p.NoradId, _settings.Current.AutoPassNoradIds);
                     items.Add(row);
                 }
 
@@ -5419,6 +5598,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
                 ApplyPassListHighlights(items);
                 ReplacePassList(items);
                 ApplyScheduledFlagsToPassList();
+                ApplyAutoStarFlagsToPassList();
 
                 if (selectedNorad is not null)
                     SelectedListItem = PassListSelection.FindMatchingRow(Passes, selectedNorad, selectedAos);
@@ -5512,6 +5692,24 @@ public partial class PassRowViewModel : ObservableObject, IPassListItem
     [NotifyPropertyChangedFor(nameof(ScheduleToolTip))]
     [NotifyPropertyChangedFor(nameof(ScheduleAutomationName))]
     private bool _isScheduled;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AutoStarGlyph))]
+    [NotifyPropertyChangedFor(nameof(AutoStarToolTip))]
+    [NotifyPropertyChangedFor(nameof(AutoStarAutomationName))]
+    private bool _isAutoStarred;
+
+    public bool ShowAutoStarButton => !IsCelestialBody;
+
+    public string AutoStarGlyph => IsAutoStarred ? "★" : "☆";
+
+    public string AutoStarToolTip => IsAutoStarred
+        ? L.Get("Pass.Auto.UnstarTooltip")
+        : L.Get("Pass.Auto.StarTooltip");
+
+    public string AutoStarAutomationName => IsAutoStarred
+        ? L.Get("Pass.Auto.UnstarAutomation", SatelliteName)
+        : L.Get("Pass.Auto.StarAutomation", SatelliteName);
 
     public string ScheduleGlyph => IsScheduled ? "●" : "○";
 
@@ -5723,7 +5921,8 @@ public partial class PassRowViewModel : ObservableObject, IPassListItem
             Highlight = Highlight,
             BadgeText = BadgeText,
             ShowBadge = ShowBadge,
-            IsScheduled = IsScheduled
+            IsScheduled = IsScheduled,
+            IsAutoStarred = IsAutoStarred
         };
     }
 

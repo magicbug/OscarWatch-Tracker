@@ -196,6 +196,18 @@
   <data name="Main.Passes.DetachedStatus">
     <value>Показано в отдельном окне</value>
   </data>
+  <data name="Main.Passes.Auto">
+    <value>Авто</value>
+  </data>
+  <data name="Main.Passes.Auto.Tip">
+    <value>Автоматически сопровождать спутники из списка ближайших пролётов</value>
+  </data>
+  <data name="Main.Passes.Auto.TipOn">
+    <value>Автосопровождение включено. Нажмите ещё раз, чтобы выключить</value>
+  </data>
+  <data name="Main.Passes.Auto.TipHold">
+    <value>Автосопровождение приостановлено до конца этого пролёта</value>
+  </data>
   <data name="Body.Moon">
     <value>Луна</value>
   </data>
@@ -292,6 +304,18 @@ LOS: {2}
   </data>
   <data name="Pass.Schedule.AddTooltip">
     <value>Запланировать сигнал и оповещение перед AOS</value>
+  </data>
+  <data name="Pass.Auto.StarTooltip">
+    <value>Ограничить автосопровождение отмеченными спутниками. Отметить этот спутник</value>
+  </data>
+  <data name="Pass.Auto.UnstarTooltip">
+    <value>Убрать этот спутник из набора автосопровождения</value>
+  </data>
+  <data name="Pass.Auto.StarAutomation">
+    <value>Отметить {0} для автосопровождения</value>
+  </data>
+  <data name="Pass.Auto.UnstarAutomation">
+    <value>Убрать {0} из автосопровождения</value>
   </data>
   <data name="Pass.ElementAge.Label">
     <value>⚠ {0} дн.</value>

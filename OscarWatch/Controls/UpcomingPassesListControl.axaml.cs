@@ -186,6 +186,18 @@ public partial class UpcomingPassesListControl : UserControl
         vm.TogglePassScheduled(row);
     }
 
+    private void OnPassAutoStarToggleClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        if (sender is not Button { DataContext: PassRowViewModel row })
+            return;
+
+        e.Handled = true;
+        vm.ToggleAutoPassStar(row);
+    }
+
     private static PassRowViewModel? TryGetPassRowFromPointerSource(Visual? source)
     {
         for (var node = source; node is not null; node = node.GetVisualParent() as Visual)

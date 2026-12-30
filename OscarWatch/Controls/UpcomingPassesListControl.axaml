@@ -7,6 +7,40 @@
              x:DataType="vm:MainViewModel"
              MinHeight="0"
              ClipToBounds="True">
+  <UserControl.Styles>
+    <Style Selector="Button.pass-auto-star">
+      <Setter Property="Padding" Value="2,0" />
+      <Setter Property="MinWidth" Value="24" />
+      <Setter Property="MinHeight" Value="22" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.pass-auto-star /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.pass-auto-star.starred /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#FF2A3A2A" />
+      <Setter Property="BorderBrush" Value="#FF507050" />
+    </Style>
+    <Style Selector="Button.pass-auto-star.starred:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#FF354535" />
+      <Setter Property="BorderBrush" Value="#FF609060" />
+    </Style>
+    <Style Selector="TextBlock.pass-auto-star-glyph">
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+    </Style>
+    <Style Selector="TextBlock.pass-auto-star-glyph.starred">
+      <Setter Property="Foreground" Value="{DynamicResource PassHighlightBrush}" />
+    </Style>
+  </UserControl.Styles>
   <ListBox x:Name="PassesListBox"
            ItemsSource="{Binding Passes}"
            TabIndex="3"
@@ -99,6 +133,26 @@
                            FontWeight="SemiBold"
                            Text="{Binding ScheduleGlyph}"
                            Foreground="{DynamicResource ThemeForegroundBrush}" />
+              </Button>
+              <Button DockPanel.Dock="Left"
+                      Classes="pass-auto-star"
+                      Classes.starred="{Binding IsAutoStarred}"
+                      Margin="0,0,6,0"
+                      VerticalAlignment="Center"
+                      Click="OnPassAutoStarToggleClick"
+                      ToolTip.Tip="{Binding AutoStarToolTip}"
+                      AutomationProperties.Name="{Binding AutoStarAutomationName}">
+                <Button.IsVisible>
+                  <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="ShowAutoStarButton" />
+                    <Binding Path="$parent[UserControl].((vm:MainViewModel)DataContext).IsAutoPassTracking" />
+                  </MultiBinding>
+                </Button.IsVisible>
+                <TextBlock Classes="pass-auto-star-glyph"
+                           Classes.starred="{Binding IsAutoStarred}"
+                           Text="{Binding AutoStarGlyph}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center" />
               </Button>
               <Ellipse DockPanel.Dock="Left"
                        Width="8"

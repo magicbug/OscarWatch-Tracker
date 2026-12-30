@@ -196,6 +196,18 @@
   <data name="Main.Passes.DetachedStatus">
     <value>Mostrato in una finestra separata</value>
   </data>
+  <data name="Main.Passes.Auto">
+    <value>Auto</value>
+  </data>
+  <data name="Main.Passes.Auto.Tip">
+    <value>Segui automaticamente i satelliti nell'elenco dei prossimi passaggi</value>
+  </data>
+  <data name="Main.Passes.Auto.TipOn">
+    <value>Il seguimento automatico è attivo. Premere di nuovo per disattivarlo</value>
+  </data>
+  <data name="Main.Passes.Auto.TipHold">
+    <value>Il seguimento automatico è in pausa fino al termine di questo passaggio</value>
+  </data>
   <data name="Body.Moon">
     <value>Luna</value>
   </data>
@@ -292,6 +304,18 @@ Durata: {4}</value>
   </data>
   <data name="Pass.Schedule.AddTooltip">
     <value>Pianifica questo passaggio per ricevere un avviso acustico e una notifica prima dell'AOS</value>
+  </data>
+  <data name="Pass.Auto.StarTooltip">
+    <value>Limita il seguimento automatico ai satelliti con stella. Aggiungi la stella a questo satellite</value>
+  </data>
+  <data name="Pass.Auto.UnstarTooltip">
+    <value>Togli questo satellite dall'insieme del seguimento automatico</value>
+  </data>
+  <data name="Pass.Auto.StarAutomation">
+    <value>Aggiungi la stella a {0} per il seguimento automatico</value>
+  </data>
+  <data name="Pass.Auto.UnstarAutomation">
+    <value>Togli {0} dal seguimento automatico</value>
   </data>
   <data name="Pass.ElementAge.Label">
     <value>⚠ {0} g</value>

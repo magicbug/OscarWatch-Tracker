@@ -178,6 +178,18 @@
   <data name="Main.Passes.DetachedStatus">
     <value>別ウィンドウに表示中</value>
   </data>
+  <data name="Main.Passes.Auto">
+    <value>自動</value>
+  </data>
+  <data name="Main.Passes.Auto.Tip">
+    <value>今後のパス一覧の衛星を自動で追尾します</value>
+  </data>
+  <data name="Main.Passes.Auto.TipOn">
+    <value>自動追尾はオンです。もう一度押すとオフになります</value>
+  </data>
+  <data name="Main.Passes.Auto.TipHold">
+    <value>このパスが終わるまで自動追尾を一時停止しています</value>
+  </data>
   <data name="Body.Moon">
     <value>月</value>
   </data>
@@ -274,6 +286,18 @@ LOS: {2} UTC
   </data>
   <data name="Pass.Schedule.AddTooltip">
     <value>AOS前に音とアラートで通知するよう、このパスをスケジュールします</value>
+  </data>
+  <data name="Pass.Auto.StarTooltip">
+    <value>自動追尾を星付きの衛星に限定します。この衛星に星を付けます</value>
+  </data>
+  <data name="Pass.Auto.UnstarTooltip">
+    <value>この衛星を自動追尾の対象から外します</value>
+  </data>
+  <data name="Pass.Auto.StarAutomation">
+    <value>{0} を自動追尾用に星付けする</value>
+  </data>
+  <data name="Pass.Auto.UnstarAutomation">
+    <value>{0} を自動追尾から外す</value>
   </data>
   <data name="Pass.ElementAge.Label">
     <value>⚠ {0}日</value>

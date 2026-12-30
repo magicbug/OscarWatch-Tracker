@@ -196,6 +196,18 @@
   <data name="Main.Passes.DetachedStatus">
     <value>Shown in a separate window</value>
   </data>
+  <data name="Main.Passes.Auto">
+    <value>Auto</value>
+  </data>
+  <data name="Main.Passes.Auto.Tip">
+    <value>Automatically track satellites in the upcoming list</value>
+  </data>
+  <data name="Main.Passes.Auto.TipOn">
+    <value>Auto tracking is on. Press again to turn it off</value>
+  </data>
+  <data name="Main.Passes.Auto.TipHold">
+    <value>Auto tracking is paused until this pass ends</value>
+  </data>
   <data name="Body.Moon">
     <value>Moon</value>
   </data>
@@ -292,6 +304,18 @@ Duration: {4}</value>
   </data>
   <data name="Pass.Schedule.AddTooltip">
     <value>Schedule this pass for a ding and alert before AOS</value>
+  </data>
+  <data name="Pass.Auto.StarTooltip">
+    <value>Limit Auto tracking to starred satellites. Star this satellite</value>
+  </data>
+  <data name="Pass.Auto.UnstarTooltip">
+    <value>Remove this satellite from the Auto tracking set</value>
+  </data>
+  <data name="Pass.Auto.StarAutomation">
+    <value>Star {0} for Auto tracking</value>
+  </data>
+  <data name="Pass.Auto.UnstarAutomation">
+    <value>Remove {0} from Auto tracking</value>
   </data>
   <data name="Pass.ElementAge.Label">
     <value>⚠ {0} d</value>

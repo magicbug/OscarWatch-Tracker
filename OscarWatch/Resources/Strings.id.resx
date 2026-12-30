@@ -196,6 +196,18 @@
   <data name="Main.Passes.DetachedStatus">
     <value>Ditampilkan di jendela terpisah</value>
   </data>
+  <data name="Main.Passes.Auto">
+    <value>Auto</value>
+  </data>
+  <data name="Main.Passes.Auto.Tip">
+    <value>Lacak satelit di daftar lintasan mendatang secara otomatis</value>
+  </data>
+  <data name="Main.Passes.Auto.TipOn">
+    <value>Pelacakan otomatis aktif. Tekan lagi untuk mematikannya</value>
+  </data>
+  <data name="Main.Passes.Auto.TipHold">
+    <value>Pelacakan otomatis dijeda sampai lintasan ini selesai</value>
+  </data>
   <data name="Body.Moon">
     <value>Bulan</value>
   </data>
@@ -292,6 +304,18 @@ Durasi: {4}</value>
   </data>
   <data name="Pass.Schedule.AddTooltip">
     <value>Jadwalkan lintasan ini untuk bunyi dan peringatan sebelum AOS</value>
+  </data>
+  <data name="Pass.Auto.StarTooltip">
+    <value>Batasi pelacakan otomatis ke satelit berbintang. Bintangi satelit ini</value>
+  </data>
+  <data name="Pass.Auto.UnstarTooltip">
+    <value>Hapus satelit ini dari set pelacakan otomatis</value>
+  </data>
+  <data name="Pass.Auto.StarAutomation">
+    <value>Bintangi {0} untuk pelacakan otomatis</value>
+  </data>
+  <data name="Pass.Auto.UnstarAutomation">
+    <value>Hapus {0} dari pelacakan otomatis</value>
   </data>
   <data name="Pass.ElementAge.Label">
     <value>⚠ {0} hr</value>

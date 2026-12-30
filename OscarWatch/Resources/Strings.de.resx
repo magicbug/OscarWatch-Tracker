@@ -196,6 +196,18 @@
   <data name="Main.Passes.DetachedStatus">
     <value>In einem eigenen Fenster angezeigt</value>
   </data>
+  <data name="Main.Passes.Auto">
+    <value>Auto</value>
+  </data>
+  <data name="Main.Passes.Auto.Tip">
+    <value>Satelliten in der Überflugliste automatisch verfolgen</value>
+  </data>
+  <data name="Main.Passes.Auto.TipOn">
+    <value>Automatische Verfolgung ist eingeschaltet. Erneut drücken zum Ausschalten</value>
+  </data>
+  <data name="Main.Passes.Auto.TipHold">
+    <value>Automatische Verfolgung pausiert, bis dieser Überflug endet</value>
+  </data>
   <data name="Body.Moon">
     <value>Mond</value>
   </data>
@@ -292,6 +304,18 @@ Dauer: {4}</value>
   </data>
   <data name="Pass.Schedule.AddTooltip">
     <value>Diesen Überflug für Gong und Hinweis vor AOS vormerken</value>
+  </data>
+  <data name="Pass.Auto.StarTooltip">
+    <value>Automatische Verfolgung auf markierte Satelliten beschränken. Diesen Satelliten markieren</value>
+  </data>
+  <data name="Pass.Auto.UnstarTooltip">
+    <value>Diesen Satelliten aus der automatischen Auswahl entfernen</value>
+  </data>
+  <data name="Pass.Auto.StarAutomation">
+    <value>{0} für automatische Verfolgung markieren</value>
+  </data>
+  <data name="Pass.Auto.UnstarAutomation">
+    <value>{0} aus der automatischen Verfolgung entfernen</value>
   </data>
   <data name="Pass.ElementAge.Label">
     <value>⚠ {0} T</value>

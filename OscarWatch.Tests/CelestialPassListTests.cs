@@ -132,6 +132,7 @@ public class CelestialPassListTests
         Assert.True(row.IsCelestialBody);
         Assert.Equal("Moon", row.SatelliteName);
         Assert.False(row.ShowScheduleButton);
+        Assert.False(row.ShowAutoStarButton);
     }
     [Fact]
     public void A_satellite_row_still_has_its_schedule_button()
@@ -141,6 +142,7 @@ public class CelestialPassListTests
         Assert.False(row.IsCelestialBody);
         Assert.Equal("ISS", row.SatelliteName);
         Assert.True(row.ShowScheduleButton);
+        Assert.True(row.ShowAutoStarButton);
     }
     [Fact]
     public void The_moon_name_is_translated_in_every_language()

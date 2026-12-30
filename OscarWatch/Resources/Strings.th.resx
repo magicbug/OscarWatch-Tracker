@@ -196,6 +196,18 @@
   <data name="Main.Passes.DetachedStatus">
     <value>แสดงในหน้าต่างแยก</value>
   </data>
+  <data name="Main.Passes.Auto">
+    <value>อัตโนมัติ</value>
+  </data>
+  <data name="Main.Passes.Auto.Tip">
+    <value>ติดตามดาวเทียมในรายการพาสที่จะมาถึงโดยอัตโนมัติ</value>
+  </data>
+  <data name="Main.Passes.Auto.TipOn">
+    <value>การติดตามอัตโนมัติเปิดอยู่ กดอีกครั้งเพื่อปิด</value>
+  </data>
+  <data name="Main.Passes.Auto.TipHold">
+    <value>การติดตามอัตโนมัติหยุดชั่วคราวจนกว่าพาสนี้จะจบ</value>
+  </data>
   <data name="Body.Moon">
     <value>ดวงจันทร์</value>
   </data>
@@ -292,6 +304,18 @@ LOS: {2}
   </data>
   <data name="Pass.Schedule.AddTooltip">
     <value>ตั้งเวลาพาสนี้ให้มีเสียงติ๊งและการแจ้งเตือนก่อน AOS</value>
+  </data>
+  <data name="Pass.Auto.StarTooltip">
+    <value>จำกัดการติดตามอัตโนมัติเฉพาะดาวเทียมที่ติดดาว ติดดาวดาวเทียมนี้</value>
+  </data>
+  <data name="Pass.Auto.UnstarTooltip">
+    <value>นำดาวเทียมนี้ออกจากชุดติดตามอัตโนมัติ</value>
+  </data>
+  <data name="Pass.Auto.StarAutomation">
+    <value>ติดดาว {0} สำหรับการติดตามอัตโนมัติ</value>
+  </data>
+  <data name="Pass.Auto.UnstarAutomation">
+    <value>นำ {0} ออกจากการติดตามอัตโนมัติ</value>
   </data>
   <data name="Pass.ElementAge.Label">
     <value>⚠ {0} วัน</value>

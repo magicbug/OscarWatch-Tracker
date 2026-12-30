@@ -412,6 +412,7 @@ public sealed class SettingsService : ISettingsService, IDisposable
         settings.PassSchedule.LeadMinutesBeforeAos =
             PassScheduleSettings.ClampLeadMinutes(settings.PassSchedule.LeadMinutesBeforeAos);
         settings.ScheduledPasses ??= [];
+        settings.AutoPassNoradIds ??= [];
         settings.FrequencySelections ??= new Dictionary<string, SatelliteFrequencySelection>(StringComparer.OrdinalIgnoreCase);
         foreach (var selection in settings.FrequencySelections.Values)
         {

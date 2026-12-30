@@ -543,6 +543,51 @@
               <Setter Property="BorderThickness" Value="1" />
               <Setter Property="CornerRadius" Value="4" />
             </Style>
+            <Style Selector="ToggleButton.sidebar-auto">
+              <Setter Property="Padding" Value="6,0" />
+              <Setter Property="MinWidth" Value="36" />
+              <Setter Property="MinHeight" Value="22" />
+              <Setter Property="MaxHeight" Value="22" />
+              <Setter Property="Margin" Value="8,0,0,0" />
+              <Setter Property="VerticalAlignment" Value="Center" />
+              <Setter Property="HorizontalContentAlignment" Value="Center" />
+              <Setter Property="VerticalContentAlignment" Value="Center" />
+              <Setter Property="Background" Value="#FF1E1E1E" />
+              <Setter Property="BorderBrush" Value="#FF505050" />
+              <Setter Property="BorderThickness" Value="1" />
+              <Setter Property="Foreground" Value="#FFFFFFFF" />
+              <Setter Property="CornerRadius" Value="4" />
+              <Setter Property="FontSize" Value="11" />
+              <Setter Property="FontWeight" Value="SemiBold" />
+              <Setter Property="Cursor" Value="Hand" />
+            </Style>
+            <Style Selector="ToggleButton.sidebar-auto /template/ ContentPresenter#PART_ContentPresenter">
+              <Setter Property="Background" Value="#FF1E1E1E" />
+              <Setter Property="BorderBrush" Value="#FF505050" />
+              <Setter Property="Foreground" Value="#FFFFFFFF" />
+              <Setter Property="HorizontalContentAlignment" Value="Center" />
+              <Setter Property="VerticalContentAlignment" Value="Center" />
+            </Style>
+            <Style Selector="ToggleButton.sidebar-auto:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+              <Setter Property="Background" Value="#FF354535" />
+              <Setter Property="BorderBrush" Value="#FF609060" />
+              <Setter Property="Foreground" Value="#FFE0FFE0" />
+            </Style>
+            <Style Selector="ToggleButton.sidebar-auto:pressed /template/ ContentPresenter#PART_ContentPresenter">
+              <Setter Property="Background" Value="#FF243024" />
+              <Setter Property="BorderBrush" Value="#FF507050" />
+              <Setter Property="Foreground" Value="#FFE0FFE0" />
+            </Style>
+            <Style Selector="ToggleButton.sidebar-auto:checked /template/ ContentPresenter#PART_ContentPresenter">
+              <Setter Property="Background" Value="#FF2A3A2A" />
+              <Setter Property="BorderBrush" Value="#FF507050" />
+              <Setter Property="Foreground" Value="#FFE0FFE0" />
+            </Style>
+            <Style Selector="ToggleButton.sidebar-auto:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+              <Setter Property="Background" Value="#FF354535" />
+              <Setter Property="BorderBrush" Value="#FF609060" />
+              <Setter Property="Foreground" Value="#FFE0FFE0" />
+            </Style>
             <Style Selector="Border.live-panel">
               <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" />
               <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
@@ -947,6 +992,19 @@
                              HorizontalAlignment="Center"
                              VerticalAlignment="Center" />
                 </Button>
+                <ToggleButton DockPanel.Dock="Right"
+                              Classes="sidebar-auto"
+                              IsChecked="{Binding IsAutoPassTracking, Mode=TwoWay}"
+                              ToolTip.Tip="{Binding AutoPassTrackingToolTip}"
+                              AutomationProperties.Name="{loc:Localize Key=Main.Passes.Auto}">
+                  <TextBlock Text="{loc:Localize Key=Main.Passes.Auto}"
+                             FontSize="11"
+                             LineHeight="14"
+                             FontWeight="SemiBold"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center"
+                             Foreground="{Binding $parent[ToggleButton].Foreground}" />
+                </ToggleButton>
                 <TextBlock Text="{loc:Localize Key=Main.Passes}"
                            TextTrimming="CharacterEllipsis"
                            VerticalAlignment="Center" />

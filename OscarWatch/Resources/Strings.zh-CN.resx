@@ -196,6 +196,18 @@
   <data name="Main.Passes.DetachedStatus">
     <value>显示在单独窗口中</value>
   </data>
+  <data name="Main.Passes.Auto">
+    <value>自动</value>
+  </data>
+  <data name="Main.Passes.Auto.Tip">
+    <value>自动跟踪即将过境列表中的卫星</value>
+  </data>
+  <data name="Main.Passes.Auto.TipOn">
+    <value>自动跟踪已开启。再次按下即可关闭</value>
+  </data>
+  <data name="Main.Passes.Auto.TipHold">
+    <value>自动跟踪已暂停，直到本次过境结束</value>
+  </data>
   <data name="Body.Moon">
     <value>月球</value>
   </data>
@@ -292,6 +304,18 @@
   </data>
   <data name="Pass.Schedule.AddTooltip">
     <value>安排此过境，以便在 AOS 前发出提示音和警报</value>
+  </data>
+  <data name="Pass.Auto.StarTooltip">
+    <value>将自动跟踪限制为已加星的卫星。为此卫星加星</value>
+  </data>
+  <data name="Pass.Auto.UnstarTooltip">
+    <value>将此卫星从自动跟踪集合中移除</value>
+  </data>
+  <data name="Pass.Auto.StarAutomation">
+    <value>为 {0} 加上自动跟踪星标</value>
+  </data>
+  <data name="Pass.Auto.UnstarAutomation">
+    <value>将 {0} 从自动跟踪中移除</value>
   </data>
   <data name="Pass.ElementAge.Label">
     <value>⚠ {0} 天</value>
