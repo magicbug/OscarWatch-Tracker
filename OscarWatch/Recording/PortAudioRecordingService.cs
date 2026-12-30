@@ -658,8 +658,10 @@ public sealed class PortAudioRecordingService : IAudioRecordingService, IDisposa
         StreamCallbackFlags statusFlags,
         IntPtr userData)
     {
+        // Keep returning Continue while stopping. On Complete, PortAudio's CoreAudio backend stops the
+        // unit from the audio thread while StopCaptureAndDrain stops it too, and the two can deadlock.
         if (!_captureActive)
-            return StreamCallbackResult.Complete;
+            return StreamCallbackResult.Continue;
 
         if ((statusFlags & StreamCallbackFlags.InputOverflow) != 0)
             Log.Warning("PortAudio input overflow reported in recording callback");
@@ -667,7 +669,7 @@ public sealed class PortAudioRecordingService : IAudioRecordingService, IDisposa
         var ring = _ringBuffer;
         var scratch = _callbackScratch;
         if (ring is null || scratch is null)
-            return StreamCallbackResult.Complete;
+            return StreamCallbackResult.Continue;
 
         var sampleCount = (int)frameCount * _activeChannels;
         var byteCount = sampleCount * 2;
