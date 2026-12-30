@@ -5,6 +5,20 @@ namespace OscarWatch.Views;
 
 internal static class QsoLogbookHistoryGridLayout
 {
+    private static double HeaderMinWidth(string key) => key switch
+    {
+        QsoLogbookHistoryColumns.DateTime => 136,
+        QsoLogbookHistoryColumns.Call => 80,
+        QsoLogbookHistoryColumns.Country => 100,
+        QsoLogbookHistoryColumns.Grid => 80,
+        QsoLogbookHistoryColumns.Satellite => 84,
+        QsoLogbookHistoryColumns.Mode => 78,
+        QsoLogbookHistoryColumns.RstSent => 58,
+        QsoLogbookHistoryColumns.RstRcvd => 58,
+        QsoLogbookHistoryColumns.Cloudlog => 72,
+        _ => QsoLogbookHistoryColumns.MinimumPixelWidth
+    };
+
     public static void Apply(DataGrid grid, QsoLogbookSettings? settings)
     {
         var columns = grid.Columns;
@@ -12,12 +26,14 @@ internal static class QsoLogbookHistoryGridLayout
         {
             var key = QsoLogbookHistoryColumns.All[i];
             var column = columns[i];
+            var minWidth = HeaderMinWidth(key);
+            column.MinWidth = minWidth;
             if (QsoLogbookHistoryColumns.TryGetSavedPixelWidth(settings, key, out var pixels))
-                column.Width = new DataGridLength(pixels);
+                column.Width = new DataGridLength(Math.Max(pixels, minWidth));
             else if (QsoLogbookHistoryColumns.UsesStarWidthByDefault(key))
                 column.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
             else
-                column.Width = new DataGridLength(QsoLogbookHistoryColumns.DefaultPixelWidth(key));
+                column.Width = new DataGridLength(Math.Max(QsoLogbookHistoryColumns.DefaultPixelWidth(key), minWidth));
         }
     }
 

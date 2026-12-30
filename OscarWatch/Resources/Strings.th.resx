@@ -9912,4 +9912,121 @@ LOS: {2}
   <data name="Ssdv.Gallery.Empty" xml:space="preserve">
     <value>ภาพที่ถอดรหัสแล้วจะปรากฏที่นี่เมื่อมีแพ็กเก็ตเข้ามา</value>
   </data>
+  <data name="Logbook.Toolbar.New" xml:space="preserve">
+    <value>ใหม่</value>
+  </data>
+  <data name="Logbook.Toolbar.Edit" xml:space="preserve">
+    <value>แก้ไข</value>
+  </data>
+  <data name="Logbook.Toolbar.Import" xml:space="preserve">
+    <value>นำเข้า ADIF</value>
+  </data>
+  <data name="Logbook.Toolbar.Export" xml:space="preserve">
+    <value>ส่งออก ADIF</value>
+  </data>
+  <data name="Logbook.Toolbar.Settings" xml:space="preserve">
+    <value>การตั้งค่า</value>
+  </data>
+  <data name="Logbook.Toolbar.Retry" xml:space="preserve">
+    <value>ลองใหม่</value>
+  </data>
+  <data name="Logbook.Toolbar.Delete" xml:space="preserve">
+    <value>ลบ</value>
+  </data>
+  <data name="Logbook.UtcMode.Live" xml:space="preserve">
+    <value>สด</value>
+  </data>
+  <data name="Logbook.UtcMode.Manual" xml:space="preserve">
+    <value>กำหนดเอง</value>
+  </data>
+  <data name="Logbook.Filter.All" xml:space="preserve">
+    <value>ทั้งหมด</value>
+  </data>
+  <data name="Logbook.Filter.FailedOne" xml:space="preserve">
+    <value>อัปโหลดล้มเหลว 1 รายการ</value>
+  </data>
+  <data name="Logbook.Filter.FailedMany" xml:space="preserve">
+    <value>อัปโหลดล้มเหลว {0} รายการ</value>
+  </data>
+  <data name="Logbook.Filter.Clear" xml:space="preserve">
+    <value>ล้าง</value>
+  </data>
+  <data name="Logbook.Filter.FailedRecoveryHint" xml:space="preserve">
+    <value>แสดง QSO ที่อัปโหลดไปยัง Cloudlog ไม่สำเร็จ</value>
+  </data>
+  <data name="Logbook.History.ShownCount" xml:space="preserve">
+    <value>แสดง {0}</value>
+  </data>
+  <data name="Logbook.History.ShownFiltered" xml:space="preserve">
+    <value>{0} จาก {1}</value>
+  </data>
+  <data name="Logbook.History.SearchWatermark" xml:space="preserve">
+    <value>ค้นหาสัญญาณเรียกขาน กริด ดาวเทียม</value>
+  </data>
+  <data name="Logbook.Station.SyncedBadge" xml:space="preserve">
+    <value>ซิงค์แล้ว</value>
+  </data>
+  <data name="Logbook.Station.IdleBadge" xml:space="preserve">
+    <value>ว่าง</value>
+  </data>
+  <data name="Logbook.Station.IdleTitle" xml:space="preserve">
+    <value>ไม่ได้เลือกดาวเทียม</value>
+  </data>
+  <data name="Logbook.Summary.Title" xml:space="preserve">
+    <value>สรุปสมุดบันทึก</value>
+  </data>
+  <data name="Logbook.Summary.TotalQsos" xml:space="preserve">
+    <value>QSO ทั้งหมด</value>
+  </data>
+  <data name="Logbook.Summary.UniqueGrids" xml:space="preserve">
+    <value>กริดไม่ซ้ำ</value>
+  </data>
+  <data name="Logbook.Summary.Cloudlog" xml:space="preserve">
+    <value>ซิงค์ Cloudlog</value>
+  </data>
+  <data name="Logbook.Summary.Callbook" xml:space="preserve">
+    <value>สมุดสัญญาณเรียกขาน</value>
+  </data>
+  <data name="Logbook.Summary.AllSynced" xml:space="preserve">
+    <value>ซิงค์ทั้งหมดแล้ว</value>
+  </data>
+  <data name="Logbook.Summary.Manual" xml:space="preserve">
+    <value>กำหนดเอง</value>
+  </data>
+  <data name="Logbook.Summary.Off" xml:space="preserve">
+    <value>ปิด</value>
+  </data>
+  <data name="Logbook.Grid.Valid" xml:space="preserve">
+    <value>ถูกต้อง</value>
+  </data>
+  <data name="Logbook.Grid.Invalid" xml:space="preserve">
+    <value>ไม่ถูกต้อง</value>
+  </data>
+  <data name="Logbook.Create.IdentitySection" xml:space="preserve">
+    <value>ข้อมูลสถานี</value>
+  </data>
+  <data name="Logbook.Create.RefsSection" xml:space="preserve">
+    <value>รหัสอ้างอิงแบบพกพาและการเปิดสถานี</value>
+  </data>
+  <data name="Logbook.Create.Optional" xml:space="preserve">
+    <value>ไม่บังคับ</value>
+  </data>
+  <data name="Logbook.Settings.Cloudlog.BulkActions" xml:space="preserve">
+    <value>การซิงค์แบบกลุ่ม</value>
+  </data>
+  <data name="Logbook.Settings.Callbook.Tab" xml:space="preserve">
+    <value>ค้นหา Callbook</value>
+  </data>
+  <data name="Logbook.ImportAdif.Stat.New" xml:space="preserve">
+    <value>ใหม่</value>
+  </data>
+  <data name="Logbook.ImportAdif.Stat.Duplicates" xml:space="preserve">
+    <value>ซ้ำ</value>
+  </data>
+  <data name="Logbook.ImportAdif.Stat.Filtered" xml:space="preserve">
+    <value>ถูกกรองออก</value>
+  </data>
+  <data name="Logbook.ImportAdif.Stat.Unparsed" xml:space="preserve">
+    <value>อ่านไม่ได้</value>
+  </data>
 </root>

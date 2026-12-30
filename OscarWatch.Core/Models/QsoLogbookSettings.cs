@@ -112,15 +112,15 @@ public static class QsoLogbookHistoryColumns
 
     public static int DefaultPixelWidth(string key) => key switch
     {
-        DateTime => 168,
-        Call => 90,
-        Country => 110,
-        Grid => 70,
-        Satellite => 80,
-        Mode => 70,
-        RstSent => 52,
-        RstRcvd => 52,
-        Cloudlog => 40,
+        DateTime => 152,
+        Call => 96,
+        Country => 130,
+        Grid => 84,
+        Satellite => 92,
+        Mode => 78,
+        RstSent => 60,
+        RstRcvd => 60,
+        Cloudlog => 72,
         Comment => 0,
         _ => 80
     };

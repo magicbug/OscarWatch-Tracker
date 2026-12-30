@@ -120,6 +120,189 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
 
     public ObservableCollection<QsoRowViewModel> QsoRows { get; } = [];
 
+    private readonly List<QsoRowViewModel> _loadedQsoRows = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasHistoryFilter))]
+    private string _historySearchText = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsHistoryFilterAll))]
+    [NotifyPropertyChangedFor(nameof(HasHistoryFilter))]
+    [NotifyPropertyChangedFor(nameof(ShowFailedRecoveryBar))]
+    private bool _historyFilterFailedOnly;
+
+    public bool IsHistoryFilterAll => !HistoryFilterFailedOnly;
+
+    public bool HasHistoryFilter =>
+        HistoryFilterFailedOnly || !string.IsNullOrWhiteSpace(HistorySearchText);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFailedUploads))]
+    [NotifyPropertyChangedFor(nameof(FailedUploadsChipText))]
+    [NotifyPropertyChangedFor(nameof(ShowFailedRecoveryBar))]
+    [NotifyPropertyChangedFor(nameof(CloudlogSyncSummaryText))]
+    [NotifyCanExecuteChangedFor(nameof(RetryAllFailedUploadsCommand))]
+    private int _failedUploadCount;
+
+    [ObservableProperty]
+    private int _uniqueGridCount;
+
+    public bool HasFailedUploads => FailedUploadCount > 0;
+
+    public bool ShowFailedRecoveryBar => HistoryFilterFailedOnly && HasFailedUploads;
+
+    public string FailedUploadsChipText =>
+        FailedUploadCount == 1
+            ? _l.Get("Logbook.Filter.FailedOne")
+            : _l.Get("Logbook.Filter.FailedMany", FailedUploadCount);
+
+    public string ShownQsoCountText =>
+        HasHistoryFilter
+            ? _l.Get("Logbook.History.ShownFiltered", QsoRows.Count, _loadedQsoRows.Count)
+            : _l.Get("Logbook.History.ShownCount", QsoRows.Count);
+
+    public string ActiveLogbookIdentityText
+    {
+        get
+        {
+            if (SelectedLogbook is null)
+                return "";
+
+            var parts = new List<string>(2);
+            if (!string.IsNullOrWhiteSpace(SelectedLogbook.MyCallsign))
+                parts.Add(SelectedLogbook.MyCallsign.Trim());
+            if (!string.IsNullOrWhiteSpace(SelectedLogbook.MyGridSquare))
+                parts.Add(SelectedLogbook.MyGridSquare.Trim());
+            return string.Join(" · ", parts);
+        }
+    }
+
+    public bool HasActiveLogbookIdentity => !string.IsNullOrWhiteSpace(ActiveLogbookIdentityText);
+
+    public string ActiveLogbookGridText =>
+        string.IsNullOrWhiteSpace(SelectedLogbook?.MyGridSquare) ? "" : SelectedLogbook.MyGridSquare.Trim();
+
+    public string ActiveCallbookText
+    {
+        get
+        {
+            var qrz = _settings.Current.Qrz?.Enabled == true;
+            var hamQth = _settings.Current.HamQth?.Enabled == true;
+            if (qrz && hamQth) return "QRZ + HamQTH";
+            if (qrz) return "QRZ";
+            if (hamQth) return "HamQTH";
+            return _l.Get("Logbook.Summary.Off");
+        }
+    }
+
+    public bool HasActiveCallbook =>
+        _settings.Current.Qrz?.Enabled == true || _settings.Current.HamQth?.Enabled == true;
+
+    public string CloudlogSyncSummaryText
+    {
+        get
+        {
+            if (HasFailedUploads)
+                return FailedUploadsChipText;
+            if (SelectedLogbook?.CloudlogAutoUpload == true)
+                return _l.Get("Logbook.Summary.AllSynced");
+            return _l.Get("Logbook.Summary.Manual");
+        }
+    }
+
+    public string StationStateBadgeText =>
+        StationAvailable ? _l.Get("Logbook.Station.SyncedBadge") : _l.Get("Logbook.Station.IdleBadge");
+
+    public string UtcModeToggleText =>
+        UseManualQsoTime ? _l.Get("Logbook.UtcMode.Manual") : _l.Get("Logbook.UtcMode.Live");
+
+    public bool HasSelectionForQuickBar => CanEditQso || CanDeleteQso;
+
+    partial void OnHistorySearchTextChanged(string value) => ApplyHistoryFilter();
+
+    partial void OnHistoryFilterFailedOnlyChanged(bool value) => ApplyHistoryFilter();
+
+    [RelayCommand]
+    private void SetHistoryFilterAll() => HistoryFilterFailedOnly = false;
+
+    [RelayCommand]
+    private void SetHistoryFilterFailed() => HistoryFilterFailedOnly = true;
+
+    [RelayCommand]
+    private void ClearHistoryFilters()
+    {
+        HistorySearchText = "";
+        HistoryFilterFailedOnly = false;
+    }
+
+    private bool CanRetryAllFailedUploads() => SelectedLogbook is not null && HasFailedUploads;
+
+    [RelayCommand(CanExecute = nameof(CanRetryAllFailedUploads))]
+    private async Task RetryAllFailedUploadsAsync()
+    {
+        if (SelectedLogbook is null)
+            return;
+
+        await _cloudlogUpload.ResetFailedUploadsForRetryAsync(SelectedLogbook.Id).ConfigureAwait(true);
+        StatusText = _l.Get("Logbook.Settings.Cloudlog.RetryStarted");
+    }
+
+    private void ApplyHistoryFilter()
+    {
+        var previousSelectedId = SelectedQso?.Id;
+        var query = HistorySearchText?.Trim();
+        var hasQuery = !string.IsNullOrWhiteSpace(query);
+
+        QsoRows.Clear();
+        foreach (var row in _loadedQsoRows)
+        {
+            if (HistoryFilterFailedOnly && !row.CloudlogStatusIsFailed)
+                continue;
+
+            if (hasQuery && !MatchesHistorySearch(row, query!))
+                continue;
+
+            QsoRows.Add(row);
+        }
+
+        if (previousSelectedId.HasValue)
+            SelectedQso = QsoRows.FirstOrDefault(r => r.Id == previousSelectedId.Value);
+
+        OnPropertyChanged(nameof(ShownQsoCountText));
+        OnPropertyChanged(nameof(CanExport));
+    }
+
+    private static bool MatchesHistorySearch(QsoRowViewModel row, string query) =>
+        row.Call.Contains(query, StringComparison.OrdinalIgnoreCase)
+        || row.Country.Contains(query, StringComparison.OrdinalIgnoreCase)
+        || row.Grid.Contains(query, StringComparison.OrdinalIgnoreCase)
+        || row.Satellite.Contains(query, StringComparison.OrdinalIgnoreCase)
+        || row.Mode.Contains(query, StringComparison.OrdinalIgnoreCase)
+        || row.Comment.Contains(query, StringComparison.OrdinalIgnoreCase);
+
+    private void UpdateSummaryMetrics()
+    {
+        var failed = 0;
+        var grids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in _loadedQsoRows)
+        {
+            if (row.CloudlogStatusIsFailed)
+                failed++;
+            var grid = row.Grid?.Trim();
+            if (!string.IsNullOrEmpty(grid))
+                grids.Add(grid.Length >= 4 ? grid[..4] : grid);
+        }
+
+        FailedUploadCount = failed;
+        UniqueGridCount = grids.Count;
+        if (failed == 0 && HistoryFilterFailedOnly)
+            HistoryFilterFailedOnly = false;
+        OnPropertyChanged(nameof(ActiveCallbookText));
+        OnPropertyChanged(nameof(HasActiveCallbook));
+        OnPropertyChanged(nameof(CloudlogSyncSummaryText));
+    }
+
     /// <summary>POTA park reference or comma-separated list for this QSO. Defaults to the logbook's value.</summary>
     [ObservableProperty]
     private string _potaRef = "";
@@ -154,6 +337,9 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         ShowPotaField = logbook.ShowPotaField;
         ShowSotaField = logbook.ShowSotaField;
         ShowWwffField = logbook.ShowWwffField;
+        OnPropertyChanged(nameof(ActiveCallbookText));
+        OnPropertyChanged(nameof(HasActiveCallbook));
+        OnPropertyChanged(nameof(CloudlogSyncSummaryText));
     }
 
     public ObservableCollection<ActivationDirectoryEntry> PotaSuggestions => _potaSuggestions.Items;
@@ -169,6 +355,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
     partial void OnWwffRefChanged(string value) => _wwffSuggestions.Update(value);
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelectionForQuickBar))]
     [NotifyCanExecuteChangedFor(nameof(DeleteSelectedQsoCommand))]
     [NotifyCanExecuteChangedFor(nameof(BeginEditSelectedQsoCommand))]
     [NotifyCanExecuteChangedFor(nameof(ReuploadSelectedQsoCommand))]
@@ -263,6 +450,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowManualQsoTimeInputs))]
     [NotifyPropertyChangedFor(nameof(ShowLiveUtcClock))]
+    [NotifyPropertyChangedFor(nameof(UtcModeToggleText))]
     [NotifyPropertyChangedFor(nameof(ManualQsoDateIsInvalid))]
     [NotifyPropertyChangedFor(nameof(ManualQsoTimeIsInvalid))]
     [NotifyCanExecuteChangedFor(nameof(CommitQsoCommand))]
@@ -302,6 +490,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
     private string _stationStatusText = "";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StationStateBadgeText))]
     [NotifyCanExecuteChangedFor(nameof(CommitQsoCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddQsoCommand))]
     private bool _stationAvailable;
@@ -343,7 +532,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
 
     public bool CanEditLogbook => SelectedLogbook is not null;
 
-    public bool CanExport => SelectedLogbook is not null && QsoRows.Count > 0;
+    public bool CanExport => SelectedLogbook is not null && (QsoCount > 0 || QsoRows.Count > 0);
 
     /// <summary>True when a logbook is selected and ADIF import can run.</summary>
     public bool CanImport => SelectedLogbook is not null;
@@ -1229,6 +1418,11 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         OnPropertyChanged(nameof(CanResendUdp));
         OnPropertyChanged(nameof(CurrentLogbookDisplayName));
         OnPropertyChanged(nameof(WindowTitle));
+        OnPropertyChanged(nameof(ActiveLogbookIdentityText));
+        OnPropertyChanged(nameof(HasActiveLogbookIdentity));
+        OnPropertyChanged(nameof(ActiveLogbookGridText));
+        OnPropertyChanged(nameof(CloudlogSyncSummaryText));
+        RetryAllFailedUploadsCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(QsoCountText));
         OnPropertyChanged(nameof(ShowQsoCountText));
         RefreshLogbookSwitchItems();
@@ -1251,6 +1445,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         ResendSelectedQsosViaUdpCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanEditQso));
         OnPropertyChanged(nameof(CanDeleteQso));
+        OnPropertyChanged(nameof(HasSelectionForQuickBar));
         OnPropertyChanged(nameof(CanResendUdp));
         OnPropertyChanged(nameof(EntryCommitLabel));
         OnPropertyChanged(nameof(ShowCancelEdit));
@@ -1269,6 +1464,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         OnPropertyChanged(nameof(HasSingleSelectedQso));
         OnPropertyChanged(nameof(CanEditQso));
         OnPropertyChanged(nameof(CanDeleteQso));
+        OnPropertyChanged(nameof(HasSelectionForQuickBar));
         OnPropertyChanged(nameof(CanResendUdp));
         BeginEditSelectedQsoCommand.NotifyCanExecuteChanged();
         DeleteSelectedQsoCommand.NotifyCanExecuteChanged();
@@ -1283,6 +1479,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         OnPropertyChanged(nameof(HasSingleSelectedQso));
         OnPropertyChanged(nameof(CanEditQso));
         OnPropertyChanged(nameof(CanDeleteQso));
+        OnPropertyChanged(nameof(HasSelectionForQuickBar));
         OnPropertyChanged(nameof(CanResendUdp));
         BeginEditSelectedQsoCommand.NotifyCanExecuteChanged();
         DeleteSelectedQsoCommand.NotifyCanExecuteChanged();
@@ -1720,6 +1917,11 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         RefreshLogbookSwitchItems();
         OnPropertyChanged(nameof(CurrentLogbookDisplayName));
         OnPropertyChanged(nameof(WindowTitle));
+        OnPropertyChanged(nameof(ActiveLogbookIdentityText));
+        OnPropertyChanged(nameof(HasActiveLogbookIdentity));
+        OnPropertyChanged(nameof(ActiveLogbookGridText));
+        OnPropertyChanged(nameof(CloudlogSyncSummaryText));
+        RetryAllFailedUploadsCommand.NotifyCanExecuteChanged();
     }
 
     private void RefreshLogbookSwitchItems()
@@ -1736,12 +1938,15 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
 
     private async Task ReloadQsosAsync(string? callFilter = null)
     {
+        _loadedQsoRows.Clear();
         QsoRows.Clear();
         _selectedQsos = [];
         NotifySelectionDependentState();
         if (SelectedLogbook is null)
         {
             QsoCount = 0;
+            UpdateSummaryMetrics();
+            OnPropertyChanged(nameof(ShownQsoCountText));
             OnPropertyChanged(nameof(CanExport));
             return;
         }
@@ -1751,12 +1956,13 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
             : await _repository.SearchQsosByCallAsync(SelectedLogbook.Id, callFilter).ConfigureAwait(true);
 
         foreach (var qso in qsos)
-            QsoRows.Add(QsoRowViewModel.From(qso, _settings.Current.Use24HourClock, _l));
+            _loadedQsoRows.Add(QsoRowViewModel.From(qso, _settings.Current.Use24HourClock, _l));
 
         if (string.IsNullOrWhiteSpace(callFilter))
             QsoCount = qsos.Count;
 
-        OnPropertyChanged(nameof(CanExport));
+        UpdateSummaryMetrics();
+        ApplyHistoryFilter();
     }
 
     private void OnCloudlogUploadStateChanged(long qsoId) =>
@@ -1781,14 +1987,28 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         if (updated is null || updated.LogbookId != SelectedLogbook.Id)
             return;
 
+        var updatedRow = QsoRowViewModel.From(updated, _settings.Current.Use24HourClock, _l);
+        for (var i = 0; i < _loadedQsoRows.Count; i++)
+        {
+            if (_loadedQsoRows[i].Id != qsoId)
+                continue;
+
+            _loadedQsoRows[i] = updatedRow;
+            break;
+        }
+
         for (var i = 0; i < QsoRows.Count; i++)
         {
             if (QsoRows[i].Id != qsoId)
                 continue;
 
-            QsoRows[i] = QsoRowViewModel.From(updated, _settings.Current.Use24HourClock, _l);
+            QsoRows[i] = updatedRow;
             break;
         }
+
+        UpdateSummaryMetrics();
+        if (HistoryFilterFailedOnly && !updatedRow.CloudlogStatusIsFailed)
+            ApplyHistoryFilter();
     }
 
     private void RefreshStationPanel()

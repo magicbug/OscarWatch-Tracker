@@ -78,6 +78,7 @@ public partial class LogbookSettingsViewModel : ViewModelBase
     private bool _isLoadingProfiles;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAnyCallbookEnabled))]
     private bool _qrzEnabled;
 
     [ObservableProperty]
@@ -93,7 +94,10 @@ public partial class LogbookSettingsViewModel : ViewModelBase
     public bool HasQrzStatus => !string.IsNullOrWhiteSpace(QrzTestStatus);
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAnyCallbookEnabled))]
     private bool _hamQthEnabled;
+
+    public bool HasAnyCallbookEnabled => QrzEnabled || HamQthEnabled;
 
     [ObservableProperty]
     private string _hamQthUsername = "";

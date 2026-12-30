@@ -9912,4 +9912,121 @@ Terbaru: {1} ({2})</value>
   <data name="Ssdv.Gallery.Empty" xml:space="preserve">
     <value>Gambar yang didekode akan muncul di sini saat paket masuk.</value>
   </data>
+  <data name="Logbook.Toolbar.New" xml:space="preserve">
+    <value>Baru</value>
+  </data>
+  <data name="Logbook.Toolbar.Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Logbook.Toolbar.Import" xml:space="preserve">
+    <value>Impor ADIF</value>
+  </data>
+  <data name="Logbook.Toolbar.Export" xml:space="preserve">
+    <value>Ekspor ADIF</value>
+  </data>
+  <data name="Logbook.Toolbar.Settings" xml:space="preserve">
+    <value>Pengaturan</value>
+  </data>
+  <data name="Logbook.Toolbar.Retry" xml:space="preserve">
+    <value>Coba lagi</value>
+  </data>
+  <data name="Logbook.Toolbar.Delete" xml:space="preserve">
+    <value>Hapus</value>
+  </data>
+  <data name="Logbook.UtcMode.Live" xml:space="preserve">
+    <value>Langsung</value>
+  </data>
+  <data name="Logbook.UtcMode.Manual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="Logbook.Filter.All" xml:space="preserve">
+    <value>Semua</value>
+  </data>
+  <data name="Logbook.Filter.FailedOne" xml:space="preserve">
+    <value>1 unggahan gagal</value>
+  </data>
+  <data name="Logbook.Filter.FailedMany" xml:space="preserve">
+    <value>{0} unggahan gagal</value>
+  </data>
+  <data name="Logbook.Filter.Clear" xml:space="preserve">
+    <value>Bersihkan</value>
+  </data>
+  <data name="Logbook.Filter.FailedRecoveryHint" xml:space="preserve">
+    <value>Menampilkan QSO yang gagal diunggah ke Cloudlog.</value>
+  </data>
+  <data name="Logbook.History.ShownCount" xml:space="preserve">
+    <value>{0} ditampilkan</value>
+  </data>
+  <data name="Logbook.History.ShownFiltered" xml:space="preserve">
+    <value>{0} dari {1}</value>
+  </data>
+  <data name="Logbook.History.SearchWatermark" xml:space="preserve">
+    <value>Cari callsign, grid, sat, komentar</value>
+  </data>
+  <data name="Logbook.Station.SyncedBadge" xml:space="preserve">
+    <value>Tersinkron</value>
+  </data>
+  <data name="Logbook.Station.IdleBadge" xml:space="preserve">
+    <value>Siaga</value>
+  </data>
+  <data name="Logbook.Station.IdleTitle" xml:space="preserve">
+    <value>Tidak ada satelit aktif</value>
+  </data>
+  <data name="Logbook.Summary.Title" xml:space="preserve">
+    <value>Ringkasan logbook</value>
+  </data>
+  <data name="Logbook.Summary.TotalQsos" xml:space="preserve">
+    <value>Total QSO</value>
+  </data>
+  <data name="Logbook.Summary.UniqueGrids" xml:space="preserve">
+    <value>Grid unik</value>
+  </data>
+  <data name="Logbook.Summary.Cloudlog" xml:space="preserve">
+    <value>Sinkron Cloudlog</value>
+  </data>
+  <data name="Logbook.Summary.Callbook" xml:space="preserve">
+    <value>Callbook</value>
+  </data>
+  <data name="Logbook.Summary.AllSynced" xml:space="preserve">
+    <value>Semua tersinkron</value>
+  </data>
+  <data name="Logbook.Summary.Manual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="Logbook.Summary.Off" xml:space="preserve">
+    <value>Nonaktif</value>
+  </data>
+  <data name="Logbook.Grid.Valid" xml:space="preserve">
+    <value>Valid</value>
+  </data>
+  <data name="Logbook.Grid.Invalid" xml:space="preserve">
+    <value>Tidak valid</value>
+  </data>
+  <data name="Logbook.Create.IdentitySection" xml:space="preserve">
+    <value>Identitas stasiun</value>
+  </data>
+  <data name="Logbook.Create.RefsSection" xml:space="preserve">
+    <value>Referensi portabel &amp; aktivasi</value>
+  </data>
+  <data name="Logbook.Create.Optional" xml:space="preserve">
+    <value>Opsional</value>
+  </data>
+  <data name="Logbook.Settings.Cloudlog.BulkActions" xml:space="preserve">
+    <value>Aksi sinkronisasi massal</value>
+  </data>
+  <data name="Logbook.Settings.Callbook.Tab" xml:space="preserve">
+    <value>Pencarian callbook</value>
+  </data>
+  <data name="Logbook.ImportAdif.Stat.New" xml:space="preserve">
+    <value>Baru</value>
+  </data>
+  <data name="Logbook.ImportAdif.Stat.Duplicates" xml:space="preserve">
+    <value>Duplikat</value>
+  </data>
+  <data name="Logbook.ImportAdif.Stat.Filtered" xml:space="preserve">
+    <value>Difilter</value>
+  </data>
+  <data name="Logbook.ImportAdif.Stat.Unparsed" xml:space="preserve">
+    <value>Gagal baca</value>
+  </data>
 </root>

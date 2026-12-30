@@ -6,11 +6,18 @@
         x:Class="OscarWatch.Views.CreateLogbookWindow"
         x:DataType="vm:CreateLogbookViewModel"
         Title="{Binding WindowTitle}"
-        Width="440"
+        Width="520"
         SizeToContent="Height"
-        MinWidth="400"
+        MinWidth="460"
         WindowStartupLocation="CenterOwner">
   <Window.Styles>
+    <Style Selector="Border.dialog-card">
+      <Setter Property="Background" Value="{DynamicResource ThemeSubtlePanelBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="12" />
+    </Style>
     <Style Selector="TextBox.grid-entry.grid-valid">
       <Setter Property="BorderBrush" Value="{DynamicResource GpsOkBrush}" />
       <Setter Property="BorderThickness" Value="2" />
@@ -19,20 +26,32 @@
       <Setter Property="BorderBrush" Value="{DynamicResource PassRecordingBadgeBackgroundBrush}" />
       <Setter Property="BorderThickness" Value="2" />
     </Style>
+    <Style Selector="TextBlock.grid-status.grid-valid">
+      <Setter Property="Foreground" Value="{DynamicResource GpsOkBrush}" />
+    </Style>
+    <Style Selector="TextBlock.grid-status.grid-invalid">
+      <Setter Property="Foreground" Value="{DynamicResource PassRecordingBadgeBackgroundBrush}" />
+    </Style>
   </Window.Styles>
+
   <DockPanel Margin="16">
-    <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,16,0,0">
+    <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,14,0,0">
       <TextBlock Text="{Binding ErrorText}"
+                 FontSize="12"
                  TextWrapping="Wrap"
-                 Foreground="#FFC07070"
+                 Foreground="{DynamicResource PassRecordingBadgeBackgroundBrush}"
                  IsVisible="{Binding HasError}" />
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
         <Button Content="{loc:Localize Key=Common.Cancel}"
                 Classes="dialog-footer"
+                HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center"
                 Click="OnCancelClick"
                 IsCancel="True" />
         <Button Content="{Binding ConfirmButtonText}"
                 Classes="dialog-footer accent"
+                HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center"
                 Click="OnCreateClick"
                 IsDefault="True" />
       </StackPanel>
@@ -40,84 +59,159 @@
 
     <StackPanel Spacing="12">
       <TextBlock Text="{Binding IntroText}"
+                 FontSize="12"
                  TextWrapping="Wrap"
-                 Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-      <StackPanel Spacing="4">
-        <TextBlock Text="{loc:Localize Key=Logbook.NewName}"
-                   FontSize="12"
-                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-        <TextBox x:Name="NameTextBox"
-                 Text="{Binding Name, Mode=TwoWay}"
-                 Watermark="{loc:Localize Key=Logbook.NewNameWatermark}" />
-      </StackPanel>
-      <StackPanel Spacing="4">
-        <TextBlock Text="{loc:Localize Key=Logbook.MyCallsign}"
-                   FontSize="12"
-                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-        <TextBox ctrl:UppercaseTextInput.IsEnabled="True"
-                 Text="{Binding MyCallsign, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                 MaxLength="16" />
-      </StackPanel>
-      <StackPanel Spacing="4">
-        <TextBlock Text="{loc:Localize Key=Logbook.MyGrid}"
-                   FontSize="12"
-                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-        <TextBox Classes="grid-entry"
-                 Classes.grid-valid="{Binding GridValidationIsValid}"
-                 Classes.grid-invalid="{Binding GridValidationIsInvalid}"
-                 ctrl:UppercaseTextInput.IsEnabled="True"
-                 Text="{Binding MyGridSquare, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                 MaxLength="40" />
-      </StackPanel>
-      <StackPanel Spacing="4">
-        <TextBlock Text="{loc:Localize Key=Logbook.PotaRef}"
-                   FontSize="12"
-                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-        <ctrl:ActivationReferenceBox Text="{Binding PotaRef, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                     Suggestions="{Binding PotaSuggestions}"
-                                     AllowList="True"
-                                     Watermark="{loc:Localize Key=Logbook.PotaRef.Watermark}" />
-        <TextBlock Text="{loc:Localize Key=Logbook.PotaRef.Hint}"
-                   FontSize="12"
-                   TextWrapping="Wrap"
-                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-        <TextBlock Text="{Binding PotaListStatus}"
-                   FontSize="12"
-                   TextWrapping="Wrap"
-                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-      </StackPanel>
-      <StackPanel Spacing="4">
-        <TextBlock Text="{loc:Localize Key=Logbook.SotaRef}"
-                   FontSize="12"
-                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-        <ctrl:ActivationReferenceBox Text="{Binding SotaRef, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                     Suggestions="{Binding SotaSuggestions}"
-                                     Watermark="{loc:Localize Key=Logbook.SotaRef.Watermark}" />
-        <TextBlock Text="{loc:Localize Key=Logbook.SotaRef.Hint}"
-                   FontSize="12"
-                   TextWrapping="Wrap"
-                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-        <TextBlock Text="{Binding SotaListStatus}"
-                   FontSize="12"
-                   TextWrapping="Wrap"
-                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-      </StackPanel>
-      <StackPanel Spacing="4">
-        <TextBlock Text="{loc:Localize Key=Logbook.WwffRef}"
-                   FontSize="12"
-                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-        <ctrl:ActivationReferenceBox Text="{Binding WwffRef, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                     Suggestions="{Binding WwffSuggestions}"
-                                     Watermark="{loc:Localize Key=Logbook.WwffRef.Watermark}" />
-        <TextBlock Text="{loc:Localize Key=Logbook.WwffRef.Hint}"
-                   FontSize="12"
-                   TextWrapping="Wrap"
-                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-        <TextBlock Text="{Binding WwffListStatus}"
-                   FontSize="12"
-                   TextWrapping="Wrap"
-                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-      </StackPanel>
+                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+
+      <!-- Station Identity Card -->
+      <Border Classes="dialog-card">
+        <StackPanel Spacing="10">
+          <TextBlock Text="{loc:Localize Key=Logbook.Create.IdentitySection}"
+                     FontSize="13"
+                     FontWeight="SemiBold" />
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="{loc:Localize Key=Logbook.NewName}"
+                       FontSize="12"
+                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+            <TextBox x:Name="NameTextBox"
+                     Text="{Binding Name, Mode=TwoWay}"
+                     Watermark="{loc:Localize Key=Logbook.NewNameWatermark}" />
+          </StackPanel>
+
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+            <StackPanel Grid.Column="0" Spacing="4">
+              <TextBlock Text="{loc:Localize Key=Logbook.MyCallsign}"
+                         FontSize="12"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+              <TextBox ctrl:UppercaseTextInput.IsEnabled="True"
+                       FontFamily="Consolas,Courier New,monospace"
+                       Text="{Binding MyCallsign, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                       MaxLength="16" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Spacing="4">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0"
+                           Text="{loc:Localize Key=Logbook.MyGrid}"
+                           FontSize="12"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                <TextBlock Grid.Column="1"
+                           Classes="grid-status"
+                           Classes.grid-valid="{Binding GridValidationIsValid}"
+                           Classes.grid-invalid="{Binding GridValidationIsInvalid}"
+                           Text="{Binding GridValidationStatusText}"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           IsVisible="{Binding HasGridValidationStatus}" />
+              </Grid>
+              <TextBox Classes="grid-entry"
+                       Classes.grid-valid="{Binding GridValidationIsValid}"
+                       Classes.grid-invalid="{Binding GridValidationIsInvalid}"
+                       ctrl:UppercaseTextInput.IsEnabled="True"
+                       FontFamily="Consolas,Courier New,monospace"
+                       Text="{Binding MyGridSquare, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                       MaxLength="40" />
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- Collapsible Portable / Activation References -->
+      <Expander IsExpanded="{Binding IsActivationRefsExpanded, Mode=TwoWay}"
+                HorizontalAlignment="Stretch"
+                Padding="12,10">
+        <Expander.Header>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <TextBlock Text="{loc:Localize Key=Logbook.Create.RefsSection}"
+                         FontSize="13"
+                         FontWeight="SemiBold"
+                         VerticalAlignment="Center" />
+              <Border Background="{DynamicResource ThemeInsetBackgroundBrush}"
+                      BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                      BorderThickness="1"
+                      CornerRadius="10"
+                      Padding="7,1"
+                      VerticalAlignment="Center">
+                <TextBlock Text="{loc:Localize Key=Logbook.Create.Optional}"
+                           FontSize="12"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+              </Border>
+            </StackPanel>
+            <TextBlock Grid.Column="1"
+                       Text="POTA · SOTA · WWFF"
+                       FontSize="12"
+                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                       VerticalAlignment="Center" />
+          </Grid>
+        </Expander.Header>
+
+        <StackPanel Spacing="10" Margin="0,4,0,0">
+          <StackPanel Spacing="4">
+            <TextBlock Text="{loc:Localize Key=Logbook.PotaRef}"
+                       FontSize="12"
+                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+            <ctrl:ActivationReferenceBox Text="{Binding PotaRef, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         Suggestions="{Binding PotaSuggestions}"
+                                         AllowList="True"
+                                         Watermark="{loc:Localize Key=Logbook.PotaRef.Watermark}" />
+            <TextBlock Text="{loc:Localize Key=Logbook.PotaRef.Hint}"
+                       FontSize="12"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+          </StackPanel>
+
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+            <StackPanel Grid.Column="0" Spacing="4">
+              <TextBlock Text="{loc:Localize Key=Logbook.SotaRef}"
+                         FontSize="12"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+              <ctrl:ActivationReferenceBox Text="{Binding SotaRef, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                           Suggestions="{Binding SotaSuggestions}"
+                                           Watermark="{loc:Localize Key=Logbook.SotaRef.Watermark}" />
+              <TextBlock Text="{loc:Localize Key=Logbook.SotaRef.Hint}"
+                         FontSize="12"
+                         TextWrapping="Wrap"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Spacing="4">
+              <TextBlock Text="{loc:Localize Key=Logbook.WwffRef}"
+                         FontSize="12"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+              <ctrl:ActivationReferenceBox Text="{Binding WwffRef, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                           Suggestions="{Binding WwffSuggestions}"
+                                           Watermark="{loc:Localize Key=Logbook.WwffRef.Watermark}" />
+              <TextBlock Text="{loc:Localize Key=Logbook.WwffRef.Hint}"
+                         FontSize="12"
+                         TextWrapping="Wrap"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+            </StackPanel>
+          </Grid>
+
+          <Border Background="{DynamicResource ThemeInsetBackgroundBrush}"
+                  BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                  BorderThickness="1"
+                  CornerRadius="4"
+                  Padding="8,6">
+            <StackPanel Spacing="2">
+              <TextBlock Text="{Binding PotaListStatus}"
+                         FontSize="12"
+                         TextWrapping="Wrap"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+              <TextBlock Text="{Binding SotaListStatus}"
+                         FontSize="12"
+                         TextWrapping="Wrap"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+              <TextBlock Text="{Binding WwffListStatus}"
+                         FontSize="12"
+                         TextWrapping="Wrap"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Expander>
     </StackPanel>
   </DockPanel>
 </Window>

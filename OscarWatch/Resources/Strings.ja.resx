@@ -9912,4 +9912,121 @@ LOS: {2} UTC
   <data name="Ssdv.Gallery.Empty" xml:space="preserve">
     <value>パケットを受信するとデコードされた画像がここに表示されます。</value>
   </data>
+  <data name="Logbook.Toolbar.New" xml:space="preserve">
+    <value>新規</value>
+  </data>
+  <data name="Logbook.Toolbar.Edit" xml:space="preserve">
+    <value>編集</value>
+  </data>
+  <data name="Logbook.Toolbar.Import" xml:space="preserve">
+    <value>ADIF読込</value>
+  </data>
+  <data name="Logbook.Toolbar.Export" xml:space="preserve">
+    <value>ADIF出力</value>
+  </data>
+  <data name="Logbook.Toolbar.Settings" xml:space="preserve">
+    <value>設定</value>
+  </data>
+  <data name="Logbook.Toolbar.Retry" xml:space="preserve">
+    <value>再試行</value>
+  </data>
+  <data name="Logbook.Toolbar.Delete" xml:space="preserve">
+    <value>削除</value>
+  </data>
+  <data name="Logbook.UtcMode.Live" xml:space="preserve">
+    <value>ライブ</value>
+  </data>
+  <data name="Logbook.UtcMode.Manual" xml:space="preserve">
+    <value>手動</value>
+  </data>
+  <data name="Logbook.Filter.All" xml:space="preserve">
+    <value>すべて</value>
+  </data>
+  <data name="Logbook.Filter.FailedOne" xml:space="preserve">
+    <value>送信失敗 1件</value>
+  </data>
+  <data name="Logbook.Filter.FailedMany" xml:space="preserve">
+    <value>送信失敗 {0}件</value>
+  </data>
+  <data name="Logbook.Filter.Clear" xml:space="preserve">
+    <value>クリア</value>
+  </data>
+  <data name="Logbook.Filter.FailedRecoveryHint" xml:space="preserve">
+    <value>Cloudlogへの送信に失敗したQSOを表示しています。</value>
+  </data>
+  <data name="Logbook.History.ShownCount" xml:space="preserve">
+    <value>{0}件表示</value>
+  </data>
+  <data name="Logbook.History.ShownFiltered" xml:space="preserve">
+    <value>{0} / {1}</value>
+  </data>
+  <data name="Logbook.History.SearchWatermark" xml:space="preserve">
+    <value>コール・グリッド・衛星・コメント検索</value>
+  </data>
+  <data name="Logbook.Station.SyncedBadge" xml:space="preserve">
+    <value>同期中</value>
+  </data>
+  <data name="Logbook.Station.IdleBadge" xml:space="preserve">
+    <value>待機</value>
+  </data>
+  <data name="Logbook.Station.IdleTitle" xml:space="preserve">
+    <value>衛星が未選択です</value>
+  </data>
+  <data name="Logbook.Summary.Title" xml:space="preserve">
+    <value>ログブック概要</value>
+  </data>
+  <data name="Logbook.Summary.TotalQsos" xml:space="preserve">
+    <value>総QSO数</value>
+  </data>
+  <data name="Logbook.Summary.UniqueGrids" xml:space="preserve">
+    <value>ユニークグリッド</value>
+  </data>
+  <data name="Logbook.Summary.Cloudlog" xml:space="preserve">
+    <value>Cloudlog同期</value>
+  </data>
+  <data name="Logbook.Summary.Callbook" xml:space="preserve">
+    <value>コールブック</value>
+  </data>
+  <data name="Logbook.Summary.AllSynced" xml:space="preserve">
+    <value>同期済み</value>
+  </data>
+  <data name="Logbook.Summary.Manual" xml:space="preserve">
+    <value>手動</value>
+  </data>
+  <data name="Logbook.Summary.Off" xml:space="preserve">
+    <value>オフ</value>
+  </data>
+  <data name="Logbook.Grid.Valid" xml:space="preserve">
+    <value>有効</value>
+  </data>
+  <data name="Logbook.Grid.Invalid" xml:space="preserve">
+    <value>無効</value>
+  </data>
+  <data name="Logbook.Create.IdentitySection" xml:space="preserve">
+    <value>局情報</value>
+  </data>
+  <data name="Logbook.Create.RefsSection" xml:space="preserve">
+    <value>移動運用・アクティベーション参照</value>
+  </data>
+  <data name="Logbook.Create.Optional" xml:space="preserve">
+    <value>任意</value>
+  </data>
+  <data name="Logbook.Settings.Cloudlog.BulkActions" xml:space="preserve">
+    <value>一括同期操作</value>
+  </data>
+  <data name="Logbook.Settings.Callbook.Tab" xml:space="preserve">
+    <value>コールブック検索</value>
+  </data>
+  <data name="Logbook.ImportAdif.Stat.New" xml:space="preserve">
+    <value>新規</value>
+  </data>
+  <data name="Logbook.ImportAdif.Stat.Duplicates" xml:space="preserve">
+    <value>重複</value>
+  </data>
+  <data name="Logbook.ImportAdif.Stat.Filtered" xml:space="preserve">
+    <value>除外</value>
+  </data>
+  <data name="Logbook.ImportAdif.Stat.Unparsed" xml:space="preserve">
+    <value>解析不可</value>
+  </data>
 </root>

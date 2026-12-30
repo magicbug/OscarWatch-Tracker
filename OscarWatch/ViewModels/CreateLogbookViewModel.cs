@@ -73,11 +73,30 @@ public partial class CreateLogbookViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(GridValidationIsValid))]
     [NotifyPropertyChangedFor(nameof(GridValidationIsInvalid))]
+    [NotifyPropertyChangedFor(nameof(GridValidationStatusText))]
+    [NotifyPropertyChangedFor(nameof(HasGridValidationStatus))]
     private bool? _gridIsValid;
 
     public bool GridValidationIsValid => GridIsValid == true;
 
     public bool GridValidationIsInvalid => GridIsValid == false;
+
+    public bool HasGridValidationStatus => GridIsValid.HasValue;
+
+    public string GridValidationStatusText => GridIsValid switch
+    {
+        true => _l.Get("Logbook.Grid.Valid"),
+        false => _l.Get("Logbook.Grid.Invalid"),
+        _ => ""
+    };
+
+    [ObservableProperty]
+    private bool _isActivationRefsExpanded;
+
+    public bool HasAnyActivationRef =>
+        !string.IsNullOrWhiteSpace(PotaRef)
+        || !string.IsNullOrWhiteSpace(SotaRef)
+        || !string.IsNullOrWhiteSpace(WwffRef);
 
     public ObservableCollection<ActivationDirectoryEntry> PotaSuggestions => _potaSuggestions.Items;
 
@@ -107,6 +126,7 @@ public partial class CreateLogbookViewModel : ViewModelBase
         WwffRef = template?.WwffRef ?? "";
         ErrorText = "";
         GridIsValid = MaidenheadLocator.GetLiveValidationState(MyGridSquare);
+        IsActivationRefsExpanded = HasAnyActivationRef;
         _suppressFieldCoercion = false;
         RefreshAllSuggestions();
     }
@@ -124,6 +144,7 @@ public partial class CreateLogbookViewModel : ViewModelBase
         WwffRef = logbook.WwffRef;
         ErrorText = "";
         GridIsValid = MaidenheadLocator.GetLiveValidationState(MyGridSquare);
+        IsActivationRefsExpanded = HasAnyActivationRef;
         _suppressFieldCoercion = false;
         RefreshAllSuggestions();
     }

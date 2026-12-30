@@ -1,13 +1,14 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:OscarWatch.ViewModels"
+        xmlns:models="using:OscarWatch.Core.Models"
         xmlns:loc="using:OscarWatch.Localization"
         xmlns:ctrl="using:OscarWatch.Controls"
         x:Class="OscarWatch.Views.QsoLogbookWindow"
         x:DataType="vm:QsoLogbookViewModel"
         Title="{Binding WindowTitle}"
-        Width="980" Height="640"
-        MinWidth="760" MinHeight="480"
+        Width="1040" Height="660"
+        MinWidth="820" MinHeight="500"
         WindowStartupLocation="CenterOwner">
   <NativeMenu.Menu>
     <NativeMenu>
@@ -59,12 +60,19 @@
       </NativeMenuItem>
     </NativeMenu>
   </NativeMenu.Menu>
+
   <Window.Styles>
     <Style Selector="Border.logbook-panel">
       <Setter Property="Background" Value="{DynamicResource ThemeSubtlePanelBackgroundBrush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="Border.logbook-inset">
+      <Setter Property="Background" Value="{DynamicResource ThemeInsetBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="5" />
     </Style>
     <Style Selector="Border.logbook-entry">
       <Setter Property="Padding" Value="12" />
@@ -75,7 +83,40 @@
     </Style>
     <Style Selector="Border.logbook-station.station-live">
       <Setter Property="BorderBrush" Value="{DynamicResource GpsOkBrush}" />
-      <Setter Property="BorderThickness" Value="0,0,0,2" />
+      <Setter Property="BorderThickness" Value="1,1,1,2" />
+    </Style>
+    <Style Selector="Button.toolbar-btn">
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="Height" Value="30" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.filter-chip">
+      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="CornerRadius" Value="13" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.filter-chip.chip-active">
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemAccentColor}" />
+      <Setter Property="BorderThickness" Value="1.5" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.filter-chip.chip-failed">
+      <Setter Property="Foreground" Value="{DynamicResource PassRecordingBadgeBackgroundBrush}" />
+    </Style>
+    <Style Selector="Button.row-action-btn">
+      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Border.call-status-badge.worked TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource PassRecordingBadgeForegroundBrush}" />
@@ -89,10 +130,23 @@
     <Style Selector="Border.call-status-badge.not-worked">
       <Setter Property="Background" Value="{DynamicResource PassInProgressBadgeBackgroundBrush}" />
     </Style>
+    <Style Selector="Ellipse.status-dot-live">
+      <Setter Property="Fill" Value="{DynamicResource GpsOkBrush}" />
+    </Style>
+    <Style Selector="Ellipse.status-dot-idle">
+      <Setter Property="Fill" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+    </Style>
+    <Style Selector="TextBlock.sync-failed">
+      <Setter Property="Foreground" Value="{DynamicResource PassRecordingBadgeBackgroundBrush}" />
+    </Style>
+    <Style Selector="TextBlock.sync-ok">
+      <Setter Property="Foreground" Value="{DynamicResource GpsOkBrush}" />
+    </Style>
     <Style Selector="DataGridRow:nth-child(2n)">
       <Setter Property="Background" Value="{DynamicResource ThemeInsetBackgroundBrush}" />
     </Style>
   </Window.Styles>
+
   <DockPanel Margin="12">
     <Menu DockPanel.Dock="Top" IsVisible="{OnPlatform Default=True, macOS=False}">
       <MenuItem Header="{loc:Localize Key=Menu.File}">
@@ -146,6 +200,7 @@
       </MenuItem>
     </Menu>
 
+    <!-- Bottom Status Bar -->
     <Border DockPanel.Dock="Bottom"
             BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
             BorderThickness="0,1,0,0"
@@ -154,25 +209,120 @@
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
         <TextBlock Grid.Column="0"
                    Text="{Binding QsoCountText}"
+                   FontSize="12"
                    FontWeight="SemiBold"
                    VerticalAlignment="Center"
                    IsVisible="{Binding ShowQsoCountText}" />
         <TextBlock Grid.Column="1"
                    Text="{Binding StatusText}"
+                   FontSize="12"
                    VerticalAlignment="Center"
                    TextTrimming="CharacterEllipsis"
                    ToolTip.Tip="{Binding StatusText}"
                    Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
         <TextBlock Grid.Column="2"
                    Text="{Binding StationStatusText}"
+                   FontSize="12"
                    VerticalAlignment="Center"
                    TextAlignment="Right"
                    Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
       </Grid>
     </Border>
 
-    <Grid RowDefinitions="Auto,*" RowSpacing="10" Margin="0,10,0,0">
-      <Border Grid.Row="0"
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10" Margin="0,8,0,0">
+      <!-- Quick Action Toolbar -->
+      <Border Grid.Row="0" Classes="logbook-panel" Padding="10,7">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <ComboBox ItemsSource="{Binding Logbooks}"
+                      SelectedItem="{Binding SelectedLogbook, Mode=TwoWay}"
+                      MinWidth="180"
+                      MaxWidth="260"
+                      Height="30"
+                      VerticalContentAlignment="Center"
+                      FontWeight="SemiBold"
+                      AutomationProperties.Name="{loc:Localize Key=Logbook.Menu.Switch}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate DataType="models:QsoLogbook">
+                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Border Classes="logbook-inset"
+                    Padding="8,4"
+                    VerticalAlignment="Center"
+                    IsVisible="{Binding HasActiveLogbookIdentity}">
+              <TextBlock Text="{Binding ActiveLogbookIdentityText}"
+                         FontSize="12"
+                         FontFamily="Consolas,Courier New,monospace"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                         VerticalAlignment="Center" />
+            </Border>
+            <Button Classes="toolbar-btn"
+                    Click="OnNewLogbookClick"
+                    ToolTip.Tip="{loc:Localize Key=Logbook.NewLogbook}">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Path Width="12" Height="12" Stretch="Uniform"
+                      Stroke="{Binding $parent[Button].Foreground}"
+                      StrokeThickness="1.8" StrokeLineCap="Round"
+                      Data="M6,1 V11 M1,6 H11" />
+                <TextBlock Text="{loc:Localize Key=Logbook.Toolbar.New}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="toolbar-btn"
+                    Click="OnEditLogbookClick"
+                    IsEnabled="{Binding CanEditLogbook}"
+                    ToolTip.Tip="{loc:Localize Key=Logbook.EditLogbook}">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Path Width="12" Height="12" Stretch="Uniform"
+                      Stroke="{Binding $parent[Button].Foreground}"
+                      StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round"
+                      Data="M9.5,1.5 L12.5,4.5 L4.5,12.5 L1.5,12.5 L1.5,9.5 Z" />
+                <TextBlock Text="{loc:Localize Key=Logbook.Toolbar.Edit}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Button Classes="toolbar-btn"
+                    Click="OnImportAdifClick"
+                    IsEnabled="{Binding CanImport}">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Path Width="12" Height="12" Stretch="Uniform"
+                      Stroke="{Binding $parent[Button].Foreground}"
+                      StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round"
+                      Data="M6,1 V8 M3,5.5 L6,8.5 L9,5.5 M1.5,10.5 H10.5" />
+                <TextBlock Text="{loc:Localize Key=Logbook.Toolbar.Import}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="toolbar-btn"
+                    Click="OnExportAdifClick"
+                    IsEnabled="{Binding CanExport}">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Path Width="12" Height="12" Stretch="Uniform"
+                      Stroke="{Binding $parent[Button].Foreground}"
+                      StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round"
+                      Data="M6,8.5 V1.5 M3,4.5 L6,1.5 L9,4.5 M1.5,10.5 H10.5" />
+                <TextBlock Text="{loc:Localize Key=Logbook.Toolbar.Export}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="toolbar-btn"
+                    Click="OnSettingsClick"
+                    IsEnabled="{Binding CanEditLogbook}">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Path Width="13" Height="13" Stretch="Uniform"
+                      Stroke="{Binding $parent[Button].Foreground}"
+                      StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round"
+                      Data="M7,4.5 A2.5,2.5 0 1 1 6.99,4.5 Z M7,1 V2.5 M7,11.5 V13 M1,7 H2.5 M11.5,7 H13 M2.7,2.7 L3.8,3.8 M10.2,10.2 L11.3,11.3 M11.3,2.7 L10.2,3.8 M3.8,10.2 L2.7,11.3" />
+                <TextBlock Text="{loc:Localize Key=Logbook.Toolbar.Settings}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- QSO Entry Card -->
+      <Border Grid.Row="1"
               Classes="logbook-panel logbook-entry"
               Classes.station-live="{Binding StationAvailable}">
         <Border.Styles>
@@ -210,9 +360,11 @@
           <Style Selector="ComboBox.rst-entry /template/ TextBox#PART_EditableTextBox /template/ TextPresenter#PART_TextPresenter">
             <Setter Property="TextAlignment" Value="Center" />
           </Style>
-          <Style Selector="Button">
+          <Style Selector="Button.entry-btn">
             <Setter Property="MinHeight" Value="32" />
             <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
           </Style>
           <Style Selector="DatePicker">
             <Setter Property="MinHeight" Value="32" />
@@ -224,10 +376,10 @@
           </Style>
           <Style Selector="Border.utc-clock-bar">
             <Setter Property="Background" Value="{DynamicResource ThemeInsetBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="4" />
-            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="Padding" Value="10,4" />
             <Setter Property="MinHeight" Value="36" />
           </Style>
           <Style Selector="Border.utc-clock-bar.manual">
@@ -250,18 +402,16 @@
             <Setter Property="MinHeight" Value="26" />
             <Setter Property="Height" Value="26" />
             <Setter Property="Padding" Value="8,0" />
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
           </Style>
           <Style Selector="ToggleButton.manual-time-toggle">
-            <Setter Property="Width" Value="26" />
             <Setter Property="Height" Value="26" />
-            <Setter Property="MinWidth" Value="26" />
             <Setter Property="MinHeight" Value="26" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -274,106 +424,146 @@
             <Setter Property="Foreground" Value="{DynamicResource PassImminentBadgeForegroundBrush}" />
           </Style>
         </Border.Styles>
+
         <StackPanel Spacing="10">
+          <!-- Reclaimed UTC & Callsign Status Strip -->
           <Border Classes="utc-clock-bar"
                   Classes.manual="{Binding ShowManualQsoTimeInputs}">
-            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-              <TextBlock Text="{loc:Localize Key=Logbook.UtcClockLabel}"
-                         VerticalAlignment="Center"
-                         FontSize="12"
-                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-              <TextBlock Text="{Binding UtcClock}"
-                         IsVisible="{Binding ShowLiveUtcClock}"
-                         VerticalAlignment="Center"
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+              <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Text="{loc:Localize Key=Logbook.UtcClockLabel}"
+                           VerticalAlignment="Center"
+                           FontSize="12"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                <TextBlock Text="{Binding UtcClock}"
+                           IsVisible="{Binding ShowLiveUtcClock}"
+                           VerticalAlignment="Center"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           FontFamily="Consolas,Courier New,monospace" />
+                <StackPanel Orientation="Horizontal"
+                            Spacing="6"
+                            VerticalAlignment="Center"
+                            IsVisible="{Binding ShowManualQsoTimeInputs}">
+                  <TextBox Classes="manual-utc-input"
+                           Classes.invalid="{Binding ManualQsoDateIsInvalid}"
+                           Width="106"
+                           Text="{Binding ManualQsoDateText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                           Watermark="{loc:Localize Key=Logbook.ManualDate.Watermark}"
+                           MaxLength="10"
+                           KeyDown="OnEntryKeyDown" />
+                  <TextBox Classes="manual-utc-input"
+                           Classes.invalid="{Binding ManualQsoTimeIsInvalid}"
+                           Width="88"
+                           Text="{Binding ManualQsoTimeText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                           Watermark="{loc:Localize Key=Logbook.ManualTime.Watermark}"
+                           MaxLength="12"
+                           KeyDown="OnEntryKeyDown" />
+                  <Button Classes="manual-utc-now"
+                          Content="{loc:Localize Key=Logbook.ManualTimeNow}"
+                          Command="{Binding SetManualQsoTimeNowCommand}"
+                          ToolTip.Tip="{loc:Localize Key=Logbook.ManualTimeNow.Tip}" />
+                </StackPanel>
+                <ToggleButton Classes="manual-time-toggle"
+                              IsChecked="{Binding UseManualQsoTime, Mode=TwoWay}"
+                              IsVisible="{Binding ShowManualTimeToggle}"
+                              AutomationProperties.Name="{loc:Localize Key=Logbook.ManualTimeToggle}"
+                              ToolTip.Tip="{loc:Localize Key=Logbook.ManualTimeToggle.Tip}">
+                  <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                    <Path Width="13"
+                          Height="13"
+                          Stretch="Uniform"
+                          Stroke="{Binding $parent[ToggleButton].Foreground}"
+                          StrokeThickness="1.5"
+                          StrokeLineCap="Round"
+                          StrokeJoin="Round"
+                          Data="M6,1.5 H10 M8,1.5 V4 M12,5.5 L13.3,4.2 M8,4 A5.5,5.5 0 1 1 7.99,4 Z M8,9.5 L10.3,7.2" />
+                    <TextBlock Text="{Binding UtcModeToggleText}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </ToggleButton>
+              </StackPanel>
+
+              <StackPanel Grid.Column="1"
+                          Orientation="Horizontal"
+                          Spacing="8"
+                          HorizontalAlignment="Right"
+                          VerticalAlignment="Center">
+                <Border Classes="call-status-badge"
+                        Classes.worked="{Binding DxccEntityIsWorked}"
+                        Classes.not-worked="{Binding DxccEntityIsNew}"
+                        IsVisible="{Binding ShowDxccBadge}"
+                        Padding="8,3"
+                        CornerRadius="4"
+                        VerticalAlignment="Center">
+                  <TextBlock Text="{Binding DxccBadgeText}"
+                             FontSize="12"
+                             FontWeight="SemiBold" />
+                </Border>
+                <TextBlock Text="{Binding CallHint}"
+                           VerticalAlignment="Center"
+                           FontSize="12"
+                           TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <!-- Edit QSO Banner & Date/Time/Mode Pickers -->
+          <Border Classes="logbook-inset"
+                  BorderBrush="{DynamicResource PassImminentBadgeBackgroundBrush}"
+                  Padding="10,8"
+                  IsVisible="{Binding IsEditingQso}">
+            <StackPanel Spacing="8">
+              <TextBlock Text="{Binding EditingStatusText}"
                          FontSize="12"
                          FontWeight="SemiBold"
-                         FontFamily="Consolas,Courier New,monospace" />
-              <StackPanel Orientation="Horizontal"
-                          Spacing="6"
-                          VerticalAlignment="Center"
-                          IsVisible="{Binding ShowManualQsoTimeInputs}">
-                <TextBox Classes="manual-utc-input"
-                         Classes.invalid="{Binding ManualQsoDateIsInvalid}"
-                         Width="106"
-                         Text="{Binding ManualQsoDateText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                         Watermark="{loc:Localize Key=Logbook.ManualDate.Watermark}"
-                         MaxLength="10"
-                         KeyDown="OnEntryKeyDown" />
-                <TextBox Classes="manual-utc-input"
-                         Classes.invalid="{Binding ManualQsoTimeIsInvalid}"
-                         Width="88"
-                         Text="{Binding ManualQsoTimeText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                         Watermark="{loc:Localize Key=Logbook.ManualTime.Watermark}"
-                         MaxLength="12"
-                         KeyDown="OnEntryKeyDown" />
-                <Button Classes="manual-utc-now"
-                        Content="{loc:Localize Key=Logbook.ManualTimeNow}"
-                        Command="{Binding SetManualQsoTimeNowCommand}"
-                        ToolTip.Tip="{loc:Localize Key=Logbook.ManualTimeNow.Tip}" />
-              </StackPanel>
-              <ToggleButton Classes="manual-time-toggle"
-                            IsChecked="{Binding UseManualQsoTime, Mode=TwoWay}"
-                            IsVisible="{Binding ShowManualTimeToggle}"
-                            AutomationProperties.Name="{loc:Localize Key=Logbook.ManualTimeToggle}"
-                            ToolTip.Tip="{loc:Localize Key=Logbook.ManualTimeToggle.Tip}">
-                <Path Width="14"
-                      Height="14"
-                      Stretch="Uniform"
-                      Stroke="{Binding $parent[ToggleButton].Foreground}"
-                      StrokeThickness="1.5"
-                      StrokeLineCap="Round"
-                      StrokeJoin="Round"
-                      Data="M6,1.5 H10 M8,1.5 V4 M12,5.5 L13.3,4.2 M8,4 A5.5,5.5 0 1 1 7.99,4 Z M8,9.5 L10.3,7.2" />
-              </ToggleButton>
+                         Foreground="{DynamicResource ThemeForegroundBrush}" />
+              <Grid ColumnDefinitions="Auto,Auto,160"
+                    RowDefinitions="Auto,Auto"
+                    ColumnSpacing="12"
+                    RowSpacing="4">
+                <TextBlock Grid.Row="0" Grid.Column="0"
+                           Text="{loc:Localize Key=Logbook.QsoDate}"
+                           FontSize="12"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                <TextBlock Grid.Row="0" Grid.Column="1"
+                           Text="{loc:Localize Key=Logbook.QsoTime}"
+                           FontSize="12"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                <TextBlock Grid.Row="0" Grid.Column="2"
+                           Text="{loc:Localize Key=Logbook.Column.Mode}"
+                           FontSize="12"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                <DatePicker Grid.Row="1" Grid.Column="0"
+                            SelectedDate="{Binding EditQsoDate, Mode=TwoWay}"
+                            DayFormat="dd"
+                            MonthFormat="MM"
+                            YearFormat="yyyy"
+                            MinWidth="220"
+                            HorizontalAlignment="Left"
+                            Loaded="OnQsoWhenLoaded"
+                            KeyDown="OnEntryKeyDown" />
+                <TimePicker Grid.Row="1" Grid.Column="1"
+                            SelectedTime="{Binding EditQsoTime, Mode=TwoWay}"
+                            ClockIdentifier="{Binding EditClockIdentifier}"
+                            UseSeconds="True"
+                            MinWidth="280"
+                            HorizontalAlignment="Left"
+                            Loaded="OnQsoWhenLoaded"
+                            KeyDown="OnEntryKeyDown" />
+                <ComboBox Grid.Row="1" Grid.Column="2"
+                          ItemsSource="{Binding ModeOptions}"
+                          Text="{Binding EditMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                          IsEditable="True"
+                          MinWidth="140"
+                          HorizontalAlignment="Stretch"
+                          KeyDown="OnEntryKeyDown" />
+              </Grid>
             </StackPanel>
           </Border>
-          <TextBlock Text="{Binding EditingStatusText}"
-                     IsVisible="{Binding IsEditingQso}"
-                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
-                     FontStyle="Italic" />
-          <Grid ColumnDefinitions="Auto,Auto,160"
-                RowDefinitions="Auto,Auto"
-                ColumnSpacing="12"
-                RowSpacing="4"
-                IsVisible="{Binding IsEditingQso}">
-            <TextBlock Grid.Row="0" Grid.Column="0"
-                       Text="{loc:Localize Key=Logbook.QsoDate}"
-                       FontSize="12"
-                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-            <TextBlock Grid.Row="0" Grid.Column="1"
-                       Text="{loc:Localize Key=Logbook.QsoTime}"
-                       FontSize="12"
-                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-            <TextBlock Grid.Row="0" Grid.Column="2"
-                       Text="{loc:Localize Key=Logbook.Column.Mode}"
-                       FontSize="12"
-                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-            <DatePicker Grid.Row="1" Grid.Column="0"
-                        SelectedDate="{Binding EditQsoDate, Mode=TwoWay}"
-                        DayFormat="dd"
-                        MonthFormat="MM"
-                        YearFormat="yyyy"
-                        MinWidth="220"
-                        HorizontalAlignment="Left"
-                        Loaded="OnQsoWhenLoaded"
-                        KeyDown="OnEntryKeyDown" />
-            <TimePicker Grid.Row="1" Grid.Column="1"
-                        SelectedTime="{Binding EditQsoTime, Mode=TwoWay}"
-                        ClockIdentifier="{Binding EditClockIdentifier}"
-                        UseSeconds="True"
-                        MinWidth="280"
-                        HorizontalAlignment="Left"
-                        Loaded="OnQsoWhenLoaded"
-                        KeyDown="OnEntryKeyDown" />
-            <ComboBox Grid.Row="1" Grid.Column="2"
-                      ItemsSource="{Binding ModeOptions}"
-                      Text="{Binding EditMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                      IsEditable="True"
-                      MinWidth="140"
-                      HorizontalAlignment="Stretch"
-                      KeyDown="OnEntryKeyDown" />
-          </Grid>
-          <Grid ColumnDefinitions="*,72,72,*,*,*,Auto,Auto"
+
+          <!-- Main QSO Entry Fields -->
+          <Grid ColumnDefinitions="*,76,76,*,*,*,Auto,Auto"
                 RowDefinitions="Auto,Auto"
                 ColumnSpacing="8"
                 RowSpacing="4">
@@ -455,20 +645,22 @@
                      KeyDown="OnEntryKeyDown" />
 
             <Button Grid.Row="1" Grid.Column="6"
+                    Classes="entry-btn accent"
                     Content="{Binding EntryCommitLabel}"
                     Command="{Binding CommitQsoCommand}"
-                    Classes="accent"
                     MinWidth="88"
                     Click="OnCommitQsoClick" />
             <Button Grid.Row="1" Grid.Column="7"
+                    Classes="entry-btn"
                     Content="{loc:Localize Key=Logbook.CancelEdit}"
                     Command="{Binding CancelEditQsoCommand}"
                     IsVisible="{Binding ShowCancelEdit}"
                     MinWidth="88"
                     Click="OnCancelEditClick" />
           </Grid>
-          <Border Background="{DynamicResource ThemeInsetBackgroundBrush}"
-                  CornerRadius="4"
+
+          <!-- Optional Award Reference Strip -->
+          <Border Classes="logbook-inset"
                   Padding="8,6"
                   HorizontalAlignment="Left"
                   IsVisible="{Binding ShowAwardFields}">
@@ -521,27 +713,11 @@
               </StackPanel>
             </StackPanel>
           </Border>
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <Border Classes="call-status-badge"
-                    Classes.worked="{Binding DxccEntityIsWorked}"
-                    Classes.not-worked="{Binding DxccEntityIsNew}"
-                    IsVisible="{Binding ShowDxccBadge}"
-                    Padding="8,3"
-                    CornerRadius="4"
-                    VerticalAlignment="Center">
-              <TextBlock Text="{Binding DxccBadgeText}"
-                         FontSize="11"
-                         FontWeight="SemiBold" />
-            </Border>
-            <TextBlock Text="{Binding CallHint}"
-                       VerticalAlignment="Center"
-                       FontSize="11"
-                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-          </StackPanel>
         </StackPanel>
       </Border>
 
-      <DockPanel Grid.Row="1">
+      <!-- Main Split: CW Strip + Recent QSOs + Right Rail -->
+      <DockPanel Grid.Row="2">
         <Border DockPanel.Dock="Top"
                 Classes="logbook-panel"
                 Padding="0"
@@ -550,16 +726,97 @@
           <ctrl:CwKeyerStrip DataContext="{Binding CwKeyer}" />
         </Border>
 
-        <Grid ColumnDefinitions="*,260" ColumnSpacing="10">
+        <Grid ColumnDefinitions="*,264" ColumnSpacing="10">
+          <!-- Recent QSOs Panel -->
           <Border Grid.Column="0"
                   Classes="logbook-panel"
-                  Padding="4,4,4,6">
+                  Padding="0">
             <DockPanel>
-              <TextBlock DockPanel.Dock="Top"
-                         Text="{loc:Localize Key=Logbook.History}"
-                         Margin="8,4,8,8"
-                         FontWeight="SemiBold" />
+              <!-- Header + Filter Chips + Contextual Actions + Search -->
+              <Border DockPanel.Dock="Top"
+                      BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                      BorderThickness="0,0,0,1"
+                      Padding="10,8">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                  <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Text="{loc:Localize Key=Logbook.History}"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center" />
+                    <Border Classes="logbook-inset" Padding="7,2" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding ShownQsoCountText}"
+                                 FontSize="12"
+                                 FontFamily="Consolas,Courier New,monospace"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                    </Border>
+                    <Button Classes="filter-chip"
+                            Classes.chip-active="{Binding IsHistoryFilterAll}"
+                            Content="{loc:Localize Key=Logbook.Filter.All}"
+                            Command="{Binding SetHistoryFilterAllCommand}"
+                            IsVisible="{Binding HasFailedUploads}" />
+                    <Button Classes="filter-chip chip-failed"
+                            Classes.chip-active="{Binding HistoryFilterFailedOnly}"
+                            Content="{Binding FailedUploadsChipText}"
+                            Command="{Binding SetHistoryFilterFailedCommand}"
+                            IsVisible="{Binding HasFailedUploads}" />
+                  </StackPanel>
+
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4"
+                                VerticalAlignment="Center"
+                                IsVisible="{Binding HasSelectionForQuickBar}">
+                      <Button Classes="row-action-btn"
+                              Content="{loc:Localize Key=Logbook.Toolbar.Edit}"
+                              Command="{Binding BeginEditSelectedQsoCommand}"
+                              IsEnabled="{Binding CanEditQso}" />
+                      <Button Classes="row-action-btn"
+                              Content="{loc:Localize Key=Logbook.Toolbar.Retry}"
+                              Command="{Binding ReuploadSelectedQsoCommand}" />
+                      <Button Classes="row-action-btn"
+                              Content="{loc:Localize Key=Logbook.Toolbar.Delete}"
+                              Click="OnDeleteQsoClick"
+                              IsEnabled="{Binding CanDeleteQso}" />
+                    </StackPanel>
+                    <TextBox Width="200"
+                             Height="28"
+                             MinHeight="28"
+                             FontSize="12"
+                             Padding="8,3"
+                             VerticalContentAlignment="Center"
+                             Text="{Binding HistorySearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             Watermark="{loc:Localize Key=Logbook.History.SearchWatermark}"
+                             AutomationProperties.Name="{loc:Localize Key=Logbook.History.SearchWatermark}" />
+                    <Button Classes="row-action-btn"
+                            Content="{loc:Localize Key=Logbook.Filter.Clear}"
+                            Command="{Binding ClearHistoryFiltersCommand}"
+                            IsVisible="{Binding HasHistoryFilter}" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+
+              <!-- Failed Upload Recovery Strip -->
+              <Border DockPanel.Dock="Bottom"
+                      Background="{DynamicResource ThemeInsetBackgroundBrush}"
+                      BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                      BorderThickness="0,1,0,0"
+                      Padding="10,7"
+                      IsVisible="{Binding ShowFailedRecoveryBar}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                  <TextBlock Grid.Column="0"
+                             Text="{loc:Localize Key=Logbook.Filter.FailedRecoveryHint}"
+                             FontSize="12"
+                             VerticalAlignment="Center"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                  <Button Grid.Column="1"
+                          Classes="row-action-btn accent"
+                          Content="{loc:Localize Key=Logbook.Settings.Cloudlog.RetryFailed}"
+                          Command="{Binding RetryAllFailedUploadsCommand}" />
+                </Grid>
+              </Border>
+
               <DataGrid x:Name="QsoHistoryGrid"
+                        Margin="4,2,4,4"
                         Background="Transparent"
                         ItemsSource="{Binding QsoRows}"
                         SelectedItem="{Binding SelectedQso, Mode=TwoWay}"
@@ -603,36 +860,36 @@
                 <DataGrid.Columns>
                   <DataGridTextColumn Header="{loc:Localize Key=Logbook.Column.DateTime}"
                                       Binding="{Binding DateTimeText}"
-                                      Width="168" />
+                                      Width="152" />
                   <DataGridTextColumn Header="{loc:Localize Key=Logbook.Column.Call}"
                                       Binding="{Binding Call}"
-                                      Width="90" />
+                                      Width="96" />
                   <DataGridTextColumn Header="{loc:Localize Key=Logbook.Column.Country}"
                                       Binding="{Binding Country}"
-                                      Width="110" />
+                                      Width="130" />
                   <DataGridTextColumn Header="{loc:Localize Key=Logbook.Column.Grid}"
                                       Binding="{Binding Grid}"
-                                      Width="70" />
+                                      Width="84" />
                   <DataGridTextColumn Header="{loc:Localize Key=Logbook.Column.Satellite}"
                                       Binding="{Binding Satellite}"
-                                      Width="80" />
+                                      Width="92" />
                   <DataGridTextColumn Header="{loc:Localize Key=Logbook.Column.Mode}"
                                       Binding="{Binding Mode}"
-                                      Width="70" />
+                                      Width="78" />
                   <DataGridTextColumn Header="{loc:Localize Key=Logbook.Column.RstSent}"
                                       Binding="{Binding RstSent}"
-                                      Width="52" />
+                                      Width="60" />
                   <DataGridTextColumn Header="{loc:Localize Key=Logbook.Column.RstRcvd}"
                                       Binding="{Binding RstRcvd}"
-                                      Width="52" />
+                                      Width="60" />
                   <DataGridTextColumn Header="{loc:Localize Key=Logbook.Column.Comment}"
                                       Binding="{Binding Comment}"
                                       Width="*" />
                   <DataGridTemplateColumn Header="{loc:Localize Key=Logbook.Column.Cloudlog}"
-                                          Width="40">
+                                          Width="72">
                     <DataGridTemplateColumn.CellTemplate>
                       <DataTemplate DataType="vm:QsoRowViewModel">
-                        <Border MinWidth="20"
+                        <Border MinWidth="24"
                                 HorizontalAlignment="Center"
                                 ToolTip.Tip="{Binding CloudlogStatusToolTip}">
                           <TextBlock Text="{Binding CloudlogStatusGlyph}"
@@ -652,39 +909,165 @@
             </DockPanel>
           </Border>
 
-          <Border Grid.Column="1"
-                  Classes="logbook-panel logbook-station"
-                  Classes.station-live="{Binding StationAvailable}"
-                  ClipToBounds="True"
-                  Padding="12">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-              <StackPanel Spacing="10">
-                <TextBlock Text="{loc:Localize Key=Logbook.StationControl}"
-                           FontWeight="SemiBold" />
-                <StackPanel Spacing="4">
-                  <TextBlock Text="{loc:Localize Key=Logbook.Station.Satellite}" FontSize="12"
-                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-                  <TextBlock Text="{Binding StationSatellite}"
-                             FontWeight="SemiBold"
-                             FontFamily="Consolas,Courier New,monospace" />
+          <!-- Right Rail: Station Control + Logbook Summary -->
+          <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="10">
+              <!-- Station Control Card -->
+              <Border Classes="logbook-panel logbook-station"
+                      Classes.station-live="{Binding StationAvailable}"
+                      Padding="12">
+                <StackPanel Spacing="10">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0"
+                               Text="{loc:Localize Key=Logbook.StationControl}"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center" />
+                    <Border Grid.Column="1" Classes="logbook-inset" Padding="7,2">
+                      <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                        <Ellipse Width="7" Height="7"
+                                 Classes.status-dot-live="{Binding StationAvailable}"
+                                 Classes.status-dot-idle="{Binding !StationAvailable}" />
+                        <TextBlock Text="{Binding StationStateBadgeText}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                      </StackPanel>
+                    </Border>
+                  </Grid>
+
+                  <!-- Idle Explanation -->
+                  <Border Classes="logbook-inset"
+                          Padding="10,8"
+                          IsVisible="{Binding !StationAvailable}">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="{loc:Localize Key=Logbook.Station.IdleTitle}"
+                                 FontSize="12"
+                                 FontWeight="SemiBold" />
+                      <TextBlock Text="{loc:Localize Key=Logbook.Station.Note}"
+                                 TextWrapping="Wrap"
+                                 FontSize="12"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                    </StackPanel>
+                  </Border>
+
+                  <!-- Live Synced Details -->
+                  <StackPanel Spacing="8" IsVisible="{Binding StationAvailable}">
+                    <Border Classes="logbook-inset" Padding="10,8">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                          <TextBlock Text="{loc:Localize Key=Logbook.Station.Satellite}"
+                                     FontSize="12"
+                                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                          <TextBlock Text="{Binding StationSatellite}"
+                                     FontSize="14"
+                                     FontWeight="SemiBold"
+                                     FontFamily="Consolas,Courier New,monospace" />
+                        </StackPanel>
+                        <Border Grid.Column="1"
+                                Background="{DynamicResource ThemeSubtlePanelBackgroundBrush}"
+                                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                                BorderThickness="1"
+                                CornerRadius="4"
+                                Padding="8,3"
+                                VerticalAlignment="Center">
+                          <TextBlock Text="{Binding StationMode}"
+                                     FontSize="12"
+                                     FontWeight="SemiBold"
+                                     FontFamily="Consolas,Courier New,monospace" />
+                        </Border>
+                      </Grid>
+                    </Border>
+                    <Border Classes="logbook-inset" Padding="10,8">
+                      <StackPanel Spacing="2">
+                        <TextBlock Text="{loc:Localize Key=Logbook.Station.Frequencies}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                        <TextBlock Text="{Binding StationFrequencies}"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   FontFamily="Consolas,Courier New,monospace"
+                                   TextWrapping="Wrap" />
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
                 </StackPanel>
-                <StackPanel Spacing="4">
-                  <TextBlock Text="{loc:Localize Key=Logbook.Station.Mode}" FontSize="12"
-                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-                  <TextBlock Text="{Binding StationMode}" FontFamily="Consolas,Courier New,monospace" />
+              </Border>
+
+              <!-- Logbook Summary Card -->
+              <Border Classes="logbook-panel" Padding="12">
+                <StackPanel Spacing="10">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0"
+                               Text="{loc:Localize Key=Logbook.Summary.Title}"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding ActiveLogbookGridText}"
+                               FontSize="12"
+                               FontFamily="Consolas,Courier New,monospace"
+                               Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                               VerticalAlignment="Center" />
+                  </Grid>
+
+                  <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <Border Grid.Column="0" Classes="logbook-inset" Padding="8,6">
+                      <StackPanel Spacing="2">
+                        <TextBlock Text="{loc:Localize Key=Logbook.Summary.TotalQsos}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                        <TextBlock Text="{Binding QsoCount}"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   FontFamily="Consolas,Courier New,monospace" />
+                      </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Classes="logbook-inset" Padding="8,6">
+                      <StackPanel Spacing="2">
+                        <TextBlock Text="{loc:Localize Key=Logbook.Summary.UniqueGrids}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                        <TextBlock Text="{Binding UniqueGridCount}"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   FontFamily="Consolas,Courier New,monospace" />
+                      </StackPanel>
+                    </Border>
+                  </Grid>
+
+                  <Border BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                          BorderThickness="0,1,0,0"
+                          Padding="0,8,0,0">
+                    <StackPanel Spacing="6">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0"
+                                   Text="{loc:Localize Key=Logbook.Summary.Cloudlog}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding CloudlogSyncSummaryText}"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Classes.sync-failed="{Binding HasFailedUploads}"
+                                   Classes.sync-ok="{Binding !HasFailedUploads}" />
+                      </Grid>
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0"
+                                   Text="{loc:Localize Key=Logbook.Summary.Callbook}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding ActiveCallbookText}"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Classes.sync-ok="{Binding HasActiveCallbook}" />
+                      </Grid>
+                    </StackPanel>
+                  </Border>
                 </StackPanel>
-                <StackPanel Spacing="4">
-                  <TextBlock Text="{loc:Localize Key=Logbook.Station.Frequencies}" FontSize="12"
-                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-                  <TextBlock Text="{Binding StationFrequencies}" FontFamily="Consolas,Courier New,monospace" />
-                </StackPanel>
-                <TextBlock Text="{loc:Localize Key=Logbook.Station.Note}"
-                           TextWrapping="Wrap"
-                           FontSize="11"
-                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-              </StackPanel>
-            </ScrollViewer>
-          </Border>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
         </Grid>
       </DockPanel>
     </Grid>

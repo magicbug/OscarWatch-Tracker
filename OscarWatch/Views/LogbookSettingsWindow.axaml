@@ -6,441 +6,588 @@
         x:Class="OscarWatch.Views.LogbookSettingsWindow"
         x:DataType="vm:LogbookSettingsViewModel"
         Title="{loc:Localize Key=Window.LogbookSettings.Title}"
-        Width="600"
-        SizeToContent="Height"
-        MinWidth="480"
-        MaxHeight="760"
+        Width="740"
+        Height="580"
+        MinWidth="640"
+        MinHeight="480"
         WindowStartupLocation="CenterOwner">
-  <DockPanel Margin="12">
-    <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,16,0,0">
-      <TextBlock Text="{Binding ErrorText}"
-                 TextWrapping="Wrap"
-                 Foreground="#FFC07070"
-                 IsVisible="{Binding HasError}" />
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-        <Button Content="{loc:Localize Key=Common.Cancel}"
-                Classes="dialog-footer"
-                Click="OnCancelClick"
-                IsCancel="True" />
-        <Button Content="{loc:Localize Key=Common.Save}"
-                Classes="dialog-footer accent"
-                Click="OnSaveClick"
-                IsDefault="True"
-                IsEnabled="{Binding CanSaveStationProfile}" />
+  <Window.Styles>
+    <Style Selector="Border.settings-card">
+      <Setter Property="Background" Value="{DynamicResource ThemeSubtlePanelBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="14" />
+    </Style>
+    <Style Selector="Ellipse.nav-dot-on">
+      <Setter Property="Fill" Value="{DynamicResource GpsOkBrush}" />
+    </Style>
+    <Style Selector="Ellipse.nav-dot-off">
+      <Setter Property="Fill" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+    </Style>
+    <Style Selector="TabControl#SettingsTabs > DockPanel > ItemsPresenter">
+      <Setter Property="Width" Value="184" />
+      <Setter Property="Margin" Value="0,0,12,0" />
+    </Style>
+    <Style Selector="TabItem">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Padding" Value="10,9" />
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel Margin="14">
+    <!-- Footer -->
+    <Border DockPanel.Dock="Bottom"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+            BorderThickness="0,1,0,0"
+            Padding="0,12,0,0"
+            Margin="0,12,0,0">
+      <StackPanel Spacing="8">
+        <TextBlock Text="{Binding ErrorText}"
+                   FontSize="12"
+                   TextWrapping="Wrap"
+                   Foreground="{DynamicResource PassRecordingBadgeBackgroundBrush}"
+                   IsVisible="{Binding HasError}" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+          <Button Content="{loc:Localize Key=Common.Cancel}"
+                  Classes="dialog-footer"
+                  HorizontalContentAlignment="Center"
+                  VerticalContentAlignment="Center"
+                  Click="OnCancelClick"
+                  IsCancel="True" />
+          <Button Content="{loc:Localize Key=Common.Save}"
+                  Classes="dialog-footer accent"
+                  HorizontalContentAlignment="Center"
+                  VerticalContentAlignment="Center"
+                  Click="OnSaveClick"
+                  IsDefault="True"
+                  IsEnabled="{Binding CanSaveStationProfile}" />
+        </StackPanel>
       </StackPanel>
-    </StackPanel>
+    </Border>
 
-    <TabControl x:Name="SettingsTabs" Margin="0,0,0,4">
-      <TabControl.Styles>
-        <Style Selector="TabItem">
-          <Setter Property="FontSize" Value="14" />
-          <Setter Property="FontWeight" Value="SemiBold" />
-          <Setter Property="Padding" Value="10,7" />
-        </Style>
-        <Style Selector="TabItem TextBlock">
-          <Setter Property="FontSize" Value="14" />
-          <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
-        <Style Selector="TabItem ScrollViewer StackPanel > TextBlock">
-          <Setter Property="FontSize" Value="12" />
-          <Setter Property="FontWeight" Value="Normal" />
-        </Style>
-        <Style Selector="TabItem ScrollViewer > TextBlock">
-          <Setter Property="FontSize" Value="11" />
-          <Setter Property="FontWeight" Value="Normal" />
-        </Style>
-        <Style Selector="TabItem ScrollViewer > StackPanel">
-          <Setter Property="Margin" Value="0,0,0,8" />
-        </Style>
-      </TabControl.Styles>
-      <TabItem Header="{loc:Localize Key=Settings.Tab.Cloudlog}">
-        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,8,4,0">
-          <StackPanel Spacing="14" MaxWidth="480">
-            <TextBlock Text="{loc:Localize Key=Settings.Cloudlog.Section}"
-                       FontWeight="SemiBold"
-                       FontSize="13" />
-            <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cloudlog.Intro}"
-                       TextWrapping="Wrap"
-                       FontSize="11"
-                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-            <StackPanel Spacing="4">
-              <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cloudlog.UrlLabel}" />
-              <TextBox Text="{Binding CloudlogUrlSummary}"
-                       IsReadOnly="True" />
-              <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cloudlog.UrlNote}"
-                         TextWrapping="Wrap"
-                         FontSize="11"
-                         Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-            </StackPanel>
-            <CheckBox Content="{loc:Localize Key=Logbook.Settings.Cloudlog.AutoUpload}"
-                      IsChecked="{Binding CloudlogAutoUpload, Mode=TwoWay}"
-                      IsEnabled="{Binding CloudlogConfigured}" />
-            <StackPanel Spacing="4" IsEnabled="{Binding CloudlogConfigured}">
-              <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cloudlog.StationProfile}" />
-              <Grid ColumnDefinitions="*,Auto">
-                <ComboBox Grid.Column="0"
-                          ItemsSource="{Binding StationProfiles}"
-                          SelectedItem="{Binding SelectedStationProfile, Mode=TwoWay}"
-                          HorizontalAlignment="Stretch"
-                          IsEnabled="{Binding !IsLoadingProfiles}">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate DataType="models:CloudlogStationProfile">
-                      <TextBlock Text="{Binding DisplayLabel}" />
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
-                <Button Grid.Column="1"
-                        Margin="8,0,0,0"
-                        Content="{loc:Localize Key=Logbook.Settings.Cloudlog.RefreshProfiles}"
-                        Command="{Binding RefreshStationProfilesCommand}"
-                        IsEnabled="{Binding !IsLoadingProfiles}" />
-              </Grid>
-              <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cloudlog.StationProfileNote}"
-                         TextWrapping="Wrap"
-                         FontSize="11"
-                         Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-            </StackPanel>
-            <StackPanel Spacing="4">
-              <Button Content="{loc:Localize Key=Logbook.Settings.Cloudlog.SendAll}"
-                      Command="{Binding SendAllToCloudlogCommand}"
-                      HorizontalAlignment="Left" />
-              <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cloudlog.SendAllNote}"
-                         TextWrapping="Wrap"
-                         FontSize="11"
-                         Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-            </StackPanel>
-            <Button Content="{loc:Localize Key=Logbook.Settings.Cloudlog.RetryFailed}"
-                    Command="{Binding RetryFailedUploadsCommand}"
-                    HorizontalAlignment="Left"
-                    IsEnabled="{Binding CloudlogConfigured}" />
-            <TextBlock Text="{Binding StatusText}"
-                       TextWrapping="Wrap"
-                       FontSize="12"
-                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
-                       IsVisible="{Binding HasStatus}" />
-          </StackPanel>
-        </ScrollViewer>
-      </TabItem>
-      <TabItem Header="{loc:Localize Key=Logbook.Settings.Awards.Tab}">
-        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,8,4,0">
-          <StackPanel Spacing="14" MaxWidth="480">
-            <TextBlock Text="{loc:Localize Key=Logbook.Settings.Awards.Section}"
-                       FontWeight="SemiBold"
-                       FontSize="13" />
-            <TextBlock Text="{loc:Localize Key=Logbook.Settings.Awards.Intro}"
-                       TextWrapping="Wrap"
-                       FontSize="11"
-                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-            <CheckBox Content="{loc:Localize Key=Logbook.Settings.Awards.ShowPota}"
-                      IsChecked="{Binding ShowPotaField, Mode=TwoWay}"
-                      AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Awards.ShowPota}" />
-            <CheckBox Content="{loc:Localize Key=Logbook.Settings.Awards.ShowSota}"
-                      IsChecked="{Binding ShowSotaField, Mode=TwoWay}"
-                      AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Awards.ShowSota}" />
-            <CheckBox Content="{loc:Localize Key=Logbook.Settings.Awards.ShowWwff}"
-                      IsChecked="{Binding ShowWwffField, Mode=TwoWay}"
-                      AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Awards.ShowWwff}" />
-
-            <TextBlock Text="{loc:Localize Key=Logbook.Settings.Worked.Section}"
-                       FontWeight="SemiBold"
-                       FontSize="13" />
-            <TextBlock Text="{loc:Localize Key=Logbook.Settings.Worked.Intro}"
-                       TextWrapping="Wrap"
-                       FontSize="11"
-                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-            <CheckBox Content="{loc:Localize Key=Logbook.Settings.Worked.ActiveLogbookOnly}"
-                      IsChecked="{Binding WorkedLookupActiveLogbookOnly, Mode=TwoWay}"
-                      AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Worked.ActiveLogbookOnly}" />
-          </StackPanel>
-        </ScrollViewer>
-      </TabItem>
-      <TabItem Header="{loc:Localize Key=Settings.Tab.Qrz}">
-        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,8,4,0">
-          <StackPanel Spacing="14" MaxWidth="480">
-            <TextBlock Text="{loc:Localize Key=Settings.Qrz.Section}"
-                       FontWeight="SemiBold"
-                       FontSize="13" />
-            <TextBlock Text="{loc:Localize Key=Logbook.Settings.Qrz.Intro}"
-                       TextWrapping="Wrap"
-                       FontSize="11"
-                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-            <CheckBox Content="{loc:Localize Key=Settings.Qrz.Enable}"
-                      IsChecked="{Binding QrzEnabled, Mode=TwoWay}" />
-            <StackPanel Spacing="4">
-              <TextBlock Text="{loc:Localize Key=Settings.Qrz.Username}" />
-              <TextBox Text="{Binding QrzUsername, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                       Watermark="{loc:Localize Key=Settings.Qrz.UsernameWatermark}" />
-            </StackPanel>
-            <StackPanel Spacing="4">
-              <TextBlock Text="{loc:Localize Key=Settings.Qrz.Password}" />
-              <TextBox Text="{Binding QrzPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                       PasswordChar="•"
-                       Watermark="{loc:Localize Key=Settings.Qrz.PasswordWatermark}" />
-            </StackPanel>
-            <TextBlock Text="{loc:Localize Key=Logbook.Settings.Qrz.CredentialsNote}"
-                       TextWrapping="Wrap"
-                       FontSize="11"
-                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-            <Button Content="{loc:Localize Key=Settings.Qrz.TestConnection}"
-                    Command="{Binding TestQrzCommand}"
-                    HorizontalAlignment="Left" />
-            <TextBlock Text="{Binding QrzTestStatus}"
-                       TextWrapping="Wrap"
-                       FontSize="12"
-                       MinHeight="20"
-                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
-                       IsVisible="{Binding HasQrzStatus}" />
-          </StackPanel>
-        </ScrollViewer>
-      </TabItem>
-      <TabItem Header="{loc:Localize Key=Settings.Tab.HamQth}">
-        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,8,4,0">
-          <StackPanel Spacing="14" MaxWidth="480">
-            <TextBlock Text="{loc:Localize Key=Settings.HamQth.Section}"
-                       FontWeight="SemiBold"
-                       FontSize="13" />
-            <TextBlock Text="{loc:Localize Key=Logbook.Settings.HamQth.Intro}"
-                       TextWrapping="Wrap"
-                       FontSize="11"
-                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-            <CheckBox Content="{loc:Localize Key=Settings.HamQth.Enable}"
-                      IsChecked="{Binding HamQthEnabled, Mode=TwoWay}" />
-            <StackPanel Spacing="4">
-              <TextBlock Text="{loc:Localize Key=Settings.HamQth.Username}" />
-              <TextBox Text="{Binding HamQthUsername, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                       Watermark="{loc:Localize Key=Settings.HamQth.UsernameWatermark}" />
-            </StackPanel>
-            <StackPanel Spacing="4">
-              <TextBlock Text="{loc:Localize Key=Settings.HamQth.Password}" />
-              <TextBox Text="{Binding HamQthPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                       PasswordChar="•"
-                       Watermark="{loc:Localize Key=Settings.HamQth.PasswordWatermark}" />
-            </StackPanel>
-            <TextBlock Text="{loc:Localize Key=Logbook.Settings.HamQth.CredentialsNote}"
-                       TextWrapping="Wrap"
-                       FontSize="11"
-                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-            <Button Content="{loc:Localize Key=Settings.HamQth.TestConnection}"
-                    Command="{Binding TestHamQthCommand}"
-                    HorizontalAlignment="Left" />
-            <TextBlock Text="{Binding HamQthTestStatus}"
-                       TextWrapping="Wrap"
-                       FontSize="12"
-                       MinHeight="20"
-                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
-                       IsVisible="{Binding HasHamQthStatus}" />
-          </StackPanel>
-        </ScrollViewer>
-      </TabItem>
-      <TabItem Header="{loc:Localize Key=Logbook.Settings.Wsjtx.Tab}">
-        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,8,4,0">
-          <StackPanel Spacing="14" MaxWidth="480">
-            <TextBlock Text="{loc:Localize Key=Logbook.Settings.Wsjtx.Section}"
-                       FontWeight="SemiBold"
-                       FontSize="13" />
-            <TextBlock Text="{loc:Localize Key=Logbook.Settings.Wsjtx.Intro}"
-                       TextWrapping="Wrap"
-                       FontSize="11"
-                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-            <CheckBox Content="{loc:Localize Key=Logbook.Settings.Wsjtx.Enable}"
-                      IsChecked="{Binding WsjtxEnabled, Mode=TwoWay}" />
-            <StackPanel Spacing="4">
-              <CheckBox Content="{loc:Localize Key=Logbook.Settings.Wsjtx.LotwNames}"
-                        IsChecked="{Binding WsjtxLotwSatelliteNames, Mode=TwoWay}"
-                        AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Wsjtx.LotwNames}" />
-              <TextBlock Text="{loc:Localize Key=Logbook.Settings.Wsjtx.LotwNamesHint}"
+    <!-- Left-Navigation TabControl -->
+    <TabControl x:Name="SettingsTabs" TabStripPlacement="Left">
+      <!-- 1. Cloudlog -->
+      <TabItem>
+        <TabItem.Header>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBlock Grid.Column="0"
+                       Text="{loc:Localize Key=Settings.Tab.Cloudlog}"
+                       VerticalAlignment="Center" />
+            <Ellipse Grid.Column="1" Width="7" Height="7" VerticalAlignment="Center"
+                     Classes.nav-dot-on="{Binding CloudlogConfigured}"
+                     Classes.nav-dot-off="{Binding !CloudlogConfigured}" />
+          </Grid>
+        </TabItem.Header>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,2,8,4">
+          <StackPanel Spacing="12">
+            <StackPanel Spacing="2">
+              <TextBlock Text="{loc:Localize Key=Settings.Cloudlog.Section}"
+                         FontWeight="SemiBold"
+                         FontSize="15" />
+              <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cloudlog.Intro}"
                          TextWrapping="Wrap"
                          FontSize="12"
-                         Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
             </StackPanel>
-            <StackPanel Spacing="4">
-              <TextBlock Text="{loc:Localize Key=Logbook.Settings.Wsjtx.Host}" />
-              <TextBox Text="{Binding WsjtxHost, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                       AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Wsjtx.Host}" />
-            </StackPanel>
-            <StackPanel Spacing="4">
-              <TextBlock Text="{loc:Localize Key=Logbook.Settings.Wsjtx.Port}" />
-              <NumericUpDown Value="{Binding WsjtxPort, Mode=TwoWay}"
-                             Minimum="1"
-                             Maximum="65535"
-                             Increment="1"
-                             FormatString="0"
-                             Width="140"
-                             AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Wsjtx.Port}" />
-            </StackPanel>
-            <TextBlock Text="{loc:Localize Key=Logbook.Settings.Wsjtx.Note}"
-                       TextWrapping="Wrap"
-                       FontSize="11"
-                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+
+            <Border Classes="settings-card">
+              <StackPanel Spacing="12">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cloudlog.UrlLabel}" FontSize="12" />
+                  <TextBox Text="{Binding CloudlogUrlSummary}"
+                           FontFamily="Consolas,Courier New,monospace"
+                           IsReadOnly="True" />
+                  <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cloudlog.UrlNote}"
+                             TextWrapping="Wrap"
+                             FontSize="12"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                </StackPanel>
+
+                <CheckBox Content="{loc:Localize Key=Logbook.Settings.Cloudlog.AutoUpload}"
+                          IsChecked="{Binding CloudlogAutoUpload, Mode=TwoWay}"
+                          IsEnabled="{Binding CloudlogConfigured}" />
+
+                <StackPanel Spacing="4" IsEnabled="{Binding CloudlogConfigured}">
+                  <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cloudlog.StationProfile}" FontSize="12" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <ComboBox Grid.Column="0"
+                              ItemsSource="{Binding StationProfiles}"
+                              SelectedItem="{Binding SelectedStationProfile, Mode=TwoWay}"
+                              HorizontalAlignment="Stretch"
+                              IsEnabled="{Binding !IsLoadingProfiles}">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate DataType="models:CloudlogStationProfile">
+                          <TextBlock Text="{Binding DisplayLabel}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Grid.Column="1"
+                            Content="{loc:Localize Key=Logbook.Settings.Cloudlog.RefreshProfiles}"
+                            Command="{Binding RefreshStationProfilesCommand}"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            IsEnabled="{Binding !IsLoadingProfiles}" />
+                  </Grid>
+                  <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cloudlog.StationProfileNote}"
+                             TextWrapping="Wrap"
+                             FontSize="12"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="settings-card">
+              <StackPanel Spacing="10">
+                <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cloudlog.BulkActions}"
+                           FontSize="13"
+                           FontWeight="SemiBold" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Content="{loc:Localize Key=Logbook.Settings.Cloudlog.RetryFailed}"
+                          Command="{Binding RetryFailedUploadsCommand}"
+                          HorizontalContentAlignment="Center"
+                          VerticalContentAlignment="Center"
+                          IsEnabled="{Binding CloudlogConfigured}" />
+                  <Button Content="{loc:Localize Key=Logbook.Settings.Cloudlog.SendAll}"
+                          Command="{Binding SendAllToCloudlogCommand}"
+                          HorizontalContentAlignment="Center"
+                          VerticalContentAlignment="Center" />
+                </StackPanel>
+                <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cloudlog.SendAllNote}"
+                           TextWrapping="Wrap"
+                           FontSize="12"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                <TextBlock Text="{Binding StatusText}"
+                           TextWrapping="Wrap"
+                           FontSize="12"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                           IsVisible="{Binding HasStatus}" />
+              </StackPanel>
+            </Border>
           </StackPanel>
         </ScrollViewer>
       </TabItem>
-      <TabItem x:Name="CwKeyerTab" Header="{loc:Localize Key=Logbook.Settings.Cw.Tab}">
-        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,8,4,0">
-          <StackPanel Spacing="14" MaxWidth="560">
-            <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cw.Section}"
-                       FontWeight="SemiBold"
-                       FontSize="13" />
-            <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cw.Intro}"
-                       TextWrapping="Wrap"
-                       FontSize="11"
-                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-            <CheckBox Content="{loc:Localize Key=Logbook.Settings.Cw.Enable}"
-                      IsChecked="{Binding CwEnabled, Mode=TwoWay}" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <NumericUpDown Value="{Binding CwWpm, Mode=TwoWay}"
-                             Minimum="5" Maximum="60" Increment="1"
-                             FormatString="0"
-                             Width="120"
-                             AutomationProperties.Name="{loc:Localize Key=Logbook.Cw.WpmToolTip}" />
-              <TextBlock Text="{loc:Localize Key=Logbook.Cw.Wpm}"
-                         VerticalAlignment="Center" />
+
+      <!-- 2. Callbook Lookup (Combined QRZ + HamQTH) -->
+      <TabItem>
+        <TabItem.Header>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBlock Grid.Column="0"
+                       Text="{loc:Localize Key=Logbook.Settings.Callbook.Tab}"
+                       VerticalAlignment="Center" />
+            <Ellipse Grid.Column="1" Width="7" Height="7" VerticalAlignment="Center"
+                     Classes.nav-dot-on="{Binding HasAnyCallbookEnabled}"
+                     Classes.nav-dot-off="{Binding !HasAnyCallbookEnabled}" />
+          </Grid>
+        </TabItem.Header>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,2,8,4">
+          <StackPanel Spacing="12">
+            <StackPanel Spacing="2">
+              <TextBlock Text="{loc:Localize Key=Logbook.Settings.Callbook.Tab}"
+                         FontWeight="SemiBold"
+                         FontSize="15" />
+              <TextBlock Text="{loc:Localize Key=Logbook.Settings.Qrz.Intro}"
+                         TextWrapping="Wrap"
+                         FontSize="12"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
             </StackPanel>
 
-            <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cw.Keying}"
-                       FontWeight="SemiBold"
-                       FontSize="13" />
-            <StackPanel Spacing="4">
-              <TextBlock Text="{Binding CwUplinkText}" />
-              <TextBlock Text="{Binding CwRouteText}"
-                         TextWrapping="Wrap"
-                         FontSize="11"
-                         Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-            </StackPanel>
-            <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cw.KenwoodNote}"
-                       IsVisible="{Binding CwIsKenwoodUplink}"
-                       TextWrapping="Wrap"
-                       FontSize="11"
-                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-            <StackPanel Spacing="4" IsVisible="{Binding CwIsIcomTextUplink}">
-              <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cw.IcomNote}"
-                         TextWrapping="Wrap"
-                         FontSize="11"
-                         Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-              <CheckBox Content="{loc:Localize Key=Logbook.Settings.Cw.IcomUseLine}"
-                        IsChecked="{Binding CwUseComLineOnTextRadios, Mode=TwoWay}" />
-            </StackPanel>
-            <StackPanel Spacing="10" IsVisible="{Binding CwShowLineOptions}">
-              <StackPanel Spacing="4">
-                <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cw.KeyLine}" />
-                <ComboBox ItemsSource="{Binding CwKeyLineOptions}"
-                          SelectedIndex="{Binding CwKeyLineIndex, Mode=TwoWay}"
-                          Width="120"
-                          AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Cw.KeyLine}" />
-              </StackPanel>
-              <CheckBox Content="{loc:Localize Key=Logbook.Settings.Cw.UseSeparatePort}"
-                        IsChecked="{Binding CwUseSeparatePort, Mode=TwoWay}" />
-              <StackPanel Spacing="4" IsVisible="{Binding CwUseSeparatePort}">
-                <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cw.Port}" />
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                  <ComboBox Grid.Column="0"
-                            ItemsSource="{Binding CwPortOptions}"
-                            SelectedItem="{Binding CwSeparatePort, Mode=TwoWay}"
-                            HorizontalAlignment="Stretch"
-                            AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Cw.Port}" />
-                  <Button Grid.Column="1"
-                          Content="{loc:Localize Key=Logbook.Settings.Cw.RefreshPorts}"
-                          Command="{Binding RefreshCwPortsCommand}" />
-                </Grid>
-              </StackPanel>
-              <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cw.LineNote}"
-                         TextWrapping="Wrap"
-                         FontSize="11"
-                         Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-            </StackPanel>
-            <TextBlock Text="{Binding CwWarningText}"
-                       IsVisible="{Binding CwShowWarning}"
-                       TextWrapping="Wrap"
-                       FontSize="12"
-                       Foreground="#FFC07070" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+              <!-- QRZ Card -->
+              <Border Grid.Column="0" Classes="settings-card">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="{loc:Localize Key=Settings.Qrz.Section}"
+                             FontWeight="SemiBold"
+                             FontSize="13" />
+                  <CheckBox Content="{loc:Localize Key=Settings.Qrz.Enable}"
+                            IsChecked="{Binding QrzEnabled, Mode=TwoWay}" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="{loc:Localize Key=Settings.Qrz.Username}" FontSize="12" />
+                    <TextBox Text="{Binding QrzUsername, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             Watermark="{loc:Localize Key=Settings.Qrz.UsernameWatermark}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="{loc:Localize Key=Settings.Qrz.Password}" FontSize="12" />
+                    <TextBox Text="{Binding QrzPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             PasswordChar="•"
+                             Watermark="{loc:Localize Key=Settings.Qrz.PasswordWatermark}" />
+                  </StackPanel>
+                  <TextBlock Text="{loc:Localize Key=Logbook.Settings.Qrz.CredentialsNote}"
+                             TextWrapping="Wrap"
+                             FontSize="12"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                  <Button Content="{loc:Localize Key=Settings.Qrz.TestConnection}"
+                          Command="{Binding TestQrzCommand}"
+                          HorizontalAlignment="Left"
+                          HorizontalContentAlignment="Center"
+                          VerticalContentAlignment="Center" />
+                  <TextBlock Text="{Binding QrzTestStatus}"
+                             TextWrapping="Wrap"
+                             FontSize="12"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                             IsVisible="{Binding HasQrzStatus}" />
+                </StackPanel>
+              </Border>
 
-            <TextBlock Text="{loc:Localize Key=Cw.Settings.Alignment}"
-                       FontWeight="SemiBold"
-                       FontSize="13" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <TextBlock Text="{loc:Localize Key=Cw.Align.TargetPitch}"
-                         VerticalAlignment="Center" />
-              <NumericUpDown Value="{Binding CwAlignTargetPitchHz, Mode=TwoWay}"
-                             Minimum="{Binding CwMinAlignTargetPitchHz}"
-                             Maximum="{Binding CwMaxAlignTargetPitchHz}"
-                             Increment="10"
-                             FormatString="0"
-                             Width="120"
-                             AutomationProperties.Name="{loc:Localize Key=Cw.Align.TargetPitch}" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <TextBlock Text="{loc:Localize Key=Cw.Align.MaxDuration}"
-                         VerticalAlignment="Center" />
-              <NumericUpDown Value="{Binding CwAlignMaxDurationSeconds, Mode=TwoWay}"
-                             Minimum="{Binding CwMinAlignDurationSeconds}"
-                             Maximum="{Binding CwMaxAlignDurationSeconds}"
-                             Increment="1"
-                             FormatString="0"
-                             Width="120"
-                             AutomationProperties.Name="{loc:Localize Key=Cw.Align.MaxDuration}" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <TextBlock Text="{loc:Localize Key=Cw.Align.MaxCorrection}"
-                         VerticalAlignment="Center" />
-              <NumericUpDown Value="{Binding CwAlignMaxCorrectionHz, Mode=TwoWay}"
-                             Minimum="{Binding CwMinAlignMaxCorrectionHz}"
-                             Maximum="{Binding CwMaxAlignMaxCorrectionHz}"
-                             Increment="50"
-                             FormatString="0"
-                             Width="120"
-                             AutomationProperties.Name="{loc:Localize Key=Cw.Align.MaxCorrection}" />
-            </StackPanel>
-            <TextBlock Text="{loc:Localize Key=Cw.Align.MaxCorrection.Tip}"
-                       TextWrapping="Wrap"
-                       FontSize="11"
-                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-            <TextBlock Text="{loc:Localize Key=Cw.Align.SafetyNote}"
-                       TextWrapping="Wrap"
-                       FontSize="11"
-                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-
-            <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cw.Messages}"
-                       FontWeight="SemiBold"
-                       FontSize="13" />
-            <Grid ColumnDefinitions="36,120,*" ColumnSpacing="8">
-              <TextBlock Grid.Column="1"
-                         Text="{loc:Localize Key=Logbook.Settings.Cw.ButtonName}"
-                         FontSize="11"
-                         Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-              <TextBlock Grid.Column="2"
-                         Text="{loc:Localize Key=Logbook.Settings.Cw.Message}"
-                         FontSize="11"
-                         Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+              <!-- HamQTH Card -->
+              <Border Grid.Column="1" Classes="settings-card">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="{loc:Localize Key=Settings.HamQth.Section}"
+                             FontWeight="SemiBold"
+                             FontSize="13" />
+                  <CheckBox Content="{loc:Localize Key=Settings.HamQth.Enable}"
+                            IsChecked="{Binding HamQthEnabled, Mode=TwoWay}" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="{loc:Localize Key=Settings.HamQth.Username}" FontSize="12" />
+                    <TextBox Text="{Binding HamQthUsername, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             Watermark="{loc:Localize Key=Settings.HamQth.UsernameWatermark}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="{loc:Localize Key=Settings.HamQth.Password}" FontSize="12" />
+                    <TextBox Text="{Binding HamQthPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             PasswordChar="•"
+                             Watermark="{loc:Localize Key=Settings.HamQth.PasswordWatermark}" />
+                  </StackPanel>
+                  <TextBlock Text="{loc:Localize Key=Logbook.Settings.HamQth.CredentialsNote}"
+                             TextWrapping="Wrap"
+                             FontSize="12"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                  <Button Content="{loc:Localize Key=Settings.HamQth.TestConnection}"
+                          Command="{Binding TestHamQthCommand}"
+                          HorizontalAlignment="Left"
+                          HorizontalContentAlignment="Center"
+                          VerticalContentAlignment="Center" />
+                  <TextBlock Text="{Binding HamQthTestStatus}"
+                             TextWrapping="Wrap"
+                             FontSize="12"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                             IsVisible="{Binding HasHamQthStatus}" />
+                </StackPanel>
+              </Border>
             </Grid>
-            <ItemsControl ItemsSource="{Binding CwMessages}" Margin="0,-8,0,0">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate DataType="vm:CwMessageRowViewModel">
-                  <Grid ColumnDefinitions="36,120,*" ColumnSpacing="8" Margin="0,0,0,6">
-                    <TextBlock Grid.Column="0"
-                               Text="{Binding KeyName}"
-                               FontWeight="SemiBold"
-                               VerticalAlignment="Center" />
-                    <TextBox Grid.Column="1"
-                             Text="{Binding Label, Mode=TwoWay}"
-                             MaxLength="{Binding MaxLabelLength}"
-                             AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Cw.ButtonName}" />
-                    <TextBox Grid.Column="2"
-                             Text="{Binding Text, Mode=TwoWay}"
-                             MaxLength="{Binding MaxMessageLength}"
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- 3. Awards & Worked -->
+      <TabItem Header="{loc:Localize Key=Logbook.Settings.Awards.Tab}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,2,8,4">
+          <StackPanel Spacing="12">
+            <StackPanel Spacing="2">
+              <TextBlock Text="{loc:Localize Key=Logbook.Settings.Awards.Section}"
+                         FontWeight="SemiBold"
+                         FontSize="15" />
+              <TextBlock Text="{loc:Localize Key=Logbook.Settings.Awards.Intro}"
+                         TextWrapping="Wrap"
+                         FontSize="12"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+            </StackPanel>
+
+            <Border Classes="settings-card">
+              <StackPanel Spacing="10">
+                <CheckBox Content="{loc:Localize Key=Logbook.Settings.Awards.ShowPota}"
+                          IsChecked="{Binding ShowPotaField, Mode=TwoWay}"
+                          AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Awards.ShowPota}" />
+                <CheckBox Content="{loc:Localize Key=Logbook.Settings.Awards.ShowSota}"
+                          IsChecked="{Binding ShowSotaField, Mode=TwoWay}"
+                          AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Awards.ShowSota}" />
+                <CheckBox Content="{loc:Localize Key=Logbook.Settings.Awards.ShowWwff}"
+                          IsChecked="{Binding ShowWwffField, Mode=TwoWay}"
+                          AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Awards.ShowWwff}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="settings-card">
+              <StackPanel Spacing="8">
+                <TextBlock Text="{loc:Localize Key=Logbook.Settings.Worked.Section}"
+                           FontWeight="SemiBold"
+                           FontSize="13" />
+                <TextBlock Text="{loc:Localize Key=Logbook.Settings.Worked.Intro}"
+                           TextWrapping="Wrap"
+                           FontSize="12"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                <CheckBox Content="{loc:Localize Key=Logbook.Settings.Worked.ActiveLogbookOnly}"
+                          IsChecked="{Binding WorkedLookupActiveLogbookOnly, Mode=TwoWay}"
+                          AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Worked.ActiveLogbookOnly}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- 4. WSJT-X / UDP -->
+      <TabItem>
+        <TabItem.Header>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBlock Grid.Column="0"
+                       Text="{loc:Localize Key=Logbook.Settings.Wsjtx.Tab}"
+                       VerticalAlignment="Center" />
+            <Ellipse Grid.Column="1" Width="7" Height="7" VerticalAlignment="Center"
+                     Classes.nav-dot-on="{Binding WsjtxEnabled}"
+                     Classes.nav-dot-off="{Binding !WsjtxEnabled}" />
+          </Grid>
+        </TabItem.Header>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,2,8,4">
+          <StackPanel Spacing="12">
+            <StackPanel Spacing="2">
+              <TextBlock Text="{loc:Localize Key=Logbook.Settings.Wsjtx.Section}"
+                         FontWeight="SemiBold"
+                         FontSize="15" />
+              <TextBlock Text="{loc:Localize Key=Logbook.Settings.Wsjtx.Intro}"
+                         TextWrapping="Wrap"
+                         FontSize="12"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+            </StackPanel>
+
+            <Border Classes="settings-card">
+              <StackPanel Spacing="12">
+                <CheckBox Content="{loc:Localize Key=Logbook.Settings.Wsjtx.Enable}"
+                          IsChecked="{Binding WsjtxEnabled, Mode=TwoWay}" />
+                <StackPanel Spacing="4">
+                  <CheckBox Content="{loc:Localize Key=Logbook.Settings.Wsjtx.LotwNames}"
+                            IsChecked="{Binding WsjtxLotwSatelliteNames, Mode=TwoWay}"
+                            AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Wsjtx.LotwNames}" />
+                  <TextBlock Text="{loc:Localize Key=Logbook.Settings.Wsjtx.LotwNamesHint}"
+                             TextWrapping="Wrap"
+                             FontSize="12"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,140" ColumnSpacing="10">
+                  <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Text="{loc:Localize Key=Logbook.Settings.Wsjtx.Host}" FontSize="12" />
+                    <TextBox Text="{Binding WsjtxHost, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                              FontFamily="Consolas,Courier New,monospace"
-                             AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Cw.Message}" />
-                  </Grid>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cw.Tokens}"
-                       TextWrapping="Wrap"
-                       FontSize="11"
-                       FontFamily="Consolas,Courier New,monospace"
-                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-            <Button Content="{loc:Localize Key=Logbook.Settings.Cw.Help}"
-                    Command="{Binding OpenCwHelpCommand}"
-                    HorizontalAlignment="Left" />
+                             AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Wsjtx.Host}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Text="{loc:Localize Key=Logbook.Settings.Wsjtx.Port}" FontSize="12" />
+                    <NumericUpDown Value="{Binding WsjtxPort, Mode=TwoWay}"
+                                   Minimum="1"
+                                   Maximum="65535"
+                                   Increment="1"
+                                   FormatString="0"
+                                   HorizontalAlignment="Stretch"
+                                   AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Wsjtx.Port}" />
+                  </StackPanel>
+                </Grid>
+                <TextBlock Text="{loc:Localize Key=Logbook.Settings.Wsjtx.Note}"
+                           TextWrapping="Wrap"
+                           FontSize="12"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- 5. CW Keyer -->
+      <TabItem x:Name="CwKeyerTab">
+        <TabItem.Header>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBlock Grid.Column="0"
+                       Text="{loc:Localize Key=Logbook.Settings.Cw.Tab}"
+                       VerticalAlignment="Center" />
+            <Ellipse Grid.Column="1" Width="7" Height="7" VerticalAlignment="Center"
+                     Classes.nav-dot-on="{Binding CwEnabled}"
+                     Classes.nav-dot-off="{Binding !CwEnabled}" />
+          </Grid>
+        </TabItem.Header>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,2,8,4">
+          <StackPanel Spacing="12">
+            <StackPanel Spacing="2">
+              <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cw.Section}"
+                         FontWeight="SemiBold"
+                         FontSize="15" />
+              <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cw.Intro}"
+                         TextWrapping="Wrap"
+                         FontSize="12"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+            </StackPanel>
+
+            <!-- Enable + Keying Card -->
+            <Border Classes="settings-card">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                  <CheckBox Grid.Column="0"
+                            Content="{loc:Localize Key=Logbook.Settings.Cw.Enable}"
+                            IsChecked="{Binding CwEnabled, Mode=TwoWay}"
+                            VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <NumericUpDown Value="{Binding CwWpm, Mode=TwoWay}"
+                                   Minimum="5" Maximum="60" Increment="1"
+                                   FormatString="0"
+                                   Width="112"
+                                   AutomationProperties.Name="{loc:Localize Key=Logbook.Cw.WpmToolTip}" />
+                    <TextBlock Text="{loc:Localize Key=Logbook.Cw.Wpm}"
+                               FontSize="12"
+                               VerticalAlignment="Center" />
+                  </StackPanel>
+                </Grid>
+
+                <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cw.Keying}"
+                           FontWeight="SemiBold"
+                           FontSize="13" />
+                <StackPanel Spacing="4">
+                  <TextBlock Text="{Binding CwUplinkText}" FontSize="12" />
+                  <TextBlock Text="{Binding CwRouteText}"
+                             TextWrapping="Wrap"
+                             FontSize="12"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                </StackPanel>
+                <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cw.KenwoodNote}"
+                           IsVisible="{Binding CwIsKenwoodUplink}"
+                           TextWrapping="Wrap"
+                           FontSize="12"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                <StackPanel Spacing="4" IsVisible="{Binding CwIsIcomTextUplink}">
+                  <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cw.IcomNote}"
+                             TextWrapping="Wrap"
+                             FontSize="12"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                  <CheckBox Content="{loc:Localize Key=Logbook.Settings.Cw.IcomUseLine}"
+                            IsChecked="{Binding CwUseComLineOnTextRadios, Mode=TwoWay}" />
+                </StackPanel>
+                <StackPanel Spacing="10" IsVisible="{Binding CwShowLineOptions}">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cw.KeyLine}" FontSize="12" />
+                    <ComboBox ItemsSource="{Binding CwKeyLineOptions}"
+                              SelectedIndex="{Binding CwKeyLineIndex, Mode=TwoWay}"
+                              Width="120"
+                              AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Cw.KeyLine}" />
+                  </StackPanel>
+                  <CheckBox Content="{loc:Localize Key=Logbook.Settings.Cw.UseSeparatePort}"
+                            IsChecked="{Binding CwUseSeparatePort, Mode=TwoWay}" />
+                  <StackPanel Spacing="4" IsVisible="{Binding CwUseSeparatePort}">
+                    <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cw.Port}" FontSize="12" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                      <ComboBox Grid.Column="0"
+                                ItemsSource="{Binding CwPortOptions}"
+                                SelectedItem="{Binding CwSeparatePort, Mode=TwoWay}"
+                                HorizontalAlignment="Stretch"
+                                AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Cw.Port}" />
+                      <Button Grid.Column="1"
+                              Content="{loc:Localize Key=Logbook.Settings.Cw.RefreshPorts}"
+                              Command="{Binding RefreshCwPortsCommand}"
+                              HorizontalContentAlignment="Center"
+                              VerticalContentAlignment="Center" />
+                    </Grid>
+                  </StackPanel>
+                  <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cw.LineNote}"
+                             TextWrapping="Wrap"
+                             FontSize="12"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                </StackPanel>
+                <TextBlock Text="{Binding CwWarningText}"
+                           IsVisible="{Binding CwShowWarning}"
+                           TextWrapping="Wrap"
+                           FontSize="12"
+                           Foreground="{DynamicResource PassRecordingBadgeBackgroundBrush}" />
+              </StackPanel>
+            </Border>
+
+            <!-- Alignment Card -->
+            <Border Classes="settings-card">
+              <StackPanel Spacing="10">
+                <TextBlock Text="{loc:Localize Key=Cw.Settings.Alignment}"
+                           FontWeight="SemiBold"
+                           FontSize="13" />
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                  <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Text="{loc:Localize Key=Cw.Align.TargetPitch}" FontSize="12" />
+                    <NumericUpDown Value="{Binding CwAlignTargetPitchHz, Mode=TwoWay}"
+                                   Minimum="{Binding CwMinAlignTargetPitchHz}"
+                                   Maximum="{Binding CwMaxAlignTargetPitchHz}"
+                                   Increment="10"
+                                   FormatString="0"
+                                   HorizontalAlignment="Stretch"
+                                   AutomationProperties.Name="{loc:Localize Key=Cw.Align.TargetPitch}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Text="{loc:Localize Key=Cw.Align.MaxDuration}" FontSize="12" />
+                    <NumericUpDown Value="{Binding CwAlignMaxDurationSeconds, Mode=TwoWay}"
+                                   Minimum="{Binding CwMinAlignDurationSeconds}"
+                                   Maximum="{Binding CwMaxAlignDurationSeconds}"
+                                   Increment="1"
+                                   FormatString="0"
+                                   HorizontalAlignment="Stretch"
+                                   AutomationProperties.Name="{loc:Localize Key=Cw.Align.MaxDuration}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Spacing="4">
+                    <TextBlock Text="{loc:Localize Key=Cw.Align.MaxCorrection}" FontSize="12" />
+                    <NumericUpDown Value="{Binding CwAlignMaxCorrectionHz, Mode=TwoWay}"
+                                   Minimum="{Binding CwMinAlignMaxCorrectionHz}"
+                                   Maximum="{Binding CwMaxAlignMaxCorrectionHz}"
+                                   Increment="50"
+                                   FormatString="0"
+                                   HorizontalAlignment="Stretch"
+                                   AutomationProperties.Name="{loc:Localize Key=Cw.Align.MaxCorrection}" />
+                  </StackPanel>
+                </Grid>
+                <TextBlock Text="{loc:Localize Key=Cw.Align.MaxCorrection.Tip}"
+                           TextWrapping="Wrap"
+                           FontSize="12"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                <TextBlock Text="{loc:Localize Key=Cw.Align.SafetyNote}"
+                           TextWrapping="Wrap"
+                           FontSize="12"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+              </StackPanel>
+            </Border>
+
+            <!-- Macros Card -->
+            <Border Classes="settings-card">
+              <StackPanel Spacing="10">
+                <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cw.Messages}"
+                           FontWeight="SemiBold"
+                           FontSize="13" />
+                <Grid ColumnDefinitions="36,120,*" ColumnSpacing="8">
+                  <TextBlock Grid.Column="1"
+                             Text="{loc:Localize Key=Logbook.Settings.Cw.ButtonName}"
+                             FontSize="12"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                  <TextBlock Grid.Column="2"
+                             Text="{loc:Localize Key=Logbook.Settings.Cw.Message}"
+                             FontSize="12"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding CwMessages}" Margin="0,-4,0,0">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="vm:CwMessageRowViewModel">
+                      <Grid ColumnDefinitions="36,120,*" ColumnSpacing="8" Margin="0,0,0,6">
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding KeyName}"
+                                   FontWeight="SemiBold"
+                                   FontFamily="Consolas,Courier New,monospace"
+                                   VerticalAlignment="Center" />
+                        <TextBox Grid.Column="1"
+                                 Text="{Binding Label, Mode=TwoWay}"
+                                 MaxLength="{Binding MaxLabelLength}"
+                                 AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Cw.ButtonName}" />
+                        <TextBox Grid.Column="2"
+                                 Text="{Binding Text, Mode=TwoWay}"
+                                 MaxLength="{Binding MaxMessageLength}"
+                                 FontFamily="Consolas,Courier New,monospace"
+                                 AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.Cw.Message}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{loc:Localize Key=Logbook.Settings.Cw.Tokens}"
+                           TextWrapping="Wrap"
+                           FontSize="12"
+                           FontFamily="Consolas,Courier New,monospace"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                <Button Content="{loc:Localize Key=Logbook.Settings.Cw.Help}"
+                        Command="{Binding OpenCwHelpCommand}"
+                        HorizontalAlignment="Left"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center" />
+              </StackPanel>
+            </Border>
           </StackPanel>
         </ScrollViewer>
       </TabItem>

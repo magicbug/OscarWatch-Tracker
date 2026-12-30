@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using OscarWatch.Core.Logbook;
 using OscarWatch.Localization;
@@ -14,6 +15,25 @@ public sealed class ExportAdifDialogResult
 
 public static class ExportAdifDialog
 {
+    private static Border MakeCard(Control child, bool inset = false) => new()
+    {
+        [!Border.BackgroundProperty] = new DynamicResourceExtension(
+            inset ? "ThemeInsetBackgroundBrush" : "ThemeSubtlePanelBackgroundBrush"),
+        [!Border.BorderBrushProperty] = new DynamicResourceExtension("SystemControlForegroundBaseLowBrush"),
+        BorderThickness = new Thickness(1),
+        CornerRadius = new CornerRadius(6),
+        Padding = new Thickness(12, 10),
+        Child = child
+    };
+
+    private static TextBlock MakeSecondaryText(string text, double fontSize = 12) => new()
+    {
+        Text = text,
+        FontSize = fontSize,
+        TextWrapping = TextWrapping.Wrap,
+        [!TextBlock.ForegroundProperty] = new DynamicResourceExtension("ThemeSecondaryForegroundBrush")
+    };
+
     public static async Task<ExportAdifDialogResult?> ShowAsync(
         Window owner,
         QsoAdifExportDialogDefaults defaults,
@@ -56,7 +76,7 @@ public static class ExportAdifDialog
             SelectedDate = defaults.FromUtcDate,
             IsEnabled = false,
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            MinWidth = 280
+            MinWidth = 220
         };
 
         var toDatePicker = new DatePicker
@@ -64,14 +84,14 @@ public static class ExportAdifDialog
             SelectedDate = defaults.ToUtcDate,
             IsEnabled = false,
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            MinWidth = 280
+            MinWidth = 220
         };
 
         var dateRangePanel = new StackPanel
         {
-            Margin = new Thickness(24, 0, 0, 0),
+            Margin = new Thickness(24, 6, 0, 0),
             IsEnabled = false,
-            Spacing = 10,
+            Spacing = 8,
             Children =
             {
                 new StackPanel
@@ -79,12 +99,7 @@ public static class ExportAdifDialog
                     Spacing = 4,
                     Children =
                     {
-                        new TextBlock
-                        {
-                            Text = l.Get("Logbook.ExportAdif.Dialog.FromUtc"),
-                            FontSize = 12,
-                            Foreground = Brushes.Gray
-                        },
+                        MakeSecondaryText(l.Get("Logbook.ExportAdif.Dialog.FromUtc")),
                         fromDatePicker
                     }
                 },
@@ -93,12 +108,7 @@ public static class ExportAdifDialog
                     Spacing = 4,
                     Children =
                     {
-                        new TextBlock
-                        {
-                            Text = l.Get("Logbook.ExportAdif.Dialog.ToUtc"),
-                            FontSize = 12,
-                            Foreground = Brushes.Gray
-                        },
+                        MakeSecondaryText(l.Get("Logbook.ExportAdif.Dialog.ToUtc")),
                         toDatePicker
                     }
                 }
@@ -107,8 +117,21 @@ public static class ExportAdifDialog
 
         var countText = new TextBlock
         {
-            TextWrapping = TextWrapping.Wrap,
-            Foreground = Brushes.Gray
+            FontSize = 12,
+            FontWeight = FontWeight.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextWrapping = TextWrapping.Wrap
+        };
+
+        var countPill = new Border
+        {
+            [!Border.BackgroundProperty] = new DynamicResourceExtension("ThemeInsetBackgroundBrush"),
+            [!Border.BorderBrushProperty] = new DynamicResourceExtension("SystemControlForegroundBaseLowBrush"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(12),
+            Padding = new Thickness(10, 4),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = countText
         };
 
         var forLotwCheckBox = new CheckBox
@@ -121,7 +144,9 @@ public static class ExportAdifDialog
         {
             Content = l.Get("Logbook.ExportAdif.Dialog.Export"),
             Classes = { "dialog-footer", "accent" },
-            MinWidth = 88,
+            MinWidth = 96,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
             IsDefault = true
         };
 
@@ -130,15 +155,50 @@ public static class ExportAdifDialog
             Content = l.Get("Common.Cancel"),
             Classes = { "dialog-footer" },
             MinWidth = 88,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
             IsCancel = true
         };
+
+        var footerGrid = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("*,Auto"),
+            ColumnSpacing = 12,
+            Margin = new Thickness(0, 6, 0, 0)
+        };
+        Grid.SetColumn(countPill, 0);
+        countPill.HorizontalAlignment = HorizontalAlignment.Left;
+        var buttonStack = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Spacing = 8,
+            Children = { cancelButton, exportButton }
+        };
+        Grid.SetColumn(buttonStack, 1);
+        footerGrid.Children.Add(countPill);
+        footerGrid.Children.Add(buttonStack);
+
+        var scopeCard = MakeCard(new StackPanel
+        {
+            Spacing = 8,
+            Children =
+            {
+                allScopeRadio,
+                selectedScopeRadio,
+                dateRangeRadio,
+                dateRangePanel
+            }
+        });
+
+        var lotwCard = MakeCard(forLotwCheckBox, inset: true);
 
         var window = new Window
         {
             Title = l.Get("Logbook.ExportAdif.Dialog.Title"),
             Width = 520,
-            MinWidth = 400,
-            MinHeight = 220,
+            MinWidth = 420,
+            MinHeight = 240,
             SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Content = new StackPanel
@@ -147,26 +207,10 @@ public static class ExportAdifDialog
                 Spacing = 12,
                 Children =
                 {
-                    new TextBlock
-                    {
-                        Text = l.Get("Logbook.ExportAdif.Dialog.Intro"),
-                        TextWrapping = TextWrapping.Wrap,
-                        Foreground = Brushes.Gray
-                    },
-                    selectedScopeRadio,
-                    allScopeRadio,
-                    dateRangeRadio,
-                    dateRangePanel,
-                    countText,
-                    forLotwCheckBox,
-                    new StackPanel
-                    {
-                        Orientation = Orientation.Horizontal,
-                        HorizontalAlignment = HorizontalAlignment.Right,
-                        Spacing = 8,
-                        Margin = new Thickness(0, 8, 0, 0),
-                        Children = { cancelButton, exportButton }
-                    }
+                    MakeSecondaryText(l.Get("Logbook.ExportAdif.Dialog.Intro")),
+                    scopeCard,
+                    lotwCard,
+                    footerGrid
                 }
             }
         };
@@ -248,10 +292,9 @@ public static class ExportAdifDialog
             result = new ExportAdifDialogResult { Options = options };
             window.Close();
         };
-
         cancelButton.Click += (_, _) => window.Close();
 
-        await RefreshPreviewAsync().ConfigureAwait(true);
+        window.Opened += async (_, _) => await RefreshPreviewAsync().ConfigureAwait(true);
         await window.ShowDialog(owner).ConfigureAwait(true);
         return result;
     }

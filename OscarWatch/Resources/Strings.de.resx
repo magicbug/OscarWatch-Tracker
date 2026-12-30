@@ -9912,4 +9912,121 @@ Aktuell: {1} ({2})</value>
   <data name="Ssdv.Gallery.Empty" xml:space="preserve">
     <value>Dekodierte Bilder erscheinen hier, sobald Pakete eintreffen.</value>
   </data>
+  <data name="Logbook.Toolbar.New" xml:space="preserve">
+    <value>Neu</value>
+  </data>
+  <data name="Logbook.Toolbar.Edit" xml:space="preserve">
+    <value>Bearbeiten</value>
+  </data>
+  <data name="Logbook.Toolbar.Import" xml:space="preserve">
+    <value>ADIF importieren</value>
+  </data>
+  <data name="Logbook.Toolbar.Export" xml:space="preserve">
+    <value>ADIF exportieren</value>
+  </data>
+  <data name="Logbook.Toolbar.Settings" xml:space="preserve">
+    <value>Einstellungen</value>
+  </data>
+  <data name="Logbook.Toolbar.Retry" xml:space="preserve">
+    <value>Wiederholen</value>
+  </data>
+  <data name="Logbook.Toolbar.Delete" xml:space="preserve">
+    <value>Löschen</value>
+  </data>
+  <data name="Logbook.UtcMode.Live" xml:space="preserve">
+    <value>Live</value>
+  </data>
+  <data name="Logbook.UtcMode.Manual" xml:space="preserve">
+    <value>Manuell</value>
+  </data>
+  <data name="Logbook.Filter.All" xml:space="preserve">
+    <value>Alle</value>
+  </data>
+  <data name="Logbook.Filter.FailedOne" xml:space="preserve">
+    <value>1 fehlgeschlagener Upload</value>
+  </data>
+  <data name="Logbook.Filter.FailedMany" xml:space="preserve">
+    <value>{0} fehlgeschlagene Uploads</value>
+  </data>
+  <data name="Logbook.Filter.Clear" xml:space="preserve">
+    <value>Leeren</value>
+  </data>
+  <data name="Logbook.Filter.FailedRecoveryHint" xml:space="preserve">
+    <value>Zeigt QSOs an, deren Upload zu Cloudlog fehlgeschlagen ist.</value>
+  </data>
+  <data name="Logbook.History.ShownCount" xml:space="preserve">
+    <value>{0} angezeigt</value>
+  </data>
+  <data name="Logbook.History.ShownFiltered" xml:space="preserve">
+    <value>{0} von {1}</value>
+  </data>
+  <data name="Logbook.History.SearchWatermark" xml:space="preserve">
+    <value>Rufzeichen, Grid, Sat, Kommentar suchen</value>
+  </data>
+  <data name="Logbook.Station.SyncedBadge" xml:space="preserve">
+    <value>Synchronisiert</value>
+  </data>
+  <data name="Logbook.Station.IdleBadge" xml:space="preserve">
+    <value>Inaktiv</value>
+  </data>
+  <data name="Logbook.Station.IdleTitle" xml:space="preserve">
+    <value>Kein Satellit ausgewählt</value>
+  </data>
+  <data name="Logbook.Summary.Title" xml:space="preserve">
+    <value>Logbuch-Übersicht</value>
+  </data>
+  <data name="Logbook.Summary.TotalQsos" xml:space="preserve">
+    <value>QSOs gesamt</value>
+  </data>
+  <data name="Logbook.Summary.UniqueGrids" xml:space="preserve">
+    <value>Eindeutige Grids</value>
+  </data>
+  <data name="Logbook.Summary.Cloudlog" xml:space="preserve">
+    <value>Cloudlog-Sync</value>
+  </data>
+  <data name="Logbook.Summary.Callbook" xml:space="preserve">
+    <value>Rufzeichenbuch</value>
+  </data>
+  <data name="Logbook.Summary.AllSynced" xml:space="preserve">
+    <value>Alles synchron</value>
+  </data>
+  <data name="Logbook.Summary.Manual" xml:space="preserve">
+    <value>Manuell</value>
+  </data>
+  <data name="Logbook.Summary.Off" xml:space="preserve">
+    <value>Aus</value>
+  </data>
+  <data name="Logbook.Grid.Valid" xml:space="preserve">
+    <value>Gültig</value>
+  </data>
+  <data name="Logbook.Grid.Invalid" xml:space="preserve">
+    <value>Ungültig</value>
+  </data>
+  <data name="Logbook.Create.IdentitySection" xml:space="preserve">
+    <value>Stationsdaten</value>
+  </data>
+  <data name="Logbook.Create.RefsSection" xml:space="preserve">
+    <value>Portabel- &amp; Aktivierungsreferenzen</value>
+  </data>
+  <data name="Logbook.Create.Optional" xml:space="preserve">
+    <value>Optional</value>
+  </data>
+  <data name="Logbook.Settings.Cloudlog.BulkActions" xml:space="preserve">
+    <value>Stapel-Synchronisierung</value>
+  </data>
+  <data name="Logbook.Settings.Callbook.Tab" xml:space="preserve">
+    <value>Rufzeichen-Abfrage</value>
+  </data>
+  <data name="Logbook.ImportAdif.Stat.New" xml:space="preserve">
+    <value>Neu</value>
+  </data>
+  <data name="Logbook.ImportAdif.Stat.Duplicates" xml:space="preserve">
+    <value>Duplikate</value>
+  </data>
+  <data name="Logbook.ImportAdif.Stat.Filtered" xml:space="preserve">
+    <value>Gefiltert</value>
+  </data>
+  <data name="Logbook.ImportAdif.Stat.Unparsed" xml:space="preserve">
+    <value>Ungültig</value>
+  </data>
 </root>
