@@ -26,7 +26,7 @@ public sealed class AppLoggingTests : IDisposable
 
         Log.Information(after);
 
-        var logText = ReadLatestLogText();
+        var logText = ReadLatestLogText(_logDirectory);
         Assert.Contains(before, logText);
         Assert.Contains("Unobserved task exception", logText);
         Assert.Contains("synthetic unobserved failure", logText);
@@ -43,14 +43,16 @@ public sealed class AppLoggingTests : IDisposable
 
         AppLogging.FlushFatal();
 
-        var logText = ReadLatestLogText();
+        var logText = ReadLatestLogText(_logDirectory);
         Assert.Contains(marker, logText);
         Assert.Contains("Synthetic fatal for flush test", logText);
     }
 
-    private string ReadLatestLogText()
+    private static string ReadLatestLogText(string logDirectory)
     {
-        var logFile = Directory.GetFiles(_logDirectory, "oscarwatch-*.log").Single();
-        return File.ReadAllText(logFile);
+        var logFile = Directory.GetFiles(logDirectory, "oscarwatch-*.log").Single();
+        using var stream = new FileStream(logFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
     }
 }
