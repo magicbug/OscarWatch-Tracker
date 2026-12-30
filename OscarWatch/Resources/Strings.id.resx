@@ -9870,4 +9870,34 @@ Terbaru: {1} ({2})</value>
   <data name="RecordingPlayer.Waveform.HoverTime" xml:space="preserve">
     <value>Kursor: {0}</value>
   </data>
+  <data name="Cw.Waterfall.Title" xml:space="preserve">
+    <value>Waterfall CW</value>
+  </data>
+  <data name="Cw.Waterfall.Passband" xml:space="preserve">
+    <value>Passband {0}–{1} Hz</value>
+  </data>
+  <data name="Cw.Copy.Title" xml:space="preserve">
+    <value>Teks Terdekode</value>
+  </data>
+  <data name="Cw.State.Listening" xml:space="preserve">
+    <value>Mendengarkan</value>
+  </data>
+  <data name="Cw.State.Idle" xml:space="preserve">
+    <value>Siaga</value>
+  </data>
+  <data name="Cw.CopyZoom.Smaller" xml:space="preserve">
+    <value>Perkecil teks</value>
+  </data>
+  <data name="Cw.CopyZoom.Larger" xml:space="preserve">
+    <value>Perbesar teks</value>
+  </data>
+  <data name="Cw.Empty.Title" xml:space="preserve">
+    <value>Belum ada Morse terdekode</value>
+  </data>
+  <data name="Cw.Empty.Body" xml:space="preserve">
+    <value>Tekan Mulai atau fokuskan lintasan satelit CW untuk mulai mendekode. Klik callsign atau grid square yang terdekode untuk mengirimnya ke Logbook QSO.</value>
+  </data>
+  <data name="Cw.Waterfall.ResizeGrip" xml:space="preserve">
+    <value>Seret untuk mengubah tinggi waterfall</value>
+  </data>
 </root>

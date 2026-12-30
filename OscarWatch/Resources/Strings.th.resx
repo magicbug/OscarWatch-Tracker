@@ -9870,4 +9870,34 @@ LOS: {2}
   <data name="RecordingPlayer.Waveform.HoverTime" xml:space="preserve">
     <value>เคอร์เซอร์: {0}</value>
   </data>
+  <data name="Cw.Waterfall.Title" xml:space="preserve">
+    <value>วอเตอร์ฟอล CW</value>
+  </data>
+  <data name="Cw.Waterfall.Passband" xml:space="preserve">
+    <value>แถบความถี่ {0}–{1} Hz</value>
+  </data>
+  <data name="Cw.Copy.Title" xml:space="preserve">
+    <value>ข้อความที่ถอดรหัสแล้ว</value>
+  </data>
+  <data name="Cw.State.Listening" xml:space="preserve">
+    <value>กำลังรับฟัง</value>
+  </data>
+  <data name="Cw.State.Idle" xml:space="preserve">
+    <value>พร้อมใช้งาน</value>
+  </data>
+  <data name="Cw.CopyZoom.Smaller" xml:space="preserve">
+    <value>ลดขนาดตัวอักษร</value>
+  </data>
+  <data name="Cw.CopyZoom.Larger" xml:space="preserve">
+    <value>เพิ่มขนาดตัวอักษร</value>
+  </data>
+  <data name="Cw.Empty.Title" xml:space="preserve">
+    <value>ยังไม่มีรหัสมอร์สที่ถอดรหัสได้</value>
+  </data>
+  <data name="Cw.Empty.Body" xml:space="preserve">
+    <value>กดเริ่มหรือเลือกรอบผ่านดาวเทียม CW เพื่อเริ่มถอดรหัส คลิกที่สัญญาณเรียกขานหรือกริดสแควร์ที่ถอดรหัสได้เพื่อส่งไปยังสมุดบันทึก QSO</value>
+  </data>
+  <data name="Cw.Waterfall.ResizeGrip" xml:space="preserve">
+    <value>ลากเพื่อปรับความสูงของวอเตอร์ฟอล</value>
+  </data>
 </root>

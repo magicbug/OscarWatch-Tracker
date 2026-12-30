@@ -7,8 +7,8 @@
         x:Class="OscarWatch.Views.CwWindow"
         x:DataType="vm:CwViewModel"
         Title="{loc:Localize Key=Window.Cw.Title}"
-        Width="960" Height="640"
-        MinWidth="640" MinHeight="440"
+        Width="980" Height="640"
+        MinWidth="660" MinHeight="440"
         WindowStartupLocation="CenterOwner">
   <Window.Styles>
     <Style Selector="Border.cw-panel">
@@ -20,14 +20,14 @@
     </Style>
     <Style Selector="Border.cw-divider">
       <Setter Property="Width" Value="1" />
-      <Setter Property="Height" Value="24" />
-      <Setter Property="Margin" Value="6,0,12,0" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="Margin" Value="4,0,4,0" />
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
     </Style>
     <Style Selector="TextBlock.cw-label">
       <Setter Property="FontSize" Value="12" />
-      <Setter Property="Opacity" Value="0.85" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.cw-mono">
@@ -43,6 +43,73 @@
       <Setter Property="CornerRadius" Value="4" />
       <Setter Property="Padding" Value="4,0" />
       <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.cw-telemetry-pill">
+      <Setter Property="Background" Value="{DynamicResource ThemeInsetBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="8,3" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.cw-telemetry-pill.warn">
+      <Setter Property="Background" Value="{DynamicResource StandbyBannerBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StandbyBannerBorderBrush}" />
+    </Style>
+    <Style Selector="Border.cw-state-badge">
+      <Setter Property="Background" Value="{DynamicResource ThemeInsetBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="7,1" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.cw-state-badge.listening">
+      <Setter Property="Background" Value="{DynamicResource PassInProgressBadgeBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource PassInProgressBadgeBackgroundBrush}" />
+    </Style>
+    <Style Selector="Border.cw-state-badge TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+    </Style>
+    <Style Selector="Border.cw-state-badge.listening TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource PassInProgressBadgeForegroundBrush}" />
+    </Style>
+    <Style Selector="Button.cw-toolbar-btn">
+      <Setter Property="Padding" Value="10,5" />
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.cw-toolbar-btn.stopping">
+      <Setter Property="Background" Value="{DynamicResource PassRecordingBadgeBackgroundBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource PassRecordingBadgeForegroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource RecordingBannerBorderBrush}" />
+    </Style>
+    <Style Selector="Button.cw-toolbar-btn.stopping:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource RecordingActionHoverBackgroundBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource PassRecordingBadgeForegroundBrush}" />
+    </Style>
+    <Style Selector="Button.cw-toolbar-btn.stopping:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource RecordingActionPressedBackgroundBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource PassRecordingBadgeForegroundBrush}" />
+    </Style>
+    <Style Selector="Button.cw-zoom">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Padding" Value="7,2" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="MinWidth" Value="28" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ProgressBar.cw-level">
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+    </Style>
+    <Style Selector="ProgressBar.cw-level.good">
+      <Setter Property="Foreground" Value="{DynamicResource PassHighlightBrush}" />
+    </Style>
+    <Style Selector="ProgressBar.cw-level.hot">
+      <Setter Property="Foreground" Value="{DynamicResource PassRecordingBadgeBackgroundBrush}" />
     </Style>
     <Style Selector="Button.cw-link">
       <Setter Property="Background" Value="Transparent" />
@@ -70,167 +137,340 @@
             Margin="0,8,0,0"
             IsVisible="{Binding CwKeyer.ShowCwKeyer}">
       <controls:CwKeyerStrip DataContext="{Binding CwKeyer}"
-                            ShowStatus="True" />
+                             ShowStatus="True" />
     </Border>
 
-    <!-- Toolbar -->
+    <!-- 1. UNIFIED TOP TOOLBAR WITH TELEMETRY PILLS & ICONS -->
     <Border DockPanel.Dock="Top" Classes="cw-panel" Padding="8" Margin="0,0,0,8">
-      <DockPanel>
-        <StackPanel DockPanel.Dock="Right"
-                    Orientation="Horizontal"
-                    VerticalAlignment="Center"
-                    Spacing="6">
-          <Button Content="{loc:Localize Key=Cw.OpenSettings}"
-                  Click="OnSettingsClick" />
-          <Button Content="{loc:Localize Key=Cw.Help}"
-                  Command="{Binding OpenHelpCommand}"
-                  ToolTip.Tip="{loc:Localize Key=Cw.Help.Tip}" />
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
-          <Button Content="{Binding ListenButtonText}"
-                  Command="{Binding ToggleListenCommand}"
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+        <!-- Left: Start/Stop + Clear + Save Copy -->
+        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
+          <Button Classes="cw-toolbar-btn"
                   Classes.accent="{Binding CanStart}"
-                  MinWidth="84" />
+                  Classes.stopping="{Binding IsRunning}"
+                  Command="{Binding ToggleListenCommand}"
+                  MinWidth="88"
+                  FontWeight="SemiBold">
+            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <Grid Width="10" Height="10" VerticalAlignment="Center">
+                <Viewbox Width="10" Height="10" IsVisible="{Binding CanStart}">
+                  <Path Fill="{Binding $parent[Button].Foreground}" Data="M2,1 L13,8 L2,15 Z" />
+                </Viewbox>
+                <Border Width="9" Height="9" CornerRadius="1"
+                        Background="{Binding $parent[Button].Foreground}"
+                        IsVisible="{Binding IsRunning}" />
+              </Grid>
+              <TextBlock Text="{Binding ListenButtonText}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+
           <Border Classes="cw-divider" />
-          <Button Content="{loc:Localize Key=Cw.Clear}"
+
+          <Button Classes="cw-toolbar-btn"
                   Command="{Binding ClearCommand}"
                   ToolTip.Tip="{loc:Localize Key=Cw.Clear.Tip}"
-                  ToolTip.ShowOnDisabled="True" />
-          <Button Content="{loc:Localize Key=Cw.SaveCopy}"
+                  ToolTip.ShowOnDisabled="True">
+            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+              <Viewbox Width="12" Height="12" VerticalAlignment="Center">
+                <Path Stroke="{Binding $parent[Button].Foreground}"
+                      StrokeThickness="1.5"
+                      StrokeLineCap="Round"
+                      StrokeJoin="Round"
+                      Data="M2,4 H14 M5,4 V2.5 C5,2 5.4,1.5 6,1.5 H10 C10.6,1.5 11,2 11,2.5 V4 M4,4 L4.8,13.5 C4.9,14 5.3,14.5 5.8,14.5 H10.2 C10.7,14.5 11.1,14 11.2,13.5 L12,4" />
+              </Viewbox>
+              <TextBlock Text="{loc:Localize Key=Cw.Clear}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+
+          <Button Classes="cw-toolbar-btn"
                   Command="{Binding SaveCopyCommand}"
                   ToolTip.Tip="{loc:Localize Key=Cw.SaveCopy.Tip}"
-                  ToolTip.ShowOnDisabled="True" />
+                  ToolTip.ShowOnDisabled="True">
+            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+              <Viewbox Width="12" Height="12" VerticalAlignment="Center">
+                <Path Stroke="{Binding $parent[Button].Foreground}"
+                      StrokeThickness="1.5"
+                      StrokeLineCap="Round"
+                      StrokeJoin="Round"
+                      Data="M2.5,2 H11.5 L14,4.5 V13.5 C14,14 13.6,14.5 13,14.5 H3 C2.4,14.5 2,14 2,13.5 V2.5 C2,2.2 2.2,2 2.5,2 Z M5,2 V6 H10.5 V2 M4.5,14.5 V9.5 H11.5 V14.5" />
+              </Viewbox>
+              <TextBlock Text="{loc:Localize Key=Cw.SaveCopy}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
         </StackPanel>
-      </DockPanel>
+
+        <!-- Centre: Live Telemetry Pills (Tone, Speed, Doppler) -->
+        <WrapPanel Grid.Column="1"
+                   Orientation="Horizontal"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"
+                   IsVisible="{Binding HasTelemetry}">
+          <Border Classes="cw-telemetry-pill"
+                  Classes.warn="{Binding ToneOutOfBand}"
+                  Margin="0,0,6,0"
+                  IsVisible="{Binding ToneText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding ToneText}"
+                       Classes="cw-mono"
+                       FontWeight="{Binding ToneOutOfBand, Converter={x:Static vm:CwViewModel.BoolToEmphasis}}" />
+          </Border>
+          <Border Classes="cw-telemetry-pill"
+                  Margin="0,0,6,0"
+                  IsVisible="{Binding SpeedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding SpeedText}" Classes="cw-mono" />
+          </Border>
+          <Border Classes="cw-telemetry-pill"
+                  IsVisible="{Binding DopplerText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding DopplerText}" Classes="cw-mono" />
+          </Border>
+        </WrapPanel>
+
+        <!-- Right: Settings + Help -->
+        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
+          <Button Classes="cw-toolbar-btn" Click="OnSettingsClick">
+            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+              <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+                <Path Stroke="{Binding $parent[Button].Foreground}"
+                      StrokeThickness="1.5"
+                      StrokeLineCap="Round"
+                      StrokeJoin="Round"
+                      Data="M8,5.2 A2.8,2.8 0 1 1 7.99,5.2 Z M8,1.5 V3 M8,13 V14.5 M1.5,8 H3 M13,8 H14.5 M3.4,3.4 L4.5,4.5 M11.5,11.5 L12.6,12.6 M12.6,3.4 L11.5,4.5 M4.5,11.5 L3.4,12.6" />
+              </Viewbox>
+              <TextBlock Text="{loc:Localize Key=Cw.OpenSettings}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="cw-toolbar-btn"
+                  Command="{Binding OpenHelpCommand}"
+                  ToolTip.Tip="{loc:Localize Key=Cw.Help.Tip}">
+            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+              <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+                <Path Stroke="{Binding $parent[Button].Foreground}"
+                      StrokeThickness="1.5"
+                      StrokeLineCap="Round"
+                      Data="M8,1 A7,7 0 1 1 7.99,1 Z M6.1,6.1 C6.1,5 7,4.3 8.1,4.3 C9.2,4.3 10,5 10,6 C10,7 9,7.4 8.2,8.1 V9 M8.1,11.6 V11.7" />
+              </Viewbox>
+              <TextBlock Text="{loc:Localize Key=Cw.Help}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
     </Border>
 
-    <!-- Status strip -->
+    <!-- 2. COMPACT STATUS FOOTER -->
     <Border DockPanel.Dock="Bottom"
             BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
             BorderThickness="0,1,0,0"
-            Padding="0,6,8,2"
-            Margin="0,6,0,0">
-      <StackPanel Spacing="4">
-        <DockPanel LastChildFill="True">
-          <StackPanel DockPanel.Dock="Right"
-                      Orientation="Horizontal"
-                      Spacing="8"
-                      Margin="12,0,0,0"
-                      VerticalAlignment="Center">
-            <TextBlock Text="{loc:Localize Key=Cw.Level}"
-                       Classes="cw-label"
-                       TextWrapping="NoWrap" />
-            <ProgressBar Minimum="0" Maximum="100"
-                         Value="{Binding InputLevelPercent}"
-                         Width="140" MinWidth="140" MaxWidth="140"
-                         Height="10" MinHeight="10"
-                         VerticalAlignment="Center"
-                         AutomationProperties.Name="{loc:Localize Key=Cw.Level}" />
-          </StackPanel>
-          <TextBlock Text="{Binding StatusText}"
-                     FontWeight="SemiBold"
-                     TextWrapping="Wrap"
-                     VerticalAlignment="Center" />
-        </DockPanel>
-        <WrapPanel Orientation="Horizontal" IsVisible="{Binding HasTelemetry}">
-          <TextBlock Text="{Binding ToneText}" Classes="cw-mono" Margin="0,0,18,0"
-                     FontWeight="{Binding ToneOutOfBand, Converter={x:Static vm:CwViewModel.BoolToEmphasis}}"
-                     IsVisible="{Binding ToneText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-          <TextBlock Text="{Binding SpeedText}" Classes="cw-mono" Margin="0,0,18,0"
-                     IsVisible="{Binding SpeedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-          <TextBlock Text="{Binding DopplerText}" Classes="cw-mono"
-                     IsVisible="{Binding DopplerText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        </WrapPanel>
-        <TextBlock Text="{Binding LogbookText}"
+            Padding="2,6,2,2"
+            Margin="0,8,0,0">
+      <DockPanel LastChildFill="True">
+        <TextBlock DockPanel.Dock="Right"
+                   Text="{Binding LogbookText}"
                    FontSize="12"
-                   TextWrapping="Wrap"
+                   Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                   TextTrimming="CharacterEllipsis"
+                   Margin="12,0,0,0"
+                   VerticalAlignment="Center"
                    IsVisible="{Binding LogbookText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-      </StackPanel>
+        <TextBlock Text="{Binding StatusText}"
+                   FontSize="12"
+                   FontWeight="SemiBold"
+                   TextTrimming="CharacterEllipsis"
+                   VerticalAlignment="Center" />
+      </DockPanel>
     </Border>
 
+    <!-- 3. WATERFALL + DECODED COPY -->
     <Grid x:Name="CopyLayout">
       <Grid.RowDefinitions>
-        <RowDefinition Height="120" MinHeight="80" MaxHeight="300" />
-        <RowDefinition Height="8" />
+        <RowDefinition Height="152" MinHeight="104" MaxHeight="360" />
+        <RowDefinition Height="10" />
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
 
-      <!-- Waterfall -->
-      <Border Grid.Row="0"
-              Classes="cw-panel"
-              Padding="6"
-              Margin="0,0,0,0">
-        <controls:CwWaterfallControl Spectrum="{Binding Spectrum}"
-                                     ToneHz="{Binding ToneHz}"
-                                     x:Name="Waterfall"
-                                     BandOffsetHz="{Binding BandOffsetHz}"
-                                     ToolTip.Tip="{loc:Localize Key=Cw.Waterfall.Tip}"
-                                     AutomationProperties.Name="{loc:Localize Key=Cw.Waterfall}" />
+      <!-- Waterfall Card with Header & Colour-Coded Audio Level -->
+      <Border Grid.Row="0" Classes="cw-panel" Padding="0" ClipToBounds="True">
+        <DockPanel>
+          <Border DockPanel.Dock="Top"
+                  BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                  BorderThickness="0,0,0,1"
+                  Padding="10,5">
+            <DockPanel LastChildFill="True">
+              <StackPanel DockPanel.Dock="Right"
+                          Orientation="Horizontal"
+                          Spacing="8"
+                          VerticalAlignment="Center">
+                <TextBlock Text="{loc:Localize Key=Cw.Level}" Classes="cw-label" />
+                <ProgressBar Minimum="0" Maximum="100"
+                             Value="{Binding InputLevelPercent}"
+                             Width="110"
+                             Height="8" MinHeight="8"
+                             Classes="cw-level"
+                             Classes.good="{Binding IsInputLevelGood}"
+                             Classes.hot="{Binding IsInputLevelHot}"
+                             VerticalAlignment="Center"
+                             AutomationProperties.Name="{loc:Localize Key=Cw.Level}" />
+                <TextBlock Text="{Binding InputLevelText}"
+                           Classes="cw-mono"
+                           Width="34"
+                           TextAlignment="Right"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <TextBlock Text="{loc:Localize Key=Cw.Waterfall.Title}"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+                <TextBlock Text="{Binding PassbandText}"
+                           Classes="cw-mono"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+
+          <Border Padding="6">
+            <controls:CwWaterfallControl Spectrum="{Binding Spectrum}"
+                                         ToneHz="{Binding ToneHz}"
+                                         x:Name="Waterfall"
+                                         BandOffsetHz="{Binding BandOffsetHz}"
+                                         ToolTip.Tip="{loc:Localize Key=Cw.Waterfall.Tip}"
+                                         AutomationProperties.Name="{loc:Localize Key=Cw.Waterfall}" />
+          </Border>
+        </DockPanel>
       </Border>
 
       <GridSplitter x:Name="WaterfallSplitter"
                     Grid.Row="1"
-                    Height="8"
+                    Height="10"
                     Background="Transparent"
-                    ResizeDirection="Rows" />
+                    ResizeDirection="Rows"
+                    Cursor="SizeNorthSouth"
+                    ToolTip.Tip="{loc:Localize Key=Cw.Waterfall.ResizeGrip}">
+        <GridSplitter.Template>
+          <ControlTemplate>
+            <Border Background="Transparent">
+              <Border Width="44"
+                      Height="3"
+                      CornerRadius="2"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center"
+                      Background="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+            </Border>
+          </ControlTemplate>
+        </GridSplitter.Template>
+      </GridSplitter>
 
-      <!-- Copy -->
-      <Border Grid.Row="2" Classes="cw-panel">
-        <ScrollViewer x:Name="CopyScroller"
-                      FontSize="{Binding CopyFontSize}"
-                      HorizontalScrollBarVisibility="Disabled"
-                      VerticalScrollBarVisibility="Auto">
-          <StackPanel Spacing="6" Margin="0,0,8,6">
-            <ItemsControl ItemsSource="{Binding Lines}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="cw:CwCopyLine">
-                  <DockPanel>
-                    <TextBlock DockPanel.Dock="Left"
-                               Text="{Binding Stamp}"
-                               Classes="cw-mono"
-                               Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
-                               VerticalAlignment="Top"
-                               Margin="0,3,12,0" />
-                    <ItemsControl ItemsSource="{Binding Words}">
-                      <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                          <WrapPanel Orientation="Horizontal" />
-                        </ItemsPanelTemplate>
-                      </ItemsControl.ItemsPanel>
-                      <ItemsControl.DataTemplates>
-                        <DataTemplate DataType="cw:CwCopyLink">
-                          <Button Classes="cw-link"
-                                  Click="OnLinkClick"
-                                  Margin="0,0,6,3"
-                                  ToolTip.Tip="{Binding Tip}"
-                                  AutomationProperties.Name="{Binding Tip}">
-                            <Border Classes="cw-chip" Background="{Binding Background}">
-                              <TextBlock Text="{Binding Text}"
-                                         Classes="cw-copy"
-                                         TextDecorations="Underline"
-                                         FontWeight="{Binding IsCallsign, Converter={x:Static vm:CwViewModel.BoolToEmphasis}}" />
-                            </Border>
-                          </Button>
-                        </DataTemplate>
-                        <DataTemplate DataType="cw:CwCopyWord">
-                          <Border Classes="cw-chip" Background="{Binding Background}" Margin="0,0,6,3">
-                            <TextBlock Text="{Binding Text}" Classes="cw-copy" />
-                          </Border>
-                        </DataTemplate>
-                      </ItemsControl.DataTemplates>
-                    </ItemsControl>
-                  </DockPanel>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock Text="{Binding PendingText}"
-                       Classes="cw-copy"
-                       FontStyle="Italic"
-                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
-                       ToolTip.Tip="{loc:Localize Key=Cw.Pending.Tip}"
-                       IsVisible="{Binding PendingText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-          </StackPanel>
-        </ScrollViewer>
+      <!-- Decoded Copy Card with Header, A-/A+ Zoom, and Empty State -->
+      <Border Grid.Row="2" Classes="cw-panel" Padding="0" ClipToBounds="True">
+        <DockPanel>
+          <Border DockPanel.Dock="Top"
+                  BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                  BorderThickness="0,0,0,1"
+                  Padding="10,5">
+            <DockPanel LastChildFill="True">
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <Button Classes="cw-zoom"
+                        Content="A−"
+                        Command="{Binding CopyTextSmallerCommand}"
+                        ToolTip.Tip="{loc:Localize Key=Cw.CopyZoom.Smaller}"
+                        AutomationProperties.Name="{loc:Localize Key=Cw.CopyZoom.Smaller}" />
+                <Button Classes="cw-zoom"
+                        Content="A+"
+                        Command="{Binding CopyTextLargerCommand}"
+                        ToolTip.Tip="{loc:Localize Key=Cw.CopyZoom.Larger}"
+                        AutomationProperties.Name="{loc:Localize Key=Cw.CopyZoom.Larger}" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Text="{loc:Localize Key=Cw.Copy.Title}"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+                <Border Classes="cw-state-badge" Classes.listening="{Binding IsRunning}">
+                  <TextBlock Text="{Binding CopyStateBadgeText}"
+                             FontSize="12"
+                             FontWeight="SemiBold" />
+                </Border>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+
+          <Grid>
+            <ScrollViewer x:Name="CopyScroller"
+                          Padding="10"
+                          FontSize="{Binding CopyFontSize}"
+                          HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto">
+              <StackPanel Spacing="6" Margin="0,0,8,6">
+                <ItemsControl ItemsSource="{Binding Lines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="cw:CwCopyLine">
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Left"
+                                   Text="{Binding Stamp}"
+                                   Classes="cw-mono"
+                                   Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                                   VerticalAlignment="Top"
+                                   Margin="0,3,12,0" />
+                        <ItemsControl ItemsSource="{Binding Words}">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                              <WrapPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                          <ItemsControl.DataTemplates>
+                            <DataTemplate DataType="cw:CwCopyLink">
+                              <Button Classes="cw-link"
+                                      Click="OnLinkClick"
+                                      Margin="0,0,6,3"
+                                      ToolTip.Tip="{Binding Tip}"
+                                      AutomationProperties.Name="{Binding Tip}">
+                                <Border Classes="cw-chip" Background="{Binding Background}">
+                                  <TextBlock Text="{Binding Text}"
+                                             Classes="cw-copy"
+                                             TextDecorations="Underline"
+                                             FontWeight="{Binding IsCallsign, Converter={x:Static vm:CwViewModel.BoolToEmphasis}}" />
+                                </Border>
+                              </Button>
+                            </DataTemplate>
+                            <DataTemplate DataType="cw:CwCopyWord">
+                              <Border Classes="cw-chip" Background="{Binding Background}" Margin="0,0,6,3">
+                                <TextBlock Text="{Binding Text}" Classes="cw-copy" />
+                              </Border>
+                            </DataTemplate>
+                          </ItemsControl.DataTemplates>
+                        </ItemsControl>
+                      </DockPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding PendingText}"
+                           Classes="cw-copy"
+                           FontStyle="Italic"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                           ToolTip.Tip="{loc:Localize Key=Cw.Pending.Tip}"
+                           IsVisible="{Binding PendingText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </ScrollViewer>
+
+            <!-- Empty-State Hint -->
+            <StackPanel IsVisible="{Binding ShowEmptyCopyState}"
+                        IsHitTestVisible="False"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="6"
+                        Margin="24"
+                        MaxWidth="460">
+              <TextBlock Text="{loc:Localize Key=Cw.Empty.Title}"
+                         FontSize="14"
+                         FontWeight="SemiBold"
+                         TextAlignment="Center"
+                         Foreground="{DynamicResource ThemeForegroundBrush}" />
+              <TextBlock Text="{loc:Localize Key=Cw.Empty.Body}"
+                         FontSize="12"
+                         TextAlignment="Center"
+                         TextWrapping="Wrap"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+            </StackPanel>
+          </Grid>
+        </DockPanel>
       </Border>
     </Grid>
   </DockPanel>

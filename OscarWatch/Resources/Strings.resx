@@ -9870,4 +9870,34 @@ Latest: {1} ({2})</value>
   <data name="RecordingPlayer.Waveform.HoverTime" xml:space="preserve">
     <value>Cursor: {0}</value>
   </data>
+  <data name="Cw.Waterfall.Title" xml:space="preserve">
+    <value>CW Waterfall</value>
+  </data>
+  <data name="Cw.Waterfall.Passband" xml:space="preserve">
+    <value>Passband {0}–{1} Hz</value>
+  </data>
+  <data name="Cw.Copy.Title" xml:space="preserve">
+    <value>Decoded Copy</value>
+  </data>
+  <data name="Cw.State.Listening" xml:space="preserve">
+    <value>Listening</value>
+  </data>
+  <data name="Cw.State.Idle" xml:space="preserve">
+    <value>Idle</value>
+  </data>
+  <data name="Cw.CopyZoom.Smaller" xml:space="preserve">
+    <value>Smaller copy text</value>
+  </data>
+  <data name="Cw.CopyZoom.Larger" xml:space="preserve">
+    <value>Larger copy text</value>
+  </data>
+  <data name="Cw.Empty.Title" xml:space="preserve">
+    <value>No Morse decoded yet</value>
+  </data>
+  <data name="Cw.Empty.Body" xml:space="preserve">
+    <value>Press Start or focus a CW satellite pass to begin decoding. Click a decoded callsign or grid square to send it to the QSO Logbook.</value>
+  </data>
+  <data name="Cw.Waterfall.ResizeGrip" xml:space="preserve">
+    <value>Drag to resize the waterfall</value>
+  </data>
 </root>

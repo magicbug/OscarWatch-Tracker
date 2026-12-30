@@ -9870,4 +9870,34 @@ LOS: {2} UTC
   <data name="RecordingPlayer.Waveform.HoverTime" xml:space="preserve">
     <value>カーソル: {0}</value>
   </data>
+  <data name="Cw.Waterfall.Title" xml:space="preserve">
+    <value>CW ウォーターフォール</value>
+  </data>
+  <data name="Cw.Waterfall.Passband" xml:space="preserve">
+    <value>通過帯域 {0}–{1} Hz</value>
+  </data>
+  <data name="Cw.Copy.Title" xml:space="preserve">
+    <value>デコード結果</value>
+  </data>
+  <data name="Cw.State.Listening" xml:space="preserve">
+    <value>受信中</value>
+  </data>
+  <data name="Cw.State.Idle" xml:space="preserve">
+    <value>待機中</value>
+  </data>
+  <data name="Cw.CopyZoom.Smaller" xml:space="preserve">
+    <value>文字を小さく</value>
+  </data>
+  <data name="Cw.CopyZoom.Larger" xml:space="preserve">
+    <value>文字を大きく</value>
+  </data>
+  <data name="Cw.Empty.Title" xml:space="preserve">
+    <value>まだモールス符号はデコードされていません</value>
+  </data>
+  <data name="Cw.Empty.Body" xml:space="preserve">
+    <value>「開始」を押すか CW 衛星のパスを選択するとデコードが始まります。デコードされたコールサインやグリッドスクエアをクリックすると QSO ログブックへ送れます。</value>
+  </data>
+  <data name="Cw.Waterfall.ResizeGrip" xml:space="preserve">
+    <value>ドラッグしてウォーターフォールの高さを変更</value>
+  </data>
 </root>

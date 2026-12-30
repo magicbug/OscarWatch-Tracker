@@ -41,9 +41,9 @@ public sealed class CwDecodeSettings
     public const double MaxCopyFontSize = 40;
     public const double DefaultCopyFontSize = 16;
 
-    public const int MinWaterfallHeight = 80;
-    public const int MaxWaterfallHeight = 300;
-    public const int DefaultWaterfallHeight = 120;
+    public const int MinWaterfallHeight = 104;
+    public const int MaxWaterfallHeight = 360;
+    public const int DefaultWaterfallHeight = 152;
 
     /// <summary>Text size of the decoded copy, in pixels.</summary>
     public double CopyFontSize { get; set; } = DefaultCopyFontSize;

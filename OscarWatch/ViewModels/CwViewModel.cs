@@ -154,10 +154,12 @@ public partial class CwViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanStart))]
     [NotifyPropertyChangedFor(nameof(ListenButtonText))]
+    [NotifyPropertyChangedFor(nameof(CopyStateBadgeText))]
     [NotifyCanExecuteChangedFor(nameof(StartCommand), nameof(StopCommand))]
     private bool _isRunning;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyCopyState))]
     [NotifyCanExecuteChangedFor(nameof(SaveCopyCommand), nameof(ClearCommand))]
     private bool _hasCopy;
 
@@ -166,6 +168,7 @@ public partial class CwViewModel : ViewModelBase, IDisposable
 
     /// <summary>Letters the decoder may still revise, shown dimmed after the settled copy.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyCopyState))]
     private string _pendingText = "";
 
     [ObservableProperty]
@@ -184,7 +187,14 @@ public partial class CwViewModel : ViewModelBase, IDisposable
     private string _logbookText = "";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InputLevelText))]
+    [NotifyPropertyChangedFor(nameof(IsInputLevelGood))]
+    [NotifyPropertyChangedFor(nameof(IsInputLevelHot))]
     private double _inputLevelPercent;
+
+    public string InputLevelText => $"{Math.Round(InputLevelPercent):0}%";
+    public bool IsInputLevelGood => InputLevelPercent >= 15 && InputLevelPercent < 90;
+    public bool IsInputLevelHot => InputLevelPercent >= 90;
 
     /// <summary>Strongest steady note for the waterfall marker, or NaN.</summary>
     [ObservableProperty]
@@ -242,7 +252,15 @@ public partial class CwViewModel : ViewModelBase, IDisposable
     /// already shows audio after the rig control correction, so this is the operator's tuning only.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PassbandText))]
     private double _bandOffsetHz;
+
+    public string PassbandText =>
+        _l.Get("Cw.Waterfall.Passband", Math.Round(400 + BandOffsetHz), Math.Round(1200 + BandOffsetHz));
+
+    public bool ShowEmptyCopyState => !HasCopy && string.IsNullOrEmpty(PendingText);
+
+    public string CopyStateBadgeText => _l.Get(IsRunning ? "Cw.State.Listening" : "Cw.State.Idle");
 
     /// <summary>Measured sending speed, or empty when none is heard.</summary>
     [ObservableProperty]
@@ -587,6 +605,12 @@ public partial class CwViewModel : ViewModelBase, IDisposable
         CwNoiseSquelchMode.Strict => new(mode, _l.Get("Cw.SquelchMode.Strict")),
         _ => new(CwNoiseSquelchMode.Normal, _l.Get("Cw.SquelchMode.Normal")),
     };
+
+    [RelayCommand]
+    private void CopyTextSmaller() => CopyFontSize = CwDecodeSettings.ClampCopyFontSize(CopyFontSize - 2);
+
+    [RelayCommand]
+    private void CopyTextLarger() => CopyFontSize = CwDecodeSettings.ClampCopyFontSize(CopyFontSize + 2);
 
     partial void OnCopyFontSizeChanged(double value)
     {

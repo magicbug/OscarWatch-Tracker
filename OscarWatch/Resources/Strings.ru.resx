@@ -9870,4 +9870,34 @@ LOS: {2}
   <data name="RecordingPlayer.Waveform.HoverTime" xml:space="preserve">
     <value>Курсор: {0}</value>
   </data>
+  <data name="Cw.Waterfall.Title" xml:space="preserve">
+    <value>Водопад CW</value>
+  </data>
+  <data name="Cw.Waterfall.Passband" xml:space="preserve">
+    <value>Полоса {0}–{1} Гц</value>
+  </data>
+  <data name="Cw.Copy.Title" xml:space="preserve">
+    <value>Декодированный текст</value>
+  </data>
+  <data name="Cw.State.Listening" xml:space="preserve">
+    <value>Приём</value>
+  </data>
+  <data name="Cw.State.Idle" xml:space="preserve">
+    <value>Ожидание</value>
+  </data>
+  <data name="Cw.CopyZoom.Smaller" xml:space="preserve">
+    <value>Уменьшить шрифт</value>
+  </data>
+  <data name="Cw.CopyZoom.Larger" xml:space="preserve">
+    <value>Увеличить шрифт</value>
+  </data>
+  <data name="Cw.Empty.Title" xml:space="preserve">
+    <value>Морзе пока не декодировано</value>
+  </data>
+  <data name="Cw.Empty.Body" xml:space="preserve">
+    <value>Нажмите «Старт» или выберите пролёт спутника в CW, чтобы начать приём. Нажмите на декодированный позывной или локатор, чтобы отправить его в аппаратный журнал QSO.</value>
+  </data>
+  <data name="Cw.Waterfall.ResizeGrip" xml:space="preserve">
+    <value>Потяните, чтобы изменить высоту водопада</value>
+  </data>
 </root>

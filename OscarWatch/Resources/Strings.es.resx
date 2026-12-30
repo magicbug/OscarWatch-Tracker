@@ -9870,4 +9870,34 @@ Está utilizando la versión {0}.
   <data name="RecordingPlayer.Waveform.HoverTime" xml:space="preserve">
     <value>Cursor: {0}</value>
   </data>
+  <data name="Cw.Waterfall.Title" xml:space="preserve">
+    <value>Cascada CW</value>
+  </data>
+  <data name="Cw.Waterfall.Passband" xml:space="preserve">
+    <value>Banda pasante {0}–{1} Hz</value>
+  </data>
+  <data name="Cw.Copy.Title" xml:space="preserve">
+    <value>Texto decodificado</value>
+  </data>
+  <data name="Cw.State.Listening" xml:space="preserve">
+    <value>Escuchando</value>
+  </data>
+  <data name="Cw.State.Idle" xml:space="preserve">
+    <value>En espera</value>
+  </data>
+  <data name="Cw.CopyZoom.Smaller" xml:space="preserve">
+    <value>Reducir texto</value>
+  </data>
+  <data name="Cw.CopyZoom.Larger" xml:space="preserve">
+    <value>Aumentar texto</value>
+  </data>
+  <data name="Cw.Empty.Title" xml:space="preserve">
+    <value>Aún no se ha decodificado Morse</value>
+  </data>
+  <data name="Cw.Empty.Body" xml:space="preserve">
+    <value>Pulsa Iniciar o enfoca un paso de satélite en CW para comenzar a decodificar. Haz clic en un indicativo o cuadrícula decodificados para enviarlos al libro de QSO.</value>
+  </data>
+  <data name="Cw.Waterfall.ResizeGrip" xml:space="preserve">
+    <value>Arrastra para cambiar la altura de la cascada</value>
+  </data>
 </root>

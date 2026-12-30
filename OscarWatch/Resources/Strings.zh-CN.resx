@@ -9870,4 +9870,34 @@
   <data name="RecordingPlayer.Waveform.HoverTime" xml:space="preserve">
     <value>光标: {0}</value>
   </data>
+  <data name="Cw.Waterfall.Title" xml:space="preserve">
+    <value>CW 瀑布图</value>
+  </data>
+  <data name="Cw.Waterfall.Passband" xml:space="preserve">
+    <value>通带 {0}–{1} Hz</value>
+  </data>
+  <data name="Cw.Copy.Title" xml:space="preserve">
+    <value>解码文本</value>
+  </data>
+  <data name="Cw.State.Listening" xml:space="preserve">
+    <value>正在监听</value>
+  </data>
+  <data name="Cw.State.Idle" xml:space="preserve">
+    <value>空闲</value>
+  </data>
+  <data name="Cw.CopyZoom.Smaller" xml:space="preserve">
+    <value>缩小文字</value>
+  </data>
+  <data name="Cw.CopyZoom.Larger" xml:space="preserve">
+    <value>放大文字</value>
+  </data>
+  <data name="Cw.Empty.Title" xml:space="preserve">
+    <value>尚未解码到摩尔斯电码</value>
+  </data>
+  <data name="Cw.Empty.Body" xml:space="preserve">
+    <value>点击“开始”或聚焦 CW 卫星过境即可开始解码。点击已解码的呼号或网格即可将其发送到 QSO 日志本。</value>
+  </data>
+  <data name="Cw.Waterfall.ResizeGrip" xml:space="preserve">
+    <value>拖动以调整瀑布图高度</value>
+  </data>
 </root>
