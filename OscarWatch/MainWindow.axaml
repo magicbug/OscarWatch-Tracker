@@ -833,6 +833,12 @@
                            FontWeight="SemiBold"
                            TextWrapping="Wrap"
                            Foreground="{DynamicResource PassHighlightBrush}" />
+                <TextBlock Text="{Binding NextPassTimeRangeText}"
+                           IsVisible="{Binding ShowNextPassTimeRange}"
+                           FontSize="12"
+                           FontFamily="Consolas,Courier New,monospace"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
                 <Border Classes="satellite-notice"
                         IsVisible="{Binding ShowSatelliteNotice}"
                         Margin="0,2,0,0">

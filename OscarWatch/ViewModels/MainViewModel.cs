@@ -139,6 +139,12 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     private string _nextPassText = "—";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowNextPassTimeRange))]
+    private string _nextPassTimeRangeText = "";
+
+    public bool ShowNextPassTimeRange => !string.IsNullOrWhiteSpace(NextPassTimeRangeText);
+
+    [ObservableProperty]
     private bool _showSatelliteNotice;
 
     [ObservableProperty]
@@ -1510,6 +1516,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         UpdateUtcClockDisplay();
         RefreshPassTimeDisplay();
         RefreshHamsAtRoveClockDisplay();
+        UpdateNextPassCountdown();
     }
 
     /// <summary>
@@ -3995,6 +4002,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         AltitudeText = "";
         MoonPhaseSummaryText = Frequencies.Moon.PhaseTitleText;
         NextPassText = Frequencies.Moon.LiveBannerText;
+        NextPassTimeRangeText = "";
         MoonSkyAzimuthDeg = frame.Sample.AzimuthDeg;
         MoonSkyElevationDeg = frame.Sample.ElevationDeg;
         EnsureMoonSkyArc(frame.TimeUtc);
@@ -4165,6 +4173,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         if (IsTrackingMoon)
         {
             NextPassText = Frequencies.Moon.LiveBannerText;
+            NextPassTimeRangeText = "";
             return;
         }
 
@@ -4185,6 +4194,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             || !PassDisplayFormat.TryGetSidebarCountdown(now, next.AosUtc, next.LosUtc, out var toLos, out var remaining))
         {
             NextPassText = _l.Get("Main.Pass.None");
+            NextPassTimeRangeText = "";
             return;
         }
 
@@ -4192,6 +4202,16 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         NextPassText = toLos
             ? _l.Get("Main.Pass.LosIn", next.SatelliteName, countdown)
             : _l.Get("Main.Pass.AosIn", next.SatelliteName, countdown);
+
+        var clockFormat = _settings.Current.Use24HourClock
+            ? ClockDisplayFormat.TwentyFourHour
+            : ClockDisplayFormat.TwelveHour;
+        var (aos, los) = PassDisplayFormat.FormatLocalTimes(
+            next.AosUtc,
+            next.LosUtc,
+            useUtc: _settings.Current.DisplayTimesInUtc,
+            clockFormat: clockFormat);
+        NextPassTimeRangeText = _l.Get("Pass.TimeRange", aos, los);
     }
 
     private void UpdateStatus()
