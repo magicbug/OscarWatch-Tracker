@@ -130,8 +130,6 @@ public sealed class AppSettings
     public int? RovesDetachedWindowY { get; set; }
     /// <summary>Height in pixels of the hams.at roves list when expanded.</summary>
     public int HamsAtRovesPanelHeightPx { get; set; } = 180;
-    /// <summary>Height in pixels of the upcoming passes list when expanded in the sidebar.</summary>
-    public int PassesPanelHeightPx { get; set; } = 240;
     public int? MainWindowWidth { get; set; }
     public int? MainWindowHeight { get; set; }
     public int? MainWindowX { get; set; }

@@ -84,7 +84,6 @@ public sealed class SidebarDetachVisibilityTests
     {
         var settings = new AppSettings();
         Assert.True(settings.PassesExpanded);
-        Assert.Equal(240, settings.PassesPanelHeightPx);
         Assert.False(settings.IsPassesDetached);
         Assert.Null(settings.PassesDetachedWindowWidth);
         Assert.Null(settings.PassesDetachedWindowHeight);
