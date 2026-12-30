@@ -15,7 +15,6 @@ public static class AppLogging
         "logs");
 
     private static string? _logDirectoryOverride;
-    private static Serilog.Sinks.File.IFlushableFileSink? _flushableFileSink;
 
     public static string LogDirectory => _logDirectoryOverride ?? DefaultLogDirectory;
 
@@ -42,24 +41,7 @@ public static class AppLogging
         };
     }
 
-    /// <summary>Flush pending file log events without closing the global logger.</summary>
-    public static void FlushToDisk()
-    {
-        try
-        {
-            _flushableFileSink?.FlushToDisk();
-        }
-        catch
-        {
-            // Best effort; logging must not throw from global handlers.
-        }
-    }
-
-    public static void FlushFatal()
-    {
-        FlushToDisk();
-        CloseLogger();
-    }
+    public static void FlushFatal() => CloseLogger();
 
     public static void Shutdown()
     {
@@ -89,7 +71,6 @@ public static class AppLogging
     {
         CloseLogger();
         _logDirectoryOverride = null;
-        _flushableFileSink = null;
     }
 
     internal static void OnUnobservedTaskExceptionForTests(AggregateException exception) =>
@@ -99,7 +80,6 @@ public static class AppLogging
     {
         Log.Error(e.Exception, "Unobserved task exception");
         e.SetObserved();
-        FlushToDisk();
     }
 
     private static void OnAppDomainUnhandledException(object exceptionObject, bool isTerminating)
@@ -111,8 +91,6 @@ public static class AppLogging
 
         if (isTerminating)
             FlushFatal();
-        else
-            FlushToDisk();
     }
 
     private static void ConfigureCore(string logDirectory)
@@ -141,9 +119,7 @@ public static class AppLogging
         config = config.WriteTo.Trace(LogEventLevel.Debug);
 #endif
 
-        var logger = config.CreateLogger();
-        Log.Logger = logger;
-        _flushableFileSink = SerilogFileSinkFlush.TryGetFlushableSink(logger);
+        Log.Logger = config.CreateLogger();
 
         Log.Information("OscarWatch logging started. Log directory: {LogDirectory}", logDirectory);
     }
@@ -158,7 +134,5 @@ public static class AppLogging
         {
             // Ignore dispose errors during shutdown.
         }
-
-        _flushableFileSink = null;
     }
 }
