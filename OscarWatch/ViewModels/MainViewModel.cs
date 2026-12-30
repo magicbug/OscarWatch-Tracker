@@ -679,7 +679,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
 
     private void OnCtcssSelectorChanged()
     {
-        if (ShowComPortConflict)
+        if (ShowComPortConflict || IsStandby)
             return;
 
         var focused = GetFocusedTrackState(_liveTracking.GetSnapshot(), FocusedNoradId);
@@ -2567,6 +2567,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             ReleaseFrequencyPanelPtt();
             _cwUplinkAlign?.AbortForStandby();
             _cwKeyer?.Stop();
+            _rig.ReleaseForStandby();
             _rigCatPausedBeforeStandby = RigCatPaused;
             if (!RigCatPaused)
                 SetRigCatPausedWithoutPersist(true);

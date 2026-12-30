@@ -246,6 +246,40 @@ public class RigControllerTests
     [InlineData(RigType.IcomIc910)]
     [InlineData(RigType.IcomIc9700)]
     [InlineData(RigType.YaesuFt847)]
+    [InlineData(RigType.KenwoodTs2000)]
+    public void Standby_exits_satellite_mode_then_resume_turns_it_back_on(RigType type)
+    {
+        var rig = new RecordingRigDriver { RigType = type };
+        var controller = new RigController(_ => rig);
+        var settings = CrossBandSettings(type);
+        settings.ExitSatelliteModeOnClose = false;
+
+        controller.Update(settings, CrossBandFmContext());
+        Assert.True(rig.LastSatelliteModeOn);
+        rig.Commands.Clear();
+
+        controller.ReleaseForStandby();
+        controller.DrainCommandQueueForTests();
+
+        Assert.Contains("sat-off", rig.Commands);
+        Assert.False(rig.LastSatelliteModeOn);
+        Assert.False(controller.GetStatus().IsTracking);
+
+        controller.PublishContext(settings, CrossBandFmContext(), catPausedOverride: true);
+        controller.DrainCommandQueueForTests();
+        Assert.False(rig.LastSatelliteModeOn);
+
+        controller.PublishContext(settings, CrossBandFmContext(), reinitializePass: true, catPausedOverride: false);
+        controller.DrainCommandQueueForTests();
+        Assert.True(rig.LastSatelliteModeOn);
+        Assert.True(controller.GetStatus().IsTracking);
+        controller.Dispose();
+    }
+
+    [Theory]
+    [InlineData(RigType.IcomIc910)]
+    [InlineData(RigType.IcomIc9700)]
+    [InlineData(RigType.YaesuFt847)]
     public void Disconnect_exits_satellite_mode_before_closing_cat(RigType type)
     {
         var rig = new RecordingRigDriver { RigType = type };

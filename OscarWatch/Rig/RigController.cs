@@ -136,6 +136,7 @@ public sealed partial class RigController : IRigController, IDisposable
     private bool _isTracking;
     private int _missingLookAnglesTicks;
     private bool _catUpdatesPaused;
+    private bool _releasedForStandby;
     private bool _passInitPending;
     private double? _lastAppliedCtcssHz;
     private bool? _lastAppliedCtcssSquelch;
@@ -507,6 +508,9 @@ public sealed partial class RigController : IRigController, IDisposable
         _suspendConnectUntilUtc = DateTime.MinValue;
     }
 
+    public void ReleaseForStandby() =>
+        Enqueue(new RigCommand(RigCommandKind.ReleaseForStandby));
+
     public void Disconnect()
     {
         _disconnectRequested = true;
@@ -698,6 +702,10 @@ public sealed partial class RigController : IRigController, IDisposable
                     ApplySelectedCtcssOnWorker(command.Settings, command.Context!);
                     break;
 
+                case RigCommandKind.ReleaseForStandby:
+                    ReleaseForStandbyOnWorker();
+                    break;
+
                 case RigCommandKind.SetPtt:
                 case RigCommandKind.SetHandshakePtt:
                     TryConsumeUrgentRigAction();
@@ -807,6 +815,9 @@ public sealed partial class RigController : IRigController, IDisposable
 
     private void ApplySelectedCtcssOnWorker(RigSettings settings, RigTrackingContext context)
     {
+        if (_releasedForStandby)
+            return;
+
         if (!RigIsConfigured(settings))
             return;
 
@@ -824,6 +835,65 @@ public sealed partial class RigController : IRigController, IDisposable
 
         ApplyCtcss(settings, context, force: true);
         RestoreOperatorVfo();
+    }
+
+    /// <summary>
+    /// Drop satellite mode so the radio is usable on its own, then leave CAT idle until resume.
+    /// Runs even when CAT is already paused, and ignores the quit-time exit setting.
+    /// </summary>
+    private void ReleaseForStandbyOnWorker()
+    {
+        _releasedForStandby = true;
+        _isTracking = false;
+        _passInitPending = true;
+
+        if (!IsRigConnected())
+            return;
+
+        try
+        {
+            if (_cachedSettings.DualRadioEnabled)
+            {
+                EnsureSatelliteModeOffForDualLeg(_downlinkDriver);
+                EnsureSatelliteModeOffForDualLeg(_uplinkDriver);
+            }
+            else
+            {
+                ExitSatelliteModeForStandby();
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Standby satellite mode exit failed");
+        }
+    }
+
+    private void ExitSatelliteModeForStandby()
+    {
+        if (!_satelliteModeEngaged || _driver is not { IsConnected: true } driver)
+            return;
+
+        try
+        {
+            Log.Information("Exiting satellite mode on {RigType} for standby", driver.RigType);
+            var clearTonesAndReturnToMain = IsIcomSatelliteLayoutRig(driver.RigType)
+                || driver.RigType == RigType.YaesuFt847;
+            if (clearTonesAndReturnToMain)
+            {
+                SetCtcssOffOnVfo(RigVfo.Main);
+                SetCtcssOffOnVfo(RigVfo.Sub);
+            }
+
+            driver.SetSatelliteMode(false);
+            _satelliteModeEngaged = false;
+
+            if (clearTonesAndReturnToMain)
+                driver.SelectVfo(RigVfo.Main, force: true);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Satellite mode exit failed on {RigType} during standby", driver.RigType);
+        }
     }
 
     private void RefreshStatusSnapshot()
@@ -945,6 +1015,7 @@ public sealed partial class RigController : IRigController, IDisposable
 
         if (resumingFromCatPause)
         {
+            _releasedForStandby = false;
             if (settings.Type == RigType.FlexSmartSdr)
                 Log.Information("FlexRadio CAT updates resumed; reinitialising satellite control");
             LogDopplerPauseTransition(settings, resolved, "cat_pause_end");
@@ -1134,6 +1205,7 @@ public sealed partial class RigController : IRigController, IDisposable
         // The hold belongs to the FT4 session, which does not resend it after a reconnect.
         _ft4ForceDopplerStep = false;
         _cwTextDopplerHold = false;
+        _releasedForStandby = false;
         EndSameBandTransmitHold(force: true);
     }
 
@@ -4418,6 +4490,7 @@ public sealed partial class RigController : IRigController, IDisposable
         StopCwText,
         SetCwSpeed,
         Disconnect,
+        ReleaseForStandby,
         Drain,
         Shutdown
     }

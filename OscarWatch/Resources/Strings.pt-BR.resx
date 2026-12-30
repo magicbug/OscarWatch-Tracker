@@ -522,19 +522,19 @@ Duração: {4}</value>
     <value>Clique em um satélite para selecioná-lo, ou use as teclas seta quando focado. A linha mostra a trajetória da passagem com setas de AOS para LOS; a cruz marca a orientação do rotador quando conectado.</value>
   </data>
   <data name="Main.Standby.Hint">
-    <value>O modo em espera está ativo. O rotor está estacionado e o CAT está pausado até você retomar o rastreamento.</value>
+    <value>O modo em espera está ativo. O rotor está estacionado, o modo satélite está desligado e o CAT está pausado até você retomar o rastreamento.</value>
   </data>
   <data name="Main.Standby.Pause">
     <value>Em espera</value>
   </data>
   <data name="Main.Standby.PauseTip">
-    <value>Estaciona o rotor e pausa o CAT. O mapa continua ao vivo, mas a estação para de rastrear.</value>
+    <value>Estaciona o rotor, sai do modo satélite e pausa o CAT. O mapa continua ao vivo, mas a estação para de rastrear.</value>
   </data>
   <data name="Main.Standby.Resume">
     <value>Retomar rastreamento</value>
   </data>
   <data name="Main.Standby.ResumeTip">
-    <value>Saia do modo em espera e retome o rastreamento do rotor e do CAT.</value>
+    <value>Saia do modo em espera, restaure o modo satélite e retome o rastreamento do rotor e do CAT.</value>
   </data>
   <data name="Main.Sunlight">
     <value>Luz solar</value>

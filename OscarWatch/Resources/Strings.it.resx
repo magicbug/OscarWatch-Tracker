@@ -522,19 +522,19 @@ Durata: {4}</value>
     <value>Fai clic su un satellite per selezionarlo, oppure usa i tasti freccia quando il grafico è attivo. La linea mostra il percorso del passaggio con frecce da AOS verso LOS; il mirino indica il puntamento del rotore quando è connesso.</value>
   </data>
   <data name="Main.Standby.Hint">
-    <value>La modalità standby è attiva. Il rotore è in posizione di riposo e il CAT è sospeso finché non riprendi il tracciamento.</value>
+    <value>La modalità standby è attiva. Il rotore è in posizione di riposo, la modalità satellite è spenta e il CAT è sospeso finché non riprendi il tracciamento.</value>
   </data>
   <data name="Main.Standby.Pause">
     <value>Standby</value>
   </data>
   <data name="Main.Standby.PauseTip">
-    <value>Porta il rotore in posizione di riposo e sospende il CAT. La mappa resta in tempo reale, ma la stazione smette di tracciare.</value>
+    <value>Porta il rotore in posizione di riposo, esci dalla modalità satellite e sospendi il CAT. La mappa resta in tempo reale, ma la stazione smette di tracciare.</value>
   </data>
   <data name="Main.Standby.Resume">
     <value>Riprendi tracciamento</value>
   </data>
   <data name="Main.Standby.ResumeTip">
-    <value>Esci dallo standby e riprendi il tracciamento di rotore e CAT.</value>
+    <value>Esci dallo standby, ripristina la modalità satellite e riprendi il tracciamento di rotore e CAT.</value>
   </data>
   <data name="Main.Sunlight">
     <value>Luce solare</value>

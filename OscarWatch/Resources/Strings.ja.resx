@@ -504,19 +504,19 @@ LOS: {2} UTC
     <value>衛星をクリックして選択するか、フォーカス時に矢印キーを使用します。線はパス経路を示し、矢印はAOSからLOSへの方向、十字は接続時のローテーター向きを示します。</value>
   </data>
   <data name="Main.Standby.Hint">
-    <value>スタンバイ中です。追跡を再開するまで、ローテーターは停止し、CATは一時停止しています。</value>
+    <value>スタンバイ中です。追跡を再開するまで、ローテーターは停止し、サテライトモードはオフ、CATは一時停止しています。</value>
   </data>
   <data name="Main.Standby.Pause">
     <value>スタンバイ</value>
   </data>
   <data name="Main.Standby.PauseTip">
-    <value>ローテーターを停止し、CATを一時停止します。地図はライブのままですが、局の追跡は止まります。</value>
+    <value>ローテーターを停止し、サテライトモードを解除してCATを一時停止します。地図はライブのままですが、局の追跡は止まります。</value>
   </data>
   <data name="Main.Standby.Resume">
     <value>追跡を再開</value>
   </data>
   <data name="Main.Standby.ResumeTip">
-    <value>スタンバイを解除し、ローテーターとCATの追跡を再開します。</value>
+    <value>スタンバイを解除し、サテライトモードを戻してローテーターとCATの追跡を再開します。</value>
   </data>
   <data name="Main.Sunlight">
     <value>日照</value>

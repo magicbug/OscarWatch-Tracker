@@ -522,19 +522,19 @@ Duration: {4}</value>
     <value>Click a satellite to select it, or use arrow keys when focused. The line shows its pass path with arrows from AOS toward LOS; the crosshair marks rotator aim when connected.</value>
   </data>
   <data name="Main.Standby.Hint">
-    <value>Standby is on. The rotator is parked and CAT is paused until you resume tracking.</value>
+    <value>Standby is on. The rotator is parked, satellite mode is off, and CAT is paused until you resume tracking.</value>
   </data>
   <data name="Main.Standby.Pause">
     <value>Standby</value>
   </data>
   <data name="Main.Standby.PauseTip">
-    <value>Park the rotator and pause CAT. The map stays live, but the station stops tracking.</value>
+    <value>Park the rotator, leave satellite mode, and pause CAT. The map stays live, but the station stops tracking.</value>
   </data>
   <data name="Main.Standby.Resume">
     <value>Resume tracking</value>
   </data>
   <data name="Main.Standby.ResumeTip">
-    <value>Leave standby and resume rotator and CAT tracking.</value>
+    <value>Leave standby, restore satellite mode, and resume rotator and CAT tracking.</value>
   </data>
   <data name="Main.Sunlight">
     <value>Sunlight</value>

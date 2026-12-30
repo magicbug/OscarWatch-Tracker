@@ -138,6 +138,14 @@ public interface IRigController
     /// </summary>
     void RequireIdentityRecheck();
 
+    /// <summary>
+    /// Leave satellite mode and stop tracking writes. Used when the station enters Standby,
+    /// before CAT is paused. Resume tracking puts satellite mode back on.
+    /// </summary>
+    void ReleaseForStandby()
+    {
+    }
+
     void Disconnect();
 
     /// <summary>Disconnect and block until the rig worker has torn down drivers and cleared tracking state.</summary>
