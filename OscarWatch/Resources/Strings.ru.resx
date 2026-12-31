@@ -7414,7 +7414,7 @@ LOS: {2}
     <value>WPM</value>
   </data>
   <data name="Logbook.Cw.WpmToolTip">
-    <value>Скорость CW в словах в минуту</value>
+    <value>Скорость CW в словах в минуту. Page Up и Page Down меняют её на 2. Shift+Page Up и Shift+Page Down меняют её на 4.</value>
   </data>
   <data name="Logbook.Cw.Stop">
     <value>Стоп</value>
@@ -7489,7 +7489,7 @@ LOS: {2}
     <value>Клавиатура CW</value>
   </data>
   <data name="Logbook.Cw.Keyboard.Hint">
-    <value>Печатайте для передачи. Backspace удаляет ещё не отправленные символы. Esc останавливает. Ctrl+K закрывает.</value>
+    <value>Печатайте для передачи. Backspace удаляет ещё не отправленные символы. Esc останавливает. Page Up и Page Down меняют скорость. Ctrl+K закрывает.</value>
   </data>
   <data name="Logbook.Cw.Status.Keyboard">
     <value>Клавиатура: печатайте для передачи.</value>

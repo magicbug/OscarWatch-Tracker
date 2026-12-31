@@ -7414,7 +7414,7 @@ Terbaru: {1} ({2})</value>
     <value>WPM</value>
   </data>
   <data name="Logbook.Cw.WpmToolTip">
-    <value>Kecepatan CW dalam kata per menit</value>
+    <value>Kecepatan CW dalam kata per menit. Page Up dan Page Down mengubahnya sebesar 2. Shift+Page Up dan Shift+Page Down mengubahnya sebesar 4.</value>
   </data>
   <data name="Logbook.Cw.Stop">
     <value>Berhenti</value>
@@ -7489,7 +7489,7 @@ Terbaru: {1} ({2})</value>
     <value>Keyboard CW</value>
   </data>
   <data name="Logbook.Cw.Keyboard.Hint">
-    <value>Ketik untuk mengirim. Backspace menghapus karakter yang belum terkirim. Esc menghentikan. Ctrl+K menutup.</value>
+    <value>Ketik untuk mengirim. Backspace menghapus karakter yang belum terkirim. Esc menghentikan. Page Up dan Page Down mengubah kecepatan. Ctrl+K menutup.</value>
   </data>
   <data name="Logbook.Cw.Status.Keyboard">
     <value>Keyboard: ketik untuk mengirim.</value>

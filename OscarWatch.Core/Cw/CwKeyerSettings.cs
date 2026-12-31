@@ -9,6 +9,13 @@ public sealed class CwKeyerSettings
     public const int MinWpm = 5;
     public const int MaxWpm = 60;
     public const int DefaultWpm = 20;
+
+    /// <summary>Page Up / Page Down step, matching the N1MM default.</summary>
+    public const int PrimarySpeedStepWpm = 2;
+
+    /// <summary>Shift+Page Up / Shift+Page Down step, matching the N1MM default.</summary>
+    public const int SecondarySpeedStepWpm = 4;
+
     public const int MaxLabelLength = 12;
     public const int MaxMessageLength = 200;
     public const int MinAlignDurationSeconds = 3;

@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OscarWatch.Core.Logbook;
 using OscarWatch.Core.Models;
 using OscarWatch.Core.Services;
+using OscarWatch.Cw;
 using OscarWatch.Localization;
 using OscarWatch.ViewModels;
 
@@ -43,6 +44,13 @@ public partial class QsoLogbookWindow : Window
         if (e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key == Key.K)
         {
             if (vm.TryHandleCtrlK(this))
+                e.Handled = true;
+            return;
+        }
+
+        if (CwKeyerSpeedKeys.TryGetDelta(e, out var speedDelta))
+        {
+            if (vm.TryHandleCwSpeedStep(speedDelta))
                 e.Handled = true;
             return;
         }

@@ -43,7 +43,8 @@ public partial class CwWindow : Window
 
     /// <summary>
     /// F1 to F12 and Escape drive the CW keyer. Ctrl+K opens the keyboard.
-    /// Ctrl with plus, minus or 0 changes the copy size.
+    /// Page Up and Page Down change sending speed. Ctrl with plus, minus or 0
+    /// changes the copy size.
     /// </summary>
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
@@ -53,6 +54,13 @@ public partial class CwWindow : Window
         if (e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key == Key.K)
         {
             if (vm.CwKeyer.TryHandleCtrlK(this))
+                e.Handled = true;
+            return;
+        }
+
+        if (CwKeyerSpeedKeys.TryGetDelta(e, out var speedDelta))
+        {
+            if (vm.CwKeyer.TryHandleCwSpeedStep(speedDelta))
                 e.Handled = true;
             return;
         }

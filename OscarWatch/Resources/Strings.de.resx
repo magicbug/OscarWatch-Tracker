@@ -7414,7 +7414,7 @@ Aktuell: {1} ({2})</value>
     <value>WpM</value>
   </data>
   <data name="Logbook.Cw.WpmToolTip">
-    <value>CW-Geschwindigkeit in Wörtern pro Minute</value>
+    <value>CW-Geschwindigkeit in Wörtern pro Minute. Bild auf und Bild ab ändern sie um 2. Umschalt+Bild auf und Umschalt+Bild ab ändern sie um 4.</value>
   </data>
   <data name="Logbook.Cw.Stop">
     <value>Stopp</value>
@@ -7489,7 +7489,7 @@ Aktuell: {1} ({2})</value>
     <value>CW-Tastatur</value>
   </data>
   <data name="Logbook.Cw.Keyboard.Hint">
-    <value>Tippen zum Senden. Rücktaste löscht ungesendete Zeichen. Esc stoppt. Strg+K schließt.</value>
+    <value>Tippen zum Senden. Rücktaste löscht ungesendete Zeichen. Esc stoppt. Bild auf und Bild ab ändern die Geschwindigkeit. Strg+K schließt.</value>
   </data>
   <data name="Logbook.Cw.Status.Keyboard">
     <value>Tastatur: tippen zum Senden.</value>

@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using OscarWatch.Cw;
 using OscarWatch.ViewModels;
 
 namespace OscarWatch.Views;
@@ -38,6 +39,13 @@ public partial class CwKeyboardWindow : Window
         {
             vm.CloseCommand.Execute(null);
             e.Handled = true;
+            return;
+        }
+
+        if (CwKeyerSpeedKeys.TryGetDelta(e, out var speedDelta))
+        {
+            if (vm.TryAdjustSpeed?.Invoke(speedDelta) == true)
+                e.Handled = true;
             return;
         }
 

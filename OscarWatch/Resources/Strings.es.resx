@@ -7414,7 +7414,7 @@ Está utilizando la versión {0}.
     <value>PPM</value>
   </data>
   <data name="Logbook.Cw.WpmToolTip">
-    <value>Velocidad de CW en palabras por minuto</value>
+    <value>Velocidad de CW en palabras por minuto. Re Pág y Av Pág la cambian en 2. Mayús+Re Pág y Mayús+Av Pág la cambian en 4.</value>
   </data>
   <data name="Logbook.Cw.Stop">
     <value>Parar</value>
@@ -7489,7 +7489,7 @@ Está utilizando la versión {0}.
     <value>Teclado CW</value>
   </data>
   <data name="Logbook.Cw.Keyboard.Hint">
-    <value>Escriba para enviar. Retroceso borra caracteres no enviados. Esc detiene. Ctrl+K cierra.</value>
+    <value>Escriba para enviar. Retroceso borra caracteres no enviados. Esc detiene. Re Pág y Av Pág cambian la velocidad. Ctrl+K cierra.</value>
   </data>
   <data name="Logbook.Cw.Status.Keyboard">
     <value>Teclado: escriba para enviar.</value>

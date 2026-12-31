@@ -7414,7 +7414,7 @@ LOS: {2}
     <value>WPM</value>
   </data>
   <data name="Logbook.Cw.WpmToolTip">
-    <value>ความเร็ว CW เป็นคำต่อนาที</value>
+    <value>ความเร็ว CW เป็นคำต่อนาที Page Up และ Page Down เปลี่ยนทีละ 2 Shift+Page Up และ Shift+Page Down เปลี่ยนทีละ 4</value>
   </data>
   <data name="Logbook.Cw.Stop">
     <value>หยุด</value>
@@ -7489,7 +7489,7 @@ LOS: {2}
     <value>แป้นพิมพ์ CW</value>
   </data>
   <data name="Logbook.Cw.Keyboard.Hint">
-    <value>พิมพ์เพื่อส่ง Backspace ลบตัวอักษรที่ยังไม่ส่ง Esc หยุด Ctrl+K ปิด</value>
+    <value>พิมพ์เพื่อส่ง Backspace ลบตัวอักษรที่ยังไม่ส่ง Esc หยุด Page Up และ Page Down เปลี่ยนความเร็ว Ctrl+K ปิด</value>
   </data>
   <data name="Logbook.Cw.Status.Keyboard">
     <value>แป้นพิมพ์: พิมพ์เพื่อส่ง</value>

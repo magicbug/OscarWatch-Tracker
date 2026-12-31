@@ -41,6 +41,9 @@ public sealed partial class CwKeyboardViewModel : ObservableObject, IDisposable
     /// <summary>Raised when typing starts or resumes a keyboard keyer session.</summary>
     public event EventHandler? SessionActive;
 
+    /// <summary>Page Up / Page Down from the keyboard window. Set by the keyer strip.</summary>
+    public Func<int, bool>? TryAdjustSpeed { get; set; }
+
     [ObservableProperty]
     private string _committedText = "";
 

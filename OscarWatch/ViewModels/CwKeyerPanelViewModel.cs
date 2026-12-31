@@ -329,6 +329,22 @@ public sealed partial class CwKeyerPanelViewModel : ObservableObject
         return true;
     }
 
+    /// <summary>
+    /// Page Up / Page Down from a host window. Returns true when the keyer is showing,
+    /// even if the speed is already at the 5 or 60 WPM limit.
+    /// </summary>
+    public bool TryHandleCwSpeedStep(int deltaWpm)
+    {
+        if (!ShowCwKeyer || deltaWpm == 0)
+            return false;
+
+        var current = CwWpm is { } typed
+            ? (int)Math.Round(typed)
+            : _settings.Current.QsoLogbook.CwKeyer.Wpm;
+        CwWpm = CwKeyerSettings.ClampWpm(current + deltaWpm);
+        return true;
+    }
+
     [RelayCommand]
     private void StopCw()
     {
@@ -519,6 +535,7 @@ public sealed partial class CwKeyerPanelViewModel : ObservableObject
         }
 
         _keyboard = new CwKeyboardViewModel(_cwKeyer, BuildCwContext, _l);
+        _keyboard.TryAdjustSpeed = TryHandleCwSpeedStep;
         _keyboard.CloseRequested += OnKeyboardCloseRequested;
         _keyboard.SaveQsoRequested += OnKeyboardSaveQsoRequested;
         _keyboard.SessionActive += OnKeyboardSessionActive;

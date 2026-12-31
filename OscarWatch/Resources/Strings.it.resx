@@ -7414,7 +7414,7 @@ Ultima versione: {1} ({2})</value>
     <value>WPM</value>
   </data>
   <data name="Logbook.Cw.WpmToolTip">
-    <value>Velocità CW in parole al minuto</value>
+    <value>Velocità CW in parole al minuto. Pag Su e Pag Giù la cambiano di 2. Maiusc+Pag Su e Maiusc+Pag Giù la cambiano di 4.</value>
   </data>
   <data name="Logbook.Cw.Stop">
     <value>Ferma</value>
@@ -7489,7 +7489,7 @@ Ultima versione: {1} ({2})</value>
     <value>Tastiera CW</value>
   </data>
   <data name="Logbook.Cw.Keyboard.Hint">
-    <value>Digita per inviare. Backspace cancella i caratteri non ancora inviati. Esc interrompe. Ctrl+K chiude.</value>
+    <value>Digita per inviare. Backspace cancella i caratteri non ancora inviati. Esc interrompe. Pag Su e Pag Giù cambiano la velocità. Ctrl+K chiude.</value>
   </data>
   <data name="Logbook.Cw.Status.Keyboard">
     <value>Tastiera: digita per inviare.</value>

@@ -7516,7 +7516,7 @@ Latest: {1} ({2})</value>
     <value>WPM</value>
   </data>
   <data name="Logbook.Cw.WpmToolTip">
-    <value>CW speed in words per minute</value>
+    <value>CW speed in words per minute. Page Up and Page Down change it by 2. Shift+Page Up and Shift+Page Down change it by 4.</value>
   </data>
   <data name="Logbook.Cw.Stop">
     <value>Stop</value>
@@ -7591,7 +7591,7 @@ Latest: {1} ({2})</value>
     <value>CW keyboard</value>
   </data>
   <data name="Logbook.Cw.Keyboard.Hint">
-    <value>Type to send. Backspace deletes unsent characters. Esc stops. Ctrl+K closes.</value>
+    <value>Type to send. Backspace deletes unsent characters. Esc stops. Page Up and Page Down change speed. Ctrl+K closes.</value>
   </data>
   <data name="Logbook.Cw.Status.Keyboard">
     <value>Keyboard: type to send.</value>

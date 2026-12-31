@@ -115,6 +115,47 @@ public sealed class CwKeyerPanelTests
     }
 
     [Fact]
+    public void Page_keys_change_speed_by_two_and_shift_by_four()
+    {
+        var tracker = new FakeTracker("CW");
+        using var harness = Create(tracker, cw => cw.Wpm = 20);
+        harness.Panel.AttachHost(CwKeyerHost.Logbook);
+
+        Assert.True(harness.Panel.TryHandleCwSpeedStep(CwKeyerSettings.PrimarySpeedStepWpm));
+        Assert.Equal(22, harness.Panel.CwWpm);
+        Assert.Equal(22, harness.Settings.Current.QsoLogbook.CwKeyer.Wpm);
+        Assert.Equal(22, harness.Keyer.Wpm);
+
+        Assert.True(harness.Panel.TryHandleCwSpeedStep(-CwKeyerSettings.SecondarySpeedStepWpm));
+        Assert.Equal(18, harness.Panel.CwWpm);
+        Assert.Equal(18, harness.Keyer.Wpm);
+    }
+
+    [Fact]
+    public void Page_keys_clamp_at_the_wpm_limits_and_are_ignored_when_the_strip_is_hidden()
+    {
+        var tracker = new FakeTracker("CW");
+        using var harness = Create(tracker, cw => cw.Wpm = 59);
+        harness.Panel.AttachHost(CwKeyerHost.Decoder);
+
+        Assert.True(harness.Panel.TryHandleCwSpeedStep(CwKeyerSettings.PrimarySpeedStepWpm));
+        Assert.Equal(CwKeyerSettings.MaxWpm, harness.Panel.CwWpm);
+        Assert.True(harness.Panel.TryHandleCwSpeedStep(CwKeyerSettings.PrimarySpeedStepWpm));
+        Assert.Equal(CwKeyerSettings.MaxWpm, harness.Panel.CwWpm);
+
+        harness.Settings.Current.QsoLogbook.CwKeyer.Wpm = 6;
+        harness.Panel.Reload();
+        Assert.True(harness.Panel.TryHandleCwSpeedStep(-CwKeyerSettings.PrimarySpeedStepWpm));
+        Assert.Equal(CwKeyerSettings.MinWpm, harness.Panel.CwWpm);
+
+        tracker.Mode = "USB";
+        harness.Panel.Refresh(tracker.GetCurrent());
+        Assert.False(harness.Panel.ShowCwKeyer);
+        Assert.False(harness.Panel.TryHandleCwSpeedStep(CwKeyerSettings.PrimarySpeedStepWpm));
+        Assert.Equal(CwKeyerSettings.MinWpm, harness.Panel.CwWpm);
+    }
+
+    [Fact]
     public void Ctrl_k_is_ignored_when_the_strip_is_hidden()
     {
         var tracker = new FakeTracker("USB");

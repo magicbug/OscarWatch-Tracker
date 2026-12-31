@@ -7414,7 +7414,7 @@ LOS: {2} UTC
     <value>WPM</value>
   </data>
   <data name="Logbook.Cw.WpmToolTip">
-    <value>CW の速度（WPM）</value>
+    <value>CW の速度（WPM）。Page Up と Page Down で 2 ずつ変わります。Shift+Page Up と Shift+Page Down で 4 ずつ変わります。</value>
   </data>
   <data name="Logbook.Cw.Stop">
     <value>停止</value>
@@ -7489,7 +7489,7 @@ LOS: {2} UTC
     <value>CW キーボード</value>
   </data>
   <data name="Logbook.Cw.Keyboard.Hint">
-    <value>入力すると送信されます。Backspace は未送信の文字を削除します。Esc で停止。Ctrl+K で閉じます。</value>
+    <value>入力すると送信されます。Backspace は未送信の文字を削除します。Esc で停止。Page Up と Page Down で速度を変えます。Ctrl+K で閉じます。</value>
   </data>
   <data name="Logbook.Cw.Status.Keyboard">
     <value>キーボード: 入力して送信。</value>

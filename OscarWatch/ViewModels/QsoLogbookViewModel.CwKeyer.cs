@@ -40,6 +40,10 @@ public partial class QsoLogbookViewModel
     public bool TryHandleCtrlK(Window owner) =>
         _cwKeyer?.TryHandleCtrlK(owner) ?? false;
 
+    /// <summary>Page Up / Page Down from the window. Returns true when the key was used.</summary>
+    public bool TryHandleCwSpeedStep(int deltaWpm) =>
+        _cwKeyer?.TryHandleCwSpeedStep(deltaWpm) ?? false;
+
     /// <summary>Values for CW macros from the entry form and the station call / grid.</summary>
     public CwMacroContext BuildCwMacroContext()
     {

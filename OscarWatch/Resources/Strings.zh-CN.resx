@@ -7414,7 +7414,7 @@
     <value>WPM</value>
   </data>
   <data name="Logbook.Cw.WpmToolTip">
-    <value>CW 速度（每分钟字数）</value>
+    <value>CW 速度（每分钟字数）。Page Up 和 Page Down 每次改变 2。Shift+Page Up 和 Shift+Page Down 每次改变 4。</value>
   </data>
   <data name="Logbook.Cw.Stop">
     <value>停止</value>
@@ -7489,7 +7489,7 @@
     <value>CW 键盘</value>
   </data>
   <data name="Logbook.Cw.Keyboard.Hint">
-    <value>键入即可发送。Backspace 删除尚未发送的字符。Esc 停止。Ctrl+K 关闭。</value>
+    <value>键入即可发送。Backspace 删除尚未发送的字符。Esc 停止。Page Up 和 Page Down 改变速度。Ctrl+K 关闭。</value>
   </data>
   <data name="Logbook.Cw.Status.Keyboard">
     <value>键盘：键入即可发送。</value>
