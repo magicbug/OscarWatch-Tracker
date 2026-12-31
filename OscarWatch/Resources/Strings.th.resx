@@ -3672,6 +3672,9 @@ LOS: {2}
   <data name="Settings.Radio.Ft991Hint">
     <value>FT-991 / FT-991A: ให้เมนู 031 CAT RATE ตรงกับการตั้งค่า (ค่าเริ่มต้น 38400) CAT ASCII 8N2 พร้อม RTS ฮาร์ดแวร์: ใช้พอร์ต COM USB CAT หนึ่ง COM ต่อขา FM ล็อกลูกบิด VFO-A ขณะติดตาม</value>
   </data>
+  <data name="Settings.Radio.Ft991SplitHint">
+    <value>FT-991 / FT-991A: วิทยุหนึ่งเครื่องบนพอร์ต COM เดียว ใช้โหมด split ดาวน์ลิงก์ที่ VFO-A อัปลิงก์ที่ VFO-B เป็นฮาล์ฟดูเพล็กซ์: จะไม่ได้ยินดาวน์ลิงก์ขณะส่ง ให้เมนู 031 CAT RATE ตรงกับการตั้งค่า (ค่าเริ่มต้น 38400) และใช้พอร์ต COM USB CAT โหมด FM จะล็อกลูกบิดขณะติดตาม</value>
+  </data>
   <data name="Settings.Radio.Ftx1Hint">
     <value>FTX-1 Field / FTX-1optima: ให้เมนู CAT-1 RATE ตรงกับการตั้งค่า (ค่าเริ่มต้น 38400) CAT ASCII 8N2 พร้อม RTS ฮาร์ดแวร์: ใช้พอร์ต Enhanced COM (CAT-1) ไม่ใช่ CAT-2 หนึ่ง COM ต่อขา FM ล็อกลูกบิด MAIN VFO ขณะติดตาม</value>
   </data>

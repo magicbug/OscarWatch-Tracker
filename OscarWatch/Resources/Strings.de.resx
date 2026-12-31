@@ -3672,6 +3672,9 @@ Die Anzeige zeigt Sollwerte, keine ausgelesenen Frequenzen. Die Nachführung kan
   <data name="Settings.Radio.Ft991Hint">
     <value>FT-991 / FT-991A: Menü 031 CAT RATE an die Einstellungen anpassen (Standard 38400). 8N2-ASCII-CAT mit Hardware-RTS: USB-CAT-COM-Port nutzen. Ein COM pro Strecke. FM sperrt den VFO-A-Drehknopf während der Nachführung.</value>
   </data>
+  <data name="Settings.Radio.Ft991SplitHint">
+    <value>FT-991 / FT-991A: ein Funkgerät an einem COM-Port im Split-Betrieb. Downlink auf VFO-A, Uplink auf VFO-B. Halbduplex: Während des Sendens ist der Downlink nicht zu hören. Menü 031 CAT RATE an die Einstellungen anpassen (Standard 38400) und den USB-CAT-COM-Port nutzen. FM sperrt den Drehknopf während der Nachführung.</value>
+  </data>
   <data name="Settings.Radio.Ftx1Hint">
     <value>FTX-1 Field / FTX-1optima: Menü CAT-1 RATE an die Einstellungen anpassen (Standard 38400). 8N2-ASCII-CAT mit Hardware-RTS: Enhanced-COM-Port (CAT-1) nutzen, nicht CAT-2. Ein COM pro Strecke. FM sperrt den MAIN-VFO während der Nachführung.</value>
   </data>

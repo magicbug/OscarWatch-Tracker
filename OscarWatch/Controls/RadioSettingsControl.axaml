@@ -910,6 +910,11 @@
             <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
                        FontSize="11"
                        TextWrapping="Wrap"
+                       IsVisible="{Binding ShowRigFt991SplitHint}"
+                       Text="{loc:Localize Key=Settings.Radio.Ft991SplitHint}" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
                        IsVisible="{Binding ShowRigFtx1CatHint}"
                        Text="{loc:Localize Key=Settings.Radio.Ftx1Hint}" />
             <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"

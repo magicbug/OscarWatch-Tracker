@@ -5,7 +5,7 @@ using Serilog;
 namespace OscarWatch.Rig;
 
 /// <summary>
-/// Yaesu FT-991 / FT-991A CAT driver for dual-radio endpoints.
+/// Yaesu FT-991 / FT-991A CAT driver for one dual-radio leg, or for both legs of a single radio in split.
 /// Downlink uses VFO-A; uplink may use split with TX on VFO-B for Doppler during keydown.
 /// </summary>
 public class YaesuFt991Driver : IRigDriver
@@ -17,6 +17,7 @@ public class YaesuFt991Driver : IRigDriver
     private readonly int _catDelayMs;
     private RigVfo _currentVfo = RigVfo.Main;
     private bool _splitOn;
+    private bool _independentVfos;
     private int? _lastCtcssIndex;
     private long _lastMainHz;
     private long _lastSubHz;
@@ -145,7 +146,8 @@ public class YaesuFt991Driver : IRigDriver
             if (!_transport.SendCommand(cmd, _catDelayMs))
                 return false;
 
-            if (_splitOn && !vfoB)
+            // A dual-radio uplink leg mirrors A to B. In a single-radio pass B holds the uplink.
+            if (_splitOn && !_independentVfos && !vfoB)
                 _transport.SendCommand(YaesuFt991CatCodec.BuildCopyVfoAToBCommand(), _catDelayMs);
 
             return true;
@@ -208,10 +210,72 @@ public class YaesuFt991Driver : IRigDriver
     public void SetSplitOn(bool on)
     {
         _splitOn = on;
+        _independentVfos = false;
         if (!_transport.IsOpen)
             return;
 
         _transport.SendCommand(YaesuFt991CatCodec.BuildSetTxVfoCommand(on), _catDelayMs);
+    }
+
+    /// <summary>True while VFO-A holds the downlink and VFO-B holds the uplink of the same pass.</summary>
+    public bool IsSplitPassActive => _independentVfos;
+
+    /// <summary>True only when the radio answers that it is transmitting.</summary>
+    public bool IsTransmitting() =>
+        _transport.IsOpen
+        && YaesuFt991CatCodec.TryParseTransmitState(
+            _transport.Transact(YaesuFt991CatCodec.BuildReadTransmitStateCommand(), _catDelayMs),
+            out var transmitting)
+        && transmitting;
+
+    /// <summary>
+    /// Put the downlink on VFO-A and the uplink on VFO-B, with TX on B.
+    /// Mode and CTCSS commands always act on VFO-A, so the uplink is built there, copied to B,
+    /// and then VFO-A is set up for the downlink. Afterwards only FA and FB are needed for Doppler.
+    /// </summary>
+    /// <param name="uplinkCtcssHz">Encode-only tone for an FM uplink, or null for none.</param>
+    public (bool RxWritten, bool TxWritten) ProgramSplitPass(
+        long rxHz,
+        string rxMode,
+        long txHz,
+        string txMode,
+        double? uplinkCtcssHz)
+    {
+        SelectVfo(RigVfo.VfoA, force: true);
+        _splitOn = true;
+        _independentVfos = true;
+
+        // Frequency first: a band change on VFO-A recalls the mode last used on that band.
+        var uplinkOnA = SetFrequencyHz(txHz);
+        var txWritten = false;
+        if (uplinkOnA)
+        {
+            SetMode(txMode);
+            if (YaesuFt991CatCodec.IsFmMode(txMode))
+            {
+                // Automatic repeater shift would move the uplink away from the frequency set here.
+                Send(YaesuFt991CatCodec.BuildSimplexShiftCommand());
+                if (uplinkCtcssHz is { } hz and > 0)
+                    SetToneHz(hz, squelchTone: false);
+                else
+                    SetToneOn(false);
+            }
+
+            if (Send(YaesuFt991CatCodec.BuildCopyVfoAToBCommand()))
+            {
+                SelectVfo(RigVfo.VfoB, force: true);
+                txWritten = SetFrequencyHz(txHz);
+            }
+        }
+
+        SelectVfo(RigVfo.VfoA, force: true);
+        var rxWritten = SetFrequencyHz(rxHz);
+        SetMode(rxMode);
+        if (YaesuFt991CatCodec.IsFmMode(rxMode))
+            SetToneOn(false);
+
+        Send(YaesuFt991CatCodec.BuildSetTxVfoCommand(txOnVfoB: true));
+        return (rxWritten, txWritten);
     }
 
     public void ExchangeVfos()
@@ -284,6 +348,9 @@ public class YaesuFt991Driver : IRigDriver
 
         _transport.Dispose();
     }
+
+    private bool Send(string command) =>
+        _transport.IsOpen && _transport.SendCommand(command, _catDelayMs);
 
     private void SetDialLock(bool on) =>
         _transport.SendCommand(YaesuFt991CatCodec.BuildDialLockCommand(on), _catDelayMs);

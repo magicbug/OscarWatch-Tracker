@@ -3672,6 +3672,9 @@ Las frecuencias mostradas son órdenes, no lecturas. El seguimiento puede sobres
   <data name="Settings.Radio.Ft991Hint">
     <value>FT-991 / FT-991A: Iguala el menú 031 CAT RATE con Configuración (predeterminado 38400). CAT ASCII 8N2 con RTS por hardware — usa el puerto COM CAT USB. Un COM por tramo. FM bloquea el dial VFO-A mientras hace seguimiento.</value>
   </data>
+  <data name="Settings.Radio.Ft991SplitHint">
+    <value>FT-991 / FT-991A: una radio en un solo puerto COM, usando split. Bajada en VFO-A, subida en VFO-B. Semidúplex: no oirás la bajada mientras transmites. Iguala el menú 031 CAT RATE con Configuración (predeterminado 38400) y usa el puerto COM CAT USB. FM bloquea el dial durante el seguimiento.</value>
+  </data>
   <data name="Settings.Radio.Ftx1Hint">
     <value>FTX-1 Field / FTX-1optima: Iguala el menú CAT-1 RATE con Configuración (predeterminado 38400). CAT ASCII 8N2 con RTS por hardware — usa el puerto COM Enhanced (CAT-1), no CAT-2. Un COM por tramo. FM bloquea el dial del VFO MAIN mientras hace seguimiento.</value>
   </data>

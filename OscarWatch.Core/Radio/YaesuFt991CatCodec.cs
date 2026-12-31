@@ -42,6 +42,23 @@ public static class YaesuFt991CatCodec
     /// <summary>Copy VFO-A frequency and mode to VFO-B.</summary>
     public static string BuildCopyVfoAToBCommand() => "AB;";
 
+    /// <summary>Repeater shift off. The radio accepts this in FM modes only.</summary>
+    public static string BuildSimplexShiftCommand() => "OS00;";
+
+    public static string BuildReadTransmitStateCommand() => "TX;";
+
+    /// <summary>TX answer: 0 is receive, 1 is keyed by CAT, 2 is keyed at the radio.</summary>
+    public static bool TryParseTransmitState(string? response, out bool transmitting)
+    {
+        transmitting = false;
+        var text = response?.Trim() ?? "";
+        if (text.Length < 3 || !text.StartsWith("TX", StringComparison.OrdinalIgnoreCase) || text[2] is < '0' or > '2')
+            return false;
+
+        transmitting = text[2] != '0';
+        return true;
+    }
+
     public static string BuildDialLockCommand(bool on) => on ? "LK1;" : "LK0;";
 
     public static string BuildCtcssOffCommand() => "CT00;";

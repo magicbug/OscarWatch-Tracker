@@ -278,7 +278,7 @@ One CI-V driver covers **IC-706**, **IC-706MKII**, and **IC-706MKIIG** as separa
 - One COM port per leg.
 - On a real pass: both legs get doppler; CTCSS on uplink only.
 
-## Reference: Yaesu FT-991 / FT-991A (shipped, dual radio only)
+## Reference: Yaesu FT-991 / FT-991A (shipped, single radio split or dual radio)
 
 | Piece | Path |
 |-------|------|
@@ -286,10 +286,22 @@ One CI-V driver covers **IC-706**, **IC-706MKII**, and **IC-706MKIIG** as separa
 | Serial transport | [`OscarWatch/Rig/YaesuNewCatTransport.cs`](../OscarWatch/Rig/YaesuNewCatTransport.cs) — **8N2**, hardware RTS, semicolon ASCII |
 | Driver | [`OscarWatch/Rig/YaesuFt991Driver.cs`](../OscarWatch/Rig/YaesuFt991Driver.cs), [`YaesuFt991aDriver.cs`](../OscarWatch/Rig/YaesuFt991aDriver.cs) |
 
-- **Dual radio only**: FT-991/991A are not in the single-radio driver list. Downlink legs use **VFO-A** (`FA`, `MD0`, `LK0/1`, `CT0`/`CN0`). **Uplink** legs use split (`FT3;`) and Doppler on **VFO-B** (`FB`) so TX frequency can update during keydown.
+- **Single radio (split, half duplex)**: one COM port, downlink on **VFO-A**, uplink on **VFO-B**, TX on B (`FT3;`). `MD`, `CN` and `CT` have no VFO parameter and act on VFO-A, so `ProgramSplitPass` builds the uplink on A (frequency, mode, `OS00;`, tone), copies it with `AB;`, then sets A for the downlink. Doppler then writes only `FA` and `FB`. A tone change repeats the sequence, and waits if `TX;` says the radio is transmitting. Standby and disconnect send `FT2;`.
+- **Dual radio**: Downlink legs use **VFO-A** (`FA`, `MD0`, `LK0/1`, `CT0`/`CN0`). **Uplink** legs use split (`FT3;`) and Doppler on **VFO-B** (`FB`) so TX frequency can update during keydown.
 - ASCII newcat commands (Hamlib-compatible subset); default baud **38400** (menu 031).
 - FM tracking locks VFO-A dial via `LK1`; linear modes use `LK0` so passband trim works on the downlink leg.
 - Cross-check against [Hamlib `ft991.c`](https://github.com/Hamlib/Hamlib/blob/master/rigs/yaesu/ft991.c).
+
+### Hardware checklist (FT-991 / FT-991A single radio split)
+
+Not yet confirmed on a radio. Use a dummy load for the transmit checks.
+
+- After a pass starts, VFO-A shows the downlink and VFO-B the uplink, each in its own mode (try an LSB up / USB down transponder).
+- `AB;` carries the CTCSS tone and simplex shift to VFO-B, and VFO-A has no tone afterwards.
+- Key up: TX is on VFO-B at the uplink frequency, with the tone and no repeater shift.
+- While keyed: `FA;` still answers with VFO-A, and `FA` / `FB` writes are accepted.
+- Change the tone during a pass, in receive and while keyed.
+- Standby and disconnect turn split off.
 
 ### Hardware checklist (FT-991 / FT-991A dual)
 

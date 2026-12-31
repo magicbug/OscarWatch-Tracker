@@ -162,13 +162,13 @@ public sealed class RigDriverFactoryTests
     }
 
     [Fact]
-    public void Create_settings_ft991_when_not_dual_throws()
+    public void Create_settings_ft991_when_not_dual_returns_driver()
     {
-        Assert.Throws<InvalidOperationException>(() => RigDriverFactory.Create(new RigSettings
+        foreach (var type in new[] { RigType.YaesuFt991, RigType.YaesuFt991a })
         {
-            Type = RigType.YaesuFt991,
-            Port = "COM991"
-        }));
+            using var driver = RigDriverFactory.Create(new RigSettings { Type = type, Port = "COM991" });
+            Assert.Equal(type, driver.RigType);
+        }
     }
 
     [Fact]

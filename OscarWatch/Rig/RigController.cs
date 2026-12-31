@@ -870,6 +870,8 @@ public sealed partial class RigController : IRigController, IDisposable
 
     private void ExitSatelliteModeForStandby()
     {
+        LeaveYaesuSplitPass("standby");
+
         if (!_satelliteModeEngaged || _driver is not { IsConnected: true } driver)
             return;
 
@@ -1135,6 +1137,9 @@ public sealed partial class RigController : IRigController, IDisposable
 
     private void ExitSatelliteModeBeforeTearDown()
     {
+        if (_cachedSettings.ExitSatelliteModeOnClose)
+            LeaveYaesuSplitPass("closing CAT");
+
         if (!_satelliteModeEngaged || _driver is not { IsConnected: true } driver)
             return;
 
@@ -2542,6 +2547,13 @@ public sealed partial class RigController : IRigController, IDisposable
             _driver.SetSplitOn(false);
             EnsureBeaconDownlinkOnMain(context);
         }
+        else if (UsesYaesuSplitPass(settings))
+        {
+            // ProgramSplitPass sets modes, tone, frequencies and split together below.
+            _satelliteModeEngaged = false;
+            _lastAppliedCtcssHz = null;
+            _lastAppliedCtcssSquelch = null;
+        }
         else if (!_useMainSub)
         {
             _driver.SetSatelliteMode(false);
@@ -2623,7 +2635,8 @@ public sealed partial class RigController : IRigController, IDisposable
         var isKenwoodSat = settings.Type == RigType.KenwoodTs2000 && _useMainSub;
         var isTs790Sat = settings.Type == RigType.KenwoodTs790 && _useMainSub;
         var isFlexSatPass = settings.Type == RigType.FlexSmartSdr && _useMainSub && !_receiveOnlyCat;
-        if (!deferModeSetup && !isKenwoodSat && !_ts790SameBandDownlinkOnly && !_ic821SameBandMain)
+        var isYaesuSplitPass = !_receiveOnlyCat && UsesYaesuSplitPass(settings);
+        if (!deferModeSetup && !isKenwoodSat && !_ts790SameBandDownlinkOnly && !_ic821SameBandMain && !isYaesuSplitPass)
             ConfigureVfoModes(context);
         else if (_ic821SameBandMain)
             ConfigureIc821hSameBandMode(context);
@@ -2663,9 +2676,11 @@ public sealed partial class RigController : IRigController, IDisposable
                     ? InitializeTs790SameBandDownlink(ts790SameBand, context, rxHz)
                     : _ic821SameBandMain
                     ? InitializeIc821hSameBandDownlink(rxHz)
+                    : isYaesuSplitPass
+                    ? ProgramYaesuSplitPass(context, rxHz, txHz)
                     : WriteInitialFrequenciesWithBandRecovery(settings, context, rxHz, txHz, deferModeSetup);
 
-        if (!isFlexSatPass)
+        if (!isFlexSatPass && !isYaesuSplitPass)
             ApplyCtcss(settings, context, force: true);
 
         if (deferModeSetup && settings.Type == RigType.YaesuFt847)
@@ -3373,6 +3388,70 @@ public sealed partial class RigController : IRigController, IDisposable
         return new InitialFrequencyWriteResult(ok, TxWritten: true);
     }
 
+    private static bool UsesYaesuSplitPass(RigSettings settings) =>
+        !settings.DualRadioEnabled && RigSettings.IsYaesuSplitSingleRadio(settings.Type);
+
+    /// <summary>One FT-991 / FT-991A: downlink on VFO-A, uplink on VFO-B in split.</summary>
+    private InitialFrequencyWriteResult ProgramYaesuSplitPass(RigTrackingContext context, long rxHz, long txHz)
+    {
+        if (RigDriverUnwrap.Inner(_driver) is not YaesuFt991Driver yaesu)
+            return new InitialFrequencyWriteResult(false, false);
+
+        var tone = context.SelectedCtcssHz is > 0 ? context.SelectedCtcssHz : null;
+        var (rxWritten, txWritten) = yaesu.ProgramSplitPass(
+            ToRadioHz(false, rxHz),
+            ToRadioMode(false, context.EffectiveDownlinkMode),
+            ToRadioHz(true, txHz),
+            ToRadioMode(true, context.EffectiveUplinkMode),
+            tone);
+
+        if (txWritten)
+        {
+            _lastAppliedCtcssHz = tone;
+            _lastAppliedCtcssSquelch = false;
+        }
+
+        return new InitialFrequencyWriteResult(rxWritten, txWritten);
+    }
+
+    /// <summary>
+    /// The tone lives with the VFO-B copy, so changing it means building the uplink on VFO-A again.
+    /// That is not safe on the air: the tone stays unapplied and the next publish tries again.
+    /// </summary>
+    private void ApplyYaesuSplitCtcss(RigTrackingContext context, bool force)
+    {
+        if (_receiveOnlyCat || context.SelectedCtcssHz is not { } hz || hz <= 0)
+            return;
+
+        if (!force && _lastAppliedCtcssHz == hz)
+            return;
+
+        if (_lastRigRxHz <= 0 || _lastRigTxHz <= 0
+            || RigDriverUnwrap.Inner(_driver) is not YaesuFt991Driver yaesu)
+            return;
+
+        // Forget the old tone first so a deferred change is picked up by the next publish.
+        _lastAppliedCtcssHz = null;
+        if (yaesu.IsTransmitting())
+        {
+            Log.Information("{RigType} is transmitting; CTCSS {Hz} Hz waits for receive", yaesu.RigType, hz);
+            return;
+        }
+
+        ProgramYaesuSplitPass(context, _lastRigRxHz, _lastRigTxHz);
+        MarkProgrammaticFrequencySettle();
+    }
+
+    /// <summary>Put TX back on VFO-A so the radio is usable on its own.</summary>
+    private void LeaveYaesuSplitPass(string reason)
+    {
+        if (RigDriverUnwrap.Inner(_driver) is not YaesuFt991Driver { IsConnected: true, IsSplitPassActive: true } yaesu)
+            return;
+
+        Log.Information("Turning split off on {RigType} for {Reason}", yaesu.RigType, reason);
+        yaesu.SetSplitOn(false);
+    }
+
     private void NoteKenwoodFrequencyWriteSuccess() => _kenwoodFaFbFailCount = 0;
 
     private void NoteKenwoodFrequencyWriteFailure()
@@ -3431,7 +3510,7 @@ public sealed partial class RigController : IRigController, IDisposable
     {
         var driver = TxDriver();
         if (driver is null
-            || settings.Uplink.Type == RigType.Dummy
+            || (settings.DualRadioEnabled && settings.Uplink.Type == RigType.Dummy)
             || _receiveOnlyCat
             || context.SelectedCtcssHz is not > 0)
         {
@@ -3449,8 +3528,16 @@ public sealed partial class RigController : IRigController, IDisposable
 
     private void ApplyCtcss(RigSettings settings, RigTrackingContext context, bool force)
     {
+        if (UsesYaesuSplitPass(settings))
+        {
+            ApplyYaesuSplitCtcss(context, force);
+            return;
+        }
+
         var driver = TxDriver();
-        if (driver is null || settings.Uplink.Type == RigType.Dummy || context.SelectedCtcssHz is not { } hz || hz <= 0)
+        if (driver is null
+            || (settings.DualRadioEnabled && settings.Uplink.Type == RigType.Dummy)
+            || context.SelectedCtcssHz is not { } hz || hz <= 0)
             return;
 
         var uplinkType = settings.DualRadioEnabled ? settings.Uplink.Type : settings.Type;
@@ -3736,7 +3823,8 @@ public sealed partial class RigController : IRigController, IDisposable
 
     private bool WriteTx(RigSettings settings, long hz)
     {
-        if (settings.Uplink.Type == RigType.Dummy)
+        // The saved uplink leg only counts in Dual radio. It can still say Dummy after switching back.
+        if (settings.DualRadioEnabled && settings.Uplink.Type == RigType.Dummy)
         {
             _lastRigTxHz = hz;
             return true;

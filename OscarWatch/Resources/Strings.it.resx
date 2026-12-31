@@ -3672,6 +3672,9 @@ Le frequenze visualizzate sono comandi, non letture. L’inseguimento può sovra
   <data name="Settings.Radio.Ft991Hint">
     <value>FT-991 / FT-991A: fai corrispondere il menu 031 CAT RATE a Impostazioni (predefinito 38400). CAT ASCII 8N2 con RTS hardware: usa la porta COM USB CAT. Una porta COM per tratta. In FM, la manopola VFO-A viene bloccata durante l'inseguimento.</value>
   </data>
+  <data name="Settings.Radio.Ft991SplitHint">
+    <value>FT-991 / FT-991A: una radio su una sola porta COM, in split. Downlink su VFO-A, uplink su VFO-B. Half duplex: durante la trasmissione non si ascolta il downlink. Fai corrispondere il menu 031 CAT RATE a Impostazioni (predefinito 38400) e usa la porta COM USB CAT. In FM la manopola viene bloccata durante l'inseguimento.</value>
+  </data>
   <data name="Settings.Radio.Ftx1Hint">
     <value>FTX-1 Field / FTX-1optima: fai corrispondere il menu CAT-1 RATE a Impostazioni (predefinito 38400). CAT ASCII 8N2 con RTS hardware: usa la porta COM Enhanced (CAT-1), non CAT-2. Una porta COM per tratta. In FM, la manopola MAIN VFO viene bloccata durante l'inseguimento.</value>
   </data>

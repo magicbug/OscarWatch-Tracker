@@ -101,6 +101,13 @@ public sealed class RigSettings
     public static bool IsYaesuNewCatDualEndpoint(RigType type) =>
         type is RigType.YaesuFt991 or RigType.YaesuFt991a or RigType.YaesuFtx1;
 
+    /// <summary>
+    /// Yaesu radios that can run both legs on one CAT port in split: downlink on VFO-A, uplink on VFO-B.
+    /// Half duplex, so the downlink is not heard while transmitting.
+    /// </summary>
+    public static bool IsYaesuSplitSingleRadio(RigType type) =>
+        type is RigType.YaesuFt991 or RigType.YaesuFt991a;
+
     /// <summary>Typical CI-V baud for IC-706 series (must match radio menu).</summary>
     public const int Ic706SeriesDefaultBaudRate = 19200;
 

@@ -3735,6 +3735,9 @@ Displayed frequencies are commands, not readings. Tracking can overwrite manual 
   <data name="Settings.Radio.Ft991Hint">
     <value>FT-991 / FT-991A: Match menu 031 CAT RATE to Settings (default 38400). 8N2 ASCII CAT with hardware RTS — use the USB CAT COM port. One COM per leg. FM locks the VFO-A dial while tracking.</value>
   </data>
+  <data name="Settings.Radio.Ft991SplitHint">
+    <value>FT-991 / FT-991A: one radio on one COM port, using split. Downlink on VFO-A, uplink on VFO-B. Half duplex: you will not hear the downlink while transmitting. Match menu 031 CAT RATE to Settings (default 38400) and use the USB CAT COM port. FM locks the dial while tracking.</value>
+  </data>
   <data name="Settings.Radio.Ftx1Hint">
     <value>FTX-1 Field / FTX-1optima: Match menu CAT-1 RATE to Settings (default 38400). 8N2 ASCII CAT with hardware RTS — use the Enhanced COM port (CAT-1), not CAT-2. One COM per leg. FM locks the MAIN VFO dial while tracking.</value>
   </data>

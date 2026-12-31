@@ -3672,6 +3672,9 @@ Frekuensi yang ditampilkan adalah perintah, bukan hasil pembacaan. Pelacakan dap
   <data name="Settings.Radio.Ft991Hint">
     <value>FT-991 / FT-991A: Samakan menu 031 CAT RATE dengan Pengaturan (bawaan 38400). CAT ASCII 8N2 dengan RTS perangkat keras: pakai port COM USB CAT. Satu COM per kaki. FM mengunci dial VFO-A saat pelacakan.</value>
   </data>
+  <data name="Settings.Radio.Ft991SplitHint">
+    <value>FT-991 / FT-991A: satu radio pada satu port COM, memakai split. Downlink di VFO-A, uplink di VFO-B. Half duplex: downlink tidak terdengar saat memancar. Samakan menu 031 CAT RATE dengan Pengaturan (bawaan 38400) dan pakai port COM USB CAT. FM mengunci dial saat pelacakan.</value>
+  </data>
   <data name="Settings.Radio.Ftx1Hint">
     <value>FTX-1 Field / FTX-1optima: Samakan menu CAT-1 RATE dengan Pengaturan (bawaan 38400). CAT ASCII 8N2 dengan RTS perangkat keras: pakai port Enhanced COM (CAT-1), bukan CAT-2. Satu COM per kaki. FM mengunci dial MAIN VFO saat pelacakan.</value>
   </data>

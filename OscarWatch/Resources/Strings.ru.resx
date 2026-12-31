@@ -3672,6 +3672,9 @@ LOS: {2}
   <data name="Settings.Radio.Ft991Hint">
     <value>FT-991 / FT-991A: совпадите меню 031 CAT RATE с настройками (по умолчанию 38400). ASCII CAT 8N2 с аппаратным RTS: порт USB CAT. Один COM на ветвь. FM фиксирует диск VFO-A во время сопровождения.</value>
   </data>
+  <data name="Settings.Radio.Ft991SplitHint">
+    <value>FT-991 / FT-991A: одна радиостанция на одном COM-порту в режиме split. Нисходящий канал на VFO-A, восходящий на VFO-B. Полудуплекс: во время передачи нисходящий канал не слышен. Меню 031 CAT RATE должно совпадать с настройками (по умолчанию 38400); используйте порт USB CAT. FM блокирует ручку настройки во время сопровождения.</value>
+  </data>
   <data name="Settings.Radio.Ftx1Hint">
     <value>FTX-1 Field / FTX-1optima: совпадите меню CAT-1 RATE с настройками (по умолчанию 38400). ASCII CAT 8N2 с аппаратным RTS: порт Enhanced COM (CAT-1), не CAT-2. Один COM на ветвь. FM фиксирует диск MAIN VFO во время сопровождения.</value>
   </data>

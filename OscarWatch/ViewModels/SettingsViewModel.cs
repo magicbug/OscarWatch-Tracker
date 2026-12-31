@@ -1058,6 +1058,12 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         && (SelectedDownlinkRigTypeChoice?.Value is RigType.YaesuFt991 or RigType.YaesuFt991a
             || SelectedUplinkRigTypeChoice?.Value is RigType.YaesuFt991 or RigType.YaesuFt991a);
 
+    /// <summary>One FT-991 / FT-991A on a single COM port, using split.</summary>
+    public bool ShowRigFt991SplitHint =>
+        !DualRadioEnabled
+        && SelectedRigTypeChoice?.Value is { } type
+        && RigSettings.IsYaesuSplitSingleRadio(type);
+
     public bool ShowRigFtx1CatHint =>
         DualRadioEnabled
         && (SelectedDownlinkRigTypeChoice?.Value == RigType.YaesuFtx1
@@ -1242,6 +1248,8 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             new(RigType.IcomIc821h, "ICOM IC-821H"),
             new(RigType.IcomIc820, "ICOM IC-820 / IC-820H"),
             new(RigType.YaesuFt847, "Yaesu FT-847"),
+            new(RigType.YaesuFt991, "Yaesu FT-991"),
+            new(RigType.YaesuFt991a, "Yaesu FT-991A"),
             new(RigType.KenwoodTs2000, "Kenwood TS-2000"),
             new(RigType.KenwoodTs790, "Kenwood TS-790"),
             new(RigType.FlexSmartSdr, _l.Get("Settings.Radio.FlexSmartSdr")),
@@ -3208,6 +3216,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(ShowRigIc905CatHint));
         OnPropertyChanged(nameof(ShowRigFt857CatHint));
         OnPropertyChanged(nameof(ShowRigFt991CatHint));
+        OnPropertyChanged(nameof(ShowRigFt991SplitHint));
         OnPropertyChanged(nameof(ShowRigFtx1CatHint));
         OnPropertyChanged(nameof(ShowRigKenwoodHfHint));
         OnPropertyChanged(nameof(ShowDownlinkRegion));
@@ -3281,6 +3290,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(ShowRigFlexHint));
         OnPropertyChanged(nameof(ShowRigFlexDuplexWarning));
         OnPropertyChanged(nameof(ShowRigFt817CatHint));
+        OnPropertyChanged(nameof(ShowRigFt991SplitHint));
         RefreshComPortConflictIfReady();
         if (_isSynchronizing || value is null)
             return;
@@ -3291,6 +3301,8 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             RigBaudRate = RigSettings.SdrConsoleDefaultBaudRate;
         if (value.Value == RigType.KenwoodTs790)
             RigBaudRate = RigSettings.Ts790DefaultBaudRate;
+        if (RigSettings.IsYaesuSplitSingleRadio(value.Value))
+            RigBaudRate = RigSettings.Ft991DefaultBaudRate;
 
         if (value.Value == RigType.FlexSmartSdr)
         {

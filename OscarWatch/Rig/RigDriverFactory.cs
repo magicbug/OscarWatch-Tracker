@@ -236,8 +236,8 @@ public static class RigDriverFactory
                 throw new InvalidOperationException("FT-817/FT-818 require Settings → Radio → Dual radio."),
             RigType.YaesuFt857 =>
                 throw new InvalidOperationException("FT-857/FT-857D require Settings → Radio → Dual radio."),
-            RigType.YaesuFt991 or RigType.YaesuFt991a =>
-                throw new InvalidOperationException("FT-991/FT-991A require Settings → Radio → Dual radio."),
+            RigType.YaesuFt991 => new YaesuFt991Driver(type, port, baudRate, region, catDelayMs),
+            RigType.YaesuFt991a => new YaesuFt991aDriver(port, baudRate, region, catDelayMs),
             RigType.YaesuFtx1 =>
                 throw new InvalidOperationException("FTX-1 series radios require Settings → Radio → Dual radio."),
             RigType.KenwoodThD74 or RigType.KenwoodThD75 =>
