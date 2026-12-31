@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using OscarWatch.Core.Services;
 using OscarWatch.Core.Terminal;
 using OscarWatch.Localization;
@@ -97,7 +98,7 @@ public partial class TerminalWindow : Window
         ApplyCallersColumn();
         ApplyQsoShare();
         vm.OnWindowOpened();
-        MessageBox.Focus();
+        RestoreComposeFocus();
         // The first pass can measure this row before the card has its real width.
         // A resize corrects it. Run that same pass once the window is up.
         Dispatcher.UIThread.Post(RelayoutShortcutHeader, DispatcherPriority.Loaded);
@@ -191,8 +192,44 @@ public partial class TerminalWindow : Window
         e.Handled = true;
     }
 
-    private void OnScrollRequested(TerminalMessageRowViewModel row) =>
-        Dispatcher.UIThread.Post(() => LogList.ScrollIntoView(row), DispatcherPriority.Background);
+    private void OnScrollRequested(TerminalMessageRowViewModel _) =>
+        Dispatcher.UIThread.Post(ScrollLogToEnd, DispatcherPriority.Loaded);
+
+    /// <summary>
+    /// Keep the newest traffic in view by moving the scroll offset. The compose box
+    /// keeps keyboard focus while packets continue to arrive.
+    /// </summary>
+    private void ScrollLogToEnd()
+    {
+        if (LogList.ItemCount == 0)
+            return;
+
+        if (LogList.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault() is not { } scroll)
+            return;
+
+        var max = Math.Max(0, scroll.Extent.Height - scroll.Viewport.Height);
+        scroll.Offset = new Vector(scroll.Offset.X, max);
+    }
+
+    /// <summary>
+    /// On Linux, a click can leave the caret in a compose box while the window is not
+    /// actually receiving keys. Activating again restores typing, which matters on a Pi.
+    /// </summary>
+    private void OnComposePointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!OperatingSystem.IsLinux())
+            return;
+
+        Activate();
+        if (sender is InputElement box)
+            box.Focus();
+    }
+
+    private void RestoreComposeFocus()
+    {
+        Activate();
+        MessageBox.Focus();
+    }
 
     private void OnLogDoubleTapped(object? sender, TappedEventArgs e) =>
         _vm?.ReplyToSelectedCommand.Execute(null);
@@ -223,7 +260,11 @@ public partial class TerminalWindow : Window
             DataContext = new TerminalMapViewModel(settings, tracking, _vm.Service, localization)
         };
         window.StationSelected += call => _vm?.SelectStationByCall(call);
-        window.Closed += (_, _) => _mapWindow = null;
+        window.Closed += (_, _) =>
+        {
+            _mapWindow = null;
+            RestoreComposeFocus();
+        };
         _mapWindow = window;
         window.Show(this);
     }
@@ -241,5 +282,6 @@ public partial class TerminalWindow : Window
         var saved = await dialog.ShowDialog<bool>(this).ConfigureAwait(true);
         if (saved)
             await _vm.ApplySettingsAsync().ConfigureAwait(true);
+        RestoreComposeFocus();
     }
 }

@@ -600,17 +600,20 @@
             <Grid ColumnDefinitions="Auto,116,Auto,*,Auto,Auto" ColumnSpacing="6">
               <TextBlock Grid.Column="0" Text="{loc:Localize Key=Terminal.To}" Classes="term-label" />
               <TextBox Grid.Column="1"
+                       x:Name="ToCallBox"
                        Text="{Binding ToCall}"
                        FontFamily="Consolas,Courier New,monospace"
                        ToolTip.Tip="{loc:Localize Key=Terminal.To.Tip}"
-                       AutomationProperties.Name="{loc:Localize Key=Terminal.To}" />
+                       AutomationProperties.Name="{loc:Localize Key=Terminal.To}"
+                       PointerPressed="OnComposePointerPressed" />
               <TextBlock Grid.Column="2" Text="{loc:Localize Key=Terminal.Message}" Classes="term-label" />
               <TextBox Grid.Column="3"
                        x:Name="MessageBox"
                        Text="{Binding MessageText}"
                        MaxLength="67"
                        FontFamily="Consolas,Courier New,monospace"
-                       AutomationProperties.Name="{loc:Localize Key=Terminal.Message}" />
+                       AutomationProperties.Name="{loc:Localize Key=Terminal.Message}"
+                       PointerPressed="OnComposePointerPressed" />
               <Button Grid.Column="4"
                       Content="{loc:Localize Key=Terminal.SendButton}"
                       Command="{Binding SendCommand}"
