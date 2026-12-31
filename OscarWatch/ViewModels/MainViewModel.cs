@@ -466,6 +466,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     private int _moonSkyArcGeneration;
     private CancellationTokenSource? _moonSkyArcCts;
     private bool _suppressMoonFocusExit;
+    private bool _restoringPassListSelection;
     private SatelliteRadioEntry? _lastMainNoticeEntry;
     private DateTime _lastMainNoticeUtcDate = DateTime.MinValue;
 
@@ -1617,6 +1618,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         if (rows.Count == 0)
             return;
 
+        var selectedRow = SelectedListItem as PassRowViewModel;
         var items = new List<IPassListItem>(rows.Count + 4);
         DateOnly? currentDay = null;
         foreach (var row in rows)
@@ -1635,7 +1637,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         }
 
         ApplyPassListHighlights(items);
-        ReplacePassList(items);
+        ReplacePassListKeepingSelection(items, selectedRow?.NoradId, selectedRow?.AosUtc);
         UpdateCommunityStatusDisplays();
         UpdateElementAgeDisplays();
         UpdatePassNoticeDisplays();
@@ -3508,6 +3510,30 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             Passes.RemoveAt(i);
     }
 
+    /// <summary>
+    /// Rebuild the sidebar rows and put the previous highlight back. The restored row is a
+    /// new object, so selection-changed must not treat that as a fresh satellite click.
+    /// </summary>
+    private void ReplacePassListKeepingSelection(
+        IReadOnlyList<IPassListItem> items,
+        string? selectedNorad,
+        DateTime? selectedAos,
+        Action? afterReplace = null)
+    {
+        _restoringPassListSelection = true;
+        try
+        {
+            ReplacePassList(items);
+            afterReplace?.Invoke();
+            if (selectedNorad is not null)
+                SelectedListItem = PassListSelection.FindMatchingRow(Passes, selectedNorad, selectedAos);
+        }
+        finally
+        {
+            _restoringPassListSelection = false;
+        }
+    }
+
     /// <summary>Remember which list row started recording so later passes with the same name stay unhighlighted.</summary>
     private void SyncRecordingPassIdentity(IReadOnlyList<PassInfo>? candidatePasses = null)
     {
@@ -4086,6 +4112,9 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
 
     partial void OnSelectedListItemChanged(IPassListItem? value)
     {
+        if (!PassListSelection.ShouldApplyFocusFromListSelection(_restoringPassListSelection))
+            return;
+
         if (value is not PassRowViewModel row)
             return;
 
@@ -5945,12 +5974,15 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
 
                 RematchScheduledPasses(rematchPasses, refreshUtc.AddHours(rematchHours));
                 ApplyPassListHighlights(items);
-                ReplacePassList(items);
-                ApplyScheduledFlagsToPassList();
-                ApplyAutoStarFlagsToPassList();
-
-                if (selectedNorad is not null)
-                    SelectedListItem = PassListSelection.FindMatchingRow(Passes, selectedNorad, selectedAos);
+                ReplacePassListKeepingSelection(
+                    items,
+                    selectedNorad,
+                    selectedAos,
+                    afterReplace: () =>
+                    {
+                        ApplyScheduledFlagsToPassList();
+                        ApplyAutoStarFlagsToPassList();
+                    });
 
                 UpdateCommunityStatusDisplays();
                 UpdateElementAgeDisplays();

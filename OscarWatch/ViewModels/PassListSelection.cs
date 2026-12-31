@@ -13,6 +13,14 @@ internal static class PassListSelection
         && !string.IsNullOrEmpty(noradId)
         && string.Equals(row.NoradId, noradId, StringComparison.Ordinal);
 
+    /// <summary>
+    /// A click on a pass row applies satellite or Moon focus, including radio pass setup.
+    /// Rebuilding Upcoming Passes replaces the row objects and then restores the highlight.
+    /// That restore is not a click, so it must leave the already focused target alone.
+    /// </summary>
+    public static bool ShouldApplyFocusFromListSelection(bool restoringAfterListRebuild) =>
+        !restoringAfterListRebuild;
+
     public static PassRowViewModel? FindMatchingRow(
         IEnumerable<IPassListItem> items,
         string noradId,

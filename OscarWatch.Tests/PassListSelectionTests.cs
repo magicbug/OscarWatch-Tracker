@@ -44,6 +44,31 @@ public sealed class PassListSelectionTests
     }
 
     [Fact]
+    public void ShouldApplyFocusFromListSelection_is_true_for_a_user_click()
+    {
+        Assert.True(PassListSelection.ShouldApplyFocusFromListSelection(restoringAfterListRebuild: false));
+    }
+
+    [Fact]
+    public void ShouldApplyFocusFromListSelection_is_false_when_a_rebuild_restores_the_highlight()
+    {
+        Assert.False(PassListSelection.ShouldApplyFocusFromListSelection(restoringAfterListRebuild: true));
+    }
+
+    [Fact]
+    public void FindMatchingRow_after_rebuild_returns_a_new_row_for_the_same_pass()
+    {
+        var original = MakePass("25544", Base);
+        var rebuilt = MakePass("25544", Base);
+        IPassListItem[] items = [rebuilt];
+
+        var match = PassListSelection.FindMatchingRow(items, original.NoradId, original.AosUtc);
+
+        Assert.Same(rebuilt, match);
+        Assert.NotSame(original, match);
+    }
+
+    [Fact]
     public void FindMatchingRow_matches_aos_after_pass_utc_normalise()
     {
         var listed = MakePass("25544", Base);
