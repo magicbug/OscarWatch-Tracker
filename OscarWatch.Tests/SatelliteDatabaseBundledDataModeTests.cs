@@ -155,6 +155,13 @@ public sealed class SatelliteDatabaseBundledDataModeTests
         var ao73 = entries.Single(e => e.Name == "AO-73");
         AssertPassband(ao73, 145_950, 145_970, 435_130, 435_150);
         AssertInside(ao73.Modes.Single(m => m.Type == "Voice U/V").DownlinkKHz, ao73);
+        var ao73Ft4 = ao73.Modes.Single(m => m.Type == "FT4");
+        Assert.Equal(145_952, ao73Ft4.DownlinkKHz);
+        Assert.Equal(435_148, ao73Ft4.UplinkKHz);
+        Assert.Equal("DATA-USB", ao73Ft4.DownlinkMode);
+        Assert.Equal("DATA-LSB", ao73Ft4.UplinkMode);
+        Assert.Equal("REV", ao73Ft4.Doppler);
+        AssertInside(ao73Ft4.DownlinkKHz, ao73);
 
         var fo29 = entries.Single(e => e.Name == "FO-29");
         AssertPassband(fo29, 435_800, 435_900, 145_900, 146_000);

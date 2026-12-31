@@ -74,6 +74,14 @@
         "downlink_mode": "USB",
         "uplink_mode": "USB",
         "doppler": "NOR"
+      },
+      {
+        "type": "FT4",
+        "downlink": 145952,
+        "uplink": 435148,
+        "downlink_mode": "DATA-USB",
+        "uplink_mode": "DATA-LSB",
+        "doppler": "REV"
       }
     ]
   },
