@@ -330,8 +330,8 @@ public sealed class Ft4Settings
             : DefaultDecodeColumnShare;
 
     public const double DefaultWaterfallHeightPx = 190;
-    public const double MinWaterfallHeightPx = 110;
-    public const double MaxWaterfallHeightPx = 360;
+    public const double MinWaterfallHeightPx = 72;
+    public const double MaxWaterfallHeightPx = 400;
 
     /// <summary>Persisted waterfall height in pixels.</summary>
     public double WaterfallHeightPx { get; set; } = DefaultWaterfallHeightPx;

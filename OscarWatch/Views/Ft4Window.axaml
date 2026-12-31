@@ -313,9 +313,14 @@
     </DataTemplate>
   </Window.Resources>
 
-  <Grid x:Name="MainSplitGrid" RowDefinitions="190,Auto,*">
+  <Grid x:Name="MainSplitGrid">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="190" MinHeight="72" MaxHeight="400" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
     <!-- Row 0: Edge-to-edge resizable waterfall -->
-    <Grid Grid.Row="0" MinHeight="110">
+    <Grid Grid.Row="0" ClipToBounds="True">
       <controls:Ft4WaterfallControl Spectrum="{Binding SpectrumBins}"
                                     Flatten="{Binding WaterfallFlatten}"
                                     TxAudioHz="{Binding TxAudioHz, Mode=TwoWay}"

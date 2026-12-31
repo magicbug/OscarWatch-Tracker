@@ -158,7 +158,7 @@ public sealed class Ft4WaterfallControl : Control
 
     public Ft4WaterfallControl()
     {
-        MinHeight = 140;
+        MinHeight = 72;
         Cursor = new Cursor(StandardCursorType.Cross);
         PointerPressed += OnPointerPressed;
         PointerMoved += OnPointerMoved;
