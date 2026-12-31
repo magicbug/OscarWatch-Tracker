@@ -294,7 +294,7 @@ One CI-V driver covers **IC-706**, **IC-706MKII**, and **IC-706MKIIG** as separa
 
 ### Hardware checklist (FT-991 / FT-991A single radio split)
 
-Not yet confirmed on a radio. Use a dummy load for the transmit checks.
+The first item is confirmed on a radio. The others are not yet confirmed. Use a dummy load for the transmit checks.
 
 - After a pass starts, VFO-A shows the downlink and VFO-B the uplink, each in its own mode (try an LSB up / USB down transponder).
 - `AB;` carries the CTCSS tone and simplex shift to VFO-B, and VFO-A has no tone afterwards.
