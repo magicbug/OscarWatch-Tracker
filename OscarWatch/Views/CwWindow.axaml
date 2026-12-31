@@ -398,7 +398,7 @@
                           FontSize="{Binding CopyFontSize}"
                           HorizontalScrollBarVisibility="Disabled"
                           VerticalScrollBarVisibility="Auto">
-              <StackPanel Spacing="6" Margin="0,0,8,6">
+              <StackPanel Spacing="6" Margin="0,0,8,12">
                 <ItemsControl ItemsSource="{Binding Lines}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="cw:CwCopyLine">

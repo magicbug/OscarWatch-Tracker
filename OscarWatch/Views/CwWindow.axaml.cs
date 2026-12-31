@@ -15,6 +15,9 @@ public partial class CwWindow : Window
     /// <summary>How close to the bottom (in pixels) still counts as following the copy.</summary>
     private const double FollowSlack = 40;
 
+    private bool _followCopy = true;
+    private bool _scrollingToEnd;
+
     public CwWindow()
     {
         InitializeComponent();
@@ -23,6 +26,7 @@ public partial class CwWindow : Window
         Waterfall.TuneRequested += (_, hz) => (DataContext as CwViewModel)?.TuneTo(hz);
         Waterfall.TuneResetRequested += (_, _) => (DataContext as CwViewModel)?.ResetTuning();
         WaterfallSplitter.DragCompleted += (_, _) => PersistWaterfallHeight();
+        CopyScroller.ScrollChanged += OnCopyScrollChanged;
         CopyScroller.AddHandler(PointerWheelChangedEvent, OnCopyWheel, RoutingStrategies.Tunnel);
         // Tunnel so a focused control cannot take the macro keys first (same as the logbook).
         AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
@@ -128,13 +132,49 @@ public partial class CwWindow : Window
         vm.SavedWaterfallHeight = row.ActualHeight > 0 ? row.ActualHeight : row.Height.Value;
     }
 
+    /// <summary>
+    /// Tracks whether the operator is following the bottom of the copy, and keeps the newest
+    /// wrapped line or pending text in view whenever the content grows or the viewport shrinks
+    /// (for example on large font sizes or waterfall resize).
+    /// </summary>
+    private void OnCopyScrollChanged(object? sender, ScrollChangedEventArgs e)
+    {
+        if (_scrollingToEnd)
+            return;
+
+        var layoutChanged = Math.Abs(e.ExtentDelta.Y) > 0.5 || Math.Abs(e.ViewportDelta.Y) > 0.5;
+        if (layoutChanged)
+        {
+            if (_followCopy)
+                ScrollCopyToEnd();
+            return;
+        }
+
+        if (Math.Abs(e.OffsetDelta.Y) > 0.5)
+        {
+            var maxOffset = Math.Max(0, CopyScroller.Extent.Height - CopyScroller.Viewport.Height);
+            _followCopy = CopyScroller.Offset.Y >= maxOffset - FollowSlack;
+        }
+    }
+
+    private void ScrollCopyToEnd()
+    {
+        _scrollingToEnd = true;
+        try
+        {
+            CopyScroller.ScrollToEnd();
+        }
+        finally
+        {
+            _scrollingToEnd = false;
+        }
+    }
+
     /// <summary>Keep the newest copy in view, unless the operator has scrolled back to read.</summary>
     private void OnCopyAppended(object? sender, EventArgs e)
     {
-        var scroller = CopyScroller;
-        var following = scroller.Offset.Y >= scroller.Extent.Height - scroller.Viewport.Height - FollowSlack;
-        if (following)
-            Dispatcher.UIThread.Post(scroller.ScrollToEnd, DispatcherPriority.Background);
+        if (_followCopy)
+            Dispatcher.UIThread.Post(ScrollCopyToEnd, DispatcherPriority.Render);
     }
 
     private void OnLinkClick(object? sender, RoutedEventArgs e)
