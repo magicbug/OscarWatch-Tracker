@@ -53,6 +53,7 @@ Thank you to everyone who has donated to support OscarWatch development.
 | David                    | G0IIQ          |
 | Peter                    | DL6GBM         |
 | Glyn                     | MM9KTW         |
+| Scott                    | VE7KI          |
 
 
 If you donate and would like to be listed here, let Peter know your name and callsign.
