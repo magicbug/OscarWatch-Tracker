@@ -10029,4 +10029,16 @@ Está utilizando la versión {0}.
   <data name="Logbook.ImportAdif.Stat.Unparsed" xml:space="preserve">
     <value>Sin analizar</value>
   </data>
+  <data name="Ft4.Waterfall.ResizeTip" xml:space="preserve">
+    <value>Arrastra para cambiar la altura de la cascada</value>
+  </data>
+  <data name="Ft4.Decodes.ZoomOut" xml:space="preserve">
+    <value>Reducir tamaño de fuente de decodificaciones</value>
+  </data>
+  <data name="Ft4.Decodes.ZoomIn" xml:space="preserve">
+    <value>Aumentar tamaño de fuente de decodificaciones</value>
+  </data>
+  <data name="Ft4.Settings.DopplerEchoTab" xml:space="preserve">
+    <value>Doppler y eco</value>
+  </data>
 </root>

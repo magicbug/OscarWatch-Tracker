@@ -10029,4 +10029,16 @@ Aktuell: {1} ({2})</value>
   <data name="Logbook.ImportAdif.Stat.Unparsed" xml:space="preserve">
     <value>Ungültig</value>
   </data>
+  <data name="Ft4.Waterfall.ResizeTip" xml:space="preserve">
+    <value>Ziehen, um die Wasserfallhöhe anzupassen</value>
+  </data>
+  <data name="Ft4.Decodes.ZoomOut" xml:space="preserve">
+    <value>Schriftgröße der Dekodierungen verkleinern</value>
+  </data>
+  <data name="Ft4.Decodes.ZoomIn" xml:space="preserve">
+    <value>Schriftgröße der Dekodierungen vergrößern</value>
+  </data>
+  <data name="Ft4.Settings.DopplerEchoTab" xml:space="preserve">
+    <value>Doppler &amp; Echo</value>
+  </data>
 </root>

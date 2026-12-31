@@ -7,167 +7,212 @@
         x:Class="OscarWatch.Views.Ft4SettingsWindow"
         x:DataType="vm:Ft4ViewModel"
         Title="{loc:Localize Key=Window.Ft4Settings.Title}"
-        Width="600"
-        Height="640"
-        MinWidth="540"
-        MinHeight="420"
+        Width="760"
+        Height="620"
+        MinWidth="640"
+        MinHeight="480"
         WindowStartupLocation="CenterOwner"
         CanResize="True">
+  <Window.Styles>
+    <Style Selector="Border.settings-card">
+      <Setter Property="Background" Value="{DynamicResource ThemeSubtlePanelBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="14" />
+    </Style>
+    <Style Selector="Border.settings-inset">
+      <Setter Property="Background" Value="{DynamicResource ThemeInsetBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Padding" Value="10,6" />
+    </Style>
+    <Style Selector="TabControl#Ft4SettingsTabs > DockPanel > ItemsPresenter">
+      <Setter Property="Width" Value="188" />
+      <Setter Property="Margin" Value="0,0,12,0" />
+    </Style>
+    <Style Selector="TabItem">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Padding" Value="10,9" />
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="TextBlock.ft4-section">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.ft4-heading">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.ft4-note">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+    </Style>
+  </Window.Styles>
+
   <DockPanel Margin="14">
-    <StackPanel DockPanel.Dock="Bottom"
-                Orientation="Horizontal"
-                HorizontalAlignment="Right"
-                Margin="0,12,0,0">
-      <Button Content="{loc:Localize Key=Common.Close}"
-              Classes="dialog-footer"
-              Click="OnCloseClick"
-              IsDefault="True"
-              IsCancel="True"
-              MinWidth="100" />
-    </StackPanel>
+    <Border DockPanel.Dock="Bottom"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+            BorderThickness="0,1,0,0"
+            Padding="0,12,0,0"
+            Margin="0,12,0,0">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="{loc:Localize Key=Common.Close}"
+                Classes="dialog-footer accent"
+                HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center"
+                Click="OnCloseClick"
+                IsDefault="True"
+                IsCancel="True"
+                MinWidth="100" />
+      </StackPanel>
+    </Border>
 
-    <TabControl>
-      <TabControl.Styles>
-        <Style Selector="TabItem">
-          <Setter Property="FontSize" Value="13" />
-          <Setter Property="Padding" Value="12,6" />
-        </Style>
-        <Style Selector="TextBlock.ft4-section">
-          <Setter Property="FontSize" Value="13" />
-          <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
-        <Style Selector="TextBlock.ft4-note">
-          <Setter Property="FontSize" Value="12" />
-          <Setter Property="TextWrapping" Value="Wrap" />
-          <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
-        </Style>
-        <Style Selector="Separator.ft4-rule">
-          <Setter Property="Margin" Value="0,6,0,2" />
-        </Style>
-      </TabControl.Styles>
-
+    <TabControl x:Name="Ft4SettingsTabs" TabStripPlacement="Left">
+      <!-- 1. Audio -->
       <TabItem Header="{loc:Localize Key=Ft4.Settings.AudioSection}">
-        <ScrollViewer Margin="8,10,4,4" VerticalScrollBarVisibility="Auto">
-          <StackPanel Spacing="8">
-            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto"
-                  ColumnSpacing="10" RowSpacing="8">
-              <TextBlock Grid.Row="0" Grid.Column="0"
-                         Text="{loc:Localize Key=Ft4.Audio.Input}"
-                         VerticalAlignment="Center" />
-              <ComboBox Grid.Row="0" Grid.Column="1"
-                        ItemsSource="{Binding InputDeviceOptions}"
-                        SelectedItem="{Binding SelectedInputDevice}"
-                        HorizontalAlignment="Stretch"
-                        MinWidth="260" />
-              <TextBlock Grid.Row="1" Grid.Column="0"
-                         Text="{loc:Localize Key=Ft4.Audio.Output}"
-                         VerticalAlignment="Center" />
-              <ComboBox Grid.Row="1" Grid.Column="1"
-                        ItemsSource="{Binding OutputDeviceOptions}"
-                        SelectedItem="{Binding SelectedOutputDevice}"
-                        HorizontalAlignment="Stretch"
-                        MinWidth="260" />
-              <TextBlock Grid.Row="2" Grid.Column="0"
-                         Text="{loc:Localize Key=Ft4.TxLevel}"
-                         VerticalAlignment="Center" />
-              <DockPanel Grid.Row="2" Grid.Column="1">
-                <TextBlock DockPanel.Dock="Right"
-                           Text="{Binding TxLevel, StringFormat={}{0:P0}}"
-                           VerticalAlignment="Center"
-                           MinWidth="44"
-                           Margin="8,0,0,0" />
-                <Slider Minimum="0.05"
-                        Maximum="1"
-                        TickFrequency="0.05"
-                        IsSnapToTickEnabled="True"
-                        Value="{Binding TxLevel}" />
-              </DockPanel>
-              <TextBlock Grid.Row="3" Grid.Column="0"
-                         Text="{loc:Localize Key=Ft4.TxLevelMeter}"
-                         VerticalAlignment="Center" />
-              <ProgressBar Grid.Row="3" Grid.Column="1"
-                           Minimum="0"
-                           Maximum="100"
-                           Value="{Binding TxPlaybackPeakPercent}"
-                           Height="12"
-                           VerticalAlignment="Center" />
-              <Button Grid.Row="4" Grid.Column="1"
-                      Content="{loc:Localize Key=Common.Refresh}"
-                      Command="{Binding RefreshDevicesCommand}"
-                      HorizontalAlignment="Right"
-                      MinWidth="100" />
-            </Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,2,8,4">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="ft4-heading" Text="{loc:Localize Key=Ft4.Settings.AudioSection}" />
+
+            <Border Classes="settings-card">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                      ColumnSpacing="12" RowSpacing="10">
+                  <TextBlock Grid.Row="0" Grid.Column="0"
+                             Text="{loc:Localize Key=Ft4.Audio.Input}"
+                             FontSize="12"
+                             VerticalAlignment="Center" />
+                  <ComboBox Grid.Row="0" Grid.Column="1"
+                            ItemsSource="{Binding InputDeviceOptions}"
+                            SelectedItem="{Binding SelectedInputDevice}"
+                            HorizontalAlignment="Stretch" />
+                  <TextBlock Grid.Row="1" Grid.Column="0"
+                             Text="{loc:Localize Key=Ft4.Audio.Output}"
+                             FontSize="12"
+                             VerticalAlignment="Center" />
+                  <ComboBox Grid.Row="1" Grid.Column="1"
+                            ItemsSource="{Binding OutputDeviceOptions}"
+                            SelectedItem="{Binding SelectedOutputDevice}"
+                            HorizontalAlignment="Stretch" />
+                  <TextBlock Grid.Row="2" Grid.Column="0"
+                             Text="{loc:Localize Key=Ft4.TxLevel}"
+                             FontSize="12"
+                             VerticalAlignment="Center" />
+                  <DockPanel Grid.Row="2" Grid.Column="1">
+                    <TextBlock DockPanel.Dock="Right"
+                               Text="{Binding TxLevel, StringFormat={}{0:P0}}"
+                               FontFamily="Consolas,Courier New,monospace"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center"
+                               MinWidth="46"
+                               TextAlignment="Right"
+                               Margin="8,0,0,0" />
+                    <Slider Minimum="0.05"
+                            Maximum="1"
+                            TickFrequency="0.05"
+                            IsSnapToTickEnabled="True"
+                            Value="{Binding TxLevel}" />
+                  </DockPanel>
+                  <TextBlock Grid.Row="3" Grid.Column="0"
+                             Text="{loc:Localize Key=Ft4.TxLevelMeter}"
+                             FontSize="12"
+                             VerticalAlignment="Center" />
+                  <ProgressBar Grid.Row="3" Grid.Column="1"
+                               Minimum="0"
+                               Maximum="100"
+                               Value="{Binding TxPlaybackPeakPercent}"
+                               Height="12"
+                               VerticalAlignment="Center" />
+                  <Button Grid.Row="4" Grid.Column="1"
+                          Content="{loc:Localize Key=Common.Refresh}"
+                          Command="{Binding RefreshDevicesCommand}"
+                          HorizontalAlignment="Right"
+                          HorizontalContentAlignment="Center"
+                          VerticalContentAlignment="Center"
+                          MinWidth="100" />
+                </Grid>
+              </StackPanel>
+            </Border>
           </StackPanel>
         </ScrollViewer>
       </TabItem>
 
+      <!-- 2. PTT -->
       <TabItem Header="{loc:Localize Key=Ft4.Settings.PttSection}">
-        <ScrollViewer Margin="8,10,4,4" VerticalScrollBarVisibility="Auto">
-          <StackPanel Spacing="10">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" RowSpacing="8"
-                  RowDefinitions="Auto,Auto,Auto">
-              <TextBlock Grid.Row="0" Grid.Column="0"
-                         Text="{loc:Localize Key=Ft4.PttMethod}"
-                         VerticalAlignment="Center" />
-              <ComboBox Grid.Row="0" Grid.Column="1"
-                        ItemsSource="{Binding PttMethodOptions}"
-                        SelectedItem="{Binding SelectedPttMethod}"
-                        HorizontalAlignment="Stretch"
-                        MinWidth="260" />
-              <TextBlock Grid.Row="1" Grid.Column="0"
-                         Text="{loc:Localize Key=Ft4.Ptt.LeadMs}"
-                         VerticalAlignment="Center" />
-              <NumericUpDown Grid.Row="1" Grid.Column="1"
-                             Value="{Binding PttLeadMs, Mode=TwoWay}"
-                             Minimum="0"
-                             Maximum="2000"
-                             Increment="10"
-                             FormatString="0"
-                             HorizontalAlignment="Left"
-                             Width="120" />
-              <TextBlock Grid.Row="2" Grid.Column="0"
-                         Text="{loc:Localize Key=Ft4.Ptt.TailMs}"
-                         VerticalAlignment="Center" />
-              <NumericUpDown Grid.Row="2" Grid.Column="1"
-                             Value="{Binding PttTailMs, Mode=TwoWay}"
-                             Minimum="0"
-                             Maximum="2000"
-                             Increment="10"
-                             FormatString="0"
-                             HorizontalAlignment="Left"
-                             Width="120" />
-            </Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,2,8,4">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="ft4-heading" Text="{loc:Localize Key=Ft4.Settings.PttSection}" />
 
-            <StackPanel Spacing="8" IsVisible="{Binding ShowHandshakePttOptions}">
-              <Separator Classes="ft4-rule" />
-              <TextBlock Classes="ft4-section"
-                         Text="{loc:Localize Key=Ft4.Settings.Group.ControlLine}" />
-              <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="10">
-                <TextBlock Grid.Column="0"
-                           Text="{loc:Localize Key=Ft4.Ptt.Line}"
-                           VerticalAlignment="Center" />
-                <ComboBox Grid.Column="1"
-                          ItemsSource="{Binding PttLineOptions}"
-                          SelectedItem="{Binding SelectedPttLine}"
-                          MinWidth="90" />
-                <CheckBox Grid.Column="2"
-                          Content="{loc:Localize Key=Ft4.Ptt.Invert}"
-                          IsChecked="{Binding PttInvert}"
-                          VerticalAlignment="Center" />
-                <TextBlock Grid.Column="3"
-                           Text="{loc:Localize Key=Ft4.Ptt.SeparatePort}"
-                           VerticalAlignment="Center"
-                           HorizontalAlignment="Right"
-                           IsVisible="{Binding ShowSeparatePttPort}" />
-                <ComboBox Grid.Column="4"
-                          ItemsSource="{Binding PttPortOptions}"
-                          SelectedItem="{Binding SeparatePttPort}"
-                          MinWidth="120"
-                          IsVisible="{Binding ShowSeparatePttPort}" />
-              </Grid>
-            </StackPanel>
+            <Border Classes="settings-card">
+              <StackPanel Spacing="12">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="{loc:Localize Key=Ft4.PttMethod}" FontSize="12" />
+                  <ComboBox ItemsSource="{Binding PttMethodOptions}"
+                            SelectedItem="{Binding SelectedPttMethod}"
+                            HorizontalAlignment="Stretch" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                  <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Text="{loc:Localize Key=Ft4.Ptt.LeadMs}" FontSize="12" />
+                    <NumericUpDown Value="{Binding PttLeadMs, Mode=TwoWay}"
+                                   Minimum="0"
+                                   Maximum="2000"
+                                   Increment="10"
+                                   FormatString="0"
+                                   HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Text="{loc:Localize Key=Ft4.Ptt.TailMs}" FontSize="12" />
+                    <NumericUpDown Value="{Binding PttTailMs, Mode=TwoWay}"
+                                   Minimum="0"
+                                   Maximum="2000"
+                                   Increment="10"
+                                   FormatString="0"
+                                   HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="settings-card" IsVisible="{Binding ShowHandshakePttOptions}">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="ft4-section"
+                           Text="{loc:Localize Key=Ft4.Settings.Group.ControlLine}" />
+                <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="10">
+                  <TextBlock Grid.Column="0"
+                             Text="{loc:Localize Key=Ft4.Ptt.Line}"
+                             FontSize="12"
+                             VerticalAlignment="Center" />
+                  <ComboBox Grid.Column="1"
+                            ItemsSource="{Binding PttLineOptions}"
+                            SelectedItem="{Binding SelectedPttLine}"
+                            MinWidth="90" />
+                  <CheckBox Grid.Column="2"
+                            Content="{loc:Localize Key=Ft4.Ptt.Invert}"
+                            IsChecked="{Binding PttInvert}"
+                            VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="3"
+                             Text="{loc:Localize Key=Ft4.Ptt.SeparatePort}"
+                             FontSize="12"
+                             VerticalAlignment="Center"
+                             HorizontalAlignment="Right"
+                             IsVisible="{Binding ShowSeparatePttPort}" />
+                  <ComboBox Grid.Column="4"
+                            ItemsSource="{Binding PttPortOptions}"
+                            SelectedItem="{Binding SeparatePttPort}"
+                            MinWidth="120"
+                            IsVisible="{Binding ShowSeparatePttPort}" />
+                </Grid>
+              </StackPanel>
+            </Border>
 
             <TextBlock Text="{Binding SeparatePttConflictText}"
+                       FontSize="12"
                        TextWrapping="Wrap"
                        Foreground="{DynamicResource PassInProgressBadgeForegroundBrush}"
                        FontWeight="SemiBold"
@@ -176,386 +221,487 @@
         </ScrollViewer>
       </TabItem>
 
+      <!-- 3. Operating & QSO -->
       <TabItem Header="{loc:Localize Key=Ft4.Settings.ModemSection}">
-        <ScrollViewer Margin="8,10,4,4" VerticalScrollBarVisibility="Auto">
-          <StackPanel Spacing="8">
-            <TextBlock Classes="ft4-section"
-                       Text="{loc:Localize Key=Ft4.Settings.Group.Contacts}" />
-            <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="10">
-              <TextBlock Grid.Column="0"
-                         Text="{loc:Localize Key=Ft4.CqModifier}"
-                         VerticalAlignment="Center" />
-              <ComboBox Grid.Column="1"
-                        ItemsSource="{Binding CqModifierOptions}"
-                        SelectedItem="{Binding SelectedCqModifier, Mode=TwoWay}"
-                        AutomationProperties.Name="{loc:Localize Key=Ft4.CqModifier}"
-                        MinWidth="140" />
-              <TextBox Grid.Column="2"
-                       IsVisible="{Binding IsCustomCqModifier}"
-                       Text="{Binding CustomCqModifier, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                       Watermark="{loc:Localize Key=Ft4.CqModifier.CustomPlaceholder}"
-                       AutomationProperties.Name="{loc:Localize Key=Ft4.CqModifier.Custom}"
-                       FontFamily="Consolas,Courier New,monospace"
-                       MaxLength="8"
-                       Width="96" />
-            </Grid>
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-              <TextBlock Grid.Column="0"
-                         Text="{loc:Localize Key=Ft4.CqModifier.Preview}"
-                         VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1"
-                         Text="{Binding NextCqPreview}"
-                         FontFamily="Consolas,Courier New,monospace"
-                         VerticalAlignment="Center" />
-            </Grid>
-            <TextBlock Classes="ft4-note"
-                       Text="{Binding CqModifierNote}"
-                       IsVisible="{Binding HasCqModifierNote}" />
-            <TextBlock Classes="ft4-note"
-                       Text="{loc:Localize Key=Ft4.CqModifier.Note}" />
-            <CheckBox Content="{loc:Localize Key=Ft4.AutoReply}"
-                      IsChecked="{Binding AutoReply, Mode=TwoWay}" />
-            <TextBlock Classes="ft4-note"
-                       Margin="24,0,0,0"
-                       Text="{loc:Localize Key=Ft4.AutoReply.Note}" />
-            <CheckBox Content="{loc:Localize Key=Ft4.UseActiveLogbookStationIdentity}"
-                      IsChecked="{Binding UseActiveLogbookStationIdentity, Mode=TwoWay}" />
-            <TextBlock Classes="ft4-note"
-                       Margin="24,0,0,0"
-                       Text="{loc:Localize Key=Ft4.UseActiveLogbookStationIdentity.Note}" />
-            <CheckBox Content="{loc:Localize Key=Ft4.CallAlertSound}"
-                      IsChecked="{Binding CallAlertSoundEnabled, Mode=TwoWay}" />
-            <TextBlock Classes="ft4-note"
-                       Margin="24,0,0,0"
-                       Text="{loc:Localize Key=Ft4.CallAlertSound.Note}" />
-            <Button Content="{loc:Localize Key=Ft4.CallAlertSound.Test}"
-                    Command="{Binding TestCallAlertSoundCommand}"
-                    HorizontalAlignment="Left"
-                    MinWidth="140"
-                    Margin="24,0,0,0" />
-            <TextBlock Classes="ft4-section"
-                       Margin="0,4,0,0"
-                       Text="{loc:Localize Key=Ft4.BlockedCallsigns}" />
-            <TextBlock Classes="ft4-note"
-                       Text="{loc:Localize Key=Ft4.BlockedCallsigns.Note}" />
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-              <TextBox Grid.Column="0"
-                       Text="{Binding BlockedCallsignDraft, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                       Watermark="{loc:Localize Key=Ft4.BlockedCallsigns.Placeholder}"
-                       AutomationProperties.Name="{loc:Localize Key=Ft4.BlockedCallsigns}"
-                       KeyDown="OnBlockedCallsignKeyDown" />
-              <Button Grid.Column="1"
-                      Content="{loc:Localize Key=Common.Add}"
-                      Command="{Binding AddBlockedCallsignCommand}"
-                      MinWidth="80" />
-              <Button Grid.Column="2"
-                      Content="{loc:Localize Key=Ft4.BlockedCallsigns.Remove}"
-                      Command="{Binding RemoveBlockedCallsignCommand}"
-                      MinWidth="88" />
-            </Grid>
-            <ListBox ItemsSource="{Binding BlockedCallsigns}"
-                     SelectedItem="{Binding SelectedBlockedCallsign, Mode=TwoWay}"
-                     Height="120"
-                     FontSize="13"
-                     AutomationProperties.Name="{loc:Localize Key=Ft4.BlockedCallsigns}" />
-            <CheckBox Content="{loc:Localize Key=Ft4.ApEnabled}"
-                      IsChecked="{Binding ApEnabled}" />
-            <TextBlock Classes="ft4-note"
-                       Margin="24,0,0,0"
-                       Text="{loc:Localize Key=Ft4.ApEnabled.Note}" />
-            <CheckBox Content="{loc:Localize Key=Ft4.HoldTxFrequency}"
-                      IsChecked="{Binding HoldTxFrequency}" />
-            <TextBlock Classes="ft4-note"
-                       Margin="24,0,0,0"
-                       Text="{loc:Localize Key=Ft4.HoldTxFrequency.Note}" />
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-              <TextBlock Grid.Column="0"
-                         Text="{loc:Localize Key=Ft4.TxWatchdogMinutes}"
-                         VerticalAlignment="Center" />
-              <NumericUpDown Grid.Column="1"
-                             Value="{Binding TxWatchdogMinutes, Mode=TwoWay}"
-                             Minimum="0"
-                             Maximum="30"
-                             Increment="1"
-                             FormatString="0"
-                             HorizontalAlignment="Left"
-                             Width="120" />
-            </Grid>
-            <TextBlock Classes="ft4-note"
-                       Text="{loc:Localize Key=Ft4.TxWatchdogMinutes.Note}" />
-            <CheckBox Content="{loc:Localize Key=Ft4.AutoLowerRfPower}"
-                      IsChecked="{Binding AutoLowerRfPower}" />
-            <TextBlock Classes="ft4-note"
-                       Margin="24,0,0,0"
-                       Text="{loc:Localize Key=Ft4.AutoLowerRfPower.Note}" />
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,2,8,4">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="ft4-heading" Text="{loc:Localize Key=Ft4.Settings.Group.Contacts}" />
 
-            <Separator Classes="ft4-rule" />
-            <TextBlock Classes="ft4-section"
-                       Text="{loc:Localize Key=Ft4.Settings.Group.Doppler}" />
-            <TextBlock Classes="ft4-note"
-                       Text="{loc:Localize Key=Ft4.Settings.Group.DopplerNote}" />
-            <CheckBox Content="{loc:Localize Key=Ft4.AudioDopplerTx}"
-                      IsChecked="{Binding AudioDopplerTx}" />
-            <CheckBox Content="{loc:Localize Key=Ft4.AudioDopplerRx}"
-                      IsChecked="{Binding AudioDopplerRx}" />
-            <CheckBox Content="{loc:Localize Key=Ft4.ParallelTxEchoDecode}"
-                      IsChecked="{Binding ParallelTxEchoDecode}" />
-            <TextBlock Classes="ft4-note"
-                       Margin="24,0,0,0"
-                       Text="{loc:Localize Key=Ft4.ParallelTxEchoDecode.Note}" />
-            <CheckBox Content="{loc:Localize Key=Ft4.ShowDtWsjtxConvention}"
-                      IsChecked="{Binding ShowDtWsjtxConvention}" />
-            <TextBlock Classes="ft4-note"
-                       Margin="24,0,0,0"
-                       Text="{loc:Localize Key=Ft4.ShowDtWsjtxConvention.Note}" />
+            <!-- CQ Modifier & Identity Card -->
+            <Border Classes="settings-card">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="10">
+                  <TextBlock Grid.Column="0"
+                             Text="{loc:Localize Key=Ft4.CqModifier}"
+                             FontSize="12"
+                             VerticalAlignment="Center" />
+                  <ComboBox Grid.Column="1"
+                            ItemsSource="{Binding CqModifierOptions}"
+                            SelectedItem="{Binding SelectedCqModifier, Mode=TwoWay}"
+                            AutomationProperties.Name="{loc:Localize Key=Ft4.CqModifier}"
+                            MinWidth="130" />
+                  <TextBox Grid.Column="2"
+                           IsVisible="{Binding IsCustomCqModifier}"
+                           Text="{Binding CustomCqModifier, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                           Watermark="{loc:Localize Key=Ft4.CqModifier.CustomPlaceholder}"
+                           AutomationProperties.Name="{loc:Localize Key=Ft4.CqModifier.Custom}"
+                           FontFamily="Consolas,Courier New,monospace"
+                           MaxLength="8"
+                           Width="90" />
+                  <Border Grid.Column="3" Classes="settings-inset" HorizontalAlignment="Right">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <TextBlock Text="{loc:Localize Key=Ft4.CqModifier.Preview}"
+                                 Classes="ft4-note"
+                                 VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding NextCqPreview}"
+                                 FontFamily="Consolas,Courier New,monospace"
+                                 FontWeight="SemiBold"
+                                 FontSize="12"
+                                 VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Border>
+                </Grid>
+                <TextBlock Classes="ft4-note"
+                           Text="{Binding CqModifierNote}"
+                           IsVisible="{Binding HasCqModifierNote}" />
+                <TextBlock Classes="ft4-note"
+                           Text="{loc:Localize Key=Ft4.CqModifier.Note}" />
 
-            <Separator Classes="ft4-rule" />
-            <TextBlock Classes="ft4-section"
-                       Text="{loc:Localize Key=Ft4.Settings.Group.DecoderTesting}" />
-            <CheckBox Content="{loc:Localize Key=Ft4.SaveSlotAudio}"
-                      IsChecked="{Binding SaveSlotAudio}" />
-            <TextBlock Classes="ft4-note"
-                       Margin="24,0,0,0"
-                       Text="{loc:Localize Key=Ft4.SaveSlotAudio.Note}" />
-            <Button Margin="24,0,0,0"
-                    Content="{loc:Localize Key=Ft4.SaveSlotAudio.OpenFolder}"
-                    Command="{Binding OpenSlotRecordingFolderCommand}" />
-          </StackPanel>
-        </ScrollViewer>
-      </TabItem>
+                <CheckBox Content="{loc:Localize Key=Ft4.AutoReply}"
+                          IsChecked="{Binding AutoReply, Mode=TwoWay}" />
+                <TextBlock Classes="ft4-note"
+                           Margin="24,0,0,0"
+                           Text="{loc:Localize Key=Ft4.AutoReply.Note}" />
 
-      <TabItem Header="{loc:Localize Key=Ft4.Settings.Group.Reporting}">
-        <ScrollViewer Margin="8,10,4,4" VerticalScrollBarVisibility="Auto">
-          <StackPanel Spacing="8">
-            <CheckBox Content="{loc:Localize Key=Ft4.PskReporter}"
-                      IsChecked="{Binding PskReporterEnabled}" />
-            <TextBlock Classes="ft4-note"
-                       Margin="24,0,0,0"
-                       Text="{loc:Localize Key=Ft4.PskReporter.Note}" />
-            <CheckBox Content="{loc:Localize Key=Ft4.OscarWatchSpots}"
-                      IsChecked="{Binding OscarWatchSpotsEnabled}"
-                      IsEnabled="{Binding OscarWatchSpotsTokenAvailable}" />
-            <TextBlock Classes="ft4-note"
-                       Margin="24,0,0,0"
-                       Text="{loc:Localize Key=Ft4.OscarWatchSpots.Note}" />
-          </StackPanel>
-        </ScrollViewer>
-      </TabItem>
+                <CheckBox Content="{loc:Localize Key=Ft4.UseActiveLogbookStationIdentity}"
+                          IsChecked="{Binding UseActiveLogbookStationIdentity, Mode=TwoWay}" />
+                <TextBlock Classes="ft4-note"
+                           Margin="24,0,0,0"
+                           Text="{loc:Localize Key=Ft4.UseActiveLogbookStationIdentity.Note}" />
 
-      <TabItem Header="{loc:Localize Key=Ft4.Settings.AppearanceSection}">
-        <ScrollViewer Margin="8,10,4,4" VerticalScrollBarVisibility="Auto">
-          <StackPanel Spacing="8">
-            <TextBlock Classes="ft4-section"
-                       Text="{loc:Localize Key=Ft4.Settings.Group.Waterfall}" />
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-              <TextBlock Grid.Column="0"
-                         Text="{loc:Localize Key=Ft4.WaterfallRange}"
-                         VerticalAlignment="Center" />
-              <DockPanel Grid.Column="1">
-                <TextBlock DockPanel.Dock="Right"
-                           Text="{Binding WaterfallRangeDb, StringFormat={}{0:0} dB}"
-                           VerticalAlignment="Center"
-                           MinWidth="52"
-                           Margin="8,0,0,0" />
-                <Slider Minimum="{x:Static ft4core:Ft4Settings.MinWaterfallRangeDb}"
-                        Maximum="{x:Static ft4core:Ft4Settings.MaxWaterfallRangeDb}"
-                        TickFrequency="1"
-                        IsSnapToTickEnabled="True"
-                        Value="{Binding WaterfallRangeDb, Mode=TwoWay}" />
-              </DockPanel>
-            </Grid>
-            <TextBlock Classes="ft4-note"
-                       Text="{loc:Localize Key=Ft4.WaterfallRange.Note}" />
-            <CheckBox Content="{loc:Localize Key=Ft4.WaterfallFlatten}"
-                      IsChecked="{Binding WaterfallFlatten}" />
-            <TextBlock Classes="ft4-note"
-                       Text="{loc:Localize Key=Ft4.WaterfallFlatten.Note}" />
-            <CheckBox Content="{loc:Localize Key=Ft4.WaterfallSlotLines}"
-                      IsChecked="{Binding WaterfallSlotLines}" />
-            <TextBlock Classes="ft4-note"
-                       Text="{loc:Localize Key=Ft4.WaterfallSlotLines.Note}" />
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-              <TextBlock Grid.Column="0"
-                         Text="{loc:Localize Key=Ft4.WaterfallSpeed}"
-                         VerticalAlignment="Center" />
-              <ComboBox Grid.Column="1"
-                        ItemsSource="{Binding WaterfallSpeedOptions}"
-                        SelectedItem="{Binding SelectedWaterfallSpeed}"
-                        HorizontalAlignment="Stretch"
-                        MinWidth="220" />
-            </Grid>
-            <TextBlock Classes="ft4-note"
-                       Text="{loc:Localize Key=Ft4.WaterfallSpeed.Note}" />
-
-            <Separator Classes="ft4-rule" />
-            <TextBlock Classes="ft4-section"
-                       Text="{loc:Localize Key=Ft4.Settings.Group.DecodeList}" />
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-              <TextBlock Grid.Column="0"
-                         Text="{loc:Localize Key=Ft4.DecodeLayout}"
-                         VerticalAlignment="Center" />
-              <ComboBox Grid.Column="1"
-                        ItemsSource="{Binding DecodeLayoutOptions}"
-                        SelectedItem="{Binding SelectedDecodeLayout}"
-                        HorizontalAlignment="Stretch"
-                        MinWidth="220" />
-            </Grid>
-            <TextBlock Classes="ft4-note"
-                       Text="{loc:Localize Key=Ft4.DecodeLayout.Note}" />
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-              <TextBlock Grid.Column="0"
-                         Text="{loc:Localize Key=Ft4.DecodeFontSize}"
-                         VerticalAlignment="Center" />
-              <NumericUpDown Grid.Column="1"
-                             Value="{Binding DecodeFontSize, Mode=TwoWay}"
-                             Minimum="10"
-                             Maximum="28"
-                             Increment="1"
-                             FormatString="0"
-                             HorizontalAlignment="Left"
-                             Width="120" />
-            </Grid>
-            <TextBlock Classes="ft4-note"
-                       Text="{loc:Localize Key=Ft4.DecodeFontSize.Note}" />
-            <CheckBox Content="{loc:Localize Key=Ft4.ShowSlotDividers}"
-                      IsChecked="{Binding ShowSlotDividers}" />
-            <TextBlock Classes="ft4-note"
-                       Margin="24,0,0,0"
-                       Text="{loc:Localize Key=Ft4.ShowSlotDividers.Note}" />
-            <CheckBox Content="{loc:Localize Key=Ft4.NewestDecodesAtBottom}"
-                      IsChecked="{Binding NewestDecodesAtBottom}" />
-            <TextBlock Classes="ft4-note"
-                       Margin="24,0,0,0"
-                       Text="{loc:Localize Key=Ft4.NewestDecodesAtBottom.Note}" />
-            <CheckBox Content="{loc:Localize Key=Logbook.Settings.Worked.ActiveLogbookOnly}"
-                      IsChecked="{Binding WorkedLookupActiveLogbookOnly}" />
-            <TextBlock Classes="ft4-note"
-                       Margin="24,0,0,0"
-                       Text="{loc:Localize Key=Ft4.Decode.WorkedActiveLogbook.Note}" />
-            <TextBlock Classes="ft4-note"
-                       Text="{loc:Localize Key=Ft4.Decode.ColourNote}" />
-            <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
-              <TextBlock Grid.Row="0" Grid.Column="1"
-                         Classes="ft4-note"
-                         Text="{loc:Localize Key=Ft4.Decode.Background}" />
-              <TextBlock Grid.Row="0" Grid.Column="2"
-                         Classes="ft4-note"
-                         Text="{loc:Localize Key=Ft4.Decode.Text}" />
-              <TextBlock Grid.Row="1" Grid.Column="0"
-                         Text="{loc:Localize Key=Ft4.Decode.CallingMe}"
-                         VerticalAlignment="Center" />
-              <ColorPicker Grid.Row="1" Grid.Column="1"
-                           HorizontalAlignment="Left"
-                           IsAlphaEnabled="True"
-                           Color="{Binding CallingMeColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4HexColorConverter.Instance}}" />
-              <ColorPicker Grid.Row="1" Grid.Column="2"
-                           HorizontalAlignment="Left"
-                           IsAlphaEnabled="False"
-                           Color="{Binding CallingMeTextColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4TextColorConverter.Instance}}" />
-              <TextBlock Grid.Row="2" Grid.Column="0"
-                         Text="{loc:Localize Key=Ft4.Decode.Replying}"
-                         VerticalAlignment="Center" />
-              <ColorPicker Grid.Row="2" Grid.Column="1"
-                           HorizontalAlignment="Left"
-                           IsAlphaEnabled="True"
-                           Color="{Binding ReplyingColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4HexColorConverter.Instance}}" />
-              <ColorPicker Grid.Row="2" Grid.Column="2"
-                           HorizontalAlignment="Left"
-                           IsAlphaEnabled="False"
-                           Color="{Binding ReplyingTextColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4TextColorConverter.Instance}}" />
-              <TextBlock Grid.Row="3" Grid.Column="0"
-                         Text="{loc:Localize Key=Ft4.Decode.Cq}"
-                         VerticalAlignment="Center" />
-              <ColorPicker Grid.Row="3" Grid.Column="1"
-                           HorizontalAlignment="Left"
-                           IsAlphaEnabled="True"
-                           Color="{Binding CqColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4HexColorConverter.Instance}}" />
-              <ColorPicker Grid.Row="3" Grid.Column="2"
-                           HorizontalAlignment="Left"
-                           IsAlphaEnabled="False"
-                           Color="{Binding CqTextColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4TextColorConverter.Instance}}" />
-              <TextBlock Grid.Row="4" Grid.Column="0"
-                         Text="{loc:Localize Key=Ft4.Decode.NewCall}"
-                         VerticalAlignment="Center" />
-              <ColorPicker Grid.Row="4" Grid.Column="1"
-                           HorizontalAlignment="Left"
-                           IsAlphaEnabled="True"
-                           Color="{Binding NewCallColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4HexColorConverter.Instance}}" />
-              <ColorPicker Grid.Row="4" Grid.Column="2"
-                           HorizontalAlignment="Left"
-                           IsAlphaEnabled="False"
-                           Color="{Binding NewCallTextColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4TextColorConverter.Instance}}" />
-              <TextBlock Grid.Row="5" Grid.Column="0"
-                         Text="{loc:Localize Key=Ft4.Decode.NewGrid}"
-                         VerticalAlignment="Center" />
-              <ColorPicker Grid.Row="5" Grid.Column="1"
-                           HorizontalAlignment="Left"
-                           IsAlphaEnabled="True"
-                           Color="{Binding NewGridColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4HexColorConverter.Instance}}" />
-              <ColorPicker Grid.Row="5" Grid.Column="2"
-                           HorizontalAlignment="Left"
-                           IsAlphaEnabled="False"
-                           Color="{Binding NewGridTextColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4TextColorConverter.Instance}}" />
-              <TextBlock Grid.Row="6" Grid.Column="0"
-                         Text="{loc:Localize Key=Ft4.Decodes.Tx}"
-                         VerticalAlignment="Center" />
-              <ColorPicker Grid.Row="6" Grid.Column="2"
-                           HorizontalAlignment="Left"
-                           IsAlphaEnabled="False"
-                           Color="{Binding TxTextColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4HexColorConverter.Instance}}" />
-            </Grid>
-          </StackPanel>
-        </ScrollViewer>
-      </TabItem>
-
-      <TabItem Header="{loc:Localize Key=Ft4.Settings.EchoSection}">
-        <ScrollViewer Margin="8,10,4,4" VerticalScrollBarVisibility="Auto">
-          <StackPanel Spacing="8">
-            <TextBlock Classes="ft4-note"
-                       Text="{loc:Localize Key=Ft4.EchoCalibration.Note}" />
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" RowSpacing="8"
-                  RowDefinitions="Auto,Auto,Auto">
-              <TextBlock Grid.Row="0" Grid.Column="0"
-                         Text="{loc:Localize Key=Ft4.EchoCalibration.Satellite}"
-                         VerticalAlignment="Center" />
-              <ComboBox Grid.Row="0" Grid.Column="1"
-                        ItemsSource="{Binding EchoCalibrationEntries}"
-                        SelectedItem="{Binding SelectedEchoCalibrationEntry}"
-                        HorizontalAlignment="Stretch"
-                        MinWidth="260"
-                        IsEnabled="{Binding HasEchoCalibrationSatellite}">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate>
-                    <TextBlock Text="{Binding Label}" />
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
-              <TextBlock Grid.Row="1" Grid.Column="0"
-                         Text="{loc:Localize Key=Ft4.EchoCalibration.TrimHz}"
-                         VerticalAlignment="Center" />
-              <NumericUpDown Grid.Row="1" Grid.Column="1"
-                             Value="{Binding EchoCalibrationHz, Mode=TwoWay}"
-                             Minimum="-20000"
-                             Maximum="20000"
-                             Increment="10"
-                             FormatString="0"
-                             HorizontalAlignment="Left"
-                             Width="140"
-                             IsEnabled="{Binding HasEchoCalibrationSatellite}" />
-              <StackPanel Grid.Row="2" Grid.Column="1"
-                          Orientation="Horizontal"
-                          Spacing="8">
-                <Button Content="{loc:Localize Key=Ft4.EchoCalibration.Clear}"
-                        Command="{Binding ClearEchoCalibrationCommand}"
-                        MinWidth="100" />
-                <Button Content="{loc:Localize Key=Ft4.EchoCalibration.ClearAll}"
-                        Command="{Binding ClearAllEchoCalibrationsCommand}"
-                        MinWidth="100" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                  <CheckBox Grid.Column="0"
+                            Content="{loc:Localize Key=Ft4.CallAlertSound}"
+                            IsChecked="{Binding CallAlertSoundEnabled, Mode=TwoWay}"
+                            VerticalAlignment="Center" />
+                  <Button Grid.Column="1"
+                          Content="{loc:Localize Key=Ft4.CallAlertSound.Test}"
+                          Command="{Binding TestCallAlertSoundCommand}"
+                          HorizontalContentAlignment="Center"
+                          VerticalContentAlignment="Center"
+                          MinWidth="120" />
+                </Grid>
+                <TextBlock Classes="ft4-note"
+                           Margin="24,0,0,0"
+                           Text="{loc:Localize Key=Ft4.CallAlertSound.Note}" />
               </StackPanel>
-            </Grid>
-            <TextBlock Classes="ft4-note"
-                       Text="{loc:Localize Key=Ft4.EchoCalibration.NoSatellite}"
-                       IsVisible="{Binding !HasEchoCalibrationSatellite}" />
+            </Border>
+
+            <!-- Blocked Callsigns Card -->
+            <Border Classes="settings-card">
+              <StackPanel Spacing="8">
+                <TextBlock Classes="ft4-section"
+                           Text="{loc:Localize Key=Ft4.BlockedCallsigns}" />
+                <TextBlock Classes="ft4-note"
+                           Text="{loc:Localize Key=Ft4.BlockedCallsigns.Note}" />
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                  <TextBox Grid.Column="0"
+                           Text="{Binding BlockedCallsignDraft, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                           Watermark="{loc:Localize Key=Ft4.BlockedCallsigns.Placeholder}"
+                           AutomationProperties.Name="{loc:Localize Key=Ft4.BlockedCallsigns}"
+                           KeyDown="OnBlockedCallsignKeyDown" />
+                  <Button Grid.Column="1"
+                          Content="{loc:Localize Key=Common.Add}"
+                          Command="{Binding AddBlockedCallsignCommand}"
+                          HorizontalContentAlignment="Center"
+                          VerticalContentAlignment="Center"
+                          MinWidth="76" />
+                  <Button Grid.Column="2"
+                          Content="{loc:Localize Key=Ft4.BlockedCallsigns.Remove}"
+                          Command="{Binding RemoveBlockedCallsignCommand}"
+                          HorizontalContentAlignment="Center"
+                          VerticalContentAlignment="Center"
+                          MinWidth="84" />
+                </Grid>
+                <ListBox ItemsSource="{Binding BlockedCallsigns}"
+                         SelectedItem="{Binding SelectedBlockedCallsign, Mode=TwoWay}"
+                         Height="104"
+                         FontSize="12"
+                         FontFamily="Consolas,Courier New,monospace"
+                         AutomationProperties.Name="{loc:Localize Key=Ft4.BlockedCallsigns}" />
+              </StackPanel>
+            </Border>
+
+            <!-- Transmit Safety & Decoder Options Card -->
+            <Border Classes="settings-card">
+              <StackPanel Spacing="10">
+                <CheckBox Content="{loc:Localize Key=Ft4.ApEnabled}"
+                          IsChecked="{Binding ApEnabled}" />
+                <TextBlock Classes="ft4-note"
+                           Margin="24,0,0,0"
+                           Text="{loc:Localize Key=Ft4.ApEnabled.Note}" />
+
+                <CheckBox Content="{loc:Localize Key=Ft4.HoldTxFrequency}"
+                          IsChecked="{Binding HoldTxFrequency}" />
+                <TextBlock Classes="ft4-note"
+                           Margin="24,0,0,0"
+                           Text="{loc:Localize Key=Ft4.HoldTxFrequency.Note}" />
+
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                  <TextBlock Grid.Column="0"
+                             Text="{loc:Localize Key=Ft4.TxWatchdogMinutes}"
+                             FontSize="12"
+                             VerticalAlignment="Center" />
+                  <NumericUpDown Grid.Column="1"
+                                 Value="{Binding TxWatchdogMinutes, Mode=TwoWay}"
+                                 Minimum="0"
+                                 Maximum="30"
+                                 Increment="1"
+                                 FormatString="0"
+                                 HorizontalAlignment="Left"
+                                 Width="120" />
+                </Grid>
+                <TextBlock Classes="ft4-note"
+                           Text="{loc:Localize Key=Ft4.TxWatchdogMinutes.Note}" />
+
+                <CheckBox Content="{loc:Localize Key=Ft4.AutoLowerRfPower}"
+                          IsChecked="{Binding AutoLowerRfPower}" />
+                <TextBlock Classes="ft4-note"
+                           Margin="24,0,0,0"
+                           Text="{loc:Localize Key=Ft4.AutoLowerRfPower.Note}" />
+              </StackPanel>
+            </Border>
+
+            <!-- Decoder Testing Card -->
+            <Border Classes="settings-card">
+              <StackPanel Spacing="8">
+                <TextBlock Classes="ft4-section"
+                           Text="{loc:Localize Key=Ft4.Settings.Group.DecoderTesting}" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                  <CheckBox Grid.Column="0"
+                            Content="{loc:Localize Key=Ft4.SaveSlotAudio}"
+                            IsChecked="{Binding SaveSlotAudio}"
+                            VerticalAlignment="Center" />
+                  <Button Grid.Column="1"
+                          Content="{loc:Localize Key=Ft4.SaveSlotAudio.OpenFolder}"
+                          Command="{Binding OpenSlotRecordingFolderCommand}"
+                          HorizontalContentAlignment="Center"
+                          VerticalContentAlignment="Center" />
+                </Grid>
+                <TextBlock Classes="ft4-note"
+                           Margin="24,0,0,0"
+                           Text="{loc:Localize Key=Ft4.SaveSlotAudio.Note}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- 4. Doppler & Echo (Combined RF Tab) -->
+      <TabItem Header="{loc:Localize Key=Ft4.Settings.DopplerEchoTab}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,2,8,4">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="ft4-heading" Text="{loc:Localize Key=Ft4.Settings.DopplerEchoTab}" />
+
+            <Border Classes="settings-card">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="ft4-section"
+                           Text="{loc:Localize Key=Ft4.Settings.Group.Doppler}" />
+                <TextBlock Classes="ft4-note"
+                           Text="{loc:Localize Key=Ft4.Settings.Group.DopplerNote}" />
+                <CheckBox Content="{loc:Localize Key=Ft4.AudioDopplerTx}"
+                          IsChecked="{Binding AudioDopplerTx}" />
+                <CheckBox Content="{loc:Localize Key=Ft4.AudioDopplerRx}"
+                          IsChecked="{Binding AudioDopplerRx}" />
+                <CheckBox Content="{loc:Localize Key=Ft4.ParallelTxEchoDecode}"
+                          IsChecked="{Binding ParallelTxEchoDecode}" />
+                <TextBlock Classes="ft4-note"
+                           Margin="24,0,0,0"
+                           Text="{loc:Localize Key=Ft4.ParallelTxEchoDecode.Note}" />
+                <CheckBox Content="{loc:Localize Key=Ft4.ShowDtWsjtxConvention}"
+                          IsChecked="{Binding ShowDtWsjtxConvention}" />
+                <TextBlock Classes="ft4-note"
+                           Margin="24,0,0,0"
+                           Text="{loc:Localize Key=Ft4.ShowDtWsjtxConvention.Note}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="settings-card">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="ft4-section"
+                           Text="{loc:Localize Key=Ft4.Settings.EchoSection}" />
+                <TextBlock Classes="ft4-note"
+                           Text="{loc:Localize Key=Ft4.EchoCalibration.Note}" />
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" RowSpacing="10"
+                      RowDefinitions="Auto,Auto,Auto">
+                  <TextBlock Grid.Row="0" Grid.Column="0"
+                             Text="{loc:Localize Key=Ft4.EchoCalibration.Satellite}"
+                             FontSize="12"
+                             VerticalAlignment="Center" />
+                  <ComboBox Grid.Row="0" Grid.Column="1"
+                            ItemsSource="{Binding EchoCalibrationEntries}"
+                            SelectedItem="{Binding SelectedEchoCalibrationEntry}"
+                            HorizontalAlignment="Stretch"
+                            IsEnabled="{Binding HasEchoCalibrationSatellite}">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{Binding Label}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <TextBlock Grid.Row="1" Grid.Column="0"
+                             Text="{loc:Localize Key=Ft4.EchoCalibration.TrimHz}"
+                             FontSize="12"
+                             VerticalAlignment="Center" />
+                  <NumericUpDown Grid.Row="1" Grid.Column="1"
+                                 Value="{Binding EchoCalibrationHz, Mode=TwoWay}"
+                                 Minimum="-20000"
+                                 Maximum="20000"
+                                 Increment="10"
+                                 FormatString="0"
+                                 HorizontalAlignment="Left"
+                                 Width="140"
+                                 IsEnabled="{Binding HasEchoCalibrationSatellite}" />
+                  <StackPanel Grid.Row="2" Grid.Column="1"
+                              Orientation="Horizontal"
+                              Spacing="8">
+                    <Button Content="{loc:Localize Key=Ft4.EchoCalibration.Clear}"
+                            Command="{Binding ClearEchoCalibrationCommand}"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            MinWidth="100" />
+                    <Button Content="{loc:Localize Key=Ft4.EchoCalibration.ClearAll}"
+                            Command="{Binding ClearAllEchoCalibrationsCommand}"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            MinWidth="100" />
+                  </StackPanel>
+                </Grid>
+                <TextBlock Classes="ft4-note"
+                           Text="{loc:Localize Key=Ft4.EchoCalibration.NoSatellite}"
+                           IsVisible="{Binding !HasEchoCalibrationSatellite}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- 5. Reporting -->
+      <TabItem Header="{loc:Localize Key=Ft4.Settings.Group.Reporting}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,2,8,4">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="ft4-heading" Text="{loc:Localize Key=Ft4.Settings.Group.Reporting}" />
+
+            <Border Classes="settings-card">
+              <StackPanel Spacing="10">
+                <CheckBox Content="{loc:Localize Key=Ft4.PskReporter}"
+                          IsChecked="{Binding PskReporterEnabled}" />
+                <TextBlock Classes="ft4-note"
+                           Margin="24,0,0,0"
+                           Text="{loc:Localize Key=Ft4.PskReporter.Note}" />
+                <CheckBox Content="{loc:Localize Key=Ft4.OscarWatchSpots}"
+                          IsChecked="{Binding OscarWatchSpotsEnabled}"
+                          IsEnabled="{Binding OscarWatchSpotsTokenAvailable}" />
+                <TextBlock Classes="ft4-note"
+                           Margin="24,0,0,0"
+                           Text="{loc:Localize Key=Ft4.OscarWatchSpots.Note}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- 6. Appearance -->
+      <TabItem Header="{loc:Localize Key=Ft4.Settings.AppearanceSection}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,2,8,4">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="ft4-heading" Text="{loc:Localize Key=Ft4.Settings.AppearanceSection}" />
+
+            <!-- Waterfall Card -->
+            <Border Classes="settings-card">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="ft4-section"
+                           Text="{loc:Localize Key=Ft4.Settings.Group.Waterfall}" />
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                  <TextBlock Grid.Column="0"
+                             Text="{loc:Localize Key=Ft4.WaterfallRange}"
+                             FontSize="12"
+                             VerticalAlignment="Center" />
+                  <DockPanel Grid.Column="1">
+                    <TextBlock DockPanel.Dock="Right"
+                               Text="{Binding WaterfallRangeDb, StringFormat={}{0:0} dB}"
+                               FontFamily="Consolas,Courier New,monospace"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center"
+                               MinWidth="52"
+                               TextAlignment="Right"
+                               Margin="8,0,0,0" />
+                    <Slider Minimum="{x:Static ft4core:Ft4Settings.MinWaterfallRangeDb}"
+                            Maximum="{x:Static ft4core:Ft4Settings.MaxWaterfallRangeDb}"
+                            TickFrequency="1"
+                            IsSnapToTickEnabled="True"
+                            Value="{Binding WaterfallRangeDb, Mode=TwoWay}" />
+                  </DockPanel>
+                </Grid>
+                <TextBlock Classes="ft4-note"
+                           Text="{loc:Localize Key=Ft4.WaterfallRange.Note}" />
+
+                <CheckBox Content="{loc:Localize Key=Ft4.WaterfallFlatten}"
+                          IsChecked="{Binding WaterfallFlatten}" />
+                <TextBlock Classes="ft4-note"
+                           Margin="24,0,0,0"
+                           Text="{loc:Localize Key=Ft4.WaterfallFlatten.Note}" />
+
+                <CheckBox Content="{loc:Localize Key=Ft4.WaterfallSlotLines}"
+                          IsChecked="{Binding WaterfallSlotLines}" />
+                <TextBlock Classes="ft4-note"
+                           Margin="24,0,0,0"
+                           Text="{loc:Localize Key=Ft4.WaterfallSlotLines.Note}" />
+
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                  <TextBlock Grid.Column="0"
+                             Text="{loc:Localize Key=Ft4.WaterfallSpeed}"
+                             FontSize="12"
+                             VerticalAlignment="Center" />
+                  <ComboBox Grid.Column="1"
+                            ItemsSource="{Binding WaterfallSpeedOptions}"
+                            SelectedItem="{Binding SelectedWaterfallSpeed}"
+                            HorizontalAlignment="Stretch" />
+                </Grid>
+                <TextBlock Classes="ft4-note"
+                           Text="{loc:Localize Key=Ft4.WaterfallSpeed.Note}" />
+              </StackPanel>
+            </Border>
+
+            <!-- Decode List Card -->
+            <Border Classes="settings-card">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="ft4-section"
+                           Text="{loc:Localize Key=Ft4.Settings.Group.DecodeList}" />
+                <Grid ColumnDefinitions="*,140" ColumnSpacing="10">
+                  <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Text="{loc:Localize Key=Ft4.DecodeLayout}" FontSize="12" />
+                    <ComboBox ItemsSource="{Binding DecodeLayoutOptions}"
+                              SelectedItem="{Binding SelectedDecodeLayout}"
+                              HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Text="{loc:Localize Key=Ft4.DecodeFontSize}" FontSize="12" />
+                    <NumericUpDown Value="{Binding DecodeFontSize, Mode=TwoWay}"
+                                   Minimum="10"
+                                   Maximum="28"
+                                   Increment="1"
+                                   FormatString="0"
+                                   HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                </Grid>
+                <TextBlock Classes="ft4-note"
+                           Text="{loc:Localize Key=Ft4.DecodeLayout.Note}" />
+
+                <CheckBox Content="{loc:Localize Key=Ft4.ShowSlotDividers}"
+                          IsChecked="{Binding ShowSlotDividers}" />
+                <TextBlock Classes="ft4-note"
+                           Margin="24,0,0,0"
+                           Text="{loc:Localize Key=Ft4.ShowSlotDividers.Note}" />
+
+                <CheckBox Content="{loc:Localize Key=Ft4.NewestDecodesAtBottom}"
+                          IsChecked="{Binding NewestDecodesAtBottom}" />
+                <TextBlock Classes="ft4-note"
+                           Margin="24,0,0,0"
+                           Text="{loc:Localize Key=Ft4.NewestDecodesAtBottom.Note}" />
+
+                <CheckBox Content="{loc:Localize Key=Logbook.Settings.Worked.ActiveLogbookOnly}"
+                          IsChecked="{Binding WorkedLookupActiveLogbookOnly}" />
+                <TextBlock Classes="ft4-note"
+                           Margin="24,0,0,0"
+                           Text="{loc:Localize Key=Ft4.Decode.WorkedActiveLogbook.Note}" />
+              </StackPanel>
+            </Border>
+
+            <!-- Decode Colours Card -->
+            <Border Classes="settings-card">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="ft4-note"
+                           Text="{loc:Localize Key=Ft4.Decode.ColourNote}" />
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="14"
+                      RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+                  <TextBlock Grid.Row="0" Grid.Column="1"
+                             Classes="ft4-note"
+                             Text="{loc:Localize Key=Ft4.Decode.Background}" />
+                  <TextBlock Grid.Row="0" Grid.Column="2"
+                             Classes="ft4-note"
+                             Text="{loc:Localize Key=Ft4.Decode.Text}" />
+                  <TextBlock Grid.Row="1" Grid.Column="0"
+                             Text="{loc:Localize Key=Ft4.Decode.CallingMe}"
+                             FontSize="12"
+                             VerticalAlignment="Center" />
+                  <ColorPicker Grid.Row="1" Grid.Column="1"
+                               HorizontalAlignment="Left"
+                               IsAlphaEnabled="True"
+                               Color="{Binding CallingMeColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4HexColorConverter.Instance}}" />
+                  <ColorPicker Grid.Row="1" Grid.Column="2"
+                               HorizontalAlignment="Left"
+                               IsAlphaEnabled="False"
+                               Color="{Binding CallingMeTextColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4TextColorConverter.Instance}}" />
+                  <TextBlock Grid.Row="2" Grid.Column="0"
+                             Text="{loc:Localize Key=Ft4.Decode.Replying}"
+                             FontSize="12"
+                             VerticalAlignment="Center" />
+                  <ColorPicker Grid.Row="2" Grid.Column="1"
+                               HorizontalAlignment="Left"
+                               IsAlphaEnabled="True"
+                               Color="{Binding ReplyingColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4HexColorConverter.Instance}}" />
+                  <ColorPicker Grid.Row="2" Grid.Column="2"
+                               HorizontalAlignment="Left"
+                               IsAlphaEnabled="False"
+                               Color="{Binding ReplyingTextColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4TextColorConverter.Instance}}" />
+                  <TextBlock Grid.Row="3" Grid.Column="0"
+                             Text="{loc:Localize Key=Ft4.Decode.Cq}"
+                             FontSize="12"
+                             VerticalAlignment="Center" />
+                  <ColorPicker Grid.Row="3" Grid.Column="1"
+                               HorizontalAlignment="Left"
+                               IsAlphaEnabled="True"
+                               Color="{Binding CqColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4HexColorConverter.Instance}}" />
+                  <ColorPicker Grid.Row="3" Grid.Column="2"
+                               HorizontalAlignment="Left"
+                               IsAlphaEnabled="False"
+                               Color="{Binding CqTextColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4TextColorConverter.Instance}}" />
+                  <TextBlock Grid.Row="4" Grid.Column="0"
+                             Text="{loc:Localize Key=Ft4.Decode.NewCall}"
+                             FontSize="12"
+                             VerticalAlignment="Center" />
+                  <ColorPicker Grid.Row="4" Grid.Column="1"
+                               HorizontalAlignment="Left"
+                               IsAlphaEnabled="True"
+                               Color="{Binding NewCallColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4HexColorConverter.Instance}}" />
+                  <ColorPicker Grid.Row="4" Grid.Column="2"
+                               HorizontalAlignment="Left"
+                               IsAlphaEnabled="False"
+                               Color="{Binding NewCallTextColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4TextColorConverter.Instance}}" />
+                  <TextBlock Grid.Row="5" Grid.Column="0"
+                             Text="{loc:Localize Key=Ft4.Decode.NewGrid}"
+                             FontSize="12"
+                             VerticalAlignment="Center" />
+                  <ColorPicker Grid.Row="5" Grid.Column="1"
+                               HorizontalAlignment="Left"
+                               IsAlphaEnabled="True"
+                               Color="{Binding NewGridColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4HexColorConverter.Instance}}" />
+                  <ColorPicker Grid.Row="5" Grid.Column="2"
+                               HorizontalAlignment="Left"
+                               IsAlphaEnabled="False"
+                               Color="{Binding NewGridTextColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4TextColorConverter.Instance}}" />
+                  <TextBlock Grid.Row="6" Grid.Column="0"
+                             Text="{loc:Localize Key=Ft4.Decodes.Tx}"
+                             FontSize="12"
+                             VerticalAlignment="Center" />
+                  <ColorPicker Grid.Row="6" Grid.Column="2"
+                               HorizontalAlignment="Left"
+                               IsAlphaEnabled="False"
+                               Color="{Binding TxTextColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4HexColorConverter.Instance}}" />
+                </Grid>
+              </StackPanel>
+            </Border>
           </StackPanel>
         </ScrollViewer>
       </TabItem>

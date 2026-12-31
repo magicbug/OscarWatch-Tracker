@@ -2,52 +2,113 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:OscarWatch.ViewModels"
         xmlns:loc="using:OscarWatch.Localization"
+        xmlns:ctrl="using:OscarWatch.Controls"
         x:Class="OscarWatch.Views.Ft4StationSetupWindow"
         x:DataType="vm:Ft4StationSetupViewModel"
         Title="{loc:Localize Key=Window.Ft4Station.Title}"
-        Width="460"
+        Width="500"
         SizeToContent="Height"
-        MinWidth="400"
+        MinWidth="440"
         CanResize="False"
         WindowStartupLocation="CenterOwner">
+  <Window.Styles>
+    <Style Selector="TextBox.grid-entry.grid-valid">
+      <Setter Property="BorderBrush" Value="{DynamicResource GpsOkBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="TextBox.grid-entry.grid-invalid">
+      <Setter Property="BorderBrush" Value="{DynamicResource PassRecordingBadgeBackgroundBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="TextBlock.grid-status.grid-valid">
+      <Setter Property="Foreground" Value="{DynamicResource GpsOkBrush}" />
+    </Style>
+    <Style Selector="TextBlock.grid-status.grid-invalid">
+      <Setter Property="Foreground" Value="{DynamicResource PassRecordingBadgeBackgroundBrush}" />
+    </Style>
+  </Window.Styles>
+
   <DockPanel Margin="16">
-    <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,16,0,0">
+    <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,14,0,0">
       <TextBlock Text="{Binding ErrorText}"
+                 FontSize="12"
                  TextWrapping="Wrap"
-                 Foreground="#FFC07070"
+                 Foreground="{DynamicResource PassRecordingBadgeBackgroundBrush}"
                  IsVisible="{Binding HasError}" />
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
         <Button Content="{loc:Localize Key=Common.Cancel}"
                 Classes="dialog-footer"
+                HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center"
                 Click="OnCancelClick"
                 IsCancel="True" />
         <Button Content="{loc:Localize Key=Common.Save}"
                 Classes="dialog-footer accent"
+                HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center"
                 Click="OnSaveClick"
                 IsDefault="True" />
       </StackPanel>
     </StackPanel>
 
-    <StackPanel Spacing="10">
+    <StackPanel Spacing="12">
       <TextBlock Text="{loc:Localize Key=Ft4.Station.Intro}"
+                 FontSize="12"
                  TextWrapping="Wrap"
-                 Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-      <StackPanel Spacing="4">
-        <TextBlock Text="{loc:Localize Key=Settings.Station.Callsign}" FontSize="12" />
-        <TextBox x:Name="CallsignBox"
-                 Text="{Binding Callsign, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                 MaxLength="20" />
-      </StackPanel>
-      <StackPanel Spacing="4">
-        <TextBlock Text="{loc:Localize Key=Settings.Station.GridSquare}" FontSize="12" />
-        <TextBox x:Name="LocatorBox"
-                 Text="{Binding Locator, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                 MaxLength="40" />
-        <TextBlock Text="{loc:Localize Key=Settings.Station.GridSquareNote}"
-                   FontSize="12"
-                   TextWrapping="Wrap"
-                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-      </StackPanel>
+                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+
+      <Border Background="{DynamicResource ThemeSubtlePanelBackgroundBrush}"
+              BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+              BorderThickness="1"
+              CornerRadius="6"
+              Padding="12">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+            <StackPanel Grid.Column="0" Spacing="4">
+              <TextBlock Text="{loc:Localize Key=Settings.Station.Callsign}"
+                         FontSize="12"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+              <TextBox x:Name="CallsignBox"
+                       ctrl:UppercaseTextInput.IsEnabled="True"
+                       FontFamily="Consolas,Courier New,monospace"
+                       FontWeight="SemiBold"
+                       Text="{Binding Callsign, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                       MaxLength="20" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Spacing="4">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0"
+                           Text="{loc:Localize Key=Settings.Station.GridSquare}"
+                           FontSize="12"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                <TextBlock Grid.Column="1"
+                           Classes="grid-status"
+                           Classes.grid-valid="{Binding GridValidationIsValid}"
+                           Classes.grid-invalid="{Binding GridValidationIsInvalid}"
+                           Text="{Binding GridValidationStatusText}"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           IsVisible="{Binding HasGridValidationStatus}" />
+              </Grid>
+              <TextBox x:Name="LocatorBox"
+                       Classes="grid-entry"
+                       Classes.grid-valid="{Binding GridValidationIsValid}"
+                       Classes.grid-invalid="{Binding GridValidationIsInvalid}"
+                       ctrl:UppercaseTextInput.IsEnabled="True"
+                       FontFamily="Consolas,Courier New,monospace"
+                       FontWeight="SemiBold"
+                       Text="{Binding Locator, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                       MaxLength="40" />
+            </StackPanel>
+          </Grid>
+
+          <TextBlock Text="{loc:Localize Key=Settings.Station.GridSquareNote}"
+                     FontSize="12"
+                     TextWrapping="Wrap"
+                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+        </StackPanel>
+      </Border>
     </StackPanel>
   </DockPanel>
 </Window>

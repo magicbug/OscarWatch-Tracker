@@ -22,12 +22,36 @@ public partial class Ft4StationSetupViewModel : ViewModelBase
         FocusCallsign = focusCallsign;
         Callsign = settings.Current.GroundStation.Callsign ?? "";
         Locator = settings.Current.GroundStation.GridSquare ?? "";
+        GridIsValid = MaidenheadLocator.GetLiveValidationState(Locator);
     }
 
     public bool FocusCallsign { get; }
 
     [ObservableProperty] private string _callsign = "";
     [ObservableProperty] private string _locator = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GridValidationIsValid))]
+    [NotifyPropertyChangedFor(nameof(GridValidationIsInvalid))]
+    [NotifyPropertyChangedFor(nameof(GridValidationStatusText))]
+    [NotifyPropertyChangedFor(nameof(HasGridValidationStatus))]
+    private bool? _gridIsValid;
+
+    public bool GridValidationIsValid => GridIsValid == true;
+
+    public bool GridValidationIsInvalid => GridIsValid == false;
+
+    public bool HasGridValidationStatus => GridIsValid.HasValue;
+
+    public string GridValidationStatusText => GridIsValid switch
+    {
+        true => _l.Get("Logbook.Grid.Valid"),
+        false => _l.Get("Logbook.Grid.Invalid"),
+        _ => ""
+    };
+
+    partial void OnLocatorChanged(string value) =>
+        GridIsValid = MaidenheadLocator.GetLiveValidationState(value);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]

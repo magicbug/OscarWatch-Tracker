@@ -10029,4 +10029,16 @@ Mais recente: {1} ({2})</value>
   <data name="Logbook.ImportAdif.Stat.Unparsed" xml:space="preserve">
     <value>Não lidos</value>
   </data>
+  <data name="Ft4.Waterfall.ResizeTip" xml:space="preserve">
+    <value>Arraste para redimensionar a altura da cachoeira</value>
+  </data>
+  <data name="Ft4.Decodes.ZoomOut" xml:space="preserve">
+    <value>Diminuir tamanho da fonte das decodificações</value>
+  </data>
+  <data name="Ft4.Decodes.ZoomIn" xml:space="preserve">
+    <value>Aumentar tamanho da fonte das decodificações</value>
+  </data>
+  <data name="Ft4.Settings.DopplerEchoTab" xml:space="preserve">
+    <value>Doppler e Eco</value>
+  </data>
 </root>

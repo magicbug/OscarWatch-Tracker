@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -456,7 +456,30 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private bool _oscarWatchSpotsEnabled;
     [ObservableProperty] private int _pttLeadMs = 200;
     [ObservableProperty] private int _pttTailMs = 100;
-    [ObservableProperty] private double _decodeFontSize = 12;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DecodeFontSizeText))]
+    private double _decodeFontSize = 12;
+
+    public string DecodeFontSizeText => $"{Math.Round(DecodeFontSize):0}";
+
+    [RelayCommand]
+    private void DecreaseDecodeFontSize() => DecodeFontSize = Math.Max(10, DecodeFontSize - 1);
+
+    [RelayCommand]
+    private void IncreaseDecodeFontSize() => DecodeFontSize = Math.Min(28, DecodeFontSize + 1);
+
+    public double SavedWaterfallHeightPx =>
+        Ft4Settings.ClampWaterfallHeightPx(_settings.Current.Ft4.WaterfallHeightPx);
+
+    public void SaveWaterfallHeightPx(double heightPx)
+    {
+        var clamped = Ft4Settings.ClampWaterfallHeightPx(heightPx);
+        if (Math.Abs(_settings.Current.Ft4.WaterfallHeightPx - clamped) < 0.5)
+            return;
+
+        _settings.Current.Ft4.WaterfallHeightPx = clamped;
+        _settings.RequestSave();
+    }
 
     [ObservableProperty] private double _waterfallRangeDb = Ft4Settings.DefaultWaterfallRangeDb;
     [ObservableProperty] private bool _waterfallFlatten = true;
@@ -489,8 +512,17 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private string? _qsoPartnerCall;
     [ObservableProperty] private EchoCalibrationListItem? _selectedEchoCalibrationEntry;
     [ObservableProperty] private double _echoCalibrationHz;
-    [ObservableProperty] private double _txAudioHz = 1500;
-    [ObservableProperty] private double _rxAudioHz = 1500;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TxAudioBadgeText))]
+    private double _txAudioHz = 1500;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RxAudioBadgeText))]
+    private double _rxAudioHz = 1500;
+
+    public string TxAudioBadgeText => $"TX {Math.Round(TxAudioHz):0} Hz";
+
+    public string RxAudioBadgeText => $"RX {Math.Round(RxAudioHz):0} Hz";
     [ObservableProperty] private double _txLevel = 0.35;
     [ObservableProperty] private bool _txEnabled;
     [ObservableProperty] private bool _isTuning;

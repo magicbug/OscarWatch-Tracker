@@ -6,8 +6,8 @@
         x:Class="OscarWatch.Views.Ft4Window"
         x:DataType="vm:Ft4ViewModel"
         Title="{Binding WindowTitle}"
-        Width="900" Height="720"
-        MinWidth="720" MinHeight="540"
+        Width="980" Height="740"
+        MinWidth="760" MinHeight="560"
         WindowStartupLocation="CenterOwner">
   <Window.Styles>
     <Style Selector="Border.ft4-panel">
@@ -16,6 +16,57 @@
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="6" />
       <Setter Property="Padding" Value="10" />
+    </Style>
+    <Style Selector="Border.ft4-inset">
+      <Setter Property="Background" Value="{DynamicResource ThemeInsetBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="5" />
+    </Style>
+    <Style Selector="Border.ft4-pill">
+      <Setter Property="Background" Value="{DynamicResource ThemeInsetBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="8,3" />
+    </Style>
+    <Style Selector="Border.ft4-pill.echo-active">
+      <Setter Property="BorderBrush" Value="{DynamicResource PassImminentBadgeBackgroundBrush}" />
+    </Style>
+    <Style Selector="Border.ft4-slot-badge">
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="8,2" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="#3D9E6F" />
+      <Setter Property="Background" Value="#243D9E6F" />
+    </Style>
+    <Style Selector="Border.ft4-slot-badge.tx">
+      <Setter Property="BorderBrush" Value="#C44B4B" />
+      <Setter Property="Background" Value="#28C44B4B" />
+    </Style>
+    <Style Selector="Button.ft4-btn">
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="Height" Value="30" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.ft4-zoom-btn">
+      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="MinWidth" Value="30" />
+      <Setter Property="Padding" Value="6,0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.ft4-halt-active">
+      <Setter Property="Background" Value="#C44B4B" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+      <Setter Property="BorderBrush" Value="#C44B4B" />
+      <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="TextBlock.ft4-meta">
       <Setter Property="FontSize" Value="12" />
@@ -27,14 +78,12 @@
       <Setter Property="FontSize" Value="12" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <!-- Same typeface as values so label/value baselines match on the status strip. -->
     <Style Selector="TextBlock.ft4-status-label">
       <Setter Property="FontFamily" Value="Consolas,Courier New,monospace" />
       <Setter Property="FontSize" Value="12" />
       <Setter Property="Opacity" Value="0.75" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <!-- Non-zero trim is heavier so a leftover shift is distinct from 0 Hz. -->
     <Style Selector="TextBlock.ft4-echo-active">
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
@@ -75,6 +124,7 @@
     </Style>
     <Style Selector="ListBox.ft4-decodes">
       <Setter Property="FontFamily" Value="Consolas,Courier New,monospace" />
+      <Setter Property="Background" Value="Transparent" />
       <Setter Property="Padding" Value="0" />
     </Style>
     <Style Selector="ListBox.ft4-decodes ListBoxItem">
@@ -102,49 +152,52 @@
   <Window.Resources>
     <!-- Header and rows share column widths per list, so they stay aligned and grow with the font size. -->
     <DataTemplate x:Key="Ft4DecodeHeaderTemplate" x:DataType="vm:Ft4ViewModel">
-      <Grid ColumnSpacing="10"
-            Margin="4,0,4,6">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="Auto" MinWidth="76" SharedSizeGroup="Ft4Utc" />
-          <ColumnDefinition Width="Auto" MinWidth="48" SharedSizeGroup="Ft4Kind" />
-          <ColumnDefinition Width="Auto" MinWidth="48" SharedSizeGroup="Ft4Dt" />
-          <ColumnDefinition Width="Auto" MinWidth="72" SharedSizeGroup="Ft4Snr" />
-          <ColumnDefinition Width="Auto" MinWidth="52" SharedSizeGroup="Ft4Hz" />
-          <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-        <TextBlock Grid.Column="0"
-                   Text="{loc:Localize Key=Ft4.Decodes.Time}"
-                   Classes="ft4-meta"
-                   FontWeight="SemiBold"
-                   FontSize="{Binding DecodeFontSize}" />
-        <TextBlock Grid.Column="1"
-                   Text="{loc:Localize Key=Ft4.Decodes.Kind}"
-                   Classes="ft4-meta"
-                   FontWeight="SemiBold"
-                   FontSize="{Binding DecodeFontSize}" />
-        <TextBlock Grid.Column="2"
-                   Text="{loc:Localize Key=Ft4.Decodes.Dt}"
-                   Classes="ft4-meta"
-                   FontWeight="SemiBold"
-                   FontSize="{Binding DecodeFontSize}" />
-        <TextBlock Grid.Column="3"
-                   Text="{loc:Localize Key=Ft4.Decodes.Snr}"
-                   Classes="ft4-meta"
-                   FontWeight="SemiBold"
-                   FontSize="{Binding DecodeFontSize}" />
-        <TextBlock Grid.Column="4"
-                   Text="{loc:Localize Key=Ft4.Decodes.Hz}"
-                   Classes="ft4-meta"
-                   FontWeight="SemiBold"
-                   FontSize="{Binding DecodeFontSize}"
-                   HorizontalAlignment="Right" />
-        <TextBlock Grid.Column="5"
-                   Text="{loc:Localize Key=Ft4.Decodes.Message}"
-                   Classes="ft4-meta"
-                   FontWeight="SemiBold"
-                   FontSize="{Binding DecodeFontSize}"
-                   TextTrimming="CharacterEllipsis" />
-      </Grid>
+      <Border BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+              BorderThickness="0,0,0,1"
+              Padding="6,4">
+        <Grid ColumnSpacing="10">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" MinWidth="76" SharedSizeGroup="Ft4Utc" />
+            <ColumnDefinition Width="Auto" MinWidth="48" SharedSizeGroup="Ft4Kind" />
+            <ColumnDefinition Width="Auto" MinWidth="48" SharedSizeGroup="Ft4Dt" />
+            <ColumnDefinition Width="Auto" MinWidth="72" SharedSizeGroup="Ft4Snr" />
+            <ColumnDefinition Width="Auto" MinWidth="52" SharedSizeGroup="Ft4Hz" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Grid.Column="0"
+                     Text="{loc:Localize Key=Ft4.Decodes.Time}"
+                     Classes="ft4-meta"
+                     FontWeight="SemiBold"
+                     FontSize="{Binding DecodeFontSize}" />
+          <TextBlock Grid.Column="1"
+                     Text="{loc:Localize Key=Ft4.Decodes.Kind}"
+                     Classes="ft4-meta"
+                     FontWeight="SemiBold"
+                     FontSize="{Binding DecodeFontSize}" />
+          <TextBlock Grid.Column="2"
+                     Text="{loc:Localize Key=Ft4.Decodes.Dt}"
+                     Classes="ft4-meta"
+                     FontWeight="SemiBold"
+                     FontSize="{Binding DecodeFontSize}" />
+          <TextBlock Grid.Column="3"
+                     Text="{loc:Localize Key=Ft4.Decodes.Snr}"
+                     Classes="ft4-meta"
+                     FontWeight="SemiBold"
+                     FontSize="{Binding DecodeFontSize}" />
+          <TextBlock Grid.Column="4"
+                     Text="{loc:Localize Key=Ft4.Decodes.Hz}"
+                     Classes="ft4-meta"
+                     FontWeight="SemiBold"
+                     FontSize="{Binding DecodeFontSize}"
+                     HorizontalAlignment="Right" />
+          <TextBlock Grid.Column="5"
+                     Text="{loc:Localize Key=Ft4.Decodes.Message}"
+                     Classes="ft4-meta"
+                     FontWeight="SemiBold"
+                     FontSize="{Binding DecodeFontSize}"
+                     TextTrimming="CharacterEllipsis" />
+        </Grid>
+      </Border>
     </DataTemplate>
 
     <DataTemplate x:Key="Ft4DecodeRowTemplate" x:DataType="vm:Ft4DecodeRowViewModel">
@@ -157,113 +210,112 @@
         <Border Classes="ft4-slot-header"
                 Classes.calling="{Binding StartsCallsToMeSlot}"
                 IsHitTestVisible="False" />
-        <Grid ColumnSpacing="10" Margin="4,2"
+        <Grid ColumnSpacing="10" Margin="6,2"
               Background="{Binding RowBackground}"
               PointerPressed="OnDecodeRowPointerPressed">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="Auto" MinWidth="76" SharedSizeGroup="Ft4Utc" />
-          <ColumnDefinition Width="Auto" MinWidth="48" SharedSizeGroup="Ft4Kind" />
-          <ColumnDefinition Width="Auto" MinWidth="48" SharedSizeGroup="Ft4Dt" />
-          <ColumnDefinition Width="Auto" MinWidth="72" SharedSizeGroup="Ft4Snr" />
-          <ColumnDefinition Width="Auto" MinWidth="52" SharedSizeGroup="Ft4Hz" />
-          <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-        <Grid.Styles>
-          <Style Selector="TextBlock.ft4-ink">
-            <Setter Property="Foreground" Value="{Binding RowForeground}" />
-          </Style>
-        </Grid.Styles>
-        <TextBlock Grid.Column="0"
-                   Classes.ft4-ink="{Binding HasRowForeground}"
-                   Text="{Binding Message.SlotUtc, StringFormat={}{0:HH:mm:ss}}" />
-        <TextBlock Grid.Column="1"
-                   Text="{loc:Localize Key=Ft4.Decodes.Tx}"
-                   FontWeight="SemiBold"
-                   Foreground="{Binding TxForeground}"
-                   IsVisible="{Binding Message.IsTransmitted}" />
-        <TextBlock Grid.Column="1"
-                   Text="{loc:Localize Key=Ft4.Decodes.Echo}"
-                   FontWeight="SemiBold"
-                   Foreground="#6DB3F2"
-                   IsVisible="{Binding Message.IsOwnEcho}" />
-        <TextBlock Grid.Column="1"
-                   Text="{loc:Localize Key=Ft4.Decodes.Ap}"
-                   FontWeight="SemiBold"
-                   Foreground="#E0A84A"
-                   IsVisible="{Binding Message.IsAcceptedApriori}" />
-        <TextBlock Grid.Column="1"
-                   Text="{loc:Localize Key=Ft4.Decodes.Ap}"
-                   FontWeight="SemiBold"
-                   Foreground="#E0A84A"
-                   TextDecorations="Strikethrough"
-                   ToolTip.Tip="{loc:Localize Key=Ft4.Decodes.ApRejected.Tip}"
-                   AutomationProperties.Name="{loc:Localize Key=Ft4.Decodes.ApRejected.Tip}"
-                   IsVisible="{Binding Message.IsRejectedApriori}" />
-        <TextBlock Grid.Column="1"
-                   Classes.ft4-ink="{Binding HasRowForeground}"
-                   Text="{loc:Localize Key=Ft4.Decodes.Pounce}"
-                   FontWeight="SemiBold"
-                   ToolTip.Tip="{loc:Localize Key=Ft4.Decodes.Pounce.Tip}"
-                   AutomationProperties.Name="{loc:Localize Key=Ft4.Decodes.Pounce.Tip}"
-                   IsVisible="{Binding IsPounceTarget}" />
-        <TextBlock Grid.Column="2"
-                   Classes.ft4-ink="{Binding HasRowForeground}"
-                   Text="{Binding DtText}"
-                   IsVisible="{Binding Message.IsReceiveActivity}" />
-        <TextBlock Grid.Column="2"
-                   Text="{Binding DtText}"
-                   Foreground="#6DB3F2"
-                   IsVisible="{Binding Message.IsOwnEcho}" />
-        <TextBlock Grid.Column="2"
-                   Text="-"
-                   Opacity="0.45"
-                   IsVisible="{Binding Message.IsTransmitted}" />
-        <TextBlock Grid.Column="3"
-                   Classes.ft4-ink="{Binding HasRowForeground}"
-                   Text="{Binding Message.SnrDb, StringFormat={}{0:+0;-0;0} dB}"
-                   IsVisible="{Binding Message.IsReceiveActivity}" />
-        <TextBlock Grid.Column="3"
-                   Text="{Binding Message.SnrDb, StringFormat={}{0:+0;-0;0} dB}"
-                   Foreground="#6DB3F2"
-                   IsVisible="{Binding Message.IsOwnEcho}" />
-        <TextBlock Grid.Column="3"
-                   Text="-"
-                   Opacity="0.45"
-                   IsVisible="{Binding Message.IsTransmitted}" />
-        <TextBlock Grid.Column="4"
-                   Classes.ft4-ink="{Binding HasRowForeground}"
-                   Text="{Binding Message.FreqHz, StringFormat={}{0:0}}"
-                   Opacity="0.9"
-                   HorizontalAlignment="Right" />
-        <TextBlock Grid.Column="5"
-                   Text="{Binding Message.Text}"
-                   FontWeight="SemiBold"
-                   TextTrimming="CharacterEllipsis"
-                   ToolTip.Tip="{Binding Message.Text}"
-                   IsVisible="{Binding Message.IsTransmitted}"
-                   Foreground="{Binding TxForeground}" />
-        <TextBlock Grid.Column="5"
-                   Text="{Binding Message.Text}"
-                   FontWeight="SemiBold"
-                   TextTrimming="CharacterEllipsis"
-                   ToolTip.Tip="{Binding Message.Text}"
-                   IsVisible="{Binding Message.IsOwnEcho}"
-                   Foreground="#6DB3F2" />
-        <TextBlock Grid.Column="5"
-                   Classes.ft4-ink="{Binding HasRowForeground}"
-                   Text="{Binding Message.Text}"
-                   TextTrimming="CharacterEllipsis"
-                   ToolTip.Tip="{Binding Message.Text}"
-                   IsVisible="{Binding Message.IsReceiveActivity}" />
-
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" MinWidth="76" SharedSizeGroup="Ft4Utc" />
+            <ColumnDefinition Width="Auto" MinWidth="48" SharedSizeGroup="Ft4Kind" />
+            <ColumnDefinition Width="Auto" MinWidth="48" SharedSizeGroup="Ft4Dt" />
+            <ColumnDefinition Width="Auto" MinWidth="72" SharedSizeGroup="Ft4Snr" />
+            <ColumnDefinition Width="Auto" MinWidth="52" SharedSizeGroup="Ft4Hz" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Grid.Styles>
+            <Style Selector="TextBlock.ft4-ink">
+              <Setter Property="Foreground" Value="{Binding RowForeground}" />
+            </Style>
+          </Grid.Styles>
+          <TextBlock Grid.Column="0"
+                     Classes.ft4-ink="{Binding HasRowForeground}"
+                     Text="{Binding Message.SlotUtc, StringFormat={}{0:HH:mm:ss}}" />
+          <TextBlock Grid.Column="1"
+                     Text="{loc:Localize Key=Ft4.Decodes.Tx}"
+                     FontWeight="SemiBold"
+                     Foreground="{Binding TxForeground}"
+                     IsVisible="{Binding Message.IsTransmitted}" />
+          <TextBlock Grid.Column="1"
+                     Text="{loc:Localize Key=Ft4.Decodes.Echo}"
+                     FontWeight="SemiBold"
+                     Foreground="#6DB3F2"
+                     IsVisible="{Binding Message.IsOwnEcho}" />
+          <TextBlock Grid.Column="1"
+                     Text="{loc:Localize Key=Ft4.Decodes.Ap}"
+                     FontWeight="SemiBold"
+                     Foreground="#E0A84A"
+                     IsVisible="{Binding Message.IsAcceptedApriori}" />
+          <TextBlock Grid.Column="1"
+                     Text="{loc:Localize Key=Ft4.Decodes.Ap}"
+                     FontWeight="SemiBold"
+                     Foreground="#E0A84A"
+                     TextDecorations="Strikethrough"
+                     ToolTip.Tip="{loc:Localize Key=Ft4.Decodes.ApRejected.Tip}"
+                     AutomationProperties.Name="{loc:Localize Key=Ft4.Decodes.ApRejected.Tip}"
+                     IsVisible="{Binding Message.IsRejectedApriori}" />
+          <TextBlock Grid.Column="1"
+                     Classes.ft4-ink="{Binding HasRowForeground}"
+                     Text="{loc:Localize Key=Ft4.Decodes.Pounce}"
+                     FontWeight="SemiBold"
+                     ToolTip.Tip="{loc:Localize Key=Ft4.Decodes.Pounce.Tip}"
+                     AutomationProperties.Name="{loc:Localize Key=Ft4.Decodes.Pounce.Tip}"
+                     IsVisible="{Binding IsPounceTarget}" />
+          <TextBlock Grid.Column="2"
+                     Classes.ft4-ink="{Binding HasRowForeground}"
+                     Text="{Binding DtText}"
+                     IsVisible="{Binding Message.IsReceiveActivity}" />
+          <TextBlock Grid.Column="2"
+                     Text="{Binding DtText}"
+                     Foreground="#6DB3F2"
+                     IsVisible="{Binding Message.IsOwnEcho}" />
+          <TextBlock Grid.Column="2"
+                     Text="-"
+                     Opacity="0.45"
+                     IsVisible="{Binding Message.IsTransmitted}" />
+          <TextBlock Grid.Column="3"
+                     Classes.ft4-ink="{Binding HasRowForeground}"
+                     Text="{Binding Message.SnrDb, StringFormat={}{0:+0;-0;0} dB}"
+                     IsVisible="{Binding Message.IsReceiveActivity}" />
+          <TextBlock Grid.Column="3"
+                     Text="{Binding Message.SnrDb, StringFormat={}{0:+0;-0;0} dB}"
+                     Foreground="#6DB3F2"
+                     IsVisible="{Binding Message.IsOwnEcho}" />
+          <TextBlock Grid.Column="3"
+                     Text="-"
+                     Opacity="0.45"
+                     IsVisible="{Binding Message.IsTransmitted}" />
+          <TextBlock Grid.Column="4"
+                     Classes.ft4-ink="{Binding HasRowForeground}"
+                     Text="{Binding Message.FreqHz, StringFormat={}{0:0}}"
+                     Opacity="0.9"
+                     HorizontalAlignment="Right" />
+          <TextBlock Grid.Column="5"
+                     Text="{Binding Message.Text}"
+                     FontWeight="SemiBold"
+                     TextTrimming="CharacterEllipsis"
+                     ToolTip.Tip="{Binding Message.Text}"
+                     IsVisible="{Binding Message.IsTransmitted}"
+                     Foreground="{Binding TxForeground}" />
+          <TextBlock Grid.Column="5"
+                     Text="{Binding Message.Text}"
+                     FontWeight="SemiBold"
+                     TextTrimming="CharacterEllipsis"
+                     ToolTip.Tip="{Binding Message.Text}"
+                     IsVisible="{Binding Message.IsOwnEcho}"
+                     Foreground="#6DB3F2" />
+          <TextBlock Grid.Column="5"
+                     Classes.ft4-ink="{Binding HasRowForeground}"
+                     Text="{Binding Message.Text}"
+                     TextTrimming="CharacterEllipsis"
+                     ToolTip.Tip="{Binding Message.Text}"
+                     IsVisible="{Binding Message.IsReceiveActivity}" />
         </Grid>
       </StackPanel>
     </DataTemplate>
   </Window.Resources>
 
-  <DockPanel>
-    <!-- Edge-to-edge waterfall (top / left / right of the client area). -->
-    <Grid DockPanel.Dock="Top" Height="200">
+  <Grid x:Name="MainSplitGrid" RowDefinitions="190,Auto,*">
+    <!-- Row 0: Edge-to-edge resizable waterfall -->
+    <Grid Grid.Row="0" MinHeight="110">
       <controls:Ft4WaterfallControl Spectrum="{Binding SpectrumBins}"
                                     Flatten="{Binding WaterfallFlatten}"
                                     TxAudioHz="{Binding TxAudioHz, Mode=TwoWay}"
@@ -275,7 +327,7 @@
                                     DisplayRangeDb="{Binding WaterfallRangeDb}"
                                     StatusText="{Binding WaterfallStatusText}" />
       <Border Classes="ft4-station-warning"
-              Margin="24,28"
+              Margin="24,20"
               HorizontalAlignment="Stretch"
               VerticalAlignment="Center"
               IsVisible="{Binding StationSetupMissing}"
@@ -288,315 +340,500 @@
           <Button Content="{loc:Localize Key=Ft4.Station.OpenSettings}"
                   Classes="dialog-footer accent"
                   HorizontalAlignment="Center"
+                  HorizontalContentAlignment="Center"
+                  VerticalContentAlignment="Center"
                   MinWidth="180"
                   Click="OnEnterStationDetailsClick" />
         </StackPanel>
       </Border>
     </Grid>
 
-    <DockPanel Margin="10">
-    <!-- Status bar: slot progress, clock/Doppler, status -->
-    <Border DockPanel.Dock="Bottom"
-            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-            BorderThickness="0,1,0,0"
-            Padding="0,8,0,0"
-            Margin="0,8,0,0">
-      <StackPanel Spacing="6">
-        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-          <TextBlock Grid.Column="0"
-                     Text="{Binding SlotPeriodLabel}"
-                     FontWeight="SemiBold"
-                     MinWidth="28"
-                     VerticalAlignment="Center"
-                     Classes.ft4-slot-tx="{Binding IsTxSlot}"
-                     Classes.ft4-slot-rx="{Binding !IsTxSlot}" />
-          <ProgressBar Grid.Column="1"
-                       Classes="ft4-slot"
-                       Classes.tx="{Binding IsTxSlot}"
-                       Minimum="0"
-                       Maximum="100"
-                       Value="{Binding SlotProgressPercent}" />
-          <TextBlock Grid.Column="2"
-                     Text="{Binding SlotProgressText}"
-                     Classes="ft4-mono"
-                     MinWidth="52"
-                     HorizontalAlignment="Right"
-                     VerticalAlignment="Center" />
-        </Grid>
+    <!-- Row 1: Visible waterfall resize grip -->
+    <GridSplitter x:Name="WaterfallResizeSplitter"
+                  Grid.Row="1"
+                  Height="10"
+                  ResizeDirection="Rows"
+                  Background="{DynamicResource ThemeSubtlePanelBackgroundBrush}"
+                  BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                  BorderThickness="0,1,0,1"
+                  ToolTip.Tip="{loc:Localize Key=Ft4.Waterfall.ResizeTip}">
+      <GridSplitter.Template>
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}">
+            <Border Width="42"
+                    Height="3"
+                    CornerRadius="2"
+                    Background="{DynamicResource ThemeSecondaryForegroundBrush}"
+                    Opacity="0.45"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </GridSplitter.Template>
+    </GridSplitter>
 
-        <WrapPanel Orientation="Horizontal"
-                   ItemSpacing="14"
-                   LineSpacing="4"
-                   VerticalAlignment="Center">
-          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-            <TextBlock Text="{loc:Localize Key=Ft4.SlotClock}"
-                       Classes="ft4-status-label" />
-            <TextBlock Text="{Binding SlotClockText}"
+    <!-- Row 2: Decodes, TX Controls, and Telemetry Footer -->
+    <DockPanel Grid.Row="2" Margin="10,8,10,10">
+      <!-- Status bar: slot progress, clock/Doppler pills, status -->
+      <Border DockPanel.Dock="Bottom"
+              BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+              BorderThickness="0,1,0,0"
+              Padding="0,8,0,0"
+              Margin="0,8,0,0">
+        <StackPanel Spacing="6">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+            <Border Grid.Column="0"
+                    Classes="ft4-slot-badge"
+                    Classes.tx="{Binding IsTxSlot}"
+                    MinWidth="40">
+              <TextBlock Text="{Binding SlotPeriodLabel}"
+                         FontSize="12"
+                         FontWeight="Bold"
+                         FontFamily="Consolas,Courier New,monospace"
+                         HorizontalAlignment="Center"
+                         VerticalAlignment="Center"
+                         Classes.ft4-slot-tx="{Binding IsTxSlot}"
+                         Classes.ft4-slot-rx="{Binding !IsTxSlot}" />
+            </Border>
+            <ProgressBar Grid.Column="1"
+                         Classes="ft4-slot"
+                         Classes.tx="{Binding IsTxSlot}"
+                         Minimum="0"
+                         Maximum="100"
+                         Value="{Binding SlotProgressPercent}" />
+            <TextBlock Grid.Column="2"
+                       Text="{Binding SlotProgressText}"
                        Classes="ft4-mono"
-                       FontWeight="SemiBold" />
-            <TextBlock Text="{Binding ClockSourceText}"
-                       Classes="ft4-status-label"
+                       FontWeight="SemiBold"
+                       MinWidth="48"
+                       HorizontalAlignment="Right"
                        VerticalAlignment="Center" />
-          </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-            <TextBlock Text="{loc:Localize Key=Ft4.DopplerUplink}"
-                       Classes="ft4-status-label" />
-            <TextBlock Text="{Binding DopplerUplinkText}"
-                       Classes="ft4-mono" />
-          </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-            <TextBlock Text="{loc:Localize Key=Ft4.DopplerDownlink}"
-                       Classes="ft4-status-label" />
-            <TextBlock Text="{Binding DopplerDownlinkText}"
-                       Classes="ft4-mono" />
-          </StackPanel>
-          <StackPanel Orientation="Horizontal"
-                      Spacing="4"
-                      VerticalAlignment="Center"
-                      ToolTip.Tip="{loc:Localize Key=Ft4.EchoTrim.Tip}">
-            <TextBlock Text="{loc:Localize Key=Ft4.EchoTrim}"
-                       Classes="ft4-status-label" />
-            <TextBlock Text="{Binding EchoTrimText}"
-                       Classes="ft4-mono"
-                       Classes.ft4-echo-active="{Binding EchoTrimActive}"
-                       MinWidth="88" />
-          </StackPanel>
-        </WrapPanel>
+          </Grid>
 
-        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-          <TextBlock Grid.Column="0"
-                     Text="{loc:Localize Key=Ft4.Status}"
-                     FontWeight="SemiBold"
-                     VerticalAlignment="Center" />
-          <TextBlock Grid.Column="1"
-                     Text="{Binding StatusLine}"
-                     TextWrapping="Wrap"
-                     VerticalAlignment="Center" />
-          <TextBlock Grid.Column="2"
-                     Text="{Binding ManualPttPrompt}"
-                     FontWeight="SemiBold"
-                     Foreground="{DynamicResource PassInProgressBadgeForegroundBrush}"
-                     VerticalAlignment="Center" />
-        </Grid>
-      </StackPanel>
-    </Border>
+          <WrapPanel Orientation="Horizontal"
+                     ItemSpacing="8"
+                     LineSpacing="4"
+                     VerticalAlignment="Center">
+            <Border Classes="ft4-pill">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <TextBlock Text="{loc:Localize Key=Ft4.SlotClock}"
+                           Classes="ft4-status-label" />
+                <TextBlock Text="{Binding SlotClockText}"
+                           Classes="ft4-mono"
+                           FontWeight="SemiBold" />
+                <TextBlock Text="{Binding ClockSourceText}"
+                           Classes="ft4-status-label"
+                           VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
 
-    <Grid RowDefinitions="*,Auto" RowSpacing="8">
-      <!-- Decodes -->
-      <Border Grid.Row="0" Classes="ft4-panel" Padding="8">
-        <DockPanel>
-          <DockPanel DockPanel.Dock="Top"
-                     Margin="0,0,0,8"
-                     LastChildFill="False">
-            <TextBlock DockPanel.Dock="Left"
-                       Text="{loc:Localize Key=Ft4.Decodes}"
+            <Border Classes="ft4-pill">
+              <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                  <TextBlock Text="{loc:Localize Key=Ft4.DopplerUplink}"
+                             Classes="ft4-status-label" />
+                  <TextBlock Text="{Binding DopplerUplinkText}"
+                             Classes="ft4-mono"
+                             FontWeight="SemiBold" />
+                </StackPanel>
+                <TextBlock Text="·" Classes="ft4-status-label" />
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                  <TextBlock Text="{loc:Localize Key=Ft4.DopplerDownlink}"
+                             Classes="ft4-status-label" />
+                  <TextBlock Text="{Binding DopplerDownlinkText}"
+                             Classes="ft4-mono"
+                             FontWeight="SemiBold" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="ft4-pill"
+                    Classes.echo-active="{Binding EchoTrimActive}"
+                    ToolTip.Tip="{loc:Localize Key=Ft4.EchoTrim.Tip}">
+              <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <TextBlock Text="{loc:Localize Key=Ft4.EchoTrim}"
+                           Classes="ft4-status-label" />
+                <TextBlock Text="{Binding EchoTrimText}"
+                           Classes="ft4-mono"
+                           Classes.ft4-echo-active="{Binding EchoTrimActive}" />
+              </StackPanel>
+            </Border>
+          </WrapPanel>
+
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+            <TextBlock Grid.Column="0"
+                       Text="{loc:Localize Key=Ft4.Status}"
+                       FontSize="12"
                        FontWeight="SemiBold"
                        VerticalAlignment="Center" />
-            <StackPanel DockPanel.Dock="Right"
-                        Orientation="Horizontal"
-                        Spacing="8">
-              <Button Content="{loc:Localize Key=Ft4.ClearDecodes}"
-                      Command="{Binding ClearDecodesCommand}"
-                      MinWidth="90" />
-              <Button Content="{loc:Localize Key=Ft4.SaveActivity}"
-                      Command="{Binding SaveActivityCommand}"
-                      MinWidth="110" />
-              <Button Content="{loc:Localize Key=Ft4.OpenSettings}"
-                      Click="OnSettingsClick"
-                      MinWidth="96" />
-            </StackPanel>
-          </DockPanel>
-
-          <Grid x:Name="DecodeColumns" ColumnDefinitions="*,Auto,0">
-            <DockPanel Grid.Column="0" Grid.IsSharedSizeScope="True">
-              <TextBlock DockPanel.Dock="Top"
-                         Text="{loc:Localize Key=Ft4.Decodes.BandActivity}"
-                         FontWeight="SemiBold"
-                         HorizontalAlignment="Center"
-                         Margin="4,0,4,4"
-                         IsVisible="{Binding IsAdvancedDecodeLayout}" />
-              <ContentControl DockPanel.Dock="Top"
-                              Content="{Binding}"
-                              ContentTemplate="{StaticResource Ft4DecodeHeaderTemplate}" />
-              <ListBox x:Name="DecodeList"
-                       Classes="ft4-decodes ft4-band"
-                       ItemsSource="{Binding Decodes}"
-                       SelectedItem="{Binding SelectedDecode}"
-                       ItemTemplate="{StaticResource Ft4DecodeRowTemplate}"
-                       FontSize="{Binding DecodeFontSize}">
-                <!-- A virtualizing panel painted the newest rows twice while the list
-                     was pulled back to the top. Scrolling rebuilt it and the copies vanished. -->
-                <ListBox.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <StackPanel />
-                  </ItemsPanelTemplate>
-                </ListBox.ItemsPanel>
-                <ListBox.ContextMenu>
-                  <ContextMenu Opening="OnDecodeContextMenuOpening"
-                               Closed="OnDecodeContextMenuClosed">
-                    <MenuItem Header="{loc:Localize Key=Ft4.Pounce.OnStation}"
-                              Click="OnPounceOnStationClick" />
-                  </ContextMenu>
-                </ListBox.ContextMenu>
-              </ListBox>
-            </DockPanel>
-
-            <GridSplitter x:Name="DecodeColumnsSplitter"
-                          Grid.Column="1"
-                          Width="10"
-                          Background="Transparent"
-                          ResizeDirection="Columns"
-                          IsVisible="{Binding IsAdvancedDecodeLayout}" />
-
-            <DockPanel Grid.Column="2"
-                       Grid.IsSharedSizeScope="True"
-                       IsVisible="{Binding IsAdvancedDecodeLayout}">
-              <TextBlock DockPanel.Dock="Top"
-                         Text="{loc:Localize Key=Ft4.Decodes.CallingMe}"
-                         FontWeight="SemiBold"
-                         HorizontalAlignment="Center"
-                         Margin="4,0,4,4" />
-              <ContentControl DockPanel.Dock="Top"
-                              Content="{Binding}"
-                              ContentTemplate="{StaticResource Ft4DecodeHeaderTemplate}" />
-              <ListBox x:Name="CallsToMeList"
-                       Classes="ft4-decodes ft4-calling"
-                       ItemsSource="{Binding CallsToMe}"
-                       SelectedItem="{Binding SelectedCallToMe}"
-                       ItemTemplate="{StaticResource Ft4DecodeRowTemplate}"
-                       FontSize="{Binding DecodeFontSize}">
-                <ListBox.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <StackPanel />
-                  </ItemsPanelTemplate>
-                </ListBox.ItemsPanel>
-                <ListBox.ContextMenu>
-                  <ContextMenu Opening="OnDecodeContextMenuOpening"
-                               Closed="OnDecodeContextMenuClosed">
-                    <MenuItem Header="{loc:Localize Key=Ft4.Pounce.OnStation}"
-                              Click="OnPounceOnStationClick" />
-                  </ContextMenu>
-                </ListBox.ContextMenu>
-              </ListBox>
-            </DockPanel>
-          </Grid>
-        </DockPanel>
-      </Border>
-
-      <!-- TX -->
-      <Border Grid.Row="1" Classes="ft4-panel" Padding="10">
-        <StackPanel Spacing="8">
-          <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="10">
-            <TextBlock Grid.Column="0"
-                       Text="{loc:Localize Key=Ft4.TxMessage}"
-                       VerticalAlignment="Center"
-                       FontWeight="SemiBold" />
-            <TextBox Grid.Column="1"
-                     Text="{Binding CurrentTxMessage, Mode=TwoWay}"
-                     FontFamily="Consolas,Courier New,monospace"
-                     Watermark="{Binding TxMessageWatermark}" />
-            <TextBlock Grid.Column="2"
-                       Text="{loc:Localize Key=Ft4.CqModifier}"
+            <TextBlock Grid.Column="1"
+                       Text="{Binding StatusLine}"
+                       FontSize="12"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
                        VerticalAlignment="Center" />
-            <ComboBox Grid.Column="3"
-                      ItemsSource="{Binding CqModifierOptions}"
-                      SelectedItem="{Binding SelectedCqModifier, Mode=TwoWay}"
-                      ToolTip.Tip="{loc:Localize Key=Ft4.CqModifier.Note}"
-                      AutomationProperties.Name="{loc:Localize Key=Ft4.CqModifier}"
-                      MinWidth="110"
-                      VerticalAlignment="Center" />
-            <TextBox Grid.Column="4"
-                     IsVisible="{Binding IsCustomCqModifier}"
-                     Text="{Binding CustomCqModifier, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                     Watermark="{loc:Localize Key=Ft4.CqModifier.CustomPlaceholder}"
-                     AutomationProperties.Name="{loc:Localize Key=Ft4.CqModifier.Custom}"
-                     FontFamily="Consolas,Courier New,monospace"
-                     MaxLength="8"
-                     Width="80"
-                     VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2"
+                       Text="{Binding ManualPttPrompt}"
+                       FontSize="12"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource PassInProgressBadgeForegroundBrush}"
+                       VerticalAlignment="Center" />
           </Grid>
-          <TextBlock Text="{Binding CqModifierNote}"
-                     IsVisible="{Binding HasCqModifierNote}"
-                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
-                     FontSize="12"
-                     TextWrapping="Wrap" />
-
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="{loc:Localize Key=Ft4.EnableTx}"
-                    Command="{Binding EnableTxCommand}"
-                    MinWidth="100" />
-            <Button Content="{loc:Localize Key=Ft4.HaltTx}"
-                    Command="{Binding HaltTxCommand}"
-                    Classes.accent="{Binding TxEnabled}"
-                    MinWidth="100" />
-            <Button Content="{loc:Localize Key=Ft4.Tune}"
-                    Command="{Binding TuneCommand}"
-                    Classes.accent="{Binding IsTuning}"
-                    MinWidth="88" />
-            <Button Content="{Binding CallCqLabel}"
-                    Command="{Binding StartCqCommand}"
-                    MinWidth="100" />
-            <Button Content="{loc:Localize Key=Ft4.SendReport}"
-                    Command="{Binding SendReportCommand}"
-                    MinWidth="100" />
-            <Button Content="{loc:Localize Key=Ft4.Send73}"
-                    Command="{Binding Send73Command}"
-                    MinWidth="72" />
-            <Button Content="{loc:Localize Key=Ft4.ManualLog}"
-                    Command="{Binding ManualLogCommand}"
-                    MinWidth="100" />
-            <CheckBox Content="{loc:Localize Key=Ft4.SkipRrr}"
-                      IsChecked="{Binding SkipRrr}"
-                      VerticalAlignment="Center"
-                      Margin="8,0,0,0" />
-          </StackPanel>
-
-          <DockPanel LastChildFill="False">
-            <StackPanel DockPanel.Dock="Left"
-                        Orientation="Horizontal"
-                        Spacing="12"
-                        VerticalAlignment="Center">
-              <CheckBox Content="{loc:Localize Key=Ft4.PreferEvenSlot}"
-                        IsChecked="{Binding PreferEvenSlot}"
-                        VerticalAlignment="Center" />
-              <CheckBox Content="{loc:Localize Key=Ft4.HoldTxFrequency}"
-                        IsChecked="{Binding HoldTxFrequency}"
-                        ToolTip.Tip="{loc:Localize Key=Ft4.HoldTxFrequency.Note}"
-                        VerticalAlignment="Center" />
-              <CheckBox Content="{loc:Localize Key=Ft4.AutoReply}"
-                        IsChecked="{Binding AutoReply, Mode=TwoWay}"
-                        ToolTip.Tip="{loc:Localize Key=Ft4.AutoReply.Note}"
-                        VerticalAlignment="Center" />
-              <CheckBox Content="{loc:Localize Key=Ft4.CallAlertSound}"
-                        IsChecked="{Binding CallAlertSoundEnabled, Mode=TwoWay}"
-                        ToolTip.Tip="{loc:Localize Key=Ft4.CallAlertSound.Note}"
-                        VerticalAlignment="Center" />
-              <CheckBox x:Name="PounceCheckBox"
-                        Content="{Binding PounceCheckLabel}"
-                        IsChecked="{Binding IsPounceArmed, Mode=OneWay}"
-                        Click="OnPounceCheckClick"
-                        ToolTip.Tip="{loc:Localize Key=Ft4.Pounce.Note}"
-                        AutomationProperties.Name="{Binding PounceCheckLabel}"
-                        VerticalAlignment="Center" />
-            </StackPanel>
-            <StackPanel DockPanel.Dock="Right"
-                        Orientation="Horizontal"
-                        Spacing="8"
-                        VerticalAlignment="Center">
-              <TextBlock Text="{loc:Localize Key=Ft4.TxAudioHz}"
-                         VerticalAlignment="Center" />
-              <NumericUpDown Value="{Binding TxAudioHz}"
-                             Minimum="200"
-                             Maximum="3000"
-                             Increment="10"
-                             FormatString="0"
-                             MinWidth="128"
-                             Width="128" />
-            </StackPanel>
-          </DockPanel>
         </StackPanel>
       </Border>
-    </Grid>
+
+      <Grid RowDefinitions="*,Auto" RowSpacing="8">
+        <!-- Decodes Panel -->
+        <Border Grid.Row="0" Classes="ft4-panel" Padding="8">
+          <DockPanel>
+            <!-- Decodes Header Toolbar: Title + A-/A+ Zoom + TX/RX Bracket Legend + Action Buttons -->
+            <Grid DockPanel.Dock="Top"
+                  ColumnDefinitions="*,Auto"
+                  ColumnSpacing="10"
+                  Margin="0,0,0,8">
+              <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Text="{loc:Localize Key=Ft4.Decodes}"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+
+                <!-- Decode Font Zoom -->
+                <Border Classes="ft4-inset" Padding="2">
+                  <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                    <Button Classes="ft4-zoom-btn"
+                            Content="A-"
+                            Command="{Binding DecreaseDecodeFontSizeCommand}"
+                            ToolTip.Tip="{loc:Localize Key=Ft4.Decodes.ZoomOut}" />
+                    <TextBlock Text="{Binding DecodeFontSizeText}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               MinWidth="24"
+                               TextAlignment="Center"
+                               Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                               VerticalAlignment="Center" />
+                    <Button Classes="ft4-zoom-btn"
+                            Content="A+"
+                            Command="{Binding IncreaseDecodeFontSizeCommand}"
+                            ToolTip.Tip="{loc:Localize Key=Ft4.Decodes.ZoomIn}" />
+                  </StackPanel>
+                </Border>
+
+                <!-- TX / RX Audio Frequency Legend -->
+                <Border Classes="ft4-pill" Padding="9,4">
+                  <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                      <Border Width="9" Height="9" CornerRadius="2" BorderBrush="#E05252" BorderThickness="2"
+                              VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding TxAudioBadgeText}"
+                                 FontSize="12"
+                                 FontWeight="SemiBold"
+                                 VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                      <Border Width="9" Height="9" CornerRadius="2" BorderBrush="#3D9E6F" BorderThickness="2"
+                              VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding RxAudioBadgeText}"
+                                 FontSize="12"
+                                 FontWeight="SemiBold"
+                                 VerticalAlignment="Center" />
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Button Classes="ft4-btn"
+                        Command="{Binding ClearDecodesCommand}">
+                  <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Path Width="12" Height="12" Stretch="Uniform"
+                          Stroke="{Binding $parent[Button].Foreground}"
+                          StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round"
+                          Data="M2,3.5 H12 M5,3.5 V2 H9 V3.5 M3.5,3.5 L4.2,12 H9.8 L10.5,3.5" />
+                    <TextBlock Text="{loc:Localize Key=Ft4.ClearDecodes}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="ft4-btn"
+                        Command="{Binding SaveActivityCommand}">
+                  <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Path Width="12" Height="12" Stretch="Uniform"
+                          Stroke="{Binding $parent[Button].Foreground}"
+                          StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round"
+                          Data="M2.5,2 H9.5 L12,4.5 V12 H2.5 Z M4.5,2 V5.5 H9 V2 M4.5,12 V8 H9.5 V12" />
+                    <TextBlock Text="{loc:Localize Key=Ft4.SaveActivity}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="ft4-btn"
+                        Click="OnSettingsClick">
+                  <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Path Width="13" Height="13" Stretch="Uniform"
+                          Stroke="{Binding $parent[Button].Foreground}"
+                          StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round"
+                          Data="M7,4.5 A2.5,2.5 0 1 1 6.99,4.5 Z M7,1 V2.5 M7,11.5 V13 M1,7 H2.5 M11.5,7 H13 M2.7,2.7 L3.8,3.8 M10.2,10.2 L11.3,11.3 M11.3,2.7 L10.2,3.8 M3.8,10.2 L2.7,11.3" />
+                    <TextBlock Text="{loc:Localize Key=Ft4.OpenSettings}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </Grid>
+
+            <!-- Decode Columns (Inset bordered panes) -->
+            <Grid x:Name="DecodeColumns" ColumnDefinitions="*,Auto,0">
+              <Border Grid.Column="0" Classes="ft4-inset">
+                <DockPanel Grid.IsSharedSizeScope="True">
+                  <Border DockPanel.Dock="Top"
+                          Background="{DynamicResource ThemeSubtlePanelBackgroundBrush}"
+                          BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                          BorderThickness="0,0,0,1"
+                          Padding="8,4"
+                          IsVisible="{Binding IsAdvancedDecodeLayout}">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0"
+                                 Text="{loc:Localize Key=Ft4.Decodes.BandActivity}"
+                                 FontSize="12"
+                                 FontWeight="SemiBold"
+                                 VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1"
+                                 Text="{Binding Decodes.Count}"
+                                 FontSize="12"
+                                 FontWeight="SemiBold"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                                 VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                  <ContentControl DockPanel.Dock="Top"
+                                  Content="{Binding}"
+                                  ContentTemplate="{StaticResource Ft4DecodeHeaderTemplate}" />
+                  <ListBox x:Name="DecodeList"
+                           Classes="ft4-decodes ft4-band"
+                           ItemsSource="{Binding Decodes}"
+                           SelectedItem="{Binding SelectedDecode}"
+                           ItemTemplate="{StaticResource Ft4DecodeRowTemplate}"
+                           FontSize="{Binding DecodeFontSize}">
+                    <ListBox.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel />
+                      </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ContextMenu>
+                      <ContextMenu Opening="OnDecodeContextMenuOpening"
+                                   Closed="OnDecodeContextMenuClosed">
+                        <MenuItem Header="{loc:Localize Key=Ft4.Pounce.OnStation}"
+                                  Click="OnPounceOnStationClick" />
+                      </ContextMenu>
+                    </ListBox.ContextMenu>
+                  </ListBox>
+                </DockPanel>
+              </Border>
+
+              <GridSplitter x:Name="DecodeColumnsSplitter"
+                            Grid.Column="1"
+                            Width="10"
+                            Background="Transparent"
+                            ResizeDirection="Columns"
+                            IsVisible="{Binding IsAdvancedDecodeLayout}" />
+
+              <Border Grid.Column="2"
+                      Classes="ft4-inset"
+                      IsVisible="{Binding IsAdvancedDecodeLayout}">
+                <DockPanel Grid.IsSharedSizeScope="True">
+                  <Border DockPanel.Dock="Top"
+                          Background="{DynamicResource ThemeSubtlePanelBackgroundBrush}"
+                          BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                          BorderThickness="0,0,0,1"
+                          Padding="8,4">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0"
+                                 Text="{loc:Localize Key=Ft4.Decodes.CallingMe}"
+                                 FontSize="12"
+                                 FontWeight="SemiBold"
+                                 VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1"
+                                 Text="{Binding CallsToMe.Count}"
+                                 FontSize="12"
+                                 FontWeight="SemiBold"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                                 VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                  <ContentControl DockPanel.Dock="Top"
+                                  Content="{Binding}"
+                                  ContentTemplate="{StaticResource Ft4DecodeHeaderTemplate}" />
+                  <ListBox x:Name="CallsToMeList"
+                           Classes="ft4-decodes ft4-calling"
+                           ItemsSource="{Binding CallsToMe}"
+                           SelectedItem="{Binding SelectedCallToMe}"
+                           ItemTemplate="{StaticResource Ft4DecodeRowTemplate}"
+                           FontSize="{Binding DecodeFontSize}">
+                    <ListBox.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel />
+                      </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ContextMenu>
+                      <ContextMenu Opening="OnDecodeContextMenuOpening"
+                                   Closed="OnDecodeContextMenuClosed">
+                        <MenuItem Header="{loc:Localize Key=Ft4.Pounce.OnStation}"
+                                  Click="OnPounceOnStationClick" />
+                      </ContextMenu>
+                    </ListBox.ContextMenu>
+                  </ListBox>
+                </DockPanel>
+              </Border>
+            </Grid>
+          </DockPanel>
+        </Border>
+
+        <!-- TX Control Card (Grouped) -->
+        <Border Grid.Row="1" Classes="ft4-panel" Padding="10">
+          <StackPanel Spacing="8">
+            <!-- Row 1: TX Message & CQ Modifier -->
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="10">
+              <TextBlock Grid.Column="0"
+                         Text="{loc:Localize Key=Ft4.TxMessage}"
+                         FontSize="12"
+                         VerticalAlignment="Center"
+                         FontWeight="SemiBold" />
+              <TextBox Grid.Column="1"
+                       Text="{Binding CurrentTxMessage, Mode=TwoWay}"
+                       FontFamily="Consolas,Courier New,monospace"
+                       FontWeight="SemiBold"
+                       Watermark="{Binding TxMessageWatermark}" />
+              <TextBlock Grid.Column="2"
+                         Text="{loc:Localize Key=Ft4.CqModifier}"
+                         FontSize="12"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                         VerticalAlignment="Center" />
+              <ComboBox Grid.Column="3"
+                        ItemsSource="{Binding CqModifierOptions}"
+                        SelectedItem="{Binding SelectedCqModifier, Mode=TwoWay}"
+                        ToolTip.Tip="{loc:Localize Key=Ft4.CqModifier.Note}"
+                        AutomationProperties.Name="{loc:Localize Key=Ft4.CqModifier}"
+                        MinWidth="110"
+                        VerticalAlignment="Center" />
+              <TextBox Grid.Column="4"
+                       IsVisible="{Binding IsCustomCqModifier}"
+                       Text="{Binding CustomCqModifier, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                       Watermark="{loc:Localize Key=Ft4.CqModifier.CustomPlaceholder}"
+                       AutomationProperties.Name="{loc:Localize Key=Ft4.CqModifier.Custom}"
+                       FontFamily="Consolas,Courier New,monospace"
+                       MaxLength="8"
+                       Width="80"
+                       VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Text="{Binding CqModifierNote}"
+                       IsVisible="{Binding HasCqModifierNote}"
+                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                       FontSize="12"
+                       TextWrapping="Wrap" />
+
+            <!-- Row 2: Grouped TX Safety | QSO Sequence | Log QSO + TX Audio Hz -->
+            <DockPanel LastChildFill="False">
+              <WrapPanel DockPanel.Dock="Left" Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
+                <!-- Group 1: Transmit State -->
+                <Border Classes="ft4-inset" Padding="4">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Button Classes="ft4-btn"
+                            Content="{loc:Localize Key=Ft4.EnableTx}"
+                            Command="{Binding EnableTxCommand}"
+                            MinWidth="86" />
+                    <Button Classes="ft4-btn"
+                            Classes.ft4-halt-active="{Binding TxEnabled}"
+                            Content="{loc:Localize Key=Ft4.HaltTx}"
+                            Command="{Binding HaltTxCommand}"
+                            MinWidth="82" />
+                    <Button Classes="ft4-btn"
+                            Classes.accent="{Binding IsTuning}"
+                            Content="{loc:Localize Key=Ft4.Tune}"
+                            Command="{Binding TuneCommand}"
+                            MinWidth="72" />
+                  </StackPanel>
+                </Border>
+
+                <!-- Group 2: QSO Sequence Macros -->
+                <Border Classes="ft4-inset" Padding="4">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Button Classes="ft4-btn"
+                            Content="{Binding CallCqLabel}"
+                            Command="{Binding StartCqCommand}"
+                            MinWidth="76" />
+                    <Button Classes="ft4-btn"
+                            Content="{loc:Localize Key=Ft4.SendReport}"
+                            Command="{Binding SendReportCommand}"
+                            MinWidth="76" />
+                    <Button Classes="ft4-btn"
+                            Content="{loc:Localize Key=Ft4.Send73}"
+                            Command="{Binding Send73Command}"
+                            MinWidth="56" />
+                  </StackPanel>
+                </Border>
+
+                <!-- Group 3: Log QSO + Skip RRR -->
+                <Button Classes="ft4-btn accent"
+                        Command="{Binding ManualLogCommand}"
+                        MinWidth="96"
+                        VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                    <Path Width="11" Height="11" Stretch="Uniform"
+                          Stroke="{Binding $parent[Button].Foreground}"
+                          StrokeThickness="1.8" StrokeLineCap="Round"
+                          Data="M5.5,1 V10 M1,5.5 H10" />
+                    <TextBlock Text="{loc:Localize Key=Ft4.ManualLog}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <CheckBox Content="{loc:Localize Key=Ft4.SkipRrr}"
+                          IsChecked="{Binding SkipRrr}"
+                          VerticalAlignment="Center" />
+              </WrapPanel>
+
+              <StackPanel DockPanel.Dock="Right"
+                          Orientation="Horizontal"
+                          Spacing="8"
+                          VerticalAlignment="Center">
+                <TextBlock Text="{loc:Localize Key=Ft4.TxAudioHz}"
+                           FontSize="12"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                           VerticalAlignment="Center" />
+                <NumericUpDown Value="{Binding TxAudioHz}"
+                               Minimum="200"
+                               Maximum="3000"
+                               Increment="10"
+                               FormatString="0"
+                               MinWidth="122"
+                               Width="122" />
+              </StackPanel>
+            </DockPanel>
+
+            <!-- Row 3: Operating Toggles in a Calm Inset Strip -->
+            <Border Classes="ft4-inset" Padding="10,5">
+              <WrapPanel Orientation="Horizontal" ItemSpacing="14" LineSpacing="4">
+                <CheckBox Content="{loc:Localize Key=Ft4.PreferEvenSlot}"
+                          IsChecked="{Binding PreferEvenSlot}"
+                          VerticalAlignment="Center" />
+                <CheckBox Content="{loc:Localize Key=Ft4.HoldTxFrequency}"
+                          IsChecked="{Binding HoldTxFrequency}"
+                          ToolTip.Tip="{loc:Localize Key=Ft4.HoldTxFrequency.Note}"
+                          VerticalAlignment="Center" />
+                <CheckBox Content="{loc:Localize Key=Ft4.AutoReply}"
+                          IsChecked="{Binding AutoReply, Mode=TwoWay}"
+                          ToolTip.Tip="{loc:Localize Key=Ft4.AutoReply.Note}"
+                          VerticalAlignment="Center" />
+                <CheckBox Content="{loc:Localize Key=Ft4.CallAlertSound}"
+                          IsChecked="{Binding CallAlertSoundEnabled, Mode=TwoWay}"
+                          ToolTip.Tip="{loc:Localize Key=Ft4.CallAlertSound.Note}"
+                          VerticalAlignment="Center" />
+                <CheckBox x:Name="PounceCheckBox"
+                          Content="{Binding PounceCheckLabel}"
+                          IsChecked="{Binding IsPounceArmed, Mode=OneWay}"
+                          Click="OnPounceCheckClick"
+                          ToolTip.Tip="{loc:Localize Key=Ft4.Pounce.Note}"
+                          AutomationProperties.Name="{Binding PounceCheckLabel}"
+                          VerticalAlignment="Center" />
+              </WrapPanel>
+            </Border>
+          </StackPanel>
+        </Border>
+      </Grid>
     </DockPanel>
-  </DockPanel>
+  </Grid>
 </Window>

@@ -34,6 +34,7 @@ public partial class Ft4Window : Window
         Closing += OnClosing;
         Closed += OnClosed;
         DecodeColumnsSplitter.DragCompleted += (_, _) => SaveDecodeColumnShare();
+        WaterfallResizeSplitter.DragCompleted += (_, _) => SaveWaterfallHeight();
     }
 
     private static ISettingsService? Settings => App.Services.GetService(typeof(ISettingsService)) as ISettingsService;
@@ -90,7 +91,28 @@ public partial class Ft4Window : Window
         vm.CallsToMe.CollectionChanged += OnCallsToMeRowsChanged;
         vm.PropertyChanged += OnViewModelPropertyChanged;
         ApplyDecodeLayout(vm, widen: false);
+        ApplySavedWaterfallHeight(vm);
         await vm.OnWindowOpenedAsync().ConfigureAwait(true);
+    }
+
+    private void ApplySavedWaterfallHeight(Ft4ViewModel vm)
+    {
+        if (MainSplitGrid.RowDefinitions.Count > 0)
+            MainSplitGrid.RowDefinitions[0].Height = new GridLength(vm.SavedWaterfallHeightPx, GridUnitType.Pixel);
+    }
+
+    private void SaveWaterfallHeight()
+    {
+        if (DataContext is not Ft4ViewModel vm || MainSplitGrid.RowDefinitions.Count == 0)
+            return;
+
+        var actual = MainSplitGrid.RowDefinitions[0].ActualHeight;
+        if (actual <= 0)
+            return;
+
+        var clamped = Ft4Settings.ClampWaterfallHeightPx(actual);
+        MainSplitGrid.RowDefinitions[0].Height = new GridLength(clamped, GridUnitType.Pixel);
+        vm.SaveWaterfallHeightPx(clamped);
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)

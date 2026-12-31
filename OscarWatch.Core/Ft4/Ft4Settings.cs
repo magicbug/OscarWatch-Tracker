@@ -329,6 +329,18 @@ public sealed class Ft4Settings
             ? Math.Clamp(value, MinDecodeColumnShare, MaxDecodeColumnShare)
             : DefaultDecodeColumnShare;
 
+    public const double DefaultWaterfallHeightPx = 190;
+    public const double MinWaterfallHeightPx = 110;
+    public const double MaxWaterfallHeightPx = 360;
+
+    /// <summary>Persisted waterfall height in pixels.</summary>
+    public double WaterfallHeightPx { get; set; } = DefaultWaterfallHeightPx;
+
+    public static double ClampWaterfallHeightPx(double value) =>
+        double.IsFinite(value)
+            ? Math.Clamp(value, MinWaterfallHeightPx, MaxWaterfallHeightPx)
+            : DefaultWaterfallHeightPx;
+
     /// <summary>
     /// Uplink echo calibration in kHz. Keys are either a legacy satellite name (RS-44)
     /// or a <see cref="Ft4UplinkCalibration.FormatTransponderKey"/> fingerprint.

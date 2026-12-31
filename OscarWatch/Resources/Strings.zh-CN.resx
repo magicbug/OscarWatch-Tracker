@@ -10029,4 +10029,16 @@
   <data name="Logbook.ImportAdif.Stat.Unparsed" xml:space="preserve">
     <value>无法解析</value>
   </data>
+  <data name="Ft4.Waterfall.ResizeTip" xml:space="preserve">
+    <value>拖动以调整瀑布图高度</value>
+  </data>
+  <data name="Ft4.Decodes.ZoomOut" xml:space="preserve">
+    <value>缩小解码字体大小</value>
+  </data>
+  <data name="Ft4.Decodes.ZoomIn" xml:space="preserve">
+    <value>增大解码字体大小</value>
+  </data>
+  <data name="Ft4.Settings.DopplerEchoTab" xml:space="preserve">
+    <value>多普勒与回波</value>
+  </data>
 </root>

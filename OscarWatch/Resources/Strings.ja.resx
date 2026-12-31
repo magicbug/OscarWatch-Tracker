@@ -10029,4 +10029,16 @@ LOS: {2} UTC
   <data name="Logbook.ImportAdif.Stat.Unparsed" xml:space="preserve">
     <value>解析不可</value>
   </data>
+  <data name="Ft4.Waterfall.ResizeTip" xml:space="preserve">
+    <value>ドラッグしてウォーターフォールの高さを変更</value>
+  </data>
+  <data name="Ft4.Decodes.ZoomOut" xml:space="preserve">
+    <value>デコード文字サイズを縮小</value>
+  </data>
+  <data name="Ft4.Decodes.ZoomIn" xml:space="preserve">
+    <value>デコード文字サイズを拡大</value>
+  </data>
+  <data name="Ft4.Settings.DopplerEchoTab" xml:space="preserve">
+    <value>ドップラーとエコー</value>
+  </data>
 </root>

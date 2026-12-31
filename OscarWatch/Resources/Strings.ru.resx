@@ -10029,4 +10029,16 @@ LOS: {2}
   <data name="Logbook.ImportAdif.Stat.Unparsed" xml:space="preserve">
     <value>Не распознано</value>
   </data>
+  <data name="Ft4.Waterfall.ResizeTip" xml:space="preserve">
+    <value>Потяните, чтобы изменить высоту водопада</value>
+  </data>
+  <data name="Ft4.Decodes.ZoomOut" xml:space="preserve">
+    <value>Уменьшить шрифт декодирования</value>
+  </data>
+  <data name="Ft4.Decodes.ZoomIn" xml:space="preserve">
+    <value>Увеличить шрифт декодирования</value>
+  </data>
+  <data name="Ft4.Settings.DopplerEchoTab" xml:space="preserve">
+    <value>Доплер и эхо</value>
+  </data>
 </root>
