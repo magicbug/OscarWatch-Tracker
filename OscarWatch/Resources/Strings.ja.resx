@@ -805,6 +805,21 @@ LOS: {2} UTC
   <data name="Settings.FootprintArrows.Note">
     <value>各フットプリント内に地上軌道方向の矢印を表示します。</value>
   </data>
+  <data name="Settings.FootprintFillOpacity">
+    <value>フットプリント塗りの不透明度 (%)</value>
+  </data>
+  <data name="Settings.FootprintRingOpacity">
+    <value>フットプリント輪郭の不透明度 (%)</value>
+  </data>
+  <data name="Settings.FootprintCustomOutline">
+    <value>フットプリント輪郭にカスタム色を使う</value>
+  </data>
+  <data name="Settings.FootprintOutlineColour">
+    <value>輪郭の色</value>
+  </data>
+  <data name="Settings.FootprintAppearance.Note">
+    <value>塗りは各衛星のプロット色のままです。0% でその層を非表示にします。カスタム輪郭はすべてのフットプリントに適用されます。陸地、海、氷の上でも見える色を選んでください。</value>
+  </data>
   <data name="Settings.GreylineOverlay">
     <value>地図に昼夜のグレーラインを表示</value>
   </data>

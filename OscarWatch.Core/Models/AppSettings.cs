@@ -57,6 +57,14 @@ public sealed class AppSettings
     public string UiLanguage { get; set; } = "en-GB";
     /// <summary>Show ground-track direction arrows inside satellite footprints on the world map.</summary>
     public bool ShowFootprintMotionArrows { get; set; } = true;
+    /// <summary>Satellite footprint fill opacity on the world map, 0–100. Default matches the previous fixed alpha.</summary>
+    public int FootprintFillOpacityPercent { get; set; } = FootprintAppearance.DefaultFillOpacityPercent;
+    /// <summary>Satellite footprint ring opacity on the world map, 0–100. Default matches the previous fixed alpha.</summary>
+    public int FootprintRingOpacityPercent { get; set; } = FootprintAppearance.DefaultRingOpacityPercent;
+    /// <summary>When true, every satellite footprint ring uses <see cref="FootprintOutlineColour"/>.</summary>
+    public bool FootprintUseCustomOutlineColour { get; set; }
+    /// <summary>Custom footprint outline colour as <c>#RRGGBB</c>. Used only when <see cref="FootprintUseCustomOutlineColour"/> is true.</summary>
+    public string FootprintOutlineColour { get; set; } = FootprintAppearance.DefaultOutlineColour;
     /// <summary>Show day/night greyline shading on the world map.</summary>
     public bool ShowGreylineOverlay { get; set; }
     /// <summary>Show a faded next-orbit ground track for the focused satellite on the world map.</summary>

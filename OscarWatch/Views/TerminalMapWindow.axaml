@@ -50,6 +50,10 @@
                            StationMarkers="{Binding StationMarkers}"
                            SoloFocusedSatellite="True"
                            ShowMultiTrackOverlay="False"
+                           FootprintFillOpacityPercent="{Binding FootprintFillOpacityPercent}"
+                           FootprintRingOpacityPercent="{Binding FootprintRingOpacityPercent}"
+                           FootprintUseCustomOutlineColour="{Binding FootprintUseCustomOutlineColour}"
+                           FootprintOutlineColour="{Binding FootprintOutlineColour}"
                            IsZoomEnabled="True"
                            AutomationProperties.HelpText="{Binding AccessibleSummary}" />
       <Border IsVisible="{Binding !HasMarkers}" IsHitTestVisible="False"

@@ -1279,6 +1279,21 @@ Lanjutkan?</value>
   <data name="Settings.FootprintArrows.Note">
     <value>Panah di dalam tiap footprint yang menunjukkan arah ground-track.</value>
   </data>
+  <data name="Settings.FootprintFillOpacity">
+    <value>Opasitas isi footprint (%)</value>
+  </data>
+  <data name="Settings.FootprintRingOpacity">
+    <value>Opasitas garis tepi footprint (%)</value>
+  </data>
+  <data name="Settings.FootprintCustomOutline">
+    <value>Gunakan warna garis tepi footprint khusus</value>
+  </data>
+  <data name="Settings.FootprintOutlineColour">
+    <value>Warna garis tepi</value>
+  </data>
+  <data name="Settings.FootprintAppearance.Note">
+    <value>Isian tetap memakai warna plot tiap satelit. 0% menyembunyikan lapisan itu. Garis tepi khusus berlaku untuk setiap footprint; pilih warna yang masih terlihat di darat, laut, dan es.</value>
+  </data>
   <data name="Settings.GreylineOverlay">
     <value>Tampilkan greyline siang/malam di peta</value>
   </data>

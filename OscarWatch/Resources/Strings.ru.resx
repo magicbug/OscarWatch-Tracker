@@ -1279,6 +1279,21 @@ LOS: {2}
   <data name="Settings.FootprintArrows.Note">
     <value>Стрелка внутри зоны покрытия показывает направление трассы.</value>
   </data>
+  <data name="Settings.FootprintFillOpacity">
+    <value>Непрозрачность заливки зоны покрытия (%)</value>
+  </data>
+  <data name="Settings.FootprintRingOpacity">
+    <value>Непрозрачность контура зоны покрытия (%)</value>
+  </data>
+  <data name="Settings.FootprintCustomOutline">
+    <value>Использовать свой цвет контура зоны покрытия</value>
+  </data>
+  <data name="Settings.FootprintOutlineColour">
+    <value>Цвет контура</value>
+  </data>
+  <data name="Settings.FootprintAppearance.Note">
+    <value>Заливка сохраняет цвет графика каждого спутника. 0% скрывает этот слой. Свой контур применяется ко всем зонам покрытия; выберите цвет, который виден на суше, море и льду.</value>
+  </data>
   <data name="Settings.GreylineOverlay">
     <value>Показывать серую линию день/ночь на карте</value>
   </data>

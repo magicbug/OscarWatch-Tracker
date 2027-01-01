@@ -1279,6 +1279,21 @@ Continue?</value>
   <data name="Settings.FootprintArrows.Note">
     <value>Arrow inside each footprint showing ground-track direction.</value>
   </data>
+  <data name="Settings.FootprintFillOpacity">
+    <value>Footprint fill opacity (%)</value>
+  </data>
+  <data name="Settings.FootprintRingOpacity">
+    <value>Footprint outline opacity (%)</value>
+  </data>
+  <data name="Settings.FootprintCustomOutline">
+    <value>Use a custom footprint outline colour</value>
+  </data>
+  <data name="Settings.FootprintOutlineColour">
+    <value>Outline colour</value>
+  </data>
+  <data name="Settings.FootprintAppearance.Note">
+    <value>Fill keeps each satellite's plot colour. 0% hides that layer. A custom outline applies to every footprint; pick a colour that still shows on land, sea, and ice.</value>
+  </data>
   <data name="Settings.GreylineOverlay">
     <value>Show day/night greyline on map</value>
   </data>

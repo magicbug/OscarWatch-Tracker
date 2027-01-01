@@ -1279,6 +1279,21 @@ LOS: {2}
   <data name="Settings.FootprintArrows.Note">
     <value>ลูกศรในแต่ละรอยครอบคลุม แสดงทิศทางแทร็กภาคพื้น</value>
   </data>
+  <data name="Settings.FootprintFillOpacity">
+    <value>ความทึบของพื้นรอยครอบคลุม (%)</value>
+  </data>
+  <data name="Settings.FootprintRingOpacity">
+    <value>ความทึบของเส้นขอบรอยครอบคลุม (%)</value>
+  </data>
+  <data name="Settings.FootprintCustomOutline">
+    <value>ใช้สีเส้นขอบรอยครอบคลุมที่กำหนดเอง</value>
+  </data>
+  <data name="Settings.FootprintOutlineColour">
+    <value>สีเส้นขอบ</value>
+  </data>
+  <data name="Settings.FootprintAppearance.Note">
+    <value>พื้นยังใช้สีพล็อตของดาวเทียมแต่ละดวง 0% จะซ่อนชั้นนั้น เส้นขอบที่กำหนดเองใช้กับทุกรอยครอบคลุม เลือกสีที่ยังมองเห็นบนพื้นดิน ทะเล และน้ำแข็ง</value>
+  </data>
   <data name="Settings.GreylineOverlay">
     <value>แสดงเกรย์ไลน์กลางวัน/กลางคืนบนแผนที่</value>
   </data>

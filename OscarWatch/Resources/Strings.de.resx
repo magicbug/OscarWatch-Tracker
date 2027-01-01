@@ -1279,6 +1279,21 @@ Fortfahren?</value>
   <data name="Settings.FootprintArrows.Note">
     <value>Pfeil in jedem Footprint zeigt die Richtung der Bodenspur.</value>
   </data>
+  <data name="Settings.FootprintFillOpacity">
+    <value>Footprint-Fülldeckkraft (%)</value>
+  </data>
+  <data name="Settings.FootprintRingOpacity">
+    <value>Footprint-Umrissdeckkraft (%)</value>
+  </data>
+  <data name="Settings.FootprintCustomOutline">
+    <value>Eigene Footprint-Umrissfarbe verwenden</value>
+  </data>
+  <data name="Settings.FootprintOutlineColour">
+    <value>Umrissfarbe</value>
+  </data>
+  <data name="Settings.FootprintAppearance.Note">
+    <value>Die Füllung behält die Plotfarbe jedes Satelliten. 0 % blendet diese Ebene aus. Ein eigener Umriss gilt für jeden Footprint; wählen Sie eine Farbe, die auf Land, Meer und Eis noch sichtbar ist.</value>
+  </data>
   <data name="Settings.GreylineOverlay">
     <value>Greyline (Tag/Nacht) auf der Karte anzeigen</value>
   </data>

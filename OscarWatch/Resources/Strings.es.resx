@@ -835,6 +835,21 @@ Duración: {4}</value>
   <data name="Settings.FootprintArrows.Note">
     <value>Flecha en cada huella indicando la dirección de la trayectoria.</value>
   </data>
+  <data name="Settings.FootprintFillOpacity">
+    <value>Opacidad del relleno de la huella (%)</value>
+  </data>
+  <data name="Settings.FootprintRingOpacity">
+    <value>Opacidad del contorno de la huella (%)</value>
+  </data>
+  <data name="Settings.FootprintCustomOutline">
+    <value>Usar un color de contorno de huella personalizado</value>
+  </data>
+  <data name="Settings.FootprintOutlineColour">
+    <value>Color del contorno</value>
+  </data>
+  <data name="Settings.FootprintAppearance.Note">
+    <value>El relleno conserva el color de trazado de cada satélite. 0 % oculta esa capa. Un contorno personalizado se aplica a todas las huellas; elija un color que siga viéndose en tierra, mar y hielo.</value>
+  </data>
   <data name="Settings.GreylineOverlay">
     <value>Mostrar la línea gris día/noche en el mapa</value>
   </data>

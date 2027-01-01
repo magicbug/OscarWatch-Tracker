@@ -337,6 +337,28 @@
                        FontSize="11"
                        TextWrapping="Wrap"
                        Text="{loc:Localize Key=Settings.FootprintArrows.Note}" />
+            <TextBlock Text="{loc:Localize Key=Settings.FootprintFillOpacity}" />
+            <NumericUpDown Value="{Binding FootprintFillOpacityPercent, Mode=TwoWay}"
+                           Minimum="0" Maximum="100"
+                           Increment="1" FormatString="0"
+                           AutomationProperties.Name="{loc:Localize Key=Settings.FootprintFillOpacity}" />
+            <TextBlock Text="{loc:Localize Key=Settings.FootprintRingOpacity}" />
+            <NumericUpDown Value="{Binding FootprintRingOpacityPercent, Mode=TwoWay}"
+                           Minimum="0" Maximum="100"
+                           Increment="1" FormatString="0"
+                           AutomationProperties.Name="{loc:Localize Key=Settings.FootprintRingOpacity}" />
+            <CheckBox Content="{loc:Localize Key=Settings.FootprintCustomOutline}"
+                      IsChecked="{Binding FootprintUseCustomOutlineColour, Mode=TwoWay}" />
+            <TextBlock Text="{loc:Localize Key=Settings.FootprintOutlineColour}" />
+            <ColorPicker Color="{Binding FootprintOutlineColour, Mode=TwoWay}"
+                         IsAlphaEnabled="False"
+                         IsEnabled="{Binding IsFootprintOutlineColourEnabled}"
+                         HorizontalAlignment="Left"
+                         AutomationProperties.Name="{loc:Localize Key=Settings.FootprintOutlineColour}" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Text="{loc:Localize Key=Settings.FootprintAppearance.Note}" />
             <CheckBox Content="{loc:Localize Key=Settings.GreylineOverlay}"
                       IsChecked="{Binding ShowGreylineOverlay, Mode=TwoWay}" />
             <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"

@@ -36,6 +36,21 @@ public class WorldMapControl : ThemeAwareControl
     public static readonly StyledProperty<bool> ShowFootprintMotionArrowsProperty =
         AvaloniaProperty.Register<WorldMapControl, bool>(nameof(ShowFootprintMotionArrows), true);
 
+    public static readonly StyledProperty<int> FootprintFillOpacityPercentProperty =
+        AvaloniaProperty.Register<WorldMapControl, int>(
+            nameof(FootprintFillOpacityPercent), FootprintAppearance.DefaultFillOpacityPercent);
+
+    public static readonly StyledProperty<int> FootprintRingOpacityPercentProperty =
+        AvaloniaProperty.Register<WorldMapControl, int>(
+            nameof(FootprintRingOpacityPercent), FootprintAppearance.DefaultRingOpacityPercent);
+
+    public static readonly StyledProperty<bool> FootprintUseCustomOutlineColourProperty =
+        AvaloniaProperty.Register<WorldMapControl, bool>(nameof(FootprintUseCustomOutlineColour));
+
+    public static readonly StyledProperty<string?> FootprintOutlineColourProperty =
+        AvaloniaProperty.Register<WorldMapControl, string?>(
+            nameof(FootprintOutlineColour), FootprintAppearance.DefaultOutlineColour);
+
     public static readonly StyledProperty<GeoCoordinate?> RemoteStationProperty =
         AvaloniaProperty.Register<WorldMapControl, GeoCoordinate?>(nameof(RemoteStation));
 
@@ -278,6 +293,10 @@ public class WorldMapControl : ThemeAwareControl
             GroundStationProperty,
             FocusedNoradIdProperty,
             ShowFootprintMotionArrowsProperty,
+            FootprintFillOpacityPercentProperty,
+            FootprintRingOpacityPercentProperty,
+            FootprintUseCustomOutlineColourProperty,
+            FootprintOutlineColourProperty,
             RemoteStationProperty,
             SoloFocusedSatelliteProperty,
             ShowGreylineOverlayProperty,
@@ -301,6 +320,30 @@ public class WorldMapControl : ThemeAwareControl
     {
         get => GetValue(ShowFootprintMotionArrowsProperty);
         set => SetValue(ShowFootprintMotionArrowsProperty, value);
+    }
+
+    public int FootprintFillOpacityPercent
+    {
+        get => GetValue(FootprintFillOpacityPercentProperty);
+        set => SetValue(FootprintFillOpacityPercentProperty, value);
+    }
+
+    public int FootprintRingOpacityPercent
+    {
+        get => GetValue(FootprintRingOpacityPercentProperty);
+        set => SetValue(FootprintRingOpacityPercentProperty, value);
+    }
+
+    public bool FootprintUseCustomOutlineColour
+    {
+        get => GetValue(FootprintUseCustomOutlineColourProperty);
+        set => SetValue(FootprintUseCustomOutlineColourProperty, value);
+    }
+
+    public string? FootprintOutlineColour
+    {
+        get => GetValue(FootprintOutlineColourProperty);
+        set => SetValue(FootprintOutlineColourProperty, value);
     }
 
     private const double HitRadiusPx = 16;
@@ -1046,8 +1089,12 @@ public class WorldMapControl : ThemeAwareControl
 
                 if (state.Footprint.Count >= 3)
                 {
-                    var fill = Color.FromArgb(72, color.R, color.G, color.B);
-                    var stroke = Color.FromArgb(200, color.R, color.G, color.B);
+                    var fill = FootprintFillColour(color, FootprintFillOpacityPercent);
+                    var stroke = FootprintStrokeColour(
+                        color,
+                        FootprintRingOpacityPercent,
+                        FootprintUseCustomOutlineColour,
+                        FootprintOutlineColour);
                     DrawFootprint(
                         context,
                         state.NoradId,
@@ -1524,6 +1571,29 @@ public class WorldMapControl : ThemeAwareControl
             offsets.Add(-w);
 
         return offsets;
+    }
+
+    internal static Color FootprintFillColour(Color satellite, int fillOpacityPercent)
+    {
+        var (a, r, g, b) = FootprintAppearance.FillColour(
+            satellite.R, satellite.G, satellite.B, fillOpacityPercent);
+        return Color.FromArgb(a, r, g, b);
+    }
+
+    internal static Color FootprintStrokeColour(
+        Color satellite,
+        int ringOpacityPercent,
+        bool useCustomOutlineColour,
+        string? customOutlineColour)
+    {
+        var (a, r, g, b) = FootprintAppearance.RingColour(
+            satellite.R,
+            satellite.G,
+            satellite.B,
+            ringOpacityPercent,
+            useCustomOutlineColour,
+            customOutlineColour);
+        return Color.FromArgb(a, r, g, b);
     }
 
     /// <summary>

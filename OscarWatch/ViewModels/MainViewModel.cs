@@ -435,6 +435,18 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     private bool _showFootprintMotionArrows = true;
 
     [ObservableProperty]
+    private int _footprintFillOpacityPercent = FootprintAppearance.DefaultFillOpacityPercent;
+
+    [ObservableProperty]
+    private int _footprintRingOpacityPercent = FootprintAppearance.DefaultRingOpacityPercent;
+
+    [ObservableProperty]
+    private bool _footprintUseCustomOutlineColour;
+
+    [ObservableProperty]
+    private string _footprintOutlineColour = FootprintAppearance.DefaultOutlineColour;
+
+    [ObservableProperty]
     private bool _showGreylineOverlay;
 
     [ObservableProperty]
@@ -1238,6 +1250,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             UiScaleManager.Apply(_settings.Current.UiScalePercent);
             RefreshGroundStationFromSettings();
             ShowFootprintMotionArrows = _settings.Current.ShowFootprintMotionArrows;
+            ApplyFootprintAppearanceFromSettings();
             ShowGreylineOverlay = _settings.Current.ShowGreylineOverlay;
             ShowMoonOnMap = _settings.Current.Eme.ShowMoonOnMap;
             IsMoonMode = _settings.Current.Eme.TrackMoon;
@@ -4819,6 +4832,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             else
             {
                 UiScaleManager.Apply(_settings.Current.UiScalePercent);
+                ApplyFootprintAppearanceFromSettings();
             }
 
             RefreshProfileStatus();
@@ -5425,6 +5439,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         UpdateStatus();
         RefreshGroundStationFromSettings();
         ShowFootprintMotionArrows = _settings.Current.ShowFootprintMotionArrows;
+        ApplyFootprintAppearanceFromSettings();
         ShowGreylineOverlay = _settings.Current.ShowGreylineOverlay;
         ShowMoonOnMap = _settings.Current.Eme.ShowMoonOnMap;
         IsMoonMode = _settings.Current.Eme.TrackMoon;
@@ -5553,6 +5568,18 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             HorizonMask = gs.HorizonMask?.Clone() ?? new HorizonMask()
         };
         RefreshMapCentreLongitude();
+    }
+
+    /// <summary>Applies persisted footprint fill, ring opacity, and optional outline colour.</summary>
+    public void ApplyFootprintAppearanceFromSettings()
+    {
+        FootprintFillOpacityPercent = FootprintAppearance.ClampOpacityPercent(
+            _settings.Current.FootprintFillOpacityPercent);
+        FootprintRingOpacityPercent = FootprintAppearance.ClampOpacityPercent(
+            _settings.Current.FootprintRingOpacityPercent);
+        FootprintUseCustomOutlineColour = _settings.Current.FootprintUseCustomOutlineColour;
+        FootprintOutlineColour = FootprintAppearance.NormalizeOutlineColour(
+            _settings.Current.FootprintOutlineColour);
     }
 
     /// <summary>Applies persisted map-centre settings and recomputes the effective mid-map longitude.</summary>

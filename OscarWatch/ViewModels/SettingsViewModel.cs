@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -122,6 +123,21 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty]
     private bool _showFootprintMotionArrows = true;
+
+    [ObservableProperty]
+    private int _footprintFillOpacityPercent = FootprintAppearance.DefaultFillOpacityPercent;
+
+    [ObservableProperty]
+    private int _footprintRingOpacityPercent = FootprintAppearance.DefaultRingOpacityPercent;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFootprintOutlineColourEnabled))]
+    private bool _footprintUseCustomOutlineColour;
+
+    [ObservableProperty]
+    private Color _footprintOutlineColour = Colors.White;
+
+    public bool IsFootprintOutlineColourEnabled => FootprintUseCustomOutlineColour;
 
     [ObservableProperty]
     private bool _showGreylineOverlay;
@@ -1575,6 +1591,11 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         _settings.Current.UiScalePercent = UiScale.ClampPercent(UiScalePercent);
         _settings.Current.UiLanguage = newLanguage;
         _settings.Current.ShowFootprintMotionArrows = ShowFootprintMotionArrows;
+        _settings.Current.FootprintFillOpacityPercent = FootprintAppearance.ClampOpacityPercent(FootprintFillOpacityPercent);
+        _settings.Current.FootprintRingOpacityPercent = FootprintAppearance.ClampOpacityPercent(FootprintRingOpacityPercent);
+        _settings.Current.FootprintUseCustomOutlineColour = FootprintUseCustomOutlineColour;
+        _settings.Current.FootprintOutlineColour = FootprintAppearance.NormalizeOutlineColour(
+            $"#{FootprintOutlineColour.R:X2}{FootprintOutlineColour.G:X2}{FootprintOutlineColour.B:X2}");
         _settings.Current.ShowGreylineOverlay = ShowGreylineOverlay;
         _settings.Current.ShowMultiTrackOverlay = ShowMultiTrackOverlay;
         _settings.Current.MapCentreMode = MapCentreMode;
@@ -2078,6 +2099,12 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             SelectedUiScaleOption = UiScaleOptions.FirstOrDefault(o => o.Percent == UiScalePercent)
                 ?? UiScaleOptions.First(o => o.Percent == UiScale.DefaultPercent);
             ShowFootprintMotionArrows = _settings.Current.ShowFootprintMotionArrows;
+            FootprintFillOpacityPercent = FootprintAppearance.ClampOpacityPercent(
+                _settings.Current.FootprintFillOpacityPercent);
+            FootprintRingOpacityPercent = FootprintAppearance.ClampOpacityPercent(
+                _settings.Current.FootprintRingOpacityPercent);
+            FootprintUseCustomOutlineColour = _settings.Current.FootprintUseCustomOutlineColour;
+            FootprintOutlineColour = ParseFootprintOutlineColour(_settings.Current.FootprintOutlineColour);
             ShowGreylineOverlay = _settings.Current.ShowGreylineOverlay;
             ShowMultiTrackOverlay = _settings.Current.ShowMultiTrackOverlay;
             MapCentreMode = _settings.Current.MapCentreMode;
@@ -3780,6 +3807,57 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
         if (App.MainWindow?.DataContext is MainViewModel main)
             main.ShowFootprintMotionArrows = value;
+    }
+
+    partial void OnFootprintFillOpacityPercentChanged(int value)
+    {
+        var clamped = FootprintAppearance.ClampOpacityPercent(value);
+        if (clamped != value)
+        {
+            FootprintFillOpacityPercent = clamped;
+            return;
+        }
+
+        PreviewFootprintAppearance();
+    }
+
+    partial void OnFootprintRingOpacityPercentChanged(int value)
+    {
+        var clamped = FootprintAppearance.ClampOpacityPercent(value);
+        if (clamped != value)
+        {
+            FootprintRingOpacityPercent = clamped;
+            return;
+        }
+
+        PreviewFootprintAppearance();
+    }
+
+    partial void OnFootprintUseCustomOutlineColourChanged(bool value) => PreviewFootprintAppearance();
+
+    partial void OnFootprintOutlineColourChanged(Color value) => PreviewFootprintAppearance();
+
+    private void PreviewFootprintAppearance()
+    {
+        if (_isSynchronizing)
+            return;
+
+        if (App.MainWindow?.DataContext is not MainViewModel main)
+            return;
+
+        main.FootprintFillOpacityPercent = FootprintAppearance.ClampOpacityPercent(FootprintFillOpacityPercent);
+        main.FootprintRingOpacityPercent = FootprintAppearance.ClampOpacityPercent(FootprintRingOpacityPercent);
+        main.FootprintUseCustomOutlineColour = FootprintUseCustomOutlineColour;
+        main.FootprintOutlineColour = FootprintAppearance.NormalizeOutlineColour(
+            $"#{FootprintOutlineColour.R:X2}{FootprintOutlineColour.G:X2}{FootprintOutlineColour.B:X2}");
+    }
+
+    private static Color ParseFootprintOutlineColour(string? hex)
+    {
+        if (!FootprintAppearance.TryParseOutlineRgb(hex, out var r, out var g, out var b))
+            return Colors.White;
+
+        return Color.FromRgb(r, g, b);
     }
 
     partial void OnShowGreylineOverlayChanged(bool value)

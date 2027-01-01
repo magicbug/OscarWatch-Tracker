@@ -835,6 +835,21 @@
   <data name="Settings.FootprintArrows.Note">
     <value>在每个足迹内显示地面轨道方向箭头。</value>
   </data>
+  <data name="Settings.FootprintFillOpacity">
+    <value>足迹填充不透明度 (%)</value>
+  </data>
+  <data name="Settings.FootprintRingOpacity">
+    <value>足迹轮廓不透明度 (%)</value>
+  </data>
+  <data name="Settings.FootprintCustomOutline">
+    <value>使用自定义足迹轮廓颜色</value>
+  </data>
+  <data name="Settings.FootprintOutlineColour">
+    <value>轮廓颜色</value>
+  </data>
+  <data name="Settings.FootprintAppearance.Note">
+    <value>填充保持每颗卫星的绘图颜色。0% 会隐藏该层。自定义轮廓应用于每个足迹；请选择在陆地、海洋和冰面上仍能看清的颜色。</value>
+  </data>
   <data name="Settings.GreylineOverlay">
     <value>在地图上显示晨昏线</value>
   </data>

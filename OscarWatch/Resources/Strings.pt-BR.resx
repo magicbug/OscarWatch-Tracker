@@ -835,6 +835,21 @@ Continuar?</value>
   <data name="Settings.FootprintArrows.Note">
     <value>Seta em cada footprint indicando a direção da trajetória.</value>
   </data>
+  <data name="Settings.FootprintFillOpacity">
+    <value>Opacidade do preenchimento do footprint (%)</value>
+  </data>
+  <data name="Settings.FootprintRingOpacity">
+    <value>Opacidade do contorno do footprint (%)</value>
+  </data>
+  <data name="Settings.FootprintCustomOutline">
+    <value>Usar uma cor personalizada no contorno do footprint</value>
+  </data>
+  <data name="Settings.FootprintOutlineColour">
+    <value>Cor do contorno</value>
+  </data>
+  <data name="Settings.FootprintAppearance.Note">
+    <value>O preenchimento mantém a cor de plotagem de cada satélite. 0% oculta essa camada. Um contorno personalizado vale para todos os footprints; escolha uma cor que ainda apareça em terra, mar e gelo.</value>
+  </data>
   <data name="Settings.GreylineOverlay">
     <value>Mostrar linha cinzenta dia/noite no mapa</value>
   </data>

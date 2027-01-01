@@ -1279,6 +1279,21 @@ Continuare?</value>
   <data name="Settings.FootprintArrows.Note">
     <value>Freccia all'interno di ogni area di copertura che indica la direzione della traccia al suolo.</value>
   </data>
+  <data name="Settings.FootprintFillOpacity">
+    <value>Opacità del riempimento dell'area di copertura (%)</value>
+  </data>
+  <data name="Settings.FootprintRingOpacity">
+    <value>Opacità del contorno dell'area di copertura (%)</value>
+  </data>
+  <data name="Settings.FootprintCustomOutline">
+    <value>Usa un colore personalizzato per il contorno dell'area di copertura</value>
+  </data>
+  <data name="Settings.FootprintOutlineColour">
+    <value>Colore del contorno</value>
+  </data>
+  <data name="Settings.FootprintAppearance.Note">
+    <value>Il riempimento mantiene il colore di tracciato di ogni satellite. 0% nasconde quel livello. Un contorno personalizzato vale per ogni area di copertura; scegliere un colore ancora visibile su terra, mare e ghiaccio.</value>
+  </data>
   <data name="Settings.GreylineOverlay">
     <value>Mostra la greyline giorno/notte sulla mappa</value>
   </data>
