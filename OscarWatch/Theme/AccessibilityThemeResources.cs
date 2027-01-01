@@ -49,6 +49,20 @@ public static class AccessibilityThemeResources
     public const string SatelliteNoticeBackgroundKey = "SatelliteNoticeBackgroundBrush";
     public const string SatelliteNoticeForegroundKey = "SatelliteNoticeForegroundBrush";
     public const string SatelliteNoticeBorderKey = "SatelliteNoticeBorderBrush";
+    public const string SidebarAccentKey = "SidebarAccentBrush";
+    public const string SidebarSubCardBackgroundKey = "SidebarSubCardBackgroundBrush";
+    public const string SidebarSubCardBorderKey = "SidebarSubCardBorderBrush";
+    public const string LiveModeBackgroundKey = "LiveModeBackgroundBrush";
+    public const string LiveModeForegroundKey = "LiveModeForegroundBrush";
+    public const string LiveModeBorderKey = "LiveModeBorderBrush";
+    public const string LiveModeDotKey = "LiveModeDotBrush";
+    public const string SidebarRxLabelKey = "SidebarRxLabelBrush";
+    public const string SidebarTxLabelKey = "SidebarTxLabelBrush";
+    public const string RotatorStopBackgroundKey = "RotatorStopBackgroundBrush";
+    public const string RotatorStopForegroundKey = "RotatorStopForegroundBrush";
+    public const string RotatorStopBorderKey = "RotatorStopBorderBrush";
+    public const string PassProgressTrackKey = "PassProgressTrackBrush";
+    public const string PassProgressFillKey = "PassProgressFillBrush";
 
     public static void Install()
     {
@@ -139,5 +153,33 @@ public static class AccessibilityThemeResources
         resources[SatelliteNoticeBackgroundKey] = resources[StandbyBannerBackgroundKey];
         resources[SatelliteNoticeForegroundKey] = resources[StandbyBannerForegroundKey];
         resources[SatelliteNoticeBorderKey] = resources[StandbyBannerBorderKey];
+        resources[SidebarAccentKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#38BDF8") : Color.Parse("#0369A1"));
+        resources[SidebarSubCardBackgroundKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#14171D") : Color.Parse("#EEF1F4"));
+        resources[SidebarSubCardBorderKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#2B303B") : Color.Parse("#D5DBE2"));
+        resources[LiveModeBackgroundKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#162E20") : Color.Parse("#DCFCE7"));
+        resources[LiveModeForegroundKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#6EE7B7") : Color.Parse("#166534"));
+        resources[LiveModeBorderKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#2D6A4F") : Color.Parse("#86EFAC"));
+        resources[LiveModeDotKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#34D399") : Color.Parse("#16A34A"));
+        resources[SidebarRxLabelKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#60A5FA") : Color.Parse("#1D4ED8"));
+        resources[SidebarTxLabelKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#FBBF24") : Color.Parse("#B45309"));
+        resources[RotatorStopBackgroundKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#3B1A1F") : Color.Parse("#FEE2E2"));
+        resources[RotatorStopForegroundKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#FCA5A5") : Color.Parse("#991B1B"));
+        resources[RotatorStopBorderKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#991B1B") : Color.Parse("#DC2626"));
+        resources[PassProgressTrackKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#0F2417") : Color.Parse("#C8E6C9"));
+        resources[PassProgressFillKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#4ADE80") : Color.Parse("#2B6E1F"));
     }
 }

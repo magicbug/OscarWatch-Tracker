@@ -131,6 +131,17 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     private string _altitudeText = "—";
 
     [ObservableProperty]
+    private bool _showHorizonBadge;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HorizonStatusText))]
+    private bool _isSelectedAboveHorizon;
+
+    public string HorizonStatusText => IsSelectedAboveHorizon
+        ? "Above horizon"
+        : "Below horizon";
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSatelliteInEclipse))]
     private bool _showSunlightStatus;
 
@@ -142,6 +153,9 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
 
     [ObservableProperty]
     private string _nextPassText = "—";
+
+    [ObservableProperty]
+    private string _nextPassCountdownCompactText = "—";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowNextPassTimeRange))]
@@ -207,6 +221,15 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
 
     [ObservableProperty]
     private bool _isPrePositioning;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowRotatorStateBadge))]
+    private string _rotatorStateBadgeText = "";
+
+    [ObservableProperty]
+    private bool _isRotatorStateActive;
+
+    public bool ShowRotatorStateBadge => !string.IsNullOrWhiteSpace(RotatorStateBadgeText);
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ParkRotatorCommand))]
@@ -278,6 +301,9 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
 
     [ObservableProperty]
     private string _rigTransmitText = "—";
+
+    [ObservableProperty]
+    private bool _isRigConnectedAndTracking;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(RigCatPauseButtonText))]
@@ -2562,6 +2588,41 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         IsRotatorTrackingHeld = status.IsTrackingHeld;
         IsKeyholeAvoidanceActive = status.IsKeyholeAvoidanceActive;
         IsPrePositioning = status.IsPrePositioning;
+        if (!status.IsConnected)
+        {
+            RotatorStateBadgeText = "";
+            IsRotatorStateActive = false;
+        }
+        else if (status.IsParked)
+        {
+            RotatorStateBadgeText = _l.Get("Main.Rotator.Parked");
+            IsRotatorStateActive = false;
+        }
+        else if (status.IsPrePositioning)
+        {
+            RotatorStateBadgeText = "Pre-slew";
+            IsRotatorStateActive = true;
+        }
+        else if (status.IsKeyholeAvoidanceActive)
+        {
+            RotatorStateBadgeText = "Keyhole";
+            IsRotatorStateActive = true;
+        }
+        else if (status.IsTrackingHeld)
+        {
+            RotatorStateBadgeText = "Held";
+            IsRotatorStateActive = false;
+        }
+        else if (IsStandby)
+        {
+            RotatorStateBadgeText = _l.Get("Main.Standby.Pause");
+            IsRotatorStateActive = false;
+        }
+        else
+        {
+            RotatorStateBadgeText = "Tracking";
+            IsRotatorStateActive = true;
+        }
         UpdateSkyPlotRotatorPosition(status);
     }
 
@@ -2688,6 +2749,20 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     }
 
     [RelayCommand]
+    private void SetLiveMode()
+    {
+        if (IsStandby)
+            ToggleStandby();
+    }
+
+    [RelayCommand]
+    private void SetStandbyMode()
+    {
+        if (!IsStandby)
+            ToggleStandby();
+    }
+
+    [RelayCommand]
     private void ToggleStandby()
     {
         IsStandby = !IsStandby;
@@ -2781,6 +2856,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             RigStatusText = ComPortConflictText;
             RigReceiveText = "—";
             RigTransmitText = "—";
+            IsRigConnectedAndTracking = false;
             return;
         }
 
@@ -2788,6 +2864,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         RigStatusText = RigStatusLocalizer.Localize(_l, status);
         RigReceiveText = FormatSidebarFrequency(status.LastReceiveHz, Frequencies.RadioReceiveText, status.IsConnected);
         RigTransmitText = FormatSidebarFrequency(status.LastTransmitHz, Frequencies.RadioTransmitText, status.IsConnected);
+        IsRigConnectedAndTracking = status.IsConnected && !RigCatPaused && !IsStandby;
         TryShowTs2000SatlWarning(status);
     }
 
@@ -4061,6 +4138,8 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             ElevationText = "—";
             RangeText = "—";
             AltitudeText = "—";
+            ShowHorizonBadge = false;
+            IsSelectedAboveHorizon = false;
             MoonPhaseSummaryText = "";
             ShowSunlightStatus = false;
             ClearSatelliteNotice();
@@ -4079,12 +4158,16 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             AzimuthText = "—";
             ElevationText = _l.Get("Main.Elevation.BelowHorizon");
             RangeText = "—";
+            ShowHorizonBadge = true;
+            IsSelectedAboveHorizon = false;
             return;
         }
 
         AzimuthText = $"{la.AzimuthDeg:F1}°";
         ElevationText = $"{la.ElevationDeg:F1}°";
         RangeText = $"{la.RangeKm:F0} km";
+        ShowHorizonBadge = true;
+        IsSelectedAboveHorizon = la.ElevationDeg >= 0;
     }
 
     private void UpdateMoonLiveTelemetry()
@@ -4106,6 +4189,8 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             ElevationText = "—";
             RangeText = "—";
             AltitudeText = "—";
+            ShowHorizonBadge = false;
+            IsSelectedAboveHorizon = false;
             MoonPhaseSummaryText = "";
             MoonSkyAzimuthDeg = null;
             MoonSkyElevationDeg = null;
@@ -4116,8 +4201,11 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         ElevationText = $"{frame.Sample.ElevationDeg:F1}°";
         RangeText = $"{frame.Sample.DistanceKm:N0} km";
         AltitudeText = "";
+        ShowHorizonBadge = true;
+        IsSelectedAboveHorizon = frame.Sample.ElevationDeg >= 0;
         MoonPhaseSummaryText = Frequencies.Moon.PhaseTitleText;
         NextPassText = Frequencies.Moon.LiveBannerText;
+        NextPassCountdownCompactText = Frequencies.Moon.LiveBannerText;
         NextPassTimeRangeText = "";
         MoonSkyAzimuthDeg = frame.Sample.AzimuthDeg;
         MoonSkyElevationDeg = frame.Sample.ElevationDeg;
@@ -4292,6 +4380,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         if (IsTrackingMoon)
         {
             NextPassText = Frequencies.Moon.LiveBannerText;
+            NextPassCountdownCompactText = Frequencies.Moon.LiveBannerText;
             NextPassTimeRangeText = "";
             return;
         }
@@ -4313,6 +4402,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             || !PassDisplayFormat.TryGetSidebarCountdown(now, next.AosUtc, next.LosUtc, out var toLos, out var remaining))
         {
             NextPassText = _l.Get("Main.Pass.None");
+            NextPassCountdownCompactText = NextPassText;
             NextPassTimeRangeText = "";
             return;
         }
@@ -4322,6 +4412,12 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             ? _l.Get("Main.Pass.LosIn", next.SatelliteName, countdown)
             : _l.Get("Main.Pass.AosIn", next.SatelliteName, countdown);
 
+        var satPrefix = next.SatelliteName + " ";
+        NextPassCountdownCompactText = string.Equals(next.SatelliteName, SelectedSatelliteName, StringComparison.Ordinal)
+            && NextPassText.StartsWith(satPrefix, StringComparison.Ordinal)
+            ? NextPassText[satPrefix.Length..]
+            : NextPassText;
+
         var clockFormat = _settings.Current.Use24HourClock
             ? ClockDisplayFormat.TwentyFourHour
             : ClockDisplayFormat.TwelveHour;
@@ -4330,7 +4426,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             next.LosUtc,
             useUtc: _settings.Current.DisplayTimesInUtc,
             clockFormat: clockFormat);
-        NextPassTimeRangeText = _l.Get("Pass.TimeRange", aos, los);
+        NextPassTimeRangeText = $"{aos}–{los}";
     }
 
     private void UpdateStatus()
@@ -6189,6 +6285,12 @@ public partial class PassRowViewModel : ObservableObject, IPassListItem
     private bool _showBadge;
 
     [ObservableProperty]
+    private bool _showPassProgress;
+
+    [ObservableProperty]
+    private double _passProgressPercent;
+
+    [ObservableProperty]
     private bool _showCommunityStatusDot;
 
     [ObservableProperty]
@@ -6286,6 +6388,8 @@ public partial class PassRowViewModel : ObservableObject, IPassListItem
     public string DetailsLine { get; init; } = "";
     public string DurationText { get; init; } = "";
     public string MaxElevationText { get; init; } = "";
+    public string CompactTimeAndDurationText { get; init; } = "";
+    public string CompactMaxElevationText { get; init; } = "";
     public DateTime AosUtc { get; init; }
     public DateTime LosUtc { get; init; }
     public DateTime MaxElevationUtc { get; init; }
@@ -6357,10 +6461,34 @@ public partial class PassRowViewModel : ObservableObject, IPassListItem
                 BadgeText = recLabel;
             if (!ShowBadge)
                 ShowBadge = true;
+            UpdatePassProgress(utcNow, active: true);
             return;
         }
 
         UpdateHighlight(utcNow, imminentWindow);
+    }
+
+    private void UpdatePassProgress(DateTime utcNow, bool active)
+    {
+        if (!active)
+        {
+            if (ShowPassProgress)
+                ShowPassProgress = false;
+            if (PassProgressPercent != 0)
+                PassProgressPercent = 0;
+            return;
+        }
+
+        var now = PassUtc.Normalize(utcNow);
+        var aos = PassUtc.Normalize(AosUtc);
+        var los = PassUtc.Normalize(LosUtc);
+        var totalSeconds = Math.Max(1.0, (los - aos).TotalSeconds);
+        var elapsedSeconds = (now - aos).TotalSeconds;
+        var pct = Math.Clamp(elapsedSeconds / totalSeconds * 100.0, 0.0, 100.0);
+        if (!ShowPassProgress)
+            ShowPassProgress = true;
+        if (Math.Abs(PassProgressPercent - pct) >= 0.5)
+            PassProgressPercent = pct;
     }
 
     public void UpdateHighlight(DateTime utcNow, TimeSpan imminentWindow)
@@ -6391,6 +6519,7 @@ public partial class PassRowViewModel : ObservableObject, IPassListItem
                     BadgeText = countdown;
                 if (!ShowBadge)
                     ShowBadge = true;
+                UpdatePassProgress(utcNow, active: false);
                 break;
             }
             case PassRowHighlight.InProgress:
@@ -6400,6 +6529,7 @@ public partial class PassRowViewModel : ObservableObject, IPassListItem
                     BadgeText = passingLabel;
                 if (!ShowBadge)
                     ShowBadge = true;
+                UpdatePassProgress(utcNow, active: true);
                 break;
             }
             default:
@@ -6407,6 +6537,7 @@ public partial class PassRowViewModel : ObservableObject, IPassListItem
                     ShowBadge = false;
                 if (BadgeText.Length > 0)
                     BadgeText = "";
+                UpdatePassProgress(utcNow, active: false);
                 break;
         }
     }
@@ -6429,7 +6560,9 @@ public partial class PassRowViewModel : ObservableObject, IPassListItem
             TimeRangeLine = FormatPassTimeRangeLine(p.AosUtc, p.LosUtc, clockFormat, useUtc),
             DetailsLine = FormatPassDetailsLine(p.MaxElevationDeg, p.Duration),
             DurationText = FormatPassDurationText(p.Duration),
-            MaxElevationText = FormatPassMaxElevationText(p.MaxElevationDeg)
+            MaxElevationText = FormatPassMaxElevationText(p.MaxElevationDeg),
+            CompactTimeAndDurationText = $"{aos}–{los} · {FormatPassDurationValue(p.Duration)}",
+            CompactMaxElevationText = $"Max {p.MaxElevationDeg:F0}°"
         };
     }
 
@@ -6458,9 +6591,13 @@ public partial class PassRowViewModel : ObservableObject, IPassListItem
             DetailsLine = DetailsLine,
             DurationText = DurationText,
             MaxElevationText = MaxElevationText,
+            CompactTimeAndDurationText = $"{aos}–{los} · {FormatPassDurationValue(Source.Duration)}",
+            CompactMaxElevationText = CompactMaxElevationText,
             Highlight = Highlight,
             BadgeText = BadgeText,
             ShowBadge = ShowBadge,
+            ShowPassProgress = ShowPassProgress,
+            PassProgressPercent = PassProgressPercent,
             IsScheduled = IsScheduled,
             IsAutoStarred = IsAutoStarred
         };

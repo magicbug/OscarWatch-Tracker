@@ -66,147 +66,166 @@
     <ListBox.Styles>
       <Style Selector="ListBoxItem">
         <Setter Property="Padding" Value="0" />
-        <Setter Property="Margin" Value="0,0,0,4" />
+        <Setter Property="Margin" Value="0,0,4,4" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       </Style>
       <Style Selector="ListBoxItem:not(.pass-day-header)">
-        <Setter Property="MinHeight" Value="72" />
+        <Setter Property="MinHeight" Value="56" />
+      </Style>
+      <Style Selector="ListBoxItem:selected Border.pass-card">
+        <Setter Property="BorderBrush" Value="{DynamicResource SidebarAccentBrush}" />
+        <Setter Property="BorderThickness" Value="3,1,1,1" />
       </Style>
       <Style Selector="ListBoxItem.pass-day-header">
-        <Setter Property="Margin" Value="0,8,0,2" />
+        <Setter Property="Margin" Value="0,6,4,2" />
       </Style>
       <Style Selector="ListBoxItem.pass-day-header:disabled">
         <Setter Property="Padding" Value="0" />
-        <Setter Property="Margin" Value="0,8,0,2" />
+        <Setter Property="Margin" Value="0,6,4,2" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Opacity" Value="1" />
       </Style>
       <Style Selector="ListBoxItem.pass-day-header:disabled TextBlock">
         <Setter Property="Opacity" Value="1" />
-        <Setter Property="Foreground" Value="{DynamicResource ThemeForegroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
       </Style>
     </ListBox.Styles>
     <ListBox.DataTemplates>
       <DataTemplate DataType="vm:PassDayHeaderViewModel">
-        <Border Padding="0,4,0,2"
-                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
-          <TextBlock Text="{Binding DateLabel}"
-                     FontSize="15"
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="2,4,0,2">
+          <TextBlock Grid.Column="0"
+                     Text="{Binding DateLabel}"
+                     FontSize="13"
                      FontWeight="SemiBold"
                      TextTrimming="CharacterEllipsis"
-                     Foreground="{DynamicResource ThemeForegroundBrush}" />
-        </Border>
+                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+          <Border Grid.Column="1"
+                  Height="1"
+                  VerticalAlignment="Center"
+                  Background="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+        </Grid>
       </DataTemplate>
       <DataTemplate DataType="vm:PassRowViewModel">
-        <Border Padding="10,8"
-                CornerRadius="4"
+        <Border Classes="pass-card"
+                CornerRadius="6"
                 HorizontalAlignment="Stretch"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="1"
+                ClipToBounds="True"
                 Background="{Binding Highlight, Converter={x:Static theme:PassRowBackgroundConverter.Instance}}">
-          <StackPanel Spacing="3">
-            <DockPanel LastChildFill="True">
-              <Border DockPanel.Dock="Right"
-                      Padding="10,4"
-                      CornerRadius="10"
-                      Margin="6,0,0,0"
-                      VerticalAlignment="Center"
-                      IsVisible="{Binding ShowBadge}"
-                      Background="{Binding Highlight, Converter={x:Static theme:PassRowBadgeBackgroundConverter.Instance}}">
-                <TextBlock Text="{Binding BadgeText}"
-                           FontSize="14"
+          <StackPanel>
+            <StackPanel Spacing="3" Margin="9,6">
+              <DockPanel LastChildFill="True">
+                <Border DockPanel.Dock="Right"
+                        Padding="8,2"
+                        CornerRadius="6"
+                        Margin="6,0,0,0"
+                        VerticalAlignment="Center"
+                        IsVisible="{Binding ShowBadge}"
+                        Background="{Binding Highlight, Converter={x:Static theme:PassRowBadgeBackgroundConverter.Instance}}">
+                  <TextBlock Text="{Binding BadgeText}"
+                             FontSize="13"
+                             FontWeight="SemiBold"
+                             FontFamily="Consolas,Courier New,monospace"
+                             Foreground="{Binding Highlight, Converter={x:Static theme:PassRowBadgeForegroundConverter.Instance}}" />
+                </Border>
+                <Button DockPanel.Dock="Right"
+                        Padding="4,1"
+                        Margin="6,0,0,0"
+                        MinWidth="26"
+                        MinHeight="24"
+                        VerticalAlignment="Center"
+                        IsVisible="{Binding ShowScheduleButton}"
+                        Click="OnPassScheduleToggleClick"
+                        ToolTip.Tip="{Binding ScheduleToolTip}"
+                        AutomationProperties.Name="{Binding ScheduleAutomationName}">
+                  <TextBlock FontSize="13"
+                             FontWeight="SemiBold"
+                             Text="{Binding ScheduleGlyph}"
+                             Foreground="{DynamicResource ThemeForegroundBrush}" />
+                </Button>
+                <Button DockPanel.Dock="Left"
+                        Classes="pass-auto-star"
+                        Classes.starred="{Binding IsAutoStarred}"
+                        Margin="0,0,5,0"
+                        VerticalAlignment="Center"
+                        Click="OnPassAutoStarToggleClick"
+                        ToolTip.Tip="{Binding AutoStarToolTip}"
+                        AutomationProperties.Name="{Binding AutoStarAutomationName}">
+                  <Button.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                      <Binding Path="ShowAutoStarButton" />
+                      <Binding Path="$parent[UserControl].((vm:MainViewModel)DataContext).IsAutoPassTracking" />
+                    </MultiBinding>
+                  </Button.IsVisible>
+                  <TextBlock Classes="pass-auto-star-glyph"
+                             Classes.starred="{Binding IsAutoStarred}"
+                             Text="{Binding AutoStarGlyph}"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center" />
+                </Button>
+                <Ellipse DockPanel.Dock="Left"
+                         Width="8"
+                         Height="8"
+                         Margin="0,0,7,0"
+                         VerticalAlignment="Center"
+                         IsVisible="{Binding ShowCommunityStatusDot}"
+                         Opacity="{Binding CommunityStatusDotOpacity}"
+                         ToolTip.Tip="{Binding CommunityStatusToolTip}"
+                         AutomationProperties.Name="{Binding CommunityStatusAutomationName}"
+                         Fill="{Binding CommunityStatusKind, Converter={x:Static theme:CommunityStatusDotFillConverter.Instance}}" />
+                <TextBlock DockPanel.Dock="Right"
+                           Margin="6,0,0,0"
+                           VerticalAlignment="Center"
+                           FontSize="12"
                            FontWeight="SemiBold"
-                           FontFamily="Consolas,Courier New,monospace"
-                           Foreground="{Binding Highlight, Converter={x:Static theme:PassRowBadgeForegroundConverter.Instance}}" />
-              </Border>
-              <Button DockPanel.Dock="Right"
-                      Padding="4,2"
-                      Margin="6,0,0,0"
-                      MinWidth="28"
-                      VerticalAlignment="Center"
-                      IsVisible="{Binding ShowScheduleButton}"
-                      Click="OnPassScheduleToggleClick"
-                      ToolTip.Tip="{Binding ScheduleToolTip}"
-                      AutomationProperties.Name="{Binding ScheduleAutomationName}">
-                <TextBlock FontSize="14"
+                           Text="{Binding ElementAgeText}"
+                           IsVisible="{Binding ShowElementAge}"
+                           Foreground="{DynamicResource StaleTleForegroundBrush}"
+                           ToolTip.Tip="{Binding ElementAgeToolTip}"
+                           AutomationProperties.Name="{Binding ElementAgeAutomationName}" />
+                <TextBlock DockPanel.Dock="Right"
+                           Margin="6,0,0,0"
+                           VerticalAlignment="Center"
+                           FontSize="13"
                            FontWeight="SemiBold"
-                           Text="{Binding ScheduleGlyph}"
+                           Text="⚠"
+                           IsVisible="{Binding ShowNotice}"
+                           Foreground="{DynamicResource StaleTleForegroundBrush}"
+                           ToolTip.Tip="{Binding NoticeToolTip}"
+                           AutomationProperties.Name="{Binding NoticeAutomationName}" />
+                <TextBlock Text="{Binding SatelliteName}"
+                           FontWeight="SemiBold"
+                           FontSize="15"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
                            Foreground="{DynamicResource ThemeForegroundBrush}" />
-              </Button>
-              <Button DockPanel.Dock="Left"
-                      Classes="pass-auto-star"
-                      Classes.starred="{Binding IsAutoStarred}"
-                      Margin="0,0,6,0"
-                      VerticalAlignment="Center"
-                      Click="OnPassAutoStarToggleClick"
-                      ToolTip.Tip="{Binding AutoStarToolTip}"
-                      AutomationProperties.Name="{Binding AutoStarAutomationName}">
-                <Button.IsVisible>
-                  <MultiBinding Converter="{x:Static BoolConverters.And}">
-                    <Binding Path="ShowAutoStarButton" />
-                    <Binding Path="$parent[UserControl].((vm:MainViewModel)DataContext).IsAutoPassTracking" />
-                  </MultiBinding>
-                </Button.IsVisible>
-                <TextBlock Classes="pass-auto-star-glyph"
-                           Classes.starred="{Binding IsAutoStarred}"
-                           Text="{Binding AutoStarGlyph}"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center" />
-              </Button>
-              <Ellipse DockPanel.Dock="Left"
-                       Width="8"
-                       Height="8"
-                       Margin="0,0,8,0"
-                       VerticalAlignment="Center"
-                       IsVisible="{Binding ShowCommunityStatusDot}"
-                       Opacity="{Binding CommunityStatusDotOpacity}"
-                       ToolTip.Tip="{Binding CommunityStatusToolTip}"
-                       AutomationProperties.Name="{Binding CommunityStatusAutomationName}"
-                       Fill="{Binding CommunityStatusKind, Converter={x:Static theme:CommunityStatusDotFillConverter.Instance}}" />
-              <TextBlock DockPanel.Dock="Right"
-                         Margin="6,0,0,0"
-                         VerticalAlignment="Center"
-                         FontSize="12"
-                         FontWeight="SemiBold"
-                         Text="{Binding ElementAgeText}"
-                         IsVisible="{Binding ShowElementAge}"
-                         Foreground="{DynamicResource StaleTleForegroundBrush}"
-                         ToolTip.Tip="{Binding ElementAgeToolTip}"
-                         AutomationProperties.Name="{Binding ElementAgeAutomationName}" />
-              <TextBlock DockPanel.Dock="Right"
-                         Margin="6,0,0,0"
-                         VerticalAlignment="Center"
-                         FontSize="14"
-                         FontWeight="SemiBold"
-                         Text="⚠"
-                         IsVisible="{Binding ShowNotice}"
-                         Foreground="{DynamicResource StaleTleForegroundBrush}"
-                         ToolTip.Tip="{Binding NoticeToolTip}"
-                         AutomationProperties.Name="{Binding NoticeAutomationName}" />
-              <TextBlock Text="{Binding SatelliteName}"
-                         FontWeight="SemiBold"
-                         FontSize="16"
-                         TextTrimming="CharacterEllipsis"
-                         Foreground="{DynamicResource ThemeForegroundBrush}" />
-            </DockPanel>
-            <TextBlock FontSize="14"
-                       Text="{Binding TimeRangeLine}"
-                       TextTrimming="CharacterEllipsis"
-                       Foreground="{DynamicResource ThemeForegroundBrush}" />
-            <Grid ColumnDefinitions="*,*">
-              <TextBlock Grid.Column="0"
-                         FontSize="13"
-                         Margin="0,0,8,0"
-                         Text="{Binding DurationText}"
-                         TextTrimming="CharacterEllipsis"
-                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-              <TextBlock Grid.Column="1"
-                         FontSize="13"
-                         Text="{Binding MaxElevationText}"
-                         TextTrimming="CharacterEllipsis"
-                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-            </Grid>
+              </DockPanel>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBlock Grid.Column="0"
+                           FontSize="13"
+                           FontFamily="Consolas,Courier New,monospace"
+                           Text="{Binding CompactTimeAndDurationText}"
+                           TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                <TextBlock Grid.Column="1"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Text="{Binding CompactMaxElevationText}"
+                           Foreground="{DynamicResource ThemeForegroundBrush}" />
+              </Grid>
+            </StackPanel>
+            <ProgressBar IsVisible="{Binding ShowPassProgress}"
+                         Value="{Binding PassProgressPercent}"
+                         Minimum="0"
+                         Maximum="100"
+                         Height="3"
+                         MinHeight="3"
+                         MinWidth="0"
+                         BorderThickness="0"
+                         CornerRadius="0"
+                         Background="{DynamicResource PassProgressTrackBrush}"
+                         Foreground="{DynamicResource PassProgressFillBrush}" />
           </StackPanel>
         </Border>
       </DataTemplate>

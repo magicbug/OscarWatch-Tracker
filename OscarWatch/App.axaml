@@ -72,5 +72,19 @@
         <SolidColorBrush x:Key="GpsWarnBrush" Color="#DC2626" />
         <SolidColorBrush x:Key="ThemeSubtlePanelBackgroundBrush" Color="#F6F7F8" />
         <SolidColorBrush x:Key="ThemeInsetBackgroundBrush" Color="#ECEEF0" />
+        <SolidColorBrush x:Key="SidebarAccentBrush" Color="#0369A1" />
+        <SolidColorBrush x:Key="SidebarSubCardBackgroundBrush" Color="#EEF1F4" />
+        <SolidColorBrush x:Key="SidebarSubCardBorderBrush" Color="#D5DBE2" />
+        <SolidColorBrush x:Key="LiveModeBackgroundBrush" Color="#DCFCE7" />
+        <SolidColorBrush x:Key="LiveModeForegroundBrush" Color="#166534" />
+        <SolidColorBrush x:Key="LiveModeBorderBrush" Color="#86EFAC" />
+        <SolidColorBrush x:Key="LiveModeDotBrush" Color="#16A34A" />
+        <SolidColorBrush x:Key="SidebarRxLabelBrush" Color="#1D4ED8" />
+        <SolidColorBrush x:Key="SidebarTxLabelBrush" Color="#B45309" />
+        <SolidColorBrush x:Key="RotatorStopBackgroundBrush" Color="#FEE2E2" />
+        <SolidColorBrush x:Key="RotatorStopForegroundBrush" Color="#991B1B" />
+        <SolidColorBrush x:Key="RotatorStopBorderBrush" Color="#DC2626" />
+        <SolidColorBrush x:Key="PassProgressTrackBrush" Color="#C8E6C9" />
+        <SolidColorBrush x:Key="PassProgressFillBrush" Color="#2B6E1F" />
     </Application.Resources>
 </Application>

@@ -207,16 +207,16 @@
         <!-- Time buttons stay on the far right. The clock grows and shrinks to their left. -->
         <StackPanel DockPanel.Dock="Right"
                     Orientation="Horizontal"
-                    Spacing="10"
-                    Margin="12,0,0,0"
+                    Spacing="2"
+                    Margin="8,0,0,0"
                     VerticalAlignment="Center">
-          <Button Padding="6,2"
+          <Button Padding="5,2"
                   MinHeight="22"
                   FontSize="11"
                   Content="{loc:Localize Key=MapTime.Back15}"
                   Command="{Binding StepMapTimeBackwardLargeCommand}"
                   ToolTip.Tip="{loc:Localize Key=MapTime.Tip.Back15}" />
-          <Button Padding="6,2"
+          <Button Padding="5,2"
                   MinHeight="22"
                   FontSize="11"
                   Content="{loc:Localize Key=MapTime.Back5}"
@@ -225,16 +225,17 @@
           <Button Padding="6,2"
                   MinHeight="22"
                   FontSize="11"
+                  FontWeight="SemiBold"
                   Content="{loc:Localize Key=Common.Now}"
                   Command="{Binding ResetMapTimeToNowCommand}"
                   ToolTip.Tip="{loc:Localize Key=MapTime.Tip.Now}" />
-          <Button Padding="6,2"
+          <Button Padding="5,2"
                   MinHeight="22"
                   FontSize="11"
                   Content="{loc:Localize Key=MapTime.Forward5}"
                   Command="{Binding StepMapTimeForwardCommand}"
                   ToolTip.Tip="{loc:Localize Key=MapTime.Tip.Forward5}" />
-          <Button Padding="6,2"
+          <Button Padding="5,2"
                   MinHeight="22"
                   FontSize="11"
                   Content="{loc:Localize Key=MapTime.Forward15}"
@@ -243,7 +244,8 @@
         </StackPanel>
         <TextBlock DockPanel.Dock="Right"
                    Text="{Binding UtcClock}"
-                   Margin="12,0,0,0"
+                   Margin="8,0,0,0"
+                   FontSize="12"
                    VerticalAlignment="Center"
                    TextAlignment="Right"
                    FontFamily="Consolas,Courier New,monospace"
@@ -601,7 +603,7 @@
               <Setter Property="Padding" Value="10,8" />
             </Style>
             <Style Selector="TextBlock.live-panel-label">
-              <Setter Property="FontSize" Value="11" />
+              <Setter Property="FontSize" Value="12" />
               <Setter Property="FontWeight" Value="SemiBold" />
               <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
             </Style>
@@ -615,8 +617,84 @@
               <Setter Property="VerticalContentAlignment" Value="Center" />
             </Style>
             <Style Selector="Button.live-sidebar-action.rotator-icon">
-              <Setter Property="MinWidth" Value="34" />
-              <Setter Property="Padding" Value="8,0" />
+              <Setter Property="MinWidth" Value="30" />
+              <Setter Property="MinHeight" Value="28" />
+              <Setter Property="Padding" Value="6,0" />
+            </Style>
+            <Style Selector="Button.live-sidebar-action.rotator-stop">
+              <Setter Property="Background" Value="{DynamicResource RotatorStopBackgroundBrush}" />
+              <Setter Property="Foreground" Value="{DynamicResource RotatorStopForegroundBrush}" />
+              <Setter Property="BorderBrush" Value="{DynamicResource RotatorStopBorderBrush}" />
+              <Setter Property="BorderThickness" Value="1" />
+            </Style>
+            <Style Selector="Button.live-sidebar-action.rotator-stop:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+              <Setter Property="Background" Value="{DynamicResource RotatorStopBorderBrush}" />
+              <Setter Property="BorderBrush" Value="{DynamicResource RotatorStopBorderBrush}" />
+              <Setter Property="Foreground" Value="{DynamicResource PassRecordingBadgeForegroundBrush}" />
+            </Style>
+            <Style Selector="Button.mode-segment">
+              <Setter Property="MinHeight" Value="28" />
+              <Setter Property="Padding" Value="10,0" />
+              <Setter Property="FontSize" Value="13" />
+              <Setter Property="FontWeight" Value="SemiBold" />
+              <Setter Property="Background" Value="Transparent" />
+              <Setter Property="BorderBrush" Value="Transparent" />
+              <Setter Property="BorderThickness" Value="1" />
+              <Setter Property="CornerRadius" Value="4" />
+              <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+              <Setter Property="Cursor" Value="Hand" />
+            </Style>
+            <Style Selector="Button.mode-segment.mode-live-active">
+              <Setter Property="Background" Value="{DynamicResource LiveModeBackgroundBrush}" />
+              <Setter Property="BorderBrush" Value="{DynamicResource LiveModeBorderBrush}" />
+              <Setter Property="Foreground" Value="{DynamicResource LiveModeForegroundBrush}" />
+            </Style>
+            <Style Selector="Button.mode-segment.mode-live-active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+              <Setter Property="Background" Value="{DynamicResource LiveModeBackgroundBrush}" />
+              <Setter Property="BorderBrush" Value="{DynamicResource LiveModeBorderBrush}" />
+              <Setter Property="Foreground" Value="{DynamicResource LiveModeForegroundBrush}" />
+            </Style>
+            <Style Selector="Button.mode-segment.mode-standby-active">
+              <Setter Property="Background" Value="{DynamicResource StandbyActionBackgroundBrush}" />
+              <Setter Property="BorderBrush" Value="{DynamicResource StandbyBannerBorderBrush}" />
+              <Setter Property="Foreground" Value="{DynamicResource StandbyActionForegroundBrush}" />
+            </Style>
+            <Style Selector="Button.mode-segment.mode-standby-active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+              <Setter Property="Background" Value="{DynamicResource StandbyActionHoverBackgroundBrush}" />
+              <Setter Property="BorderBrush" Value="{DynamicResource StandbyBannerBorderBrush}" />
+              <Setter Property="Foreground" Value="{DynamicResource StandbyActionForegroundBrush}" />
+            </Style>
+            <Style Selector="Border.sidebar-subcard">
+              <Setter Property="Background" Value="{DynamicResource SidebarSubCardBackgroundBrush}" />
+              <Setter Property="BorderBrush" Value="{DynamicResource SidebarSubCardBorderBrush}" />
+              <Setter Property="BorderThickness" Value="1" />
+              <Setter Property="CornerRadius" Value="5" />
+              <Setter Property="Padding" Value="8,5" />
+            </Style>
+            <Style Selector="Border.status-pill">
+              <Setter Property="Background" Value="{DynamicResource SidebarSubCardBackgroundBrush}" />
+              <Setter Property="BorderBrush" Value="{DynamicResource SidebarSubCardBorderBrush}" />
+              <Setter Property="BorderThickness" Value="1" />
+              <Setter Property="CornerRadius" Value="4" />
+              <Setter Property="Padding" Value="6,1" />
+            </Style>
+            <Style Selector="Border.status-pill.pill-active">
+              <Setter Property="Background" Value="{DynamicResource LiveModeBackgroundBrush}" />
+              <Setter Property="BorderBrush" Value="{DynamicResource LiveModeBorderBrush}" />
+            </Style>
+            <Style Selector="Border.status-pill TextBlock">
+              <Setter Property="FontSize" Value="12" />
+              <Setter Property="FontWeight" Value="SemiBold" />
+              <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+            </Style>
+            <Style Selector="Border.status-pill.pill-active TextBlock">
+              <Setter Property="Foreground" Value="{DynamicResource LiveModeForegroundBrush}" />
+            </Style>
+            <Style Selector="TextBlock.el-value">
+              <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+            </Style>
+            <Style Selector="TextBlock.el-value.above-horizon">
+              <Setter Property="Foreground" Value="{DynamicResource PassHighlightBrush}" />
             </Style>
             <Style Selector="TextBlock.standbytitle">
               <Setter Property="Foreground" Value="{DynamicResource StandbyBannerForegroundBrush}" />
@@ -706,49 +784,69 @@
                         VerticalScrollBarVisibility="Auto"
                         HorizontalScrollBarVisibility="Disabled">
             <StackPanel MinWidth="0">
-              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" Margin="0,0,0,8">
-            <TextBlock Grid.Column="0"
-                       Text="{Binding SidebarModeTitle}"
-                       FontWeight="SemiBold"
-                       FontSize="14"
-                       TextTrimming="CharacterEllipsis"
-                       VerticalAlignment="Center"
-                       Classes.standbytitle="{Binding IsStandby}" />
-            <Button Grid.Column="1"
-                    Classes="live-sidebar-action"
-                    Classes.recordingactive="{Binding IsPassRecordingActive}"
-                    Command="{Binding ToggleManualRecordingCommand}"
-                    IsEnabled="{Binding !IsRecordingToggleBusy}"
-                    ToolTip.Tip="{Binding RecordingButtonToolTip}"
-                    AutomationProperties.Name="{Binding RecordingButtonText}"
-                    VerticalAlignment="Center">
-              <StackPanel Orientation="Horizontal"
-                          Spacing="6"
-                          HorizontalAlignment="Center"
-                          VerticalAlignment="Center">
-                <Grid Width="8" Height="8" VerticalAlignment="Center">
-                  <Ellipse Width="8"
-                           Height="8"
-                           Fill="{DynamicResource PassRecordingBadgeBackgroundBrush}"
-                           IsVisible="{Binding !IsPassRecordingActive}" />
-                  <Border Width="8"
-                          Height="8"
-                          CornerRadius="1"
-                          Background="{DynamicResource PassRecordingBadgeForegroundBrush}"
-                          IsVisible="{Binding IsPassRecordingActive}" />
-                </Grid>
-                <TextBlock Text="{Binding RecordingButtonText}"
-                           VerticalAlignment="Center" />
-              </StackPanel>
-            </Button>
-            <Button Grid.Column="2"
-                    Classes="live-sidebar-action"
-                    Classes.standbyengaged="{Binding IsStandby}"
-                    Content="{Binding StandbyButtonText}"
-                    Command="{Binding ToggleStandbyCommand}"
-                    ToolTip.Tip="{Binding StandbyButtonToolTip}"
-                    VerticalAlignment="Center" />
-          </Grid>
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" Margin="0,0,0,8">
+                <Border Grid.Column="0"
+                        Background="{DynamicResource SidebarSubCardBackgroundBrush}"
+                        BorderBrush="{DynamicResource SidebarSubCardBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="2"
+                        VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" Spacing="2">
+                    <Button Classes="mode-segment"
+                            Classes.mode-live-active="{Binding !IsStandby}"
+                            Command="{Binding SetLiveModeCommand}"
+                            ToolTip.Tip="{Binding StandbyButtonToolTip}"
+                            AutomationProperties.Name="{loc:Localize Key=Main.Live}">
+                      <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                        <Ellipse Width="6"
+                                 Height="6"
+                                 Fill="{DynamicResource LiveModeDotBrush}"
+                                 IsVisible="{Binding !IsStandby}"
+                                 VerticalAlignment="Center" />
+                        <TextBlock Text="{loc:Localize Key=Main.Live}" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Button>
+                    <Button Classes="mode-segment"
+                            Classes.mode-standby-active="{Binding IsStandby}"
+                            Content="{loc:Localize Key=Main.Standby.Pause}"
+                            Command="{Binding SetStandbyModeCommand}"
+                            ToolTip.Tip="{Binding StandbyButtonToolTip}"
+                            AutomationProperties.Name="{loc:Localize Key=Main.Standby.Pause}" />
+                  </StackPanel>
+                </Border>
+                <Button Grid.Column="2"
+                        Classes="live-sidebar-action"
+                        Classes.recordingactive="{Binding IsPassRecordingActive}"
+                        MinHeight="32"
+                        MinWidth="68"
+                        Padding="10,0"
+                        FontSize="13"
+                        Command="{Binding ToggleManualRecordingCommand}"
+                        IsEnabled="{Binding !IsRecordingToggleBusy}"
+                        ToolTip.Tip="{Binding RecordingButtonToolTip}"
+                        AutomationProperties.Name="{Binding RecordingButtonText}"
+                        VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal"
+                              Spacing="6"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center">
+                    <Grid Width="8" Height="8" VerticalAlignment="Center">
+                      <Ellipse Width="8"
+                               Height="8"
+                               Fill="{DynamicResource PassRecordingBadgeBackgroundBrush}"
+                               IsVisible="{Binding !IsPassRecordingActive}" />
+                      <Border Width="8"
+                              Height="8"
+                              CornerRadius="1"
+                              Background="{DynamicResource PassRecordingBadgeForegroundBrush}"
+                              IsVisible="{Binding IsPassRecordingActive}" />
+                    </Grid>
+                    <TextBlock Text="{Binding RecordingButtonText}"
+                               VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </Grid>
           <StackPanel Spacing="8" Margin="0,0,0,8">
             <Border Classes="recordingbanner"
                     IsVisible="{Binding IsPassRecordingActive}">
@@ -813,60 +911,145 @@
                          Foreground="{DynamicResource StandbyBannerForegroundBrush}" />
             </Border>
 
-            <Border Classes="live-panel">
+            <Border Classes="live-panel" Padding="9,7">
               <StackPanel Spacing="6">
-                <TextBlock Classes="live-panel-label" Text="{Binding LiveTargetCardLabel}" />
-                <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Grid.Column="0"
-                             Text="{Binding SelectedSatelliteName}"
-                             FontWeight="SemiBold"
-                             FontSize="14"
-                             TextTrimming="CharacterEllipsis" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                  <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding SelectedSatelliteName}"
+                               FontWeight="Bold"
+                               FontSize="16"
+                               TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+                    <Border Classes="status-pill"
+                            Classes.pill-active="{Binding IsSelectedAboveHorizon}"
+                            IsVisible="{Binding ShowHorizonBadge}"
+                            VerticalAlignment="Center">
+                      <TextBlock Text="{Binding HorizonStatusText}" />
+                    </Border>
+                  </StackPanel>
                   <StackPanel Grid.Column="1"
                               VerticalAlignment="Center"
-                              Margin="8,0,0,0"
                               IsVisible="{Binding ShowSunlightStatus}">
                     <TextBlock Text="{loc:Localize Key=Main.Sunlight}"
-                               FontSize="11"
+                               FontSize="12"
                                FontWeight="SemiBold"
                                IsVisible="{Binding IsSatelliteSunlit}"
                                Foreground="{DynamicResource SunlightStatusBrush}"
                                AutomationProperties.Name="{loc:Localize Key=A11y.SatelliteSunlight}" />
                     <TextBlock Text="{loc:Localize Key=Main.Eclipse}"
-                               FontSize="11"
+                               FontSize="12"
                                FontWeight="SemiBold"
                                IsVisible="{Binding IsSatelliteInEclipse}"
                                Foreground="{DynamicResource EclipseStatusBrush}"
                                AutomationProperties.Name="{loc:Localize Key=A11y.SatelliteEclipse}" />
                   </StackPanel>
                 </Grid>
-                <TextBlock FontSize="12" TextWrapping="Wrap">
-                  <Run Text="{loc:Localize Key=Main.Az}" /><Run Text="{Binding AzimuthText}" FontWeight="SemiBold" />
-                  <Run Text="{loc:Localize Key=Main.El}" /><Run Text="{Binding ElevationText}" FontWeight="SemiBold" />
-                </TextBlock>
-                <TextBlock FontSize="12" TextWrapping="Wrap" IsVisible="{Binding !IsMoonMode}">
-                  <Run Text="{loc:Localize Key=Main.Range}" /><Run Text="{Binding RangeText}" />
-                  <Run Text="{loc:Localize Key=Main.Alt}" /><Run Text="{Binding AltitudeText}" />
-                </TextBlock>
-                <TextBlock FontSize="12" TextWrapping="Wrap" IsVisible="{Binding IsMoonMode}">
-                  <Run Text="{loc:Localize Key=Main.Range}" /><Run Text="{Binding RangeText}" />
-                </TextBlock>
+
+                <!-- 4-column structured telemetry (Satellite mode) -->
+                <Border Classes="sidebar-subcard" IsVisible="{Binding !IsMoonMode}">
+                  <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="4">
+                    <StackPanel Grid.Column="0" Spacing="1">
+                      <TextBlock Text="{loc:Localize Key=Main.Rotator.Az}"
+                                 FontSize="11"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                      <TextBlock Text="{Binding AzimuthText}"
+                                 FontSize="13"
+                                 FontWeight="SemiBold"
+                                 FontFamily="Consolas,Courier New,monospace"
+                                 TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="1">
+                      <TextBlock Text="{loc:Localize Key=Main.Rotator.El}"
+                                 FontSize="11"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                      <TextBlock Text="{Binding ElevationText}"
+                                 Classes="el-value"
+                                 Classes.above-horizon="{Binding IsSelectedAboveHorizon}"
+                                 FontSize="13"
+                                 FontWeight="SemiBold"
+                                 FontFamily="Consolas,Courier New,monospace"
+                                 TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="1">
+                      <TextBlock Text="Range"
+                                 FontSize="11"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                      <TextBlock Text="{Binding RangeText}"
+                                 FontSize="13"
+                                 FontWeight="SemiBold"
+                                 FontFamily="Consolas,Courier New,monospace"
+                                 TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="3" Spacing="1">
+                      <TextBlock Text="Alt"
+                                 FontSize="11"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                      <TextBlock Text="{Binding AltitudeText}"
+                                 FontSize="13"
+                                 FontWeight="SemiBold"
+                                 FontFamily="Consolas,Courier New,monospace"
+                                 TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+
+                <!-- 3-column structured telemetry (Moon mode) -->
+                <Border Classes="sidebar-subcard" IsVisible="{Binding IsMoonMode}">
+                  <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
+                    <StackPanel Grid.Column="0" Spacing="1">
+                      <TextBlock Text="{loc:Localize Key=Main.Rotator.Az}"
+                                 FontSize="11"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                      <TextBlock Text="{Binding AzimuthText}"
+                                 FontSize="13"
+                                 FontWeight="SemiBold"
+                                 FontFamily="Consolas,Courier New,monospace" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="1">
+                      <TextBlock Text="{loc:Localize Key=Main.Rotator.El}"
+                                 FontSize="11"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                      <TextBlock Text="{Binding ElevationText}"
+                                 Classes="el-value"
+                                 Classes.above-horizon="{Binding IsSelectedAboveHorizon}"
+                                 FontSize="13"
+                                 FontWeight="SemiBold"
+                                 FontFamily="Consolas,Courier New,monospace" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="1">
+                      <TextBlock Text="Range"
+                                 FontSize="11"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                      <TextBlock Text="{Binding RangeText}"
+                                 FontSize="13"
+                                 FontWeight="SemiBold"
+                                 FontFamily="Consolas,Courier New,monospace" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+
                 <TextBlock Text="{Binding MoonPhaseSummaryText}"
                            FontSize="12"
                            TextWrapping="Wrap"
                            IsVisible="{Binding IsMoonMode}"
                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-                <TextBlock Text="{Binding NextPassText}"
-                           FontSize="13"
-                           FontWeight="SemiBold"
-                           TextWrapping="Wrap"
-                           Foreground="{DynamicResource PassHighlightBrush}" />
-                <TextBlock Text="{Binding NextPassTimeRangeText}"
-                           IsVisible="{Binding ShowNextPassTimeRange}"
-                           FontSize="12"
-                           FontFamily="Consolas,Courier New,monospace"
-                           TextWrapping="Wrap"
-                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                  <TextBlock Grid.Column="0"
+                             Text="{Binding NextPassCountdownCompactText}"
+                             FontSize="13"
+                             FontWeight="SemiBold"
+                             TextTrimming="CharacterEllipsis"
+                             VerticalAlignment="Center"
+                             Foreground="{DynamicResource PassHighlightBrush}" />
+                  <TextBlock Grid.Column="1"
+                             Text="{Binding NextPassTimeRangeText}"
+                             IsVisible="{Binding ShowNextPassTimeRange}"
+                             FontSize="13"
+                             FontFamily="Consolas,Courier New,monospace"
+                             VerticalAlignment="Center"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                </Grid>
                 <Border Classes="satellite-notice"
                         IsVisible="{Binding ShowSatelliteNotice}"
                         Margin="0,2,0,0">
@@ -889,106 +1072,117 @@
             </Border>
 
             <Border Classes="live-panel"
+                    Padding="9,7"
                     IsVisible="{Binding ShowRotatorStatus}">
-              <Grid ColumnDefinitions="*,Auto">
-                  <StackPanel Grid.Column="0" Spacing="6">
-                    <TextBlock Classes="live-panel-label" Text="{loc:Localize Key=Main.Rotator}" />
-                    <TextBlock Text="{Binding RotatorLinkStatusText}"
-                               FontSize="12"
-                               TextWrapping="Wrap"
-                               IsVisible="{Binding ShowRotatorLinkStatus}"
-                               Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-                    <TextBlock Text="{loc:Localize Key=Rotator.EndStopHeld}"
-                               IsVisible="{Binding IsRotatorEndStopHeld}" TextWrapping="Wrap" FontSize="12"
-                               AutomationProperties.LiveSetting="Polite" />
-                    <TextBlock Text="{loc:Localize Key=Rotator.EndStopReversing}"
-                               IsVisible="{Binding IsRotatorEndStopReversing}" TextWrapping="Wrap" FontSize="12"
-                               AutomationProperties.LiveSetting="Polite" />
-                    <Grid ColumnDefinitions="*,*">
-                      <StackPanel Grid.Column="0" Spacing="2" HorizontalAlignment="Center">
-                        <TextBlock Text="{Binding RotatorAzimuthText}"
-                                   FontSize="18"
-                                   FontWeight="SemiBold"
-                                   HorizontalAlignment="Center"
-                                   TextWrapping="Wrap"
-                                   TextAlignment="Center"
-                                   FontFamily="Consolas,Courier New,monospace" />
-                        <TextBlock Text="{loc:Localize Key=Main.Rotator.Az}"
-                                   FontSize="10"
-                                   HorizontalAlignment="Center"
-                                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-                      </StackPanel>
-                      <StackPanel Grid.Column="1" Spacing="2" HorizontalAlignment="Center"
-                                  IsVisible="{Binding ShowRotatorElevation}">
-                        <TextBlock Text="{Binding RotatorElevationText}"
-                                   FontSize="18"
-                                   FontWeight="SemiBold"
-                                   HorizontalAlignment="Center"
-                                   FontFamily="Consolas,Courier New,monospace" />
-                        <TextBlock Text="{loc:Localize Key=Main.Rotator.El}"
-                                   FontSize="10"
-                                   HorizontalAlignment="Center"
-                                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-                      </StackPanel>
-                    </Grid>
-                    <StackPanel Orientation="Horizontal" Spacing="8"
-                                IsVisible="{Binding IsKeyholeAvoidanceActive}"
-                                Margin="0,4,0,0">
-                      <TextBlock Text="⚠"
+              <StackPanel Spacing="5">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                  <TextBlock Grid.Column="0"
+                             Classes="live-panel-label"
+                             Text="{loc:Localize Key=Main.Rotator}"
+                             VerticalAlignment="Center" />
+                  <Border Grid.Column="1"
+                          Classes="status-pill"
+                          Classes.pill-active="{Binding IsRotatorStateActive}"
+                          IsVisible="{Binding ShowRotatorStateBadge}"
+                          HorizontalAlignment="Left"
+                          VerticalAlignment="Center">
+                    <TextBlock Text="{Binding RotatorStateBadgeText}" />
+                  </Border>
+                </Grid>
+                <TextBlock Text="{Binding RotatorLinkStatusText}"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding ShowRotatorLinkStatus}"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                <TextBlock Text="{loc:Localize Key=Rotator.EndStopHeld}"
+                           IsVisible="{Binding IsRotatorEndStopHeld}" TextWrapping="Wrap" FontSize="12"
+                           AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Text="{loc:Localize Key=Rotator.EndStopReversing}"
+                           IsVisible="{Binding IsRotatorEndStopReversing}" TextWrapping="Wrap" FontSize="12"
+                           AutomationProperties.LiveSetting="Polite" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                  <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                      <TextBlock Text="{loc:Localize Key=Main.Rotator.Az}"
                                  FontSize="12"
-                                 VerticalAlignment="Center"
-                                 Foreground="{DynamicResource ThemeForegroundBrush}" />
-                      <TextBlock Text="Keyhole Avoidance"
-                                 FontSize="12"
+                                 VerticalAlignment="Bottom"
+                                 Margin="0,0,0,2"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                      <TextBlock Text="{Binding RotatorAzimuthText}"
+                                 FontSize="18"
                                  FontWeight="SemiBold"
-                                 VerticalAlignment="Center"
-                                 Focusable="True"
-                                 Foreground="{DynamicResource ThemeForegroundBrush}" />
+                                 VerticalAlignment="Bottom"
+                                 FontFamily="Consolas,Courier New,monospace" />
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="8"
-                                IsVisible="{Binding IsPrePositioning}"
-                                Margin="0,4,0,0">
-                      <TextBlock Text="⏳"
+                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center"
+                                IsVisible="{Binding ShowRotatorElevation}">
+                      <TextBlock Text="{loc:Localize Key=Main.Rotator.El}"
                                  FontSize="12"
-                                 VerticalAlignment="Center"
-                                 Foreground="{DynamicResource ThemeForegroundBrush}" />
-                      <TextBlock Text="Pre-positioning"
-                                 FontSize="12"
+                                 VerticalAlignment="Bottom"
+                                 Margin="0,0,0,2"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                      <TextBlock Text="{Binding RotatorElevationText}"
+                                 FontSize="18"
                                  FontWeight="SemiBold"
-                                 VerticalAlignment="Center"
-                                 Focusable="True"
-                                 Foreground="{DynamicResource ThemeForegroundBrush}" />
+                                 VerticalAlignment="Bottom"
+                                 FontFamily="Consolas,Courier New,monospace" />
                     </StackPanel>
                   </StackPanel>
                   <StackPanel Grid.Column="1"
                               Orientation="Horizontal"
-                              Spacing="6"
-                              VerticalAlignment="Top"
-                              Margin="8,0,0,0">
-                    <Button Classes="live-sidebar-action rotator-icon"
+                              Spacing="5"
+                              VerticalAlignment="Center">
+                    <Button Classes="live-sidebar-action rotator-icon rotator-stop"
                             Command="{Binding StopRotatorCommand}"
-                            Width="34"
-                            VerticalAlignment="Top"
+                            Width="30"
                             ToolTip.Tip="{loc:Localize Key=Main.Rotator.Stop.ToolTip}"
                             AutomationProperties.Name="{loc:Localize Key=Main.Rotator.Stop}"
                             IsVisible="{Binding !IsRotatorTrackingHeld}">
-                      <PathIcon Width="11" Height="11" Data="M0,0 h11 v11 h-11 z" />
+                      <PathIcon Width="10" Height="10" Data="M0,0 h11 v11 h-11 z" />
                     </Button>
-                    <StackPanel Spacing="6">
-                      <Button Classes="live-sidebar-action rotator-icon"
-                              Command="{Binding ParkRotatorCommand}"
-                              Width="34"
-                              ToolTip.Tip="{Binding RotatorParkButtonText}"
-                              AutomationProperties.Name="{Binding RotatorParkButtonText}">
-                        <PathIcon Width="11" Height="11" Data="M5.5,1.2 L1.2,5.5 V10.5 H4 V7 H7 V10.5 H10.8 V5.5 Z" />
-                      </Button>
-                      <Button Classes="live-sidebar-action"
-                              Content="{loc:Localize Key=Main.Rotator.Resume}"
-                              Command="{Binding ResumeRotatorTrackingCommand}"
-                              IsVisible="{Binding IsRotatorTrackingHeld}" />
-                    </StackPanel>
+                    <Button Classes="live-sidebar-action rotator-icon"
+                            Command="{Binding ParkRotatorCommand}"
+                            Width="30"
+                            ToolTip.Tip="{Binding RotatorParkButtonText}"
+                            AutomationProperties.Name="{Binding RotatorParkButtonText}">
+                      <PathIcon Width="10" Height="10" Data="M5.5,1.2 L1.2,5.5 V10.5 H4 V7 H7 V10.5 H10.8 V5.5 Z" />
+                    </Button>
+                    <Button Classes="live-sidebar-action"
+                            MinHeight="28"
+                            Padding="8,0"
+                            FontSize="12"
+                            Content="{loc:Localize Key=Main.Rotator.Resume}"
+                            Command="{Binding ResumeRotatorTrackingCommand}"
+                            IsVisible="{Binding IsRotatorTrackingHeld}" />
                   </StackPanel>
                 </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="6"
+                            IsVisible="{Binding IsKeyholeAvoidanceActive}">
+                  <TextBlock Text="⚠"
+                             FontSize="12"
+                             VerticalAlignment="Center"
+                             Foreground="{DynamicResource ThemeForegroundBrush}" />
+                  <TextBlock Text="Keyhole Avoidance"
+                             FontSize="12"
+                             FontWeight="SemiBold"
+                             VerticalAlignment="Center"
+                             Focusable="True"
+                             Foreground="{DynamicResource ThemeForegroundBrush}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6"
+                            IsVisible="{Binding IsPrePositioning}">
+                  <TextBlock Text="⏳"
+                             FontSize="12"
+                             VerticalAlignment="Center"
+                             Foreground="{DynamicResource ThemeForegroundBrush}" />
+                  <TextBlock Text="Pre-positioning"
+                             FontSize="12"
+                             FontWeight="SemiBold"
+                             VerticalAlignment="Center"
+                             Focusable="True"
+                             Foreground="{DynamicResource ThemeForegroundBrush}" />
+                </StackPanel>
+              </StackPanel>
             </Border>
 
             <TextBlock Text="{Binding ComPortConflictText}"
@@ -998,6 +1192,7 @@
                        IsVisible="{Binding ShowComPortConflict}" />
 
             <Border Classes="live-panel"
+                    Padding="9,7"
                     Classes.catpaused="{Binding RigCatPaused}"
                     IsVisible="{Binding ShowRigStatus}">
               <StackPanel Spacing="6">
@@ -1006,56 +1201,71 @@
                              Grid.Column="0"
                              Text="{loc:Localize Key=Main.Radio}"
                              VerticalAlignment="Center" />
-                  <TextBlock Classes="rig-status"
-                             Grid.Column="1"
-                             Text="{Binding RigStatusText}"
-                             FontSize="11"
-                             TextWrapping="Wrap"
-                             TextAlignment="Right"
-                             MaxWidth="140"
-                             Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
-                             VerticalAlignment="Center"
-                             Margin="0,0,6,0" />
+                  <StackPanel Grid.Column="1"
+                              Orientation="Horizontal"
+                              Spacing="5"
+                              VerticalAlignment="Center">
+                    <Ellipse Width="6"
+                             Height="6"
+                             Fill="{DynamicResource LiveModeDotBrush}"
+                             IsVisible="{Binding IsRigConnectedAndTracking}"
+                             VerticalAlignment="Center" />
+                    <TextBlock Classes="rig-status"
+                               Text="{Binding RigStatusText}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                               VerticalAlignment="Center" />
+                  </StackPanel>
                   <Button Grid.Column="2"
                           Classes="live-sidebar-action rotator-icon"
                           Classes.catpaused="{Binding RigCatPaused}"
                           Command="{Binding ToggleRigCatPauseCommand}"
-                          Width="34"
+                          Width="30"
                           HorizontalAlignment="Right"
                           VerticalAlignment="Center"
                           ToolTip.Tip="{Binding RigCatPauseToolTip}"
                           AutomationProperties.Name="{Binding RigCatPauseButtonText}">
-                    <Grid Width="11" Height="11">
-                      <PathIcon Width="11"
-                                Height="11"
+                    <Grid Width="10" Height="10">
+                      <PathIcon Width="10"
+                                Height="10"
                                 Data="M1.5,1 h2.2 v9 h-2.2 z M7.3,1 h2.2 v9 h-2.2 z"
                                 IsVisible="{Binding !RigCatPaused}" />
-                      <PathIcon Width="11"
-                                Height="11"
+                      <PathIcon Width="10"
+                                Height="10"
                                 Data="M2,1.5 L9.5,5.5 L2,9.5 Z"
                                 IsVisible="{Binding RigCatPaused}" />
                     </Grid>
                   </Button>
                 </Grid>
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                  <TextBlock Grid.Column="0"
-                             FontSize="12"
-                             TextWrapping="Wrap">
-                    <Run Text="{loc:Localize Key=Main.Radio.Rx}"
-                         Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-                    <Run Text="{Binding RigReceiveText}"
-                         FontWeight="SemiBold"
-                         FontFamily="Consolas,Courier New,monospace" />
-                  </TextBlock>
-                  <TextBlock Grid.Column="1"
-                             FontSize="12"
-                             TextWrapping="Wrap">
-                    <Run Text="{loc:Localize Key=Main.Radio.Tx}"
-                         Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-                    <Run Text="{Binding RigTransmitText}"
-                         FontWeight="SemiBold"
-                         FontFamily="Consolas,Courier New,monospace" />
-                  </TextBlock>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                  <Border Grid.Column="0" Classes="sidebar-subcard" Padding="7,5">
+                    <StackPanel Spacing="1">
+                      <TextBlock Text="{loc:Localize Key=Main.Radio.Rx}"
+                                 FontSize="12"
+                                 FontWeight="SemiBold"
+                                 Foreground="{DynamicResource SidebarRxLabelBrush}" />
+                      <TextBlock Text="{Binding RigReceiveText}"
+                                 FontSize="13"
+                                 FontWeight="SemiBold"
+                                 FontFamily="Consolas,Courier New,monospace"
+                                 TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </Border>
+                  <Border Grid.Column="1" Classes="sidebar-subcard" Padding="7,5">
+                    <StackPanel Spacing="1">
+                      <TextBlock Text="{loc:Localize Key=Main.Radio.Tx}"
+                                 FontSize="12"
+                                 FontWeight="SemiBold"
+                                 Foreground="{DynamicResource SidebarTxLabelBrush}" />
+                      <TextBlock Text="{Binding RigTransmitText}"
+                                 FontSize="13"
+                                 FontWeight="SemiBold"
+                                 FontFamily="Consolas,Courier New,monospace"
+                                 TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </Border>
                 </Grid>
               </StackPanel>
             </Border>
