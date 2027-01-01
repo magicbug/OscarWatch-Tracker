@@ -3817,7 +3817,7 @@ As frequências exibidas são comandos, não leituras. O rastreamento pode subst
     <value>PTT do painel de frequências</value>
   </data>
   <data name="Settings.Radio.FrequencyPanelPttNote">
-    <value>Mostra um botão PTT no painel de frequências quando o rádio de uplink pode ser colocado em transmissão por CAT. Desativado por padrão. O botão fica neste PC.</value>
+    <value>Mostra um botão PTT no painel de frequência quando o rádio de uplink pode ser acionado por CAT. Desligado por padrão. Um telefone controlador do Remote Link pode usar o mesmo botão. O PTT da voz remota é definido em Controle remoto.</value>
   </data>
   <data name="Settings.Radio.FrequencyPanelPttTimeout">
     <value>Tempo limite de PTT (segundos)</value>
@@ -5904,6 +5904,9 @@ Mais recente: {1} ({2})</value>
   <data name="Ft4.Status.TxError">
     <value>Erro de TX: {0}</value>
   </data>
+  <data name="Ft4.Status.VoiceBusy">
+    <value>A voz remota está transmitindo.</value>
+  </data>
   <data name="Ft4.Status.EncodeFailed">
     <value>Falha na codificação</value>
   </data>
@@ -7457,6 +7460,9 @@ Mais recente: {1} ({2})</value>
   </data>
   <data name="Logbook.Cw.Status.KeyLineUnavailable">
     <value>Esta conexão com o rádio não consegue acionar DTR ou RTS. Escolha uma porta COM separada nas configurações do logbook.</value>
+  </data>
+  <data name="Logbook.Cw.Status.Busy">
+    <value>A voz remota está transmitindo.</value>
   </data>
   <data name="Logbook.Cw.Status.RtsBlocked">
     <value>O RTS na porta CAT deste rádio é controle de fluxo. Use DTR ou uma porta COM separada.</value>
@@ -10040,5 +10046,128 @@ Mais recente: {1} ({2})</value>
   </data>
   <data name="Ft4.Settings.DopplerEchoTab" xml:space="preserve">
     <value>Doppler e Eco</value>
+  </data>
+  <data name="Settings.Tab.RemoteControl">
+    <value>Controle remoto</value>
+  </data>
+  <data name="Settings.RemoteControl.Intro">
+    <value>Permite que um telefone controlador ouça o rádio e fale por ele. O Remote Link precisa estar ligado. As configurações de conexão ficam em Integrações, Remote Link.</value>
+  </data>
+  <data name="Settings.RemoteControl.Enable">
+    <value>Ativar voz remota</value>
+  </data>
+  <data name="Settings.RemoteControl.RadioAudio">
+    <value>Áudio do rádio</value>
+  </data>
+  <data name="Settings.RemoteControl.InputDevice">
+    <value>Entrada do rádio (receber do rádio)</value>
+  </data>
+  <data name="Settings.RemoteControl.OutputDevice">
+    <value>Saída do rádio (transmitir para o rádio)</value>
+  </data>
+  <data name="Settings.RemoteControl.UseFt4Devices">
+    <value>Usar os mesmos dispositivos do FT4/FT8</value>
+  </data>
+  <data name="Settings.RemoteControl.TestReceive">
+    <value>Testar recepção</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmit">
+    <value>Testar transmissão</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmitKey">
+    <value>Acionar PTT e enviar tom</value>
+  </data>
+  <data name="Settings.RemoteControl.ReceiveMeter">
+    <value>Recepção</value>
+  </data>
+  <data name="Settings.RemoteControl.TxMeter">
+    <value>TX para o rádio</value>
+  </data>
+  <data name="Settings.RemoteControl.Ptt">
+    <value>PTT</value>
+  </data>
+  <data name="Settings.RemoteControl.PttMethod">
+    <value>Método</value>
+  </data>
+  <data name="Settings.RemoteControl.PttLead">
+    <value>Antecipação ms</value>
+  </data>
+  <data name="Settings.RemoteControl.PttTail">
+    <value>Cauda ms</value>
+  </data>
+  <data name="Settings.RemoteControl.Timeout">
+    <value>Tempo limite do PTT de voz (segundos)</value>
+  </data>
+  <data name="Settings.RemoteControl.Levels">
+    <value>Níveis</value>
+  </data>
+  <data name="Settings.RemoteControl.RxGain">
+    <value>Ganho de recepção para o telefone</value>
+  </data>
+  <data name="Settings.RemoteControl.TxLevel">
+    <value>Nível de transmissão para o rádio</value>
+  </data>
+  <data name="Settings.RemoteControl.Monitor">
+    <value>Monitor da estação</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorRx">
+    <value>Reproduzir a recepção remota neste PC</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorTx">
+    <value>Reproduzir a transmissão remota neste PC</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorDevice">
+    <value>Saída do monitor</value>
+  </data>
+  <data name="Settings.RemoteControl.Safety">
+    <value>Segurança</value>
+  </data>
+  <data name="Settings.RemoteControl.UnkeyIfTxStops">
+    <value>Soltar o PTT se o áudio de transmissão do telefone parar</value>
+  </data>
+  <data name="Settings.RemoteControl.BlockWhenDigitalBusy">
+    <value>Bloquear TX de voz remota enquanto FT4, Terminal, CW ou SSTV estiver ativo</value>
+  </data>
+  <data name="Settings.RemoteControl.DevicesLoading">
+    <value>Procurando placas de som</value>
+  </data>
+  <data name="Settings.RemoteControl.TestReceiveRunning">
+    <value>Testando recepção</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmitRunning">
+    <value>Testando transmissão</value>
+  </data>
+  <data name="Settings.RemoteControl.TestOk">
+    <value>Teste concluído.</value>
+  </data>
+  <data name="Settings.RemoteControl.TestFailed">
+    <value>O teste falhou: {0}</value>
+  </data>
+  <data name="Settings.RemoteControl.Status">
+    <value>Status: {0}. {1}. {2}.</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusRemoteOn">
+    <value>Remote Link ligado</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusRemoteOff">
+    <value>Remote Link desligado</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusInputReady">
+    <value>Entrada do rádio pronta</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusInputMissing">
+    <value>Entrada do rádio não está pronta</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusPttReady">
+    <value>PTT disponível</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusPttMissing">
+    <value>O PTT CAT precisa de um rádio conectado</value>
+  </data>
+  <data name="Settings.RemoteLink.VoicePointer">
+    <value>Áudio e PTT da voz remota: Configurações, Controle remoto.</value>
+  </data>
+  <data name="Main.RemoteLink.VoiceTx">
+    <value>Remote Link • {0} clientes • TX de voz</value>
   </data>
 </root>

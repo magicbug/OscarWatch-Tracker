@@ -28,6 +28,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
     private readonly Func<IRemoteFt4Console> _consoleFactory;
     private readonly Func<IRemoteTerminalConsole>? _terminalFactory;
     private readonly Func<IRemoteCwConsole>? _cwFactory;
+    private readonly Func<IRemoteVoiceConsole>? _voiceFactory;
     private readonly ISettingsService? _settingsService;
     private readonly object _gate = new();
     private readonly SemaphoreSlim _lifecycle = new(1, 1);
@@ -47,6 +48,9 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
     private IRemoteFt4Console? _console;
     private IRemoteTerminalConsole? _terminal;
     private IRemoteCwConsole? _cw;
+    private IRemoteVoiceConsole? _voice;
+    private Task? _voicePump;
+    private bool _voiceRxSubscribed;
     private string? _lastError;
     private string? _controllerId;
     private bool _remoteArmed;
@@ -73,12 +77,14 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         Func<IRemoteFt4Console> consoleFactory,
         ISettingsService? settingsService = null,
         Func<IRemoteTerminalConsole>? terminalFactory = null,
-        Func<IRemoteCwConsole>? cwFactory = null)
+        Func<IRemoteCwConsole>? cwFactory = null,
+        Func<IRemoteVoiceConsole>? voiceFactory = null)
     {
         _consoleFactory = consoleFactory;
         _settingsService = settingsService;
         _terminalFactory = terminalFactory;
         _cwFactory = cwFactory;
+        _voiceFactory = voiceFactory;
     }
 
     public event Action? StateChanged;
@@ -307,6 +313,8 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
 
         _acceptLoop = Task.Run(() => AcceptLoopAsync(listener, cts.Token));
         _pump = Task.Run(() => PumpAsync(cts.Token));
+        _voicePump = Task.Run(() => VoicePumpAsync(cts.Token));
+        SubscribeVoice();
         Log.Information(
             "Remote Link WebSocket listening on TCP {Bind}:{Port}",
             settings.AllowLanClients ? "0.0.0.0" : "127.0.0.1",
@@ -320,17 +328,21 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         CancellationTokenSource? cts;
         Task? accept;
         Task? pump;
+        Task? voicePump;
         lock (_gate)
         {
             listener = _listener;
             cts = _cts;
             accept = _acceptLoop;
             pump = _pump;
+            voicePump = _voicePump;
             _listener = null;
             _cts = null;
             _acceptLoop = null;
             _pump = null;
+            _voicePump = null;
         }
+        UnsubscribeVoice();
 
         cts?.Cancel();
         try
@@ -367,6 +379,12 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             catch { /* pump stopped */ }
         }
 
+        if (voicePump is not null)
+        {
+            try { await voicePump.ConfigureAwait(false); }
+            catch { /* voice pump stopped */ }
+        }
+
         foreach (var client in _clients.Values.ToArray())
             await client.DisposeAsync().ConfigureAwait(false);
         _clients.Clear();
@@ -376,6 +394,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             ReleaseConsole(haltRemote: _remoteArmed || _remotePounce || _remoteTerminalArmed || _remoteCwArmed);
             if (_remotePttArmed)
                 SafeConsole(c => c.ReleasePanelPtt());
+            SafeVoice(v => v.Halt());
         }
 
         lock (_gate)
@@ -532,6 +551,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
                 _remoteHeld = true;
 
             session.Enqueue(RemoteLinkProtocol.Serialize(BuildHello(session)), droppable: false);
+            PublishVoiceSnapshot(session);
             PublishSnapshot(session);
             NotifyStateChanged();
 
@@ -539,19 +559,27 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             {
                 using var idle = CancellationTokenSource.CreateLinkedTokenSource(token);
                 idle.CancelAfter(IdleTimeout);
-                string? text;
+                IncomingMessage? incoming;
                 try
                 {
-                    text = await session.ReceiveTextAsync(idle.Token).ConfigureAwait(false);
+                    incoming = await session.ReceiveIncomingAsync(idle.Token, session.Authenticated && VoiceAudioOffered()).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (!token.IsCancellationRequested)
                 {
                     break;
                 }
 
-                if (text is null)
+                if (incoming is null)
                     break;
-                await HandleClientMessageAsync(session, text).ConfigureAwait(false);
+                if (incoming.Binary is { } binary)
+                {
+                    HandleClientBinary(session, binary);
+                    continue;
+                }
+
+                if (incoming.Text is null)
+                    break;
+                await HandleClientMessageAsync(session, incoming.Text).ConfigureAwait(false);
             }
         }
         catch (Exception ex)
@@ -571,13 +599,15 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         _clients.TryRemove(session.Id, out _);
         bool release;
         bool halt;
-        bool unkeyPtt;
+            bool unkeyPtt;
+            bool unkeyVoice;
         lock (_gate)
         {
             if (_controllerId == session.Id)
             {
                 halt = _remoteArmed || _remotePounce || _remoteTerminalArmed || _remoteCwArmed;
                 unkeyPtt = _remotePttArmed;
+                unkeyVoice = TryVoice()?.IsKeyed == true;
                 _remoteArmed = false;
                 _remotePounce = false;
                 _remoteTerminalArmed = false;
@@ -589,11 +619,18 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             {
                 halt = false;
                 unkeyPtt = false;
+                unkeyVoice = false;
             }
 
             release = !_clients.Values.Any(c => c.Authenticated) && _remoteHeld;
             if (release)
                 _remoteHeld = false;
+        }
+
+        if (session.Listening)
+        {
+            session.Listening = false;
+            SafeVoice(v => v.StopListen());
         }
 
         if (halt)
@@ -604,6 +641,8 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         }
         if (unkeyPtt)
             SafeConsole(c => c.ReleasePanelPtt());
+        if (unkeyVoice)
+            SafeVoice(v => v.Halt());
         if (release)
             ReleaseConsole(haltRemote: false);
     }
@@ -794,6 +833,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
                 SafeTerminal(t => t.Halt());
                 SafeCw(c => c.Halt());
                 SafeConsole(c => c.ReleasePanelPtt());
+                SafeVoice(v => v.Halt());
                 lock (_gate)
                 {
                     _remoteTerminalArmed = false;
@@ -801,6 +841,37 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
                     _remotePttArmed = false;
                 }
                 return Disarm(FrequencyChanged(console.Halt()));
+            case RemoteLinkProtocol.Types.StartListen:
+            {
+                var voice = TryVoice();
+                if (voice is null)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "Remote voice is not available.");
+                if (session.Listening)
+                    return RemoteLinkResult.Ok();
+                var listen = voice.StartListen();
+                if (listen.Success)
+                    session.Listening = true;
+                return listen;
+            }
+            case RemoteLinkProtocol.Types.StopListen:
+            {
+                var voice = TryVoice();
+                if (session.Listening)
+                {
+                    session.Listening = false;
+                    voice?.StopListen();
+                }
+                return RemoteLinkResult.Ok();
+            }
+            case RemoteLinkProtocol.Types.SetVoicePtt:
+            {
+                if (message.Keyed is not bool voiceKeyed)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "keyed is required.");
+                var voice = TryVoice();
+                if (voice is null)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "Remote voice is not available.");
+                return FrequencyChanged(voice.SetVoicePtt(voiceKeyed));
+            }
             case RemoteLinkProtocol.Types.TerminalConnect:
             {
                 var terminal = TryTerminal();
@@ -1217,6 +1288,184 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         }
     }
 
+    private IRemoteVoiceConsole? TryVoice()
+    {
+        if (_voiceFactory is null)
+            return null;
+        lock (_gate)
+        {
+            _voice ??= _voiceFactory();
+            return _voice;
+        }
+    }
+
+    private void SafeVoice(Action<IRemoteVoiceConsole> action)
+    {
+        try
+        {
+            var voice = TryVoice();
+            if (voice is not null)
+                action(voice);
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Remote Link voice console call failed");
+        }
+    }
+
+    private bool VoiceAudioOffered()
+    {
+        try
+        {
+            var voice = TryVoice();
+            return voice is not null && voice.ReadState(true, false).ListenAvailable;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private void SubscribeVoice()
+    {
+        var voice = TryVoice();
+        if (voice is null || _voiceRxSubscribed)
+            return;
+        voice.RxFrameReady += OnVoiceRxFrame;
+        voice.StateChanged += OnVoiceStateChanged;
+        _voiceRxSubscribed = true;
+    }
+
+    private void UnsubscribeVoice()
+    {
+        if (!_voiceRxSubscribed)
+            return;
+        var voice = _voice;
+        if (voice is not null)
+        {
+            voice.RxFrameReady -= OnVoiceRxFrame;
+            voice.StateChanged -= OnVoiceStateChanged;
+        }
+        _voiceRxSubscribed = false;
+    }
+
+    private void OnVoiceRxFrame(byte[] frame)
+    {
+        foreach (var client in _clients.Values)
+        {
+            if (client.Authenticated && client.Listening)
+                client.EnqueueAudio(frame);
+        }
+    }
+
+    private void OnVoiceStateChanged() => PublishVoiceToAll();
+
+    private void HandleClientBinary(ClientSession session, byte[] binary)
+    {
+        if (!RemoteVoiceAudioFrame.TryParse(binary, out var frame) || !frame.IsTx)
+            return;
+        if (!IsController(session))
+            return;
+        TryVoice()?.TryAcceptTxFrame(frame);
+    }
+
+    private async Task VoicePumpAsync(CancellationToken cancellationToken)
+    {
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            try
+            {
+                await Task.Delay(100, cancellationToken).ConfigureAwait(false);
+                if (_voiceFactory is null || !_clients.Values.Any(c => c.Authenticated))
+                    continue;
+                PublishVoiceToAll();
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                Log.Debug(ex, "Remote Link voice publish failed");
+            }
+        }
+    }
+
+    private void PublishVoiceSnapshot(ClientSession session)
+    {
+        try
+        {
+            var voice = TryVoice();
+            if (voice is null)
+                return;
+            var state = voice.ReadState(IsController(session), session.Listening);
+            if (!state.Available && !state.ListenAvailable && string.IsNullOrEmpty(state.UnavailableReason))
+                return;
+            session.Enqueue(RemoteLinkProtocol.Serialize(BuildVoice(state)), droppable: false);
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Remote Link voice snapshot failed");
+        }
+    }
+
+    private void PublishVoiceToAll()
+    {
+        try
+        {
+            var voice = TryVoice();
+            if (voice is null)
+                return;
+            foreach (var client in _clients.Values)
+            {
+                if (!client.Authenticated)
+                    continue;
+                var state = voice.ReadState(IsController(client), client.Listening);
+                client.Enqueue(
+                    RemoteLinkProtocol.Serialize(BuildVoice(state)),
+                    droppable: true,
+                    coalesce: RemoteLinkProtocol.Types.Voice);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Remote Link voice publish failed");
+        }
+    }
+
+    private static RemoteLinkMessage BuildVoice(RemoteVoiceState state) => new()
+    {
+        Type = RemoteLinkProtocol.Types.Voice,
+        Available = state.Available,
+        ListenAvailable = state.ListenAvailable,
+        TalkAvailable = state.TalkAvailable,
+        Listening = state.Listening,
+        Keyed = state.Keyed,
+        Blocked = state.Blocked,
+        YouAreController = state.YouAreController,
+        BlockedReason = state.BlockedReason,
+        UnavailableReason = string.IsNullOrEmpty(state.UnavailableReason) ? null : state.UnavailableReason,
+        UnavailableMessage = string.IsNullOrEmpty(state.UnavailableMessage) ? null : state.UnavailableMessage,
+        PttMethod = state.PttMethod,
+        ManualPtt = state.ManualPtt,
+        FullDuplex = state.FullDuplex,
+        OperatingStyle = state.OperatingStyle,
+        RxLevel = state.RxLevel,
+        TxLevel = state.TxLevel,
+        RfPowerWatts = state.RfPowerWatts,
+        RfPowerAvailable = state.RfPowerAvailable,
+        TimeoutSeconds = state.TimeoutSeconds,
+        TimeoutRemainingSeconds = state.TimeoutRemainingSeconds,
+        Codec = state.Codec,
+        SampleRateHz = state.SampleRateHz,
+        FrameMs = state.FrameMs,
+        RxGain = state.RxGain,
+        TxLevelSetting = state.TxLevelSetting,
+        InputReady = state.InputReady,
+        OutputReady = state.OutputReady,
+        ControllerKeyed = state.ControllerKeyed
+    };
+
     private RemoteLinkResult ArmCw(RemoteLinkResult result)
     {
         if (result.Success)
@@ -1581,8 +1830,37 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             ClientId = session.Id,
             Role = controller == session.Id ? RemoteLinkProtocol.Roles.Control : RemoteLinkProtocol.Roles.Watch,
             ControllerClientId = controller,
-            Capabilities = new RemoteLinkCapabilities { Terminal = _terminalFactory is not null, Cw = _cwFactory is not null },
-            Waterfall = new RemoteLinkWaterfallInfo()
+            Capabilities = BuildCapabilities(),
+            Waterfall = new RemoteLinkWaterfallInfo(),
+            Audio = VoiceAudioOffered() ? new RemoteLinkAudioInfo() : null
+        };
+    }
+
+    private RemoteLinkCapabilities BuildCapabilities()
+    {
+        var listen = false;
+        var talk = false;
+        try
+        {
+            var voice = TryVoice();
+            if (voice is not null)
+            {
+                var state = voice.ReadState(youAreController: true, listening: false);
+                listen = state.ListenAvailable;
+                talk = state.TalkAvailable;
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Remote Link voice capabilities failed");
+        }
+
+        return new RemoteLinkCapabilities
+        {
+            Terminal = _terminalFactory is not null,
+            Cw = _cwFactory is not null,
+            Audio = listen,
+            VoiceTx = talk
         };
     }
 
@@ -2064,8 +2342,11 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         public WebSocket? Socket { get; set; }
         public bool Authenticated { get; set; }
         public bool WantControl { get; set; }
+        public bool Listening { get; set; }
         public string Name { get; set; } = "";
         public CancellationToken Token => _cts.Token;
+        private readonly Queue<byte[]> _audio = new();
+        private const int AudioQueueLimit = 4;
 
         public void StartWriter(CancellationToken token) =>
             _writer = Task.Run(() => WriteLoopAsync(token));
@@ -2115,7 +2396,29 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
             return Task.CompletedTask;
         }
 
+        public void EnqueueAudio(byte[] frame)
+        {
+            if (Volatile.Read(ref _closed) == 1)
+                return;
+
+            lock (_queueGate)
+            {
+                while (_audio.Count >= AudioQueueLimit)
+                    _audio.Dequeue();
+                _audio.Enqueue(frame);
+            }
+
+            try { _signal.Release(); }
+            catch (ObjectDisposedException) { }
+        }
+
         public async Task<string?> ReceiveTextAsync(CancellationToken cancellationToken)
+        {
+            var incoming = await ReceiveIncomingAsync(cancellationToken, allowBinary: false).ConfigureAwait(false);
+            return incoming?.Text;
+        }
+
+        public async Task<IncomingMessage?> ReceiveIncomingAsync(CancellationToken cancellationToken, bool allowBinary)
         {
             var socket = Socket;
             if (socket is null)
@@ -2123,18 +2426,39 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
 
             var buffer = new byte[1024];
             using var message = new MemoryStream();
+            WebSocketMessageType? type = null;
             while (true)
             {
                 var result = await socket.ReceiveAsync(buffer, cancellationToken).ConfigureAwait(false);
                 if (result.MessageType == WebSocketMessageType.Close)
                     return null;
-                if (result.MessageType != WebSocketMessageType.Text)
+                if (result.MessageType == WebSocketMessageType.Binary)
+                {
+                    if (!allowBinary)
+                        return null;
+                    type = WebSocketMessageType.Binary;
+                }
+                else if (result.MessageType != WebSocketMessageType.Text)
+                {
                     return null;
-                if (message.Length + result.Count > RemoteLinkProtocol.MaxClientMessageBytes)
+                }
+                else
+                {
+                    type = WebSocketMessageType.Text;
+                }
+
+                var limit = type == WebSocketMessageType.Binary
+                    ? RemoteLinkProtocol.MaxClientBinaryBytes
+                    : RemoteLinkProtocol.MaxClientMessageBytes;
+                if (message.Length + result.Count > limit)
                     return null;
                 message.Write(buffer, 0, result.Count);
                 if (result.EndOfMessage)
-                    return Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length);
+                {
+                    if (type == WebSocketMessageType.Binary)
+                        return new IncomingMessage(null, message.ToArray());
+                    return new IncomingMessage(Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length), null);
+                }
             }
         }
 
@@ -2191,27 +2515,37 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
                 while (true)
                 {
                     await _signal.WaitAsync(token).ConfigureAwait(false);
-                    Outbound item;
+                    byte[]? audio = null;
+                    Outbound? item = null;
                     lock (_queueGate)
                     {
-                        if (_outbound.First is null)
+                        if (_audio.Count > 0)
+                            audio = _audio.Dequeue();
+                        else if (_outbound.First is not null)
+                        {
+                            item = _outbound.First.Value;
+                            _outbound.RemoveFirst();
+                        }
+                        else
                         {
                             if (Volatile.Read(ref _closed) == 1)
                                 return;
                             continue;
                         }
-
-                        item = _outbound.First.Value;
-                        _outbound.RemoveFirst();
                     }
 
                     var socket = Socket;
                     if (socket is null || socket.State != WebSocketState.Open)
                         return;
-                    var bytes = Encoding.UTF8.GetBytes(item.Json);
                     using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
                     timeout.CancelAfter(SocketCloseTimeout);
-                    await socket.SendAsync(bytes, WebSocketMessageType.Text, true, timeout.Token).ConfigureAwait(false);
+                    if (audio is not null)
+                        await socket.SendAsync(audio, WebSocketMessageType.Binary, true, timeout.Token).ConfigureAwait(false);
+                    else if (item is { } jsonItem)
+                    {
+                        var bytes = Encoding.UTF8.GetBytes(jsonItem.Json);
+                        await socket.SendAsync(bytes, WebSocketMessageType.Text, true, timeout.Token).ConfigureAwait(false);
+                    }
                     if (Volatile.Read(ref _closed) == 1)
                     {
                         lock (_queueGate)
@@ -2230,4 +2564,6 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
 
         private readonly record struct Outbound(string Json, string? Coalesce, bool Droppable);
     }
+
+    private sealed record IncomingMessage(string? Text, byte[]? Binary);
 }

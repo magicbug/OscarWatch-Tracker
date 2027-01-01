@@ -59,6 +59,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     private readonly ICloudlogLookupService _cloudlogLookup;
     private readonly ISatelliteLinkBroadcastService _satelliteLink;
     private readonly IRemoteLinkService? _remoteLink;
+    private readonly IRemoteVoiceService? _remoteVoice;
     private readonly IWsjtxUdpBroadcastService _wsjtxUdp;
     private readonly ISatelliteDatabaseSyncService _transponderDatabaseSync;
     private readonly IGitHubReleaseService _githubRelease;
@@ -617,10 +618,12 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         CwKeyerService? cwKeyer = null,
         CwUplinkAlignService? cwUplinkAlign = null,
         DualRadioLegSwapState? dualRadioLegSwap = null,
-        IRemoteLinkService? remoteLink = null)
+        IRemoteLinkService? remoteLink = null,
+        IRemoteVoiceService? remoteVoice = null)
     {
         _l = localization;
         _remoteLink = remoteLink;
+        _remoteVoice = remoteVoice;
         _trackerSnapshot = trackerSnapshot;
         _cwKeyer = cwKeyer;
         _cwUplinkAlign = cwUplinkAlign;
@@ -655,6 +658,8 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             _remoteLink.StateChanged += OnRemoteLinkStateChanged;
             _remoteLink.AttachStationSelector(this);
         }
+        if (_remoteVoice is not null)
+            _remoteVoice.StateChanged += OnRemoteVoiceStateChanged;
         _transponderDatabaseSync = transponderDatabaseSync;
         _githubRelease = githubRelease;
         _hamsAtRoves = hamsAtRoves;
@@ -662,6 +667,11 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         _satelliteDatabase = satelliteDatabase;
         UpdateRecordingUiState();
         Frequencies = frequencies;
+        if (_remoteVoice is not null)
+        {
+            _remoteVoice.AttachStationContext(ReadRemoteVoiceStation);
+            _remoteVoice.ApplySettings();
+        }
         DxStation = dxStation;
         Frequencies.PropertyChanged += (_, e) =>
         {
@@ -2189,6 +2199,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         try
         {
             _remoteLink?.ApplySettings(_settings.Current.RemoteLink ?? new RemoteLinkSettings());
+            _remoteVoice?.ApplySettings();
             UpdateRemoteLinkStatusDisplay();
         }
         catch (Exception ex)
@@ -2229,7 +2240,10 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         if (clients > 0)
         {
             ShowRemoteLinkOk = true;
-            RemoteLinkStatusText = _l.Get("Main.RemoteLink.Clients", clients);
+            var voiceTx = _remoteVoice?.IsKeyed == true;
+            RemoteLinkStatusText = voiceTx
+                ? _l.Get("Main.RemoteLink.VoiceTx", clients)
+                : _l.Get("Main.RemoteLink.Clients", clients);
             RemoteLinkStatusTooltip = _l.Get("Main.RemoteLink.Tooltip.Clients", port, bindScope, clients);
             return;
         }
@@ -2436,6 +2450,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         {
             OscarWatch.Hardware.TransmitActivity.AbortSstv();
             ReleaseFrequencyPanelPtt();
+            _remoteVoice?.Halt();
             _cwUplinkAlign?.AbortForStandby();
             _cwKeyer?.Stop();
         }
@@ -2814,8 +2829,44 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         }
 
         Frequencies.SetPttAvailability(available, blocked);
+        Frequencies.SetRemoteVoiceKeyed(_remoteVoice?.IsKeyed == true);
         if (Frequencies.IsPttKeyed)
             Frequencies.SetPttKeyed(true);
+    }
+
+    private void OnRemoteVoiceStateChanged()
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            RefreshFrequencyPanelPtt();
+            UpdateRemoteLinkStatusDisplay();
+        }, DispatcherPriority.Normal);
+    }
+
+    private OscarWatch.Core.RemoteLink.RemoteVoiceStationSnapshot ReadRemoteVoiceStation()
+    {
+        var rig = _rig.GetStatus();
+        var elevation = Frequencies.TryGetFocusedElevationDeg();
+        var mode = Frequencies.SelectedMode;
+        var linear = mode is not null && OscarWatch.Core.Radio.TransponderOperatingModes.SupportsCwUplinkToggle(mode);
+        return new OscarWatch.Core.RemoteLink.RemoteVoiceStationSnapshot
+        {
+            Standby = IsStandby,
+            RigEnabled = _settings.Current.Rig?.Enabled == true,
+            RigConnected = rig.IsConnected,
+            CatPaused = RigCatPaused,
+            BeaconOnly = Frequencies.IsBeaconOnly,
+            BelowHorizon = elevation is null || elevation < 0,
+            SameBandDownlinkOnly = rig.StatusKind == RigStatusKind.Ts790SameBandDownlinkOnly,
+            PanelPttKeyed = _frequencyPanelPttKeyedAtUtc != default,
+            Ft4Running = _ft4Modem.IsRunning || _ft4Modem.IsTransmissionActive,
+            TerminalTx = IsTerminalTransmitting(),
+            CwTx = _cwKeyer?.IsSending == true,
+            SstvTx = OscarWatch.Hardware.TransmitActivity.SstvTransmitting,
+            FullDuplex = linear,
+            OperatingStyle = Frequencies.IsCwOperatingStyleSelected ? "cw" : Frequencies.IsVoiceOperatingStyleSelected ? "voice" : "",
+            RfPowerAvailable = rig.IsConnected
+        };
     }
 
     private bool FrequencyPanelTransmitBusy() =>
@@ -2823,10 +2874,15 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
 
     /// <summary>True when anything other than SSTV has the transmitter.</summary>
     internal bool OtherThanSstvTransmitting() =>
-        _frequencyPanelPttKeyedAtUtc != default || _cwUplinkAlign?.IsActive == true || OtherTransmitterBusy();
+        _frequencyPanelPttKeyedAtUtc != default
+        || _cwUplinkAlign?.IsActive == true
+        || OscarWatch.Hardware.TransmitActivity.VoiceTransmitting
+        || OtherTransmitterBusy();
 
     private bool OtherTransmitterBusy()
     {
+        if (OscarWatch.Hardware.TransmitActivity.VoiceTransmitting)
+            return true;
         if (_ft4Modem.IsRunning || _ft4Modem.IsTransmissionActive)
             return true;
         if (_cwKeyer?.IsSending == true)
@@ -2844,6 +2900,19 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         }
 
         return false;
+    }
+
+    private static bool IsTerminalTransmitting()
+    {
+        try
+        {
+            var terminal = App.Services?.GetService<OscarWatch.Terminal.TerminalService>();
+            return terminal?.BuiltInModem?.IsTransmitting == true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private string FrequencyPanelPttContext() =>

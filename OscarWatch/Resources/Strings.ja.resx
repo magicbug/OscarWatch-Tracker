@@ -2101,7 +2101,7 @@ LOS: {2} UTC
     <value>周波数パネルの PTT</value>
   </data>
   <data name="Settings.Radio.FrequencyPanelPttNote">
-    <value>アップリンク無線機を CAT で送信できるとき、周波数パネルに PTT ボタンを表示します。既定ではオフ。ボタンはこの PC に残ります。</value>
+    <value>アップリンク無線機を CAT でキーイングできるとき、周波数パネルに PTT ボタンを表示します。既定はオフです。制御中の Remote Link 電話も同じボタンを使えます。リモート音声の PTT はリモート制御で設定します。</value>
   </data>
   <data name="Settings.Radio.FrequencyPanelPttTimeout">
     <value>PTT タイムアウト（秒）</value>
@@ -5904,6 +5904,9 @@ LOS: {2} UTC
   <data name="Ft4.Status.TxError">
     <value>TXエラー: {0}</value>
   </data>
+  <data name="Ft4.Status.VoiceBusy">
+    <value>リモート音声が送信中です。</value>
+  </data>
   <data name="Ft4.Status.EncodeFailed">
     <value>エンコード失敗</value>
   </data>
@@ -7457,6 +7460,9 @@ LOS: {2} UTC
   </data>
   <data name="Logbook.Cw.Status.KeyLineUnavailable">
     <value>この無線機接続では DTR や RTS を操作できません。ログブック設定で別の COM ポートを選んでください。</value>
+  </data>
+  <data name="Logbook.Cw.Status.Busy">
+    <value>リモート音声が送信中です。</value>
   </data>
   <data name="Logbook.Cw.Status.RtsBlocked">
     <value>この無線機の CAT ポートの RTS はフロー制御に使われています。DTR か別の COM ポートを使ってください。</value>
@@ -10040,5 +10046,128 @@ LOS: {2} UTC
   </data>
   <data name="Ft4.Settings.DopplerEchoTab" xml:space="preserve">
     <value>ドップラーとエコー</value>
+  </data>
+  <data name="Settings.Tab.RemoteControl">
+    <value>リモート制御</value>
+  </data>
+  <data name="Settings.RemoteControl.Intro">
+    <value>制御中の電話で無線機を聞き、無線機を通して話せます。Remote Link をオンにしてください。接続設定は連携の Remote Link にあります。</value>
+  </data>
+  <data name="Settings.RemoteControl.Enable">
+    <value>リモート音声を有効にする</value>
+  </data>
+  <data name="Settings.RemoteControl.RadioAudio">
+    <value>無線オーディオ</value>
+  </data>
+  <data name="Settings.RemoteControl.InputDevice">
+    <value>無線入力（無線機からの受信）</value>
+  </data>
+  <data name="Settings.RemoteControl.OutputDevice">
+    <value>無線出力（無線機への送信）</value>
+  </data>
+  <data name="Settings.RemoteControl.UseFt4Devices">
+    <value>FT4/FT8 と同じデバイスを使う</value>
+  </data>
+  <data name="Settings.RemoteControl.TestReceive">
+    <value>受信テスト</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmit">
+    <value>送信テスト</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmitKey">
+    <value>PTT を入れてトーンを送る</value>
+  </data>
+  <data name="Settings.RemoteControl.ReceiveMeter">
+    <value>受信</value>
+  </data>
+  <data name="Settings.RemoteControl.TxMeter">
+    <value>無線機への TX</value>
+  </data>
+  <data name="Settings.RemoteControl.Ptt">
+    <value>PTT</value>
+  </data>
+  <data name="Settings.RemoteControl.PttMethod">
+    <value>方式</value>
+  </data>
+  <data name="Settings.RemoteControl.PttLead">
+    <value>リード ms</value>
+  </data>
+  <data name="Settings.RemoteControl.PttTail">
+    <value>テール ms</value>
+  </data>
+  <data name="Settings.RemoteControl.Timeout">
+    <value>音声 PTT タイムアウト（秒）</value>
+  </data>
+  <data name="Settings.RemoteControl.Levels">
+    <value>レベル</value>
+  </data>
+  <data name="Settings.RemoteControl.RxGain">
+    <value>電話への受信ゲイン</value>
+  </data>
+  <data name="Settings.RemoteControl.TxLevel">
+    <value>無線機への送信レベル</value>
+  </data>
+  <data name="Settings.RemoteControl.Monitor">
+    <value>シャックモニター</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorRx">
+    <value>この PC でリモート受信を再生</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorTx">
+    <value>この PC でリモート送信を再生</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorDevice">
+    <value>モニター出力</value>
+  </data>
+  <data name="Settings.RemoteControl.Safety">
+    <value>安全</value>
+  </data>
+  <data name="Settings.RemoteControl.UnkeyIfTxStops">
+    <value>電話の送信音声が止まったら PTT を戻す</value>
+  </data>
+  <data name="Settings.RemoteControl.BlockWhenDigitalBusy">
+    <value>FT4、Terminal、CW、SSTV が動作中はリモート音声 TX を禁止</value>
+  </data>
+  <data name="Settings.RemoteControl.DevicesLoading">
+    <value>サウンドカードを検索しています</value>
+  </data>
+  <data name="Settings.RemoteControl.TestReceiveRunning">
+    <value>受信をテストしています</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmitRunning">
+    <value>送信をテストしています</value>
+  </data>
+  <data name="Settings.RemoteControl.TestOk">
+    <value>テストが終了しました。</value>
+  </data>
+  <data name="Settings.RemoteControl.TestFailed">
+    <value>テストに失敗しました: {0}</value>
+  </data>
+  <data name="Settings.RemoteControl.Status">
+    <value>状態: {0}。{1}。{2}。</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusRemoteOn">
+    <value>Remote Link オン</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusRemoteOff">
+    <value>Remote Link オフ</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusInputReady">
+    <value>無線入力準備完了</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusInputMissing">
+    <value>無線入力の準備ができていません</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusPttReady">
+    <value>PTT 利用可</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusPttMissing">
+    <value>CAT PTT には接続済みの無線機が必要です</value>
+  </data>
+  <data name="Settings.RemoteLink.VoicePointer">
+    <value>リモート音声のオーディオと PTT は設定のリモート制御にあります。</value>
+  </data>
+  <data name="Main.RemoteLink.VoiceTx">
+    <value>Remote Link • {0} クライアント • 音声 TX</value>
   </data>
 </root>

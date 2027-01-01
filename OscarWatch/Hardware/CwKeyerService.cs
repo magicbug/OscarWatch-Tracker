@@ -21,7 +21,8 @@ public enum CwKeyerStartResult
     PortConflict,
     PortBusy,
     PortNotFound,
-    PortFailed
+    PortFailed,
+    Busy
 }
 
 /// <summary>How a message that did start ended.</summary>
@@ -192,6 +193,9 @@ public sealed class CwKeyerService : IDisposable
     /// </summary>
     public CwKeyerStartResult DryCheckKeying()
     {
+        if (TransmitActivity.VoiceTransmitting)
+            return CwKeyerStartResult.Busy;
+
         var settings = _settings.Current;
         var cw = settings.QsoLogbook.CwKeyer;
         var rig = EffectiveRig(settings);
@@ -459,6 +463,13 @@ public sealed class CwKeyerService : IDisposable
 
     private CwKeyerStartResult PrepareKeying(out CwKeyingMethod method, out bool useRts)
     {
+        if (TransmitActivity.VoiceTransmitting)
+        {
+            method = CwKeyingMethod.KenwoodText;
+            useRts = false;
+            return CwKeyerStartResult.Busy;
+        }
+
         var settings = _settings.Current;
         var cw = settings.QsoLogbook.CwKeyer;
         var rig = EffectiveRig(settings);

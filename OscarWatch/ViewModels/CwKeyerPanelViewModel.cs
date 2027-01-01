@@ -727,6 +727,7 @@ public sealed partial class CwKeyerPanelViewModel : ObservableObject
             CwKeyerStartResult.PortConflict => _l.Get("Logbook.Cw.Status.PortConflict", port),
             CwKeyerStartResult.PortBusy => _l.Get("Logbook.Cw.Status.PortBusy", port),
             CwKeyerStartResult.PortNotFound => _l.Get("Logbook.Cw.Status.PortNotFound", port),
+            CwKeyerStartResult.Busy => _l.Get("Logbook.Cw.Status.Busy"),
             _ => _l.Get("Logbook.Cw.Status.PortFailed", port)
         };
     }

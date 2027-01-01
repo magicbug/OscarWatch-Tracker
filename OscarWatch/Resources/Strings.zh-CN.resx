@@ -3817,7 +3817,7 @@
     <value>频率面板 PTT</value>
   </data>
   <data name="Settings.Radio.FrequencyPanelPttNote">
-    <value>当上行电台可通过 CAT 发射时，在频率面板上显示 PTT 按钮。默认关闭。该按钮留在这台电脑上。</value>
+    <value>当上行电台可通过 CAT 按下时，在频率面板显示 PTT 按钮。默认关闭。正在控制的 Remote Link 手机可以使用同一按钮。远程语音 PTT 在远程控制中设置。</value>
   </data>
   <data name="Settings.Radio.FrequencyPanelPttTimeout">
     <value>PTT 超时（秒）</value>
@@ -5904,6 +5904,9 @@
   <data name="Ft4.Status.TxError">
     <value>发射错误：{0}</value>
   </data>
+  <data name="Ft4.Status.VoiceBusy">
+    <value>远程语音正在发射。</value>
+  </data>
   <data name="Ft4.Status.EncodeFailed">
     <value>编码失败</value>
   </data>
@@ -7457,6 +7460,9 @@
   </data>
   <data name="Logbook.Cw.Status.KeyLineUnavailable">
     <value>此电台连接无法控制 DTR 或 RTS。请在日志设置中选择独立的 COM 端口。</value>
+  </data>
+  <data name="Logbook.Cw.Status.Busy">
+    <value>远程语音正在发射。</value>
   </data>
   <data name="Logbook.Cw.Status.RtsBlocked">
     <value>此电台 CAT 端口上的 RTS 用于流控。请使用 DTR 或独立的 COM 端口。</value>
@@ -10040,5 +10046,128 @@
   </data>
   <data name="Ft4.Settings.DopplerEchoTab" xml:space="preserve">
     <value>多普勒与回波</value>
+  </data>
+  <data name="Settings.Tab.RemoteControl">
+    <value>远程控制</value>
+  </data>
+  <data name="Settings.RemoteControl.Intro">
+    <value>让控制中的手机收听电台并通过电台讲话。必须打开 Remote Link。连接设置仍在集成、Remote Link。</value>
+  </data>
+  <data name="Settings.RemoteControl.Enable">
+    <value>启用远程语音</value>
+  </data>
+  <data name="Settings.RemoteControl.RadioAudio">
+    <value>电台音频</value>
+  </data>
+  <data name="Settings.RemoteControl.InputDevice">
+    <value>电台输入（从电台接收）</value>
+  </data>
+  <data name="Settings.RemoteControl.OutputDevice">
+    <value>电台输出（发送到电台）</value>
+  </data>
+  <data name="Settings.RemoteControl.UseFt4Devices">
+    <value>使用与 FT4/FT8 相同的设备</value>
+  </data>
+  <data name="Settings.RemoteControl.TestReceive">
+    <value>测试接收</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmit">
+    <value>测试发射</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmitKey">
+    <value>按下 PTT 并发送音调</value>
+  </data>
+  <data name="Settings.RemoteControl.ReceiveMeter">
+    <value>接收</value>
+  </data>
+  <data name="Settings.RemoteControl.TxMeter">
+    <value>发往电台的 TX</value>
+  </data>
+  <data name="Settings.RemoteControl.Ptt">
+    <value>PTT</value>
+  </data>
+  <data name="Settings.RemoteControl.PttMethod">
+    <value>方式</value>
+  </data>
+  <data name="Settings.RemoteControl.PttLead">
+    <value>提前 ms</value>
+  </data>
+  <data name="Settings.RemoteControl.PttTail">
+    <value>延后 ms</value>
+  </data>
+  <data name="Settings.RemoteControl.Timeout">
+    <value>语音 PTT 超时（秒）</value>
+  </data>
+  <data name="Settings.RemoteControl.Levels">
+    <value>电平</value>
+  </data>
+  <data name="Settings.RemoteControl.RxGain">
+    <value>发往手机的接收增益</value>
+  </data>
+  <data name="Settings.RemoteControl.TxLevel">
+    <value>发往电台的发射电平</value>
+  </data>
+  <data name="Settings.RemoteControl.Monitor">
+    <value>机房监听</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorRx">
+    <value>在本机播放远程接收</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorTx">
+    <value>在本机播放远程发射</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorDevice">
+    <value>监听输出</value>
+  </data>
+  <data name="Settings.RemoteControl.Safety">
+    <value>安全</value>
+  </data>
+  <data name="Settings.RemoteControl.UnkeyIfTxStops">
+    <value>手机发射音频停止时松开 PTT</value>
+  </data>
+  <data name="Settings.RemoteControl.BlockWhenDigitalBusy">
+    <value>FT4、Terminal、CW 或 SSTV 工作时禁止远程语音发射</value>
+  </data>
+  <data name="Settings.RemoteControl.DevicesLoading">
+    <value>正在查找声卡</value>
+  </data>
+  <data name="Settings.RemoteControl.TestReceiveRunning">
+    <value>正在测试接收</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmitRunning">
+    <value>正在测试发射</value>
+  </data>
+  <data name="Settings.RemoteControl.TestOk">
+    <value>测试完成。</value>
+  </data>
+  <data name="Settings.RemoteControl.TestFailed">
+    <value>测试失败：{0}</value>
+  </data>
+  <data name="Settings.RemoteControl.Status">
+    <value>状态：{0}。{1}。{2}。</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusRemoteOn">
+    <value>Remote Link 已打开</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusRemoteOff">
+    <value>Remote Link 已关闭</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusInputReady">
+    <value>电台输入就绪</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusInputMissing">
+    <value>电台输入未就绪</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusPttReady">
+    <value>PTT 可用</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusPttMissing">
+    <value>CAT PTT 需要已连接的电台</value>
+  </data>
+  <data name="Settings.RemoteLink.VoicePointer">
+    <value>远程语音的音频和 PTT：设置、远程控制。</value>
+  </data>
+  <data name="Main.RemoteLink.VoiceTx">
+    <value>Remote Link • {0} 个客户端 • 语音 TX</value>
   </data>
 </root>

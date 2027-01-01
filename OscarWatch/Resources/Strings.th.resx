@@ -3817,7 +3817,7 @@ LOS: {2}
     <value>PTT ของแผงความถี่</value>
   </data>
   <data name="Settings.Radio.FrequencyPanelPttNote">
-    <value>แสดงปุ่ม PTT บนแผงความถี่เมื่อวิทยุอัปลิงก์คีย์ผ่าน CAT ได้ ปิดอยู่โดยค่าเริ่มต้น ปุ่มอยู่บนพีซีนี้</value>
+    <value>แสดงปุ่ม PTT บนแผงความถี่เมื่อวิทยุอัปลิงก์สามารถกดผ่าน CAT ได้ ปิดไว้เป็นค่าเริ่มต้น โทรศัพท์ Remote Link ที่ควบคุมอยู่ใช้ปุ่มเดียวกันได้ PTT ของเสียงระยะไกลตั้งที่ควบคุมระยะไกล</value>
   </data>
   <data name="Settings.Radio.FrequencyPanelPttTimeout">
     <value>หมดเวลา PTT (วินาที)</value>
@@ -5904,6 +5904,9 @@ LOS: {2}
   <data name="Ft4.Status.TxError">
     <value>ข้อผิดพลาด TX: {0}</value>
   </data>
+  <data name="Ft4.Status.VoiceBusy">
+    <value>เสียงระยะไกลกำลังส่งอยู่</value>
+  </data>
   <data name="Ft4.Status.EncodeFailed">
     <value>เข้ารหัสล้มเหลว</value>
   </data>
@@ -7457,6 +7460,9 @@ LOS: {2}
   </data>
   <data name="Logbook.Cw.Status.KeyLineUnavailable">
     <value>การเชื่อมต่อวิทยุนี้คีย์ DTR หรือ RTS ไม่ได้ เลือกพอร์ต COM แยกในการตั้งค่าล็อกบุ๊ก</value>
+  </data>
+  <data name="Logbook.Cw.Status.Busy">
+    <value>เสียงระยะไกลกำลังส่งอยู่</value>
   </data>
   <data name="Logbook.Cw.Status.RtsBlocked">
     <value>RTS บนพอร์ต CAT ของวิทยุนี้ใช้ควบคุมการไหลของข้อมูล ให้ใช้ DTR หรือพอร์ต COM แยก</value>
@@ -10040,5 +10046,128 @@ LOS: {2}
   </data>
   <data name="Ft4.Settings.DopplerEchoTab" xml:space="preserve">
     <value>ดอปเปลอร์และเอคโค</value>
+  </data>
+  <data name="Settings.Tab.RemoteControl">
+    <value>ควบคุมระยะไกล</value>
+  </data>
+  <data name="Settings.RemoteControl.Intro">
+    <value>ให้โทรศัพท์ที่ควบคุมได้ฟังวิทยุและพูดผ่านวิทยุ ต้องเปิด Remote Link การตั้งค่าการเชื่อมต่อยังอยู่ที่ การเชื่อมต่อ, Remote Link</value>
+  </data>
+  <data name="Settings.RemoteControl.Enable">
+    <value>เปิดเสียงระยะไกล</value>
+  </data>
+  <data name="Settings.RemoteControl.RadioAudio">
+    <value>เสียงวิทยุ</value>
+  </data>
+  <data name="Settings.RemoteControl.InputDevice">
+    <value>อินพุตวิทยุ (รับจากวิทยุ)</value>
+  </data>
+  <data name="Settings.RemoteControl.OutputDevice">
+    <value>เอาต์พุตวิทยุ (ส่งไปยังวิทยุ)</value>
+  </data>
+  <data name="Settings.RemoteControl.UseFt4Devices">
+    <value>ใช้อุปกรณ์เดียวกับ FT4/FT8</value>
+  </data>
+  <data name="Settings.RemoteControl.TestReceive">
+    <value>ทดสอบรับ</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmit">
+    <value>ทดสอบส่ง</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmitKey">
+    <value>กด PTT แล้วส่งโทน</value>
+  </data>
+  <data name="Settings.RemoteControl.ReceiveMeter">
+    <value>รับ</value>
+  </data>
+  <data name="Settings.RemoteControl.TxMeter">
+    <value>TX ไปยังวิทยุ</value>
+  </data>
+  <data name="Settings.RemoteControl.Ptt">
+    <value>PTT</value>
+  </data>
+  <data name="Settings.RemoteControl.PttMethod">
+    <value>วิธี</value>
+  </data>
+  <data name="Settings.RemoteControl.PttLead">
+    <value>นำหน้า ms</value>
+  </data>
+  <data name="Settings.RemoteControl.PttTail">
+    <value>ท้าย ms</value>
+  </data>
+  <data name="Settings.RemoteControl.Timeout">
+    <value>หมดเวลา PTT เสียง (วินาที)</value>
+  </data>
+  <data name="Settings.RemoteControl.Levels">
+    <value>ระดับ</value>
+  </data>
+  <data name="Settings.RemoteControl.RxGain">
+    <value>เกนรับไปยังโทรศัพท์</value>
+  </data>
+  <data name="Settings.RemoteControl.TxLevel">
+    <value>ระดับส่งไปยังวิทยุ</value>
+  </data>
+  <data name="Settings.RemoteControl.Monitor">
+    <value>มอนิเตอร์สถานี</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorRx">
+    <value>เล่นเสียงรับระยะไกลบนพีซีนี้</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorTx">
+    <value>เล่นเสียงส่งระยะไกลบนพีซีนี้</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorDevice">
+    <value>เอาต์พุตมอนิเตอร์</value>
+  </data>
+  <data name="Settings.RemoteControl.Safety">
+    <value>ความปลอดภัย</value>
+  </data>
+  <data name="Settings.RemoteControl.UnkeyIfTxStops">
+    <value>ปล่อย PTT หากเสียงส่งจากโทรศัพท์หยุด</value>
+  </data>
+  <data name="Settings.RemoteControl.BlockWhenDigitalBusy">
+    <value>บล็อก TX เสียงระยะไกลขณะ FT4, Terminal, CW หรือ SSTV ทำงาน</value>
+  </data>
+  <data name="Settings.RemoteControl.DevicesLoading">
+    <value>กำลังค้นหาการ์ดเสียง</value>
+  </data>
+  <data name="Settings.RemoteControl.TestReceiveRunning">
+    <value>กำลังทดสอบรับ</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmitRunning">
+    <value>กำลังทดสอบส่ง</value>
+  </data>
+  <data name="Settings.RemoteControl.TestOk">
+    <value>ทดสอบเสร็จแล้ว</value>
+  </data>
+  <data name="Settings.RemoteControl.TestFailed">
+    <value>ทดสอบไม่สำเร็จ: {0}</value>
+  </data>
+  <data name="Settings.RemoteControl.Status">
+    <value>สถานะ: {0}. {1}. {2}.</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusRemoteOn">
+    <value>Remote Link เปิด</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusRemoteOff">
+    <value>Remote Link ปิด</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusInputReady">
+    <value>อินพุตวิทยุพร้อม</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusInputMissing">
+    <value>อินพุตวิทยุยังไม่พร้อม</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusPttReady">
+    <value>PTT พร้อมใช้</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusPttMissing">
+    <value>PTT แบบ CAT ต้องมีวิทยุที่เชื่อมต่อ</value>
+  </data>
+  <data name="Settings.RemoteLink.VoicePointer">
+    <value>เสียงและ PTT ของเสียงระยะไกล: การตั้งค่า, ควบคุมระยะไกล</value>
+  </data>
+  <data name="Main.RemoteLink.VoiceTx">
+    <value>Remote Link • {0} ไคลเอนต์ • TX เสียง</value>
   </data>
 </root>

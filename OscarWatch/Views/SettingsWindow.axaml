@@ -9,8 +9,8 @@
         x:Class="OscarWatch.Views.SettingsWindow"
         x:DataType="vm:SettingsViewModel"
         Title="{loc:Localize Key=Settings.Title}"
-        Width="800" Height="520"
-        MinWidth="760" MinHeight="360"
+        Width="960" Height="560"
+        MinWidth="860" MinHeight="360"
         WindowStartupLocation="CenterOwner">
   <DockPanel Margin="0">
     <Border DockPanel.Dock="Bottom"
@@ -894,6 +894,145 @@
         </ScrollViewer>
       </TabItem>
 
+      <TabItem Header="{loc:Localize Key=Settings.Tab.RemoteControl}" Tag="RemoteControl">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,8,4,0">
+          <StackPanel Spacing="10" MaxWidth="560">
+            <TextBlock TextWrapping="Wrap"
+                       Text="{loc:Localize Key=Settings.RemoteControl.Intro}" />
+            <CheckBox Content="{loc:Localize Key=Settings.RemoteControl.Enable}"
+                      IsChecked="{Binding RemoteVoiceEnabled, Mode=TwoWay}" />
+
+            <TextBlock FontWeight="SemiBold" Margin="0,8,0,0"
+                       Text="{loc:Localize Key=Settings.RemoteControl.RadioAudio}" />
+            <TextBlock Text="{loc:Localize Key=Settings.RemoteControl.InputDevice}" />
+            <ComboBox ItemsSource="{Binding RemoteVoiceInputOptions}"
+                      SelectedItem="{Binding SelectedRemoteVoiceInput, Mode=TwoWay}"
+                      IsEnabled="{Binding RemoteVoiceDevicePickersEnabled}"
+                      HorizontalAlignment="Stretch">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:RecordingDeviceOption">
+                  <TextBlock Text="{Binding DisplayName}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Text="{loc:Localize Key=Settings.RemoteControl.OutputDevice}" />
+            <ComboBox ItemsSource="{Binding RemoteVoiceOutputOptions}"
+                      SelectedItem="{Binding SelectedRemoteVoiceOutput, Mode=TwoWay}"
+                      IsEnabled="{Binding RemoteVoiceDevicePickersEnabled}"
+                      HorizontalAlignment="Stretch">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:RecordingDeviceOption">
+                  <TextBlock Text="{Binding DisplayName}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <CheckBox Content="{loc:Localize Key=Settings.RemoteControl.UseFt4Devices}"
+                      IsChecked="{Binding RemoteVoiceUseFt4Devices, Mode=TwoWay}" />
+            <TextBlock IsVisible="{Binding RemoteVoiceDevicesLoading}"
+                       Text="{loc:Localize Key=Settings.RemoteControl.DevicesLoading}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Content="{loc:Localize Key=Common.Refresh}"
+                      Command="{Binding RefreshRemoteVoiceDevicesCommand}" />
+              <Button Content="{loc:Localize Key=Settings.RemoteControl.TestReceive}"
+                      Command="{Binding TestRemoteVoiceReceiveCommand}" />
+              <Button Content="{loc:Localize Key=Settings.RemoteControl.TestTransmit}"
+                      Command="{Binding TestRemoteVoiceTransmitCommand}" />
+              <Button Content="{loc:Localize Key=Settings.RemoteControl.TestTransmitKey}"
+                      Command="{Binding TestRemoteVoiceTransmitAndKeyCommand}" />
+            </StackPanel>
+            <TextBlock Text="{loc:Localize Key=Settings.RemoteControl.ReceiveMeter}" />
+            <ProgressBar Minimum="0" Maximum="1" Height="10"
+                         Value="{Binding RemoteVoiceRxMeter}" />
+            <TextBlock Text="{loc:Localize Key=Settings.RemoteControl.TxMeter}" />
+            <ProgressBar Minimum="0" Maximum="1" Height="10"
+                         Value="{Binding RemoteVoiceTxMeter}" />
+
+            <TextBlock FontWeight="SemiBold" Margin="0,8,0,0"
+                       Text="{loc:Localize Key=Settings.RemoteControl.Ptt}" />
+            <TextBlock Text="{loc:Localize Key=Settings.RemoteControl.PttMethod}" />
+            <ComboBox ItemsSource="{Binding RemoteVoicePttMethodOptions}"
+                      SelectedItem="{Binding SelectedRemoteVoicePttMethod, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:PttMethodOption">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <StackPanel Spacing="8" IsVisible="{Binding ShowRemoteVoiceHandshakePtt}">
+              <TextBlock Text="{loc:Localize Key=Ft4.Ptt.Line}" />
+              <ComboBox ItemsSource="{Binding RemoteVoicePttLineOptions}"
+                        SelectedItem="{Binding SelectedRemoteVoicePttLine, Mode=TwoWay}"
+                        MinWidth="90">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PttLineOption">
+                    <TextBlock Text="{Binding Label}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <CheckBox Content="{loc:Localize Key=Ft4.Ptt.Invert}"
+                        IsChecked="{Binding RemoteVoicePttInvert, Mode=TwoWay}" />
+              <TextBlock Text="{loc:Localize Key=Ft4.Ptt.SeparatePort}"
+                         IsVisible="{Binding ShowRemoteVoiceSeparatePttPort}" />
+              <ComboBox ItemsSource="{Binding AvailableComPorts}"
+                        SelectedItem="{Binding RemoteVoiceSeparatePttPort, Mode=TwoWay}"
+                        IsVisible="{Binding ShowRemoteVoiceSeparatePttPort}"
+                        HorizontalAlignment="Stretch" />
+            </StackPanel>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+              <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock Text="{loc:Localize Key=Settings.RemoteControl.PttLead}" />
+                <NumericUpDown Value="{Binding RemoteVoicePttLeadMs, Mode=TwoWay}"
+                               Minimum="0" Maximum="2000" Increment="10" FormatString="0" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Spacing="4">
+                <TextBlock Text="{loc:Localize Key=Settings.RemoteControl.PttTail}" />
+                <NumericUpDown Value="{Binding RemoteVoicePttTailMs, Mode=TwoWay}"
+                               Minimum="0" Maximum="2000" Increment="10" FormatString="0" />
+              </StackPanel>
+            </Grid>
+            <TextBlock Text="{loc:Localize Key=Settings.RemoteControl.Timeout}" />
+            <NumericUpDown Value="{Binding RemoteVoiceTimeoutSeconds, Mode=TwoWay}"
+                           Minimum="10" Maximum="600" Increment="5" FormatString="0" />
+
+            <TextBlock FontWeight="SemiBold" Margin="0,8,0,0"
+                       Text="{loc:Localize Key=Settings.RemoteControl.Levels}" />
+            <TextBlock Text="{loc:Localize Key=Settings.RemoteControl.RxGain}" />
+            <Slider Minimum="0.05" Maximum="2" Value="{Binding RemoteVoiceRxGain, Mode=TwoWay}" />
+            <TextBlock Text="{loc:Localize Key=Settings.RemoteControl.TxLevel}" />
+            <Slider Minimum="0.05" Maximum="1" Value="{Binding RemoteVoiceTxLevel, Mode=TwoWay}" />
+
+            <TextBlock FontWeight="SemiBold" Margin="0,8,0,0"
+                       Text="{loc:Localize Key=Settings.RemoteControl.Monitor}" />
+            <CheckBox Content="{loc:Localize Key=Settings.RemoteControl.MonitorRx}"
+                      IsChecked="{Binding RemoteVoiceMonitorRxOnPc, Mode=TwoWay}" />
+            <CheckBox Content="{loc:Localize Key=Settings.RemoteControl.MonitorTx}"
+                      IsChecked="{Binding RemoteVoiceMonitorTxOnPc, Mode=TwoWay}" />
+            <TextBlock Text="{loc:Localize Key=Settings.RemoteControl.MonitorDevice}" />
+            <ComboBox ItemsSource="{Binding RemoteVoiceMonitorOptions}"
+                      SelectedItem="{Binding SelectedRemoteVoiceMonitor, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:RecordingDeviceOption">
+                  <TextBlock Text="{Binding DisplayName}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <TextBlock FontWeight="SemiBold" Margin="0,8,0,0"
+                       Text="{loc:Localize Key=Settings.RemoteControl.Safety}" />
+            <CheckBox Content="{loc:Localize Key=Settings.RemoteControl.UnkeyIfTxStops}"
+                      IsChecked="{Binding RemoteVoiceUnkeyIfTxAudioStops, Mode=TwoWay}" />
+            <CheckBox Content="{loc:Localize Key=Settings.RemoteControl.BlockWhenDigitalBusy}"
+                      IsChecked="{Binding RemoteVoiceBlockWhenDigitalBusy, Mode=TwoWay}" />
+            <TextBlock TextWrapping="Wrap"
+                       Text="{Binding RemoteVoiceStatus}" />
+            <TextBlock TextWrapping="Wrap"
+                       Text="{Binding RemoteVoiceTestStatus}" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
       <TabItem Header="{loc:Localize Key=Settings.Tab.Integrations}">
         <Grid ColumnDefinitions="Auto,*" MinHeight="0">
           <Border Grid.Column="0"
@@ -1332,6 +1471,10 @@
                            FontSize="12"
                            MinHeight="20"
                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                <TextBlock TextWrapping="Wrap"
+                           Margin="0,8,0,0"
+                           FontSize="12"
+                           Text="{loc:Localize Key=Settings.RemoteLink.VoicePointer}" />
               </StackPanel>
             </StackPanel>
           </ScrollViewer>

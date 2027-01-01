@@ -445,7 +445,8 @@ public sealed partial class TerminalBuiltInModemViewModel : ObservableObject, ID
             testToneBusy: IsSendingTestTone,
             separatePortConflict: ShowSeparatePttConflict,
             sessionActive: false,
-            sstvTransmitting: TransmitActivity.SstvTransmitting);
+            sstvTransmitting: TransmitActivity.SstvTransmitting,
+            voiceTransmitting: TransmitActivity.VoiceTransmitting);
 
     private void RefreshPttTestEnablement()
     {
@@ -456,7 +457,7 @@ public sealed partial class TerminalBuiltInModemViewModel : ObservableObject, ID
         var block = CurrentPttTestBlockReason();
         if (block is PttTestBlockReason.NoRig or PttTestBlockReason.RigDisconnected)
             PttTestText = _l.Get("Terminal.Modem.Ptt.Test.NeedRig");
-        else if (block is PttTestBlockReason.TerminalBusy or PttTestBlockReason.Ft4Busy or PttTestBlockReason.CwBusy or PttTestBlockReason.SstvBusy)
+        else if (block is PttTestBlockReason.TerminalBusy or PttTestBlockReason.Ft4Busy or PttTestBlockReason.CwBusy or PttTestBlockReason.SstvBusy or PttTestBlockReason.VoiceBusy)
             PttTestText = _l.Get("Terminal.Modem.Ptt.Test.Busy");
         else if (block == PttTestBlockReason.TestToneBusy)
             PttTestText = _l.Get("Terminal.Modem.Ptt.Test.Busy");
@@ -538,7 +539,7 @@ public sealed partial class TerminalBuiltInModemViewModel : ObservableObject, ID
             return;
         if (_rig is null)
             return;
-        if (TransmitActivity.SstvTransmitting)
+        if (TransmitActivity.SstvTransmitting || TransmitActivity.VoiceTransmitting)
         {
             TestToneText = _l.Get("Terminal.Modem.Ptt.Test.Busy");
             return;

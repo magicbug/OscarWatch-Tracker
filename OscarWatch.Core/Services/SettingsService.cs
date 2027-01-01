@@ -448,6 +448,8 @@ public sealed class SettingsService : ISettingsService, IDisposable
         settings.RemoteLink ??= new RemoteLinkSettings();
         settings.RemoteLink.Port = RemoteLinkSettings.NormalizePort(settings.RemoteLink.Port);
         settings.RemoteLink.Token = RemoteLinkSettings.NormalizeToken(settings.RemoteLink.Token);
+        settings.RemoteVoice ??= new RemoteVoiceSettings();
+        settings.RemoteVoice.Normalise();
         settings.SatelliteLink.UpdateIntervalMs =
             SatelliteLinkSettings.NormalizeUpdateIntervalMs(settings.SatelliteLink.UpdateIntervalMs);
         settings.PassRecording ??= new PassRecordingSettings();

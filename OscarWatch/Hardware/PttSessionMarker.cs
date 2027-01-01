@@ -27,6 +27,10 @@ public sealed class PttSessionMarker
     public static PttSessionMarker ForSstv(string settingsPath) =>
         new(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(settingsPath) ?? ".", "sstv-ptt-keyed.marker"));
 
+    /// <summary>Marker for Remote Link voice PTT, beside settings.json.</summary>
+    public static PttSessionMarker ForRemoteVoice(string settingsPath) =>
+        new(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(settingsPath) ?? ".", "remote-voice-ptt-keyed.marker"));
+
     public bool Exists => File.Exists(Path);
 
     /// <summary>The PTT method recorded when the marker was written, or null.</summary>

@@ -26,6 +26,12 @@ public static class RemoteLinkProtocol
     public const int CwTextMaxLength = 200;
     public const double MinAudioHz = 200;
     public const double MaxAudioHz = 3000;
+    public const int VoiceSampleRateHz = 16000;
+    public const int VoiceWideSampleRateHz = 24000;
+    public const int VoiceFrameMs = 20;
+    public const int VoiceFrameSamples = VoiceSampleRateHz * VoiceFrameMs / 1000;
+    public const int MaxClientBinaryBytes = 16 + RemoteVoiceAudioFrame.MaxPacketBytes;
+    public const int VoiceTxAudioTimeoutMs = 450;
 
     public static class Types
     {
@@ -126,6 +132,10 @@ public static class RemoteLinkProtocol
         public const string CwSetWpm = "cwSetWpm";
         public const string CwFill = "cwFill";
         public const string CwLogQso = "cwLogQso";
+        public const string Voice = "voice";
+        public const string StartListen = "startListen";
+        public const string StopListen = "stopListen";
+        public const string SetVoicePtt = "setVoicePtt";
     }
 
     public static class Errors
@@ -276,7 +286,10 @@ public static class RemoteLinkProtocol
         Types.CwUndoAlign or
         Types.CwSetWpm or
         Types.CwFill or
-        Types.CwLogQso;
+        Types.CwLogQso or
+        Types.StartListen or
+        Types.StopListen or
+        Types.SetVoicePtt;
 
     public static bool RequiresControl(string? type) => type is
         Types.StartSession or
@@ -350,7 +363,8 @@ public static class RemoteLinkProtocol
         Types.CwUndoAlign or
         Types.CwSetWpm or
         Types.CwFill or
-        Types.CwLogQso;
+        Types.CwLogQso or
+        Types.SetVoicePtt;
 
     public static bool IsAudioHz(double hz) =>
         double.IsFinite(hz) && hz >= MinAudioHz && hz <= MaxAudioHz;
@@ -393,6 +407,7 @@ public sealed class RemoteLinkMessage
     public string? ControllerClientId { get; set; }
     public RemoteLinkCapabilities? Capabilities { get; set; }
     public RemoteLinkWaterfallInfo? Waterfall { get; set; }
+    public RemoteLinkAudioInfo? Audio { get; set; }
 
     public string? SatelliteName { get; set; }
     public string? NoradId { get; set; }
@@ -513,6 +528,30 @@ public sealed class RemoteLinkMessage
     public string? DecodeId { get; set; }
     public bool? EvenSlot { get; set; }
 
+    public bool? Available { get; set; }
+    public bool? ListenAvailable { get; set; }
+    public bool? TalkAvailable { get; set; }
+    public bool? Listening { get; set; }
+    public bool? Blocked { get; set; }
+    public string? BlockedReason { get; set; }
+    public string? UnavailableReason { get; set; }
+    public string? UnavailableMessage { get; set; }
+    public bool? FullDuplex { get; set; }
+    public string? OperatingStyle { get; set; }
+    public double? RxLevel { get; set; }
+    public double? RxGain { get; set; }
+    public double? TxLevelSetting { get; set; }
+    public double? RfPowerWatts { get; set; }
+    public bool? RfPowerAvailable { get; set; }
+    public int? TimeoutSeconds { get; set; }
+    public double? TimeoutRemainingSeconds { get; set; }
+    public string? Codec { get; set; }
+    public int? SampleRateHz { get; set; }
+    public int? FrameMs { get; set; }
+    public bool? InputReady { get; set; }
+    public bool? OutputReady { get; set; }
+    public bool? ControllerKeyed { get; set; }
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }
 }
@@ -523,6 +562,7 @@ public sealed class RemoteLinkCapabilities
     public bool Operate { get; set; } = true;
     public bool Relay { get; set; }
     public bool Audio { get; set; }
+    public bool VoiceTx { get; set; }
     public bool Terminal { get; set; }
     public bool Cw { get; set; }
 }

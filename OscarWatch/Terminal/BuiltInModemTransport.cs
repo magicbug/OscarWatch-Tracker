@@ -471,6 +471,13 @@ public sealed class BuiltInModemTransport : ITerminalModemTransport
                 $"Channel busy for {modem.MaxChannelWaitMs} ms");
         }
 
+        if (TransmitActivity.VoiceTransmitting)
+        {
+            throw new TerminalTransmitException(
+                TerminalTransmitFailure.Hardware,
+                "Remote voice is transmitting.");
+        }
+
         DrainQueue(batch);
         if (BeforeKey is { } beforeKey
             && !await beforeKey(Airtime(batch, settings), ct).ConfigureAwait(false))

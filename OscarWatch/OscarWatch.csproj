@@ -21,6 +21,7 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.8" />
     <!-- 1.23.x is the newest ONNX Runtime with an osx-x64 native library. Later versions drop Intel Mac. -->
     <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.23.2" GeneratePathProperty="true" />
+    <PackageReference Include="Concentus" Version="2.2.3" />
     <PackageReference Include="PortAudioSharp2" Version="1.0.6" />
     <PackageReference Include="Serilog" Version="4.2.0" />
     <PackageReference Include="Serilog.Sinks.File" Version="6.0.0" />

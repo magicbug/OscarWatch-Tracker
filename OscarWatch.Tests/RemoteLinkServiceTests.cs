@@ -833,6 +833,123 @@ public class RemoteLinkServiceTests
         Assert.False(service.IsListening);
     }
 
+    [Fact]
+    public async Task Hello_keeps_audio_false_when_voice_is_not_offered()
+    {
+        var port = FreePort();
+        await using var service = new RemoteLinkService(() => new FakeConsole());
+        service.ApplySettings(new RemoteLinkSettings { Enabled = true, Port = port, Token = "secret-token" });
+        await WaitUntilAsync(() => service.IsListening);
+
+        using var client = new ClientWebSocket();
+        await client.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
+        await SendAsync(client, """{"type":"auth","version":1,"requestId":"a","token":"secret-token","wantControl":true}""");
+        var hello = await ReceiveHelloAsync(client);
+        Assert.False(hello.GetProperty("capabilities").GetProperty("audio").GetBoolean());
+        Assert.False(hello.GetProperty("capabilities").GetProperty("voiceTx").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Voice_hello_listen_ptt_and_halt_follow_the_wire_contract()
+    {
+        var voice = new FakeVoiceConsole();
+        var port = FreePort();
+        await using var service = new RemoteLinkService(() => new FakeConsole(), voiceFactory: () => voice);
+        service.ApplySettings(new RemoteLinkSettings { Enabled = true, Port = port, Token = "secret-token" });
+        await WaitUntilAsync(() => service.IsListening);
+
+        using var client = new ClientWebSocket();
+        await client.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
+        await SendAsync(client, """{"type":"auth","version":1,"requestId":"a","token":"secret-token","wantControl":true}""");
+        var hello = await ReceiveHelloAsync(client);
+        Assert.True(hello.GetProperty("capabilities").GetProperty("audio").GetBoolean());
+        Assert.True(hello.GetProperty("capabilities").GetProperty("voiceTx").GetBoolean());
+        Assert.Equal("opus", hello.GetProperty("audio").GetProperty("codec").GetString());
+        Assert.Equal(16000, hello.GetProperty("audio").GetProperty("defaultSampleRateHz").GetInt32());
+        Assert.Equal(20, hello.GetProperty("audio").GetProperty("frameMs").GetInt32());
+        Assert.Equal(1, hello.GetProperty("audio").GetProperty("headerVersion").GetInt32());
+
+        var snapshot = await ReceiveUntilAsync(client, "voice");
+        Assert.True(snapshot.GetProperty("listenAvailable").GetBoolean());
+        Assert.True(snapshot.GetProperty("talkAvailable").GetBoolean());
+        Assert.Equal("none", snapshot.GetProperty("blockedReason").GetString());
+        Assert.Equal("opus", snapshot.GetProperty("codec").GetString());
+
+        await SendAsync(client, """{"type":"startListen","version":1,"requestId":"l1"}""");
+        var listenOk = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal("startListen", listenOk.GetProperty("command").GetString());
+        Assert.True(voice.Listening);
+
+        await SendAsync(client, """{"type":"setVoicePtt","version":1,"requestId":"p1","keyed":true}""");
+        var pttOk = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal("setVoicePtt", pttOk.GetProperty("command").GetString());
+        Assert.True(voice.Keyed);
+
+        var tx = new RemoteVoiceAudioFrame(RemoteVoiceAudioFrame.DirectionTx, 40, 1, 20, new byte[] { 7, 7, 7 }).ToArray();
+        await client.SendAsync(tx, WebSocketMessageType.Binary, true, CancellationToken.None);
+        await WaitUntilAsync(() => voice.AcceptedTx);
+
+        await SendAsync(client, """{"type":"halt","version":1,"requestId":"h1"}""");
+        await ReceiveUntilAsync(client, "ok");
+        Assert.False(voice.Keyed);
+        Assert.True(voice.Halted);
+    }
+
+    [Fact]
+    public async Task Controller_disconnect_unkeys_remote_voice()
+    {
+        var voice = new FakeVoiceConsole();
+        var port = FreePort();
+        await using var service = new RemoteLinkService(() => new FakeConsole(), voiceFactory: () => voice);
+        service.ApplySettings(new RemoteLinkSettings { Enabled = true, Port = port, Token = "secret-token" });
+        await WaitUntilAsync(() => service.IsListening);
+
+        using (var client = new ClientWebSocket())
+        {
+            await client.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
+            await SendAsync(client, """{"type":"auth","version":1,"requestId":"a","token":"secret-token","wantControl":true}""");
+            await ReceiveHelloAsync(client);
+            await SendAsync(client, """{"type":"setVoicePtt","version":1,"requestId":"p","keyed":true}""");
+            await ReceiveUntilAsync(client, "ok");
+            Assert.True(voice.Keyed);
+            await client.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", CancellationToken.None);
+        }
+
+        await WaitUntilAsync(() => !voice.Keyed);
+        Assert.True(voice.Halted);
+        await service.StopAsync();
+    }
+
+    [Fact]
+    public async Task Watcher_can_listen_but_cannot_key_voice_ptt()
+    {
+        var voice = new FakeVoiceConsole();
+        var port = FreePort();
+        await using var service = new RemoteLinkService(() => new FakeConsole(), voiceFactory: () => voice);
+        service.ApplySettings(new RemoteLinkSettings { Enabled = true, Port = port, Token = "secret-token" });
+        await WaitUntilAsync(() => service.IsListening);
+
+        using var controller = new ClientWebSocket();
+        await controller.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
+        await SendAsync(controller, """{"type":"auth","version":1,"requestId":"a","token":"secret-token","wantControl":true}""");
+        await ReceiveHelloAsync(controller);
+
+        using var watcher = new ClientWebSocket();
+        await watcher.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/remote-link"), CancellationToken.None);
+        await SendAsync(watcher, """{"type":"auth","version":1,"requestId":"b","token":"secret-token","wantControl":false}""");
+        var hello = await ReceiveHelloAsync(watcher);
+        Assert.Equal("watch", hello.GetProperty("role").GetString());
+
+        await SendAsync(watcher, """{"type":"startListen","version":1,"requestId":"l1"}""");
+        var listenOk = await ReceiveUntilAsync(watcher, "ok");
+        Assert.Equal("startListen", listenOk.GetProperty("command").GetString());
+
+        await SendAsync(watcher, """{"type":"setVoicePtt","version":1,"requestId":"p1","keyed":true}""");
+        var error = await ReceiveUntilAsync(watcher, "error");
+        Assert.Equal("notController", error.GetProperty("code").GetString());
+        Assert.False(voice.Keyed);
+    }
+
     private static int FreePort()
     {
         var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -878,6 +995,14 @@ public class RemoteLinkServiceTests
             var result = await client.ReceiveAsync(buffer, timeout.Token);
             if (result.MessageType == WebSocketMessageType.Close)
                 throw new InvalidOperationException("Remote Link closed the socket.");
+            if (result.MessageType != WebSocketMessageType.Text)
+            {
+                while (!result.EndOfMessage)
+                    result = await client.ReceiveAsync(buffer, timeout.Token);
+                message.SetLength(0);
+                continue;
+            }
+
             message.Write(buffer, 0, result.Count);
             if (result.EndOfMessage)
                 break;
@@ -1525,6 +1650,74 @@ public class RemoteLinkServiceTests
         {
             Sending = false;
             return RemoteLinkResult.Ok();
+        }
+    }
+
+    private sealed class FakeVoiceConsole : IRemoteVoiceConsole
+    {
+        public bool Listening { get; private set; }
+        public bool Keyed { get; private set; }
+        public bool Halted { get; private set; }
+        public bool AcceptedTx { get; private set; }
+        public bool IsKeyed => Keyed;
+
+        public event Action<byte[]>? RxFrameReady;
+        public event Action? StateChanged;
+
+        public RemoteVoiceState ReadState(bool youAreController, bool listening) => new()
+        {
+            Available = true,
+            ListenAvailable = true,
+            TalkAvailable = true,
+            Listening = listening || Listening,
+            Keyed = Keyed,
+            Blocked = !youAreController,
+            YouAreController = youAreController,
+            BlockedReason = youAreController ? "none" : "notController",
+            PttMethod = "cat",
+            ManualPtt = "none",
+            FullDuplex = true,
+            OperatingStyle = "voice",
+            Codec = "opus",
+            SampleRateHz = 16000,
+            FrameMs = 20,
+            InputReady = true,
+            OutputReady = true,
+            ControllerKeyed = Keyed
+        };
+
+        public RemoteLinkResult StartListen()
+        {
+            Listening = true;
+            StateChanged?.Invoke();
+            RxFrameReady?.Invoke([]);
+            return RemoteLinkResult.Ok();
+        }
+
+        public RemoteLinkResult StopListen()
+        {
+            Listening = false;
+            return RemoteLinkResult.Ok();
+        }
+
+        public RemoteLinkResult SetVoicePtt(bool keyed)
+        {
+            Keyed = keyed;
+            StateChanged?.Invoke();
+            return RemoteLinkResult.Ok();
+        }
+
+        public void Halt()
+        {
+            Keyed = false;
+            Halted = true;
+            StateChanged?.Invoke();
+        }
+
+        public bool TryAcceptTxFrame(RemoteVoiceAudioFrame frame)
+        {
+            AcceptedTx = frame.IsTx;
+            return true;
         }
     }
 }

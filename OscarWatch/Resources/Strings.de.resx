@@ -3817,7 +3817,7 @@ Die Anzeige zeigt Sollwerte, keine ausgelesenen Frequenzen. Die Nachführung kan
     <value>PTT im Frequenzfeld</value>
   </data>
   <data name="Settings.Radio.FrequencyPanelPttNote">
-    <value>Zeigt eine PTT-Taste im Frequenzfeld, wenn das Uplink-Funkgerät per CAT getastet werden kann. Standardmäßig aus. Die Taste bleibt auf diesem PC.</value>
+    <value>Zeigt eine PTT-Taste im Frequenzfeld, wenn das Uplink-Funkgerät per CAT getastet werden kann. Standardmäßig aus. Ein steuerndes Remote-Link-Telefon kann dieselbe Taste verwenden. Die PTT für Fernsprache wird unter Fernsteuerung eingestellt.</value>
   </data>
   <data name="Settings.Radio.FrequencyPanelPttTimeout">
     <value>PTT-Zeitüberschreitung (Sekunden)</value>
@@ -5904,6 +5904,9 @@ Aktuell: {1} ({2})</value>
   <data name="Ft4.Status.TxError">
     <value>TX-Fehler: {0}</value>
   </data>
+  <data name="Ft4.Status.VoiceBusy">
+    <value>Fernsprache sendet gerade.</value>
+  </data>
   <data name="Ft4.Status.EncodeFailed">
     <value>Kodierung fehlgeschlagen</value>
   </data>
@@ -7457,6 +7460,9 @@ Aktuell: {1} ({2})</value>
   </data>
   <data name="Logbook.Cw.Status.KeyLineUnavailable">
     <value>Diese Funkgeräteverbindung kann DTR oder RTS nicht schalten. Wählen Sie in den Logbuch-Einstellungen einen separaten COM-Port.</value>
+  </data>
+  <data name="Logbook.Cw.Status.Busy">
+    <value>Fernsprache sendet gerade.</value>
   </data>
   <data name="Logbook.Cw.Status.RtsBlocked">
     <value>RTS am CAT-Port dieses Funkgeräts dient der Flusskontrolle. Verwenden Sie DTR oder einen separaten COM-Port.</value>
@@ -10040,5 +10046,128 @@ Aktuell: {1} ({2})</value>
   </data>
   <data name="Ft4.Settings.DopplerEchoTab" xml:space="preserve">
     <value>Doppler &amp; Echo</value>
+  </data>
+  <data name="Settings.Tab.RemoteControl">
+    <value>Fernsteuerung</value>
+  </data>
+  <data name="Settings.RemoteControl.Intro">
+    <value>Damit ein steuerndes Telefon das Funkgerät hören und darüber sprechen kann. Remote Link muss eingeschaltet sein. Die Verbindungseinstellungen bleiben unter Integrationen, Remote Link.</value>
+  </data>
+  <data name="Settings.RemoteControl.Enable">
+    <value>Fernsprache einschalten</value>
+  </data>
+  <data name="Settings.RemoteControl.RadioAudio">
+    <value>Funkaudio</value>
+  </data>
+  <data name="Settings.RemoteControl.InputDevice">
+    <value>Funkeingang (Empfang vom Funkgerät)</value>
+  </data>
+  <data name="Settings.RemoteControl.OutputDevice">
+    <value>Funkausgang (Senden zum Funkgerät)</value>
+  </data>
+  <data name="Settings.RemoteControl.UseFt4Devices">
+    <value>Dieselben Geräte wie FT4/FT8 verwenden</value>
+  </data>
+  <data name="Settings.RemoteControl.TestReceive">
+    <value>Empfang testen</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmit">
+    <value>Senden testen</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmitKey">
+    <value>Tasten und Ton senden</value>
+  </data>
+  <data name="Settings.RemoteControl.ReceiveMeter">
+    <value>Empfang</value>
+  </data>
+  <data name="Settings.RemoteControl.TxMeter">
+    <value>TX zum Funkgerät</value>
+  </data>
+  <data name="Settings.RemoteControl.Ptt">
+    <value>PTT</value>
+  </data>
+  <data name="Settings.RemoteControl.PttMethod">
+    <value>Methode</value>
+  </data>
+  <data name="Settings.RemoteControl.PttLead">
+    <value>Vorlauf ms</value>
+  </data>
+  <data name="Settings.RemoteControl.PttTail">
+    <value>Nachlauf ms</value>
+  </data>
+  <data name="Settings.RemoteControl.Timeout">
+    <value>Sprach-PTT-Timeout (Sekunden)</value>
+  </data>
+  <data name="Settings.RemoteControl.Levels">
+    <value>Pegel</value>
+  </data>
+  <data name="Settings.RemoteControl.RxGain">
+    <value>Empfangsverstärkung zum Telefon</value>
+  </data>
+  <data name="Settings.RemoteControl.TxLevel">
+    <value>Sendepegel zum Funkgerät</value>
+  </data>
+  <data name="Settings.RemoteControl.Monitor">
+    <value>Shack-Monitor</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorRx">
+    <value>Fernen Empfang auf diesem PC wiedergeben</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorTx">
+    <value>Fernes Senden auf diesem PC wiedergeben</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorDevice">
+    <value>Monitorausgang</value>
+  </data>
+  <data name="Settings.RemoteControl.Safety">
+    <value>Sicherheit</value>
+  </data>
+  <data name="Settings.RemoteControl.UnkeyIfTxStops">
+    <value>Enttasten, wenn das Sendeaudio vom Telefon stoppt</value>
+  </data>
+  <data name="Settings.RemoteControl.BlockWhenDigitalBusy">
+    <value>Fernsprache-TX sperren, während FT4, Terminal, CW oder SSTV läuft</value>
+  </data>
+  <data name="Settings.RemoteControl.DevicesLoading">
+    <value>Soundkarten werden gesucht</value>
+  </data>
+  <data name="Settings.RemoteControl.TestReceiveRunning">
+    <value>Empfang wird getestet</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmitRunning">
+    <value>Senden wird getestet</value>
+  </data>
+  <data name="Settings.RemoteControl.TestOk">
+    <value>Test beendet.</value>
+  </data>
+  <data name="Settings.RemoteControl.TestFailed">
+    <value>Test fehlgeschlagen: {0}</value>
+  </data>
+  <data name="Settings.RemoteControl.Status">
+    <value>Status: {0}. {1}. {2}.</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusRemoteOn">
+    <value>Remote Link ein</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusRemoteOff">
+    <value>Remote Link aus</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusInputReady">
+    <value>Funkeingang bereit</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusInputMissing">
+    <value>Funkeingang nicht bereit</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusPttReady">
+    <value>PTT verfügbar</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusPttMissing">
+    <value>CAT-PTT braucht ein verbundenes Funkgerät</value>
+  </data>
+  <data name="Settings.RemoteLink.VoicePointer">
+    <value>Fernsprache, Audio und PTT: Einstellungen, Fernsteuerung.</value>
+  </data>
+  <data name="Main.RemoteLink.VoiceTx">
+    <value>Remote Link • {0} Clients • Sprach-TX</value>
   </data>
 </root>

@@ -431,7 +431,10 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
     /// PTT sits under the frequency table and passband controls. Hidden until Settings, Radio
     /// turns it on, the connected uplink radio can be keyed over CAT, and the panel is expanded.
     /// </summary>
-    public bool ShowPttButton => CanUseRemotePtt && !IsCollapsed;
+    public bool ShowPttButton => (CanUseRemotePtt || RemoteVoiceKeyed) && !IsCollapsed;
+
+    /// <summary>Remote Link voice has the uplink keyed. The panel shows TX even when panel PTT is off.</summary>
+    public bool RemoteVoiceKeyed { get; private set; }
 
     public string PttButtonText => IsPttKeyed ? _l.Get("Freq.PttTx") : _l.Get("Freq.Ptt");
 
@@ -446,13 +449,22 @@ public partial class FrequencyOverlayViewModel : ViewModelBase
     {
         PttAvailable = available;
         PttBlocked = blocked;
-        if ((!available || blocked) && IsPttKeyed)
+        if ((!available || blocked) && IsPttKeyed && !RemoteVoiceKeyed)
             IsPttKeyed = false;
         OnPropertyChanged(nameof(CanUseRemotePtt));
         OnPropertyChanged(nameof(ShowPttButton));
     }
 
-    public void SetPttKeyed(bool keyed) => IsPttKeyed = keyed;
+    public void SetPttKeyed(bool keyed) => IsPttKeyed = keyed || RemoteVoiceKeyed;
+
+    public void SetRemoteVoiceKeyed(bool keyed)
+    {
+        RemoteVoiceKeyed = keyed;
+        if (keyed)
+            IsPttKeyed = true;
+        OnPropertyChanged(nameof(ShowPttButton));
+        OnPropertyChanged(nameof(PttButtonText));
+    }
 
     [RelayCommand]
     private void TogglePtt()

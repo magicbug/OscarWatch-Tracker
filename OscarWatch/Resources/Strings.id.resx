@@ -3817,7 +3817,7 @@ Frekuensi yang ditampilkan adalah perintah, bukan hasil pembacaan. Pelacakan dap
     <value>PTT panel frekuensi</value>
   </data>
   <data name="Settings.Radio.FrequencyPanelPttNote">
-    <value>Menampilkan tombol PTT di panel frekuensi jika radio uplink dapat dikunci lewat CAT. Nonaktif secara bawaan. Tombol tetap di PC ini.</value>
+    <value>Menampilkan tombol PTT di panel frekuensi saat radio uplink dapat dikunci lewat CAT. Nonaktif secara default. Ponsel Remote Link yang mengendalikan dapat memakai tombol yang sama. PTT suara jarak jauh diatur di Kendali jarak jauh.</value>
   </data>
   <data name="Settings.Radio.FrequencyPanelPttTimeout">
     <value>Batas waktu PTT (detik)</value>
@@ -5904,6 +5904,9 @@ Terbaru: {1} ({2})</value>
   <data name="Ft4.Status.TxError">
     <value>Kesalahan TX: {0}</value>
   </data>
+  <data name="Ft4.Status.VoiceBusy">
+    <value>Suara jarak jauh sedang memancar.</value>
+  </data>
   <data name="Ft4.Status.EncodeFailed">
     <value>Encode gagal</value>
   </data>
@@ -7457,6 +7460,9 @@ Terbaru: {1} ({2})</value>
   </data>
   <data name="Logbook.Cw.Status.KeyLineUnavailable">
     <value>Koneksi radio ini tidak dapat mengendalikan DTR atau RTS. Pilih port COM terpisah di pengaturan logbook.</value>
+  </data>
+  <data name="Logbook.Cw.Status.Busy">
+    <value>Suara jarak jauh sedang memancar.</value>
   </data>
   <data name="Logbook.Cw.Status.RtsBlocked">
     <value>RTS pada port CAT radio ini adalah kontrol aliran. Gunakan DTR atau port COM terpisah.</value>
@@ -10040,5 +10046,128 @@ Terbaru: {1} ({2})</value>
   </data>
   <data name="Ft4.Settings.DopplerEchoTab" xml:space="preserve">
     <value>Doppler &amp; Gema</value>
+  </data>
+  <data name="Settings.Tab.RemoteControl">
+    <value>Kendali jarak jauh</value>
+  </data>
+  <data name="Settings.RemoteControl.Intro">
+    <value>Izinkan ponsel pengendali mendengar radio dan berbicara melaluinya. Remote Link harus aktif. Pengaturan koneksi tetap di Integrasi, Remote Link.</value>
+  </data>
+  <data name="Settings.RemoteControl.Enable">
+    <value>Aktifkan suara jarak jauh</value>
+  </data>
+  <data name="Settings.RemoteControl.RadioAudio">
+    <value>Audio radio</value>
+  </data>
+  <data name="Settings.RemoteControl.InputDevice">
+    <value>Masukan radio (terima dari radio)</value>
+  </data>
+  <data name="Settings.RemoteControl.OutputDevice">
+    <value>Keluaran radio (kirim ke radio)</value>
+  </data>
+  <data name="Settings.RemoteControl.UseFt4Devices">
+    <value>Gunakan perangkat yang sama dengan FT4/FT8</value>
+  </data>
+  <data name="Settings.RemoteControl.TestReceive">
+    <value>Uji terima</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmit">
+    <value>Uji kirim</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmitKey">
+    <value>Kunci PTT dan kirim nada</value>
+  </data>
+  <data name="Settings.RemoteControl.ReceiveMeter">
+    <value>Terima</value>
+  </data>
+  <data name="Settings.RemoteControl.TxMeter">
+    <value>TX ke radio</value>
+  </data>
+  <data name="Settings.RemoteControl.Ptt">
+    <value>PTT</value>
+  </data>
+  <data name="Settings.RemoteControl.PttMethod">
+    <value>Metode</value>
+  </data>
+  <data name="Settings.RemoteControl.PttLead">
+    <value>Lead ms</value>
+  </data>
+  <data name="Settings.RemoteControl.PttTail">
+    <value>Tail ms</value>
+  </data>
+  <data name="Settings.RemoteControl.Timeout">
+    <value>Batas waktu PTT suara (detik)</value>
+  </data>
+  <data name="Settings.RemoteControl.Levels">
+    <value>Level</value>
+  </data>
+  <data name="Settings.RemoteControl.RxGain">
+    <value>Penguatan terima ke ponsel</value>
+  </data>
+  <data name="Settings.RemoteControl.TxLevel">
+    <value>Level kirim ke radio</value>
+  </data>
+  <data name="Settings.RemoteControl.Monitor">
+    <value>Monitor stasiun</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorRx">
+    <value>Putar terima jarak jauh di PC ini</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorTx">
+    <value>Putar kirim jarak jauh di PC ini</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorDevice">
+    <value>Keluaran monitor</value>
+  </data>
+  <data name="Settings.RemoteControl.Safety">
+    <value>Keselamatan</value>
+  </data>
+  <data name="Settings.RemoteControl.UnkeyIfTxStops">
+    <value>Lepas PTT jika audio kirim ponsel berhenti</value>
+  </data>
+  <data name="Settings.RemoteControl.BlockWhenDigitalBusy">
+    <value>Blokir TX suara jarak jauh saat FT4, Terminal, CW, atau SSTV aktif</value>
+  </data>
+  <data name="Settings.RemoteControl.DevicesLoading">
+    <value>Mencari kartu suara</value>
+  </data>
+  <data name="Settings.RemoteControl.TestReceiveRunning">
+    <value>Menguji terima</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmitRunning">
+    <value>Menguji kirim</value>
+  </data>
+  <data name="Settings.RemoteControl.TestOk">
+    <value>Uji selesai.</value>
+  </data>
+  <data name="Settings.RemoteControl.TestFailed">
+    <value>Uji gagal: {0}</value>
+  </data>
+  <data name="Settings.RemoteControl.Status">
+    <value>Status: {0}. {1}. {2}.</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusRemoteOn">
+    <value>Remote Link aktif</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusRemoteOff">
+    <value>Remote Link nonaktif</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusInputReady">
+    <value>Masukan radio siap</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusInputMissing">
+    <value>Masukan radio belum siap</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusPttReady">
+    <value>PTT tersedia</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusPttMissing">
+    <value>PTT CAT memerlukan radio yang terhubung</value>
+  </data>
+  <data name="Settings.RemoteLink.VoicePointer">
+    <value>Audio dan PTT suara jarak jauh: Pengaturan, Kendali jarak jauh.</value>
+  </data>
+  <data name="Main.RemoteLink.VoiceTx">
+    <value>Remote Link • {0} klien • TX suara</value>
   </data>
 </root>

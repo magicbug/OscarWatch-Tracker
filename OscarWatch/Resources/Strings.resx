@@ -3880,7 +3880,7 @@ Displayed frequencies are commands, not readings. Tracking can overwrite manual 
     <value>Frequency panel PTT</value>
   </data>
   <data name="Settings.Radio.FrequencyPanelPttNote">
-    <value>Shows a PTT button on the frequency panel when the uplink radio can be keyed over CAT. Off by default. The button stays on this PC.</value>
+    <value>Shows a PTT button on the frequency panel when the uplink radio can be keyed over CAT. Off by default. A controlling Remote Link phone can use the same button. Remote voice PTT is set on Remote Control.</value>
   </data>
   <data name="Settings.Radio.FrequencyPanelPttTimeout">
     <value>PTT timeout (seconds)</value>
@@ -5967,6 +5967,9 @@ Latest: {1} ({2})</value>
   <data name="Ft4.Status.TxError">
     <value>TX error: {0}</value>
   </data>
+  <data name="Ft4.Status.VoiceBusy">
+    <value>Remote voice is transmitting.</value>
+  </data>
   <data name="Ft4.Status.EncodeFailed">
     <value>Encode failed</value>
   </data>
@@ -7559,6 +7562,9 @@ Latest: {1} ({2})</value>
   </data>
   <data name="Logbook.Cw.Status.KeyLineUnavailable">
     <value>This radio connection cannot key DTR or RTS. Choose a separate COM port in Logbook settings.</value>
+  </data>
+  <data name="Logbook.Cw.Status.Busy">
+    <value>Remote voice is transmitting.</value>
   </data>
   <data name="Logbook.Cw.Status.RtsBlocked">
     <value>RTS on this radio's CAT port is flow control. Use DTR or a separate COM port.</value>
@@ -10040,5 +10046,128 @@ Latest: {1} ({2})</value>
   </data>
   <data name="Ft4.Settings.DopplerEchoTab" xml:space="preserve">
     <value>Doppler &amp; Echo</value>
+  </data>
+  <data name="Settings.Tab.RemoteControl">
+    <value>Remote Control</value>
+  </data>
+  <data name="Settings.RemoteControl.Intro">
+    <value>Let a controlling phone listen to the radio and talk through it. Remote Link must be on. Connection settings stay on Integrations, Remote Link.</value>
+  </data>
+  <data name="Settings.RemoteControl.Enable">
+    <value>Enable remote voice</value>
+  </data>
+  <data name="Settings.RemoteControl.RadioAudio">
+    <value>Radio audio</value>
+  </data>
+  <data name="Settings.RemoteControl.InputDevice">
+    <value>Radio input (receive from the radio)</value>
+  </data>
+  <data name="Settings.RemoteControl.OutputDevice">
+    <value>Radio output (transmit to the radio)</value>
+  </data>
+  <data name="Settings.RemoteControl.UseFt4Devices">
+    <value>Use the same devices as FT4/FT8</value>
+  </data>
+  <data name="Settings.RemoteControl.TestReceive">
+    <value>Test receive</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmit">
+    <value>Test transmit</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmitKey">
+    <value>Key and send tone</value>
+  </data>
+  <data name="Settings.RemoteControl.ReceiveMeter">
+    <value>Receive</value>
+  </data>
+  <data name="Settings.RemoteControl.TxMeter">
+    <value>TX to radio</value>
+  </data>
+  <data name="Settings.RemoteControl.Ptt">
+    <value>PTT</value>
+  </data>
+  <data name="Settings.RemoteControl.PttMethod">
+    <value>Method</value>
+  </data>
+  <data name="Settings.RemoteControl.PttLead">
+    <value>Lead ms</value>
+  </data>
+  <data name="Settings.RemoteControl.PttTail">
+    <value>Tail ms</value>
+  </data>
+  <data name="Settings.RemoteControl.Timeout">
+    <value>Voice PTT timeout (seconds)</value>
+  </data>
+  <data name="Settings.RemoteControl.Levels">
+    <value>Levels</value>
+  </data>
+  <data name="Settings.RemoteControl.RxGain">
+    <value>Receive gain to phone</value>
+  </data>
+  <data name="Settings.RemoteControl.TxLevel">
+    <value>Transmit level to radio</value>
+  </data>
+  <data name="Settings.RemoteControl.Monitor">
+    <value>Shack monitor</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorRx">
+    <value>Play remote receive on this PC</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorTx">
+    <value>Play remote transmit on this PC</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorDevice">
+    <value>Monitor output</value>
+  </data>
+  <data name="Settings.RemoteControl.Safety">
+    <value>Safety</value>
+  </data>
+  <data name="Settings.RemoteControl.UnkeyIfTxStops">
+    <value>Unkey if phone transmit audio stops</value>
+  </data>
+  <data name="Settings.RemoteControl.BlockWhenDigitalBusy">
+    <value>Block remote voice TX while FT4, Terminal, CW, or SSTV is on</value>
+  </data>
+  <data name="Settings.RemoteControl.DevicesLoading">
+    <value>Looking for soundcards</value>
+  </data>
+  <data name="Settings.RemoteControl.TestReceiveRunning">
+    <value>Testing receive</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmitRunning">
+    <value>Testing transmit</value>
+  </data>
+  <data name="Settings.RemoteControl.TestOk">
+    <value>Test finished.</value>
+  </data>
+  <data name="Settings.RemoteControl.TestFailed">
+    <value>Test failed: {0}</value>
+  </data>
+  <data name="Settings.RemoteControl.Status">
+    <value>Status: {0}. {1}. {2}.</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusRemoteOn">
+    <value>Remote Link on</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusRemoteOff">
+    <value>Remote Link off</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusInputReady">
+    <value>Radio input ready</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusInputMissing">
+    <value>Radio input not ready</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusPttReady">
+    <value>PTT available</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusPttMissing">
+    <value>CAT PTT needs a connected radio</value>
+  </data>
+  <data name="Settings.RemoteLink.VoicePointer">
+    <value>Remote voice audio and PTT: Settings, Remote Control.</value>
+  </data>
+  <data name="Main.RemoteLink.VoiceTx">
+    <value>Remote Link • {0} Clients • Voice TX</value>
   </data>
 </root>

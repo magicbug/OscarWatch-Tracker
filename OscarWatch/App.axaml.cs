@@ -78,6 +78,14 @@ public partial class App : Application
         services.AddSingleton<IGpsService, GpsService>();
         services.AddSingleton<ICloudlogRadioSyncService, CloudlogRadioSyncService>();
         services.AddSingleton<ISatelliteLinkBroadcastService, SatelliteLinkBroadcastService>();
+        services.AddSingleton<IRemoteVoiceService>(sp =>
+        {
+            var settings = sp.GetRequiredService<ISettingsService>();
+            return new OscarWatch.RemoteLink.RemoteVoiceService(
+                settings,
+                sp.GetRequiredService<IRigController>(),
+                OscarWatch.Hardware.PttSessionMarker.ForRemoteVoice(settings.SettingsPath));
+        });
         services.AddSingleton<IRemoteLinkService>(sp =>
         {
             OscarWatch.RemoteLink.RemoteLinkService? remote = null;
@@ -98,7 +106,8 @@ public partial class App : Application
                     sp.GetRequiredService<CwViewModel>(),
                     sp.GetRequiredService<CwKeyerPanelViewModel>(),
                     sp.GetRequiredService<OscarWatch.Cw.CwReceiverService>(),
-                    sp.GetRequiredService<OscarWatch.Services.QsoLogbookEntryBridge>()));
+                    sp.GetRequiredService<OscarWatch.Services.QsoLogbookEntryBridge>()),
+                voiceFactory: () => (OscarWatch.RemoteLink.IRemoteVoiceConsole)sp.GetRequiredService<IRemoteVoiceService>());
             return remote;
         });
         services.AddSingleton<IWsjtxUdpSender, UdpWsjtxSender>();
@@ -183,7 +192,8 @@ public partial class App : Application
                 sp.GetRequiredService<IRigController>(),
                 OscarWatch.Hardware.PttSessionMarker.ForTerminal(settingsPath),
                 OscarWatch.Hardware.PttSessionMarker.ForFrequencyPanel(settingsPath),
-                OscarWatch.Hardware.PttSessionMarker.ForSstv(settingsPath));
+                OscarWatch.Hardware.PttSessionMarker.ForSstv(settingsPath),
+                OscarWatch.Hardware.PttSessionMarker.ForRemoteVoice(settingsPath));
         });
         services.AddSingleton(sp => new OscarWatch.Terminal.TerminalService(
             sp.GetRequiredService<ISettingsService>(),
@@ -375,6 +385,8 @@ public partial class App : Application
             WaitForShutdownTask(
                 Services.GetService<IRemoteLinkService>()?.StopAsync(),
                 "Remote Link");
+            try { Services.GetService<IRemoteVoiceService>()?.Halt(); }
+            catch (Exception ex) { Log.Debug(ex, "Remote voice halt during shutdown failed"); }
             WaitForShutdownTask(
                 Services.GetService<IWsjtxUdpBroadcastService>()?.StopAsync(),
                 "WSJT-X UDP");

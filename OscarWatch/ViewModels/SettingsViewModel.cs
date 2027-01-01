@@ -58,6 +58,9 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         _disposed = true;
         _flexDiscovery.RadiosChanged -= OnFlexDiscoveryRadiosChanged;
         _flexDiscovery.Dispose();
+        StopRemoteVoiceMeterTimer();
+        _remoteVoice?.StopTests();
+        RestoreRemoteVoiceAfterTest();
         GC.SuppressFinalize(this);
     }
 
@@ -1084,10 +1087,12 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         IRotatorController? rotatorController = null,
         ISettingsProfileService? profiles = null,
         IRigController? rigController = null,
-        IRemoteLinkService? remoteLink = null)
+        IRemoteLinkService? remoteLink = null,
+        IRemoteVoiceService? remoteVoice = null)
     {
         _l = localization;
         _remoteLink = remoteLink;
+        _remoteVoice = remoteVoice;
         RigReceiveTransverters = new(localization, "Settings.Radio.Transverter.UseReceive");
         RigTransmitTransverters = new(localization, "Settings.Radio.Transverter.UseTransmit", singleRadioUplink: true);
         DownlinkTransverters = new(localization, "Settings.Radio.Transverter.Use");
@@ -1793,6 +1798,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             AllowLanClients = RemoteLinkAllowLanClients,
             Token = RemoteLinkSettings.NormalizeToken(RemoteLinkToken)
         };
+        SaveRemoteVoiceToCurrent();
         _cloudlog.ResetThrottle();
         _settings.SyncActiveStationFromGroundStation();
         AppThemeManager.Apply(ThemePreference);
@@ -2298,6 +2304,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             if (RemoteLinkEnabled && RemoteLinkToken.Length == 0)
                 RemoteLinkToken = RemoteLinkSettings.CreateToken();
             RemoteLinkTestStatus = "";
+            LoadRemoteVoiceFromDraft();
 
             var hamsAt = _settings.Current.HamsAt ?? new HamsAtSettings();
             HamsAtEnabled = hamsAt.Enabled;

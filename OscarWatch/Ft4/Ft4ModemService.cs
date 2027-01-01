@@ -701,6 +701,12 @@ public sealed class Ft4ModemService : IDisposable
     public void EnableTx()
     {
         StopTune();
+        if (TransmitActivity.VoiceTransmitting)
+        {
+            Status = _l.Get("Ft4.Status.VoiceBusy");
+            Changed?.Invoke();
+            return;
+        }
         if (!EnsureSatelliteAllowed())
             return;
 
@@ -767,6 +773,12 @@ public sealed class Ft4ModemService : IDisposable
     {
         if (!IsRunning)
             return false;
+        if (TransmitActivity.VoiceTransmitting)
+        {
+            Status = _l.Get("Ft4.Status.VoiceBusy");
+            Changed?.Invoke();
+            return false;
+        }
         if (!EnsureSatelliteAllowed())
             return false;
         if (IsTuning)
@@ -1425,6 +1437,13 @@ public sealed class Ft4ModemService : IDisposable
 
         if (!EnsureSatelliteAllowed())
             return;
+
+        if (TransmitActivity.VoiceTransmitting)
+        {
+            Status = _l.Get("Ft4.Status.VoiceBusy");
+            Changed?.Invoke();
+            return;
+        }
 
         if (Ft4SlotClock.IsEvenSlot(slotStart, _profile.SlotSeconds) != seq.PreferEvenSlot)
             return;

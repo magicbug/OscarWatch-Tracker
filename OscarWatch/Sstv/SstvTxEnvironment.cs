@@ -19,7 +19,9 @@ public sealed class SstvTxEnvironment(IServiceProvider services)
     public QsoLogbookEntryBridge? Logbook => services.GetService<QsoLogbookEntryBridge>();
 
     public bool OthersTransmitting() =>
-        TransmitActivity.TestRunning || services.GetService<MainViewModel>()?.OtherThanSstvTransmitting() == true;
+        TransmitActivity.TestRunning
+        || TransmitActivity.VoiceTransmitting
+        || services.GetService<MainViewModel>()?.OtherThanSstvTransmitting() == true;
 
     public Core.Models.RigSettings EffectiveRig(Core.Models.RigSettings rig) =>
         services.GetService<DualRadioLegSwapState>()?.Resolve(rig) ?? rig;

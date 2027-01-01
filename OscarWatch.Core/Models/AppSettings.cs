@@ -146,6 +146,8 @@ public sealed class AppSettings
     public SatelliteLinkSettings SatelliteLink { get; set; } = new();
     /// <summary>Optional authenticated Remote Link WebSocket. Off by default.</summary>
     public RemoteLinkSettings RemoteLink { get; set; } = new();
+    /// <summary>Radio audio and PTT for Remote Link voice. Off by default.</summary>
+    public RemoteVoiceSettings RemoteVoice { get; set; } = new();
     /// <summary>Optional WSJT-X UDP feed of newly logged contacts. Edited from Logbook Settings.</summary>
     public WsjtxUdpSettings WsjtxUdp { get; set; } = new();
     public PassRecordingSettings PassRecording { get; set; } = new();

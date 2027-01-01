@@ -17,6 +17,7 @@ public enum PttTestBlockReason
     SeparatePortConflict,
     AlreadyRunning,
     SstvBusy,
+    VoiceBusy,
 }
 
 /// <summary>How a <see cref="PttTestSession"/> finished.</summary>
@@ -84,7 +85,8 @@ public sealed class PttTestSession : IDisposable
         bool testToneBusy,
         bool separatePortConflict,
         bool sessionActive,
-        bool sstvTransmitting = false)
+        bool sstvTransmitting = false,
+        bool voiceTransmitting = false)
     {
         if (sessionActive)
             return PttTestBlockReason.AlreadyRunning;
@@ -98,6 +100,8 @@ public sealed class PttTestSession : IDisposable
             return PttTestBlockReason.CwBusy;
         if (sstvTransmitting)
             return PttTestBlockReason.SstvBusy;
+        if (voiceTransmitting)
+            return PttTestBlockReason.VoiceBusy;
         if (separatePortConflict)
             return PttTestBlockReason.SeparatePortConflict;
         if (NeedsRigConnection(method))

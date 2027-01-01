@@ -64,7 +64,12 @@ public partial class SettingsWindow : Window
         }
     }
 
-    private void OnCancelClick(object? sender, RoutedEventArgs e) => Close(false);
+    private void OnCancelClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is SettingsViewModel vm)
+            vm.StopRemoteVoiceTests();
+        Close(false);
+    }
 
     private async void OnProfileSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
@@ -175,6 +180,8 @@ public partial class SettingsWindow : Window
 
         if ((SettingsTabControl.SelectedItem as TabItem)?.Tag as string == "Recording")
             vm.OnRecordingTabSelected();
+        if ((SettingsTabControl.SelectedItem as TabItem)?.Tag as string == "RemoteControl")
+            vm.OnRemoteControlTabSelected();
     }
 
     private void OnIntegrationsSectionNavSelectionChanged(object? sender, SelectionChangedEventArgs e)

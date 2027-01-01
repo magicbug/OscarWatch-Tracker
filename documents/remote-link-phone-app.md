@@ -1,6 +1,6 @@
 # Remote Link phone app brief
 
-This brief is for an agent building a phone app that operates OscarWatch FT4/FT8, OscarWatch Terminal and OscarWatch CW remotely. The wire contract is [remote-link-protocol.md](remote-link-protocol.md). The phone agent does not need the Tracker source.
+This brief is for an agent building a phone app that operates OscarWatch FT4/FT8, OscarWatch Terminal, OscarWatch CW and remote voice remotely. The wire contract is [remote-link-protocol.md](remote-link-protocol.md). The phone agent does not need the Tracker source.
 
 ## Role split
 
@@ -16,8 +16,9 @@ The shack PC owns:
 - the transmit watchdog and Halt
 - Terminal modem, packet decode, macros, and Terminal PTT
 - CW decode, the CW keyer, and CW keying
+- radio receive capture, radio transmit playback, Opus encode and decode, voice PTT, and the voice watchdog
 
-The phone shows what the shack reports and sends commands. The phone does not decode, generate FT4/FT8, packet or CW audio, or talk to the radio. Satellite selection, transponder selection and the frequency panel stay the same commands as FT4. Terminal and CW do not have a second Doppler API.
+The phone shows what the shack reports and sends commands. The phone does not decode FT4/FT8, packet or CW, does not talk CAT, and does not pick shack soundcards or PTT method. The phone does encode and play Opus voice. Satellite selection, transponder selection and the frequency panel stay the same commands as FT4. Terminal and CW do not have a second Doppler API.
 
 ## Name
 
@@ -114,6 +115,22 @@ When `hello.capabilities.cw` is true, add a CW operate screen:
 
 Show the shack macro labels. Do not hard-code QSO text and do not edit memories. Leave CW settings (input device, noise filter, keying route, memories editor) on the shack PC.
 
+### Voice
+
+When `hello.capabilities.audio` is true, add a voice strip on the operate screen:
+
+- RX meter from binary peaks while listening, otherwise `voice.rxLevel`
+- Listen on after `startListen`. Watchers may listen
+- Hold to talk. Idle label **HOLD TO TALK**. While keyed, show **TX**. Press sends `setVoicePtt` with `keyed` true, release sends `keyed` false
+- TX meter from shack playback peak
+- Mic meter from the local phone microphone. This does not need the wire
+- PWR from `voice.rfPowerWatts` only when `voice.rfPowerAvailable` is true
+- Show `blockedReason` and `manualPtt` in words. Do not invent shack state
+- Keep listen on during TX when `fullDuplex` is true
+- If audio is unavailable, hide the strip and keep CAT panel PTT when `panel.showPtt` is true
+
+Request microphone permission before talk. Encode Opus at `hello.audio.defaultSampleRateHz` and 20 ms frames. Play RX through a jitter buffer of about 40 ms on LAN, up to about 80 ms on a VPN. Conceal a missing frame and drop late frames. Prefer a headset. If the socket drops while keyed, assume the shack unkeys, then confirm from the next `voice` event after reconnect. Do not pick shack soundcards, PTT method, or Remote Link token UI beyond the existing connection screen.
+
 Halt is always visible.
 
 Tap a decode to answer it with `answer` and that decode's `id`.
@@ -127,7 +144,7 @@ Tap the waterfall to set RX Hz. A separate control sets TX Hz.
 - Draw the CW waterfall from the 400 bins over 0–2000 Hz.
 - Mark RX and TX on the FT4 waterfall.
 - Show whether this phone is the controller or a watcher.
-- If the socket drops, show disconnected. Do not assume transmit stopped unless a later `modem` event says `txArmed` is false.
+- If the socket drops, show disconnected. Do not assume FT4/FT8 transmit stopped unless a later `modem` event says `txArmed` is false. If the socket drops while voice is keyed, assume the shack unkeys.
 - If `modem.running` is false, offer Start session.
 - Show `error` messages to the operator.
 
@@ -137,13 +154,13 @@ Tap the waterfall to set RX Hz. A separate control sets TX Hz.
 - Do not talk CAT.
 - Do not key PTT over CAT. Commands such as `answer`, `cq`, `enableTx`, `sendReport`, `send73`, `tune`, `terminalSend`, `terminalSendMacro`, `terminalSendPosition`, `cwSendMacro`, `cwSendText`, `cwAlign`, and `setPtt` ask the shack to transmit, and the shack keys the radio.
 - Do not reuse Satellite Link.
-- Do not assume transmit has stopped after a dropped socket unless a later event says so. `modem.txArmed` covers FT4/FT8. `panel.pttKeyed` covers frequency-panel PTT. If the controlling phone drops after it keyed panel PTT, the shack unkeys.
+- Do not assume transmit has stopped after a dropped socket unless a later event says so. `modem.txArmed` covers FT4/FT8. `panel.pttKeyed` covers frequency-panel PTT. If the controlling phone drops after it keyed panel PTT, the shack unkeys. If the controlling phone drops after it keyed voice PTT, the shack unkeys voice.
 
 ## Out of scope for the first phone app
 
 - Relay
-- Listen audio
 - Radio setup
+- Remote Control settings and the shack monitor
 - Logbook editing. `logQso` only logs the current contact
 - Terminal map and Terminal settings
 - CW settings, the input device, and the keyer memories editor
@@ -151,11 +168,11 @@ Tap the waterfall to set RX Hz. A separate control sets TX Hz.
 
 ## Framing
 
-Messages are UTF-8 JSON text frames. Each object has `type`, `version` (`1`), and `timestampUtc`. Property names are camelCase. Ignore unknown fields.
+Messages are UTF-8 JSON text frames. Each object has `type`, `version` (`1`), and `timestampUtc`. Property names are camelCase. Ignore unknown fields. After authentication, binary frames carry Opus voice when `capabilities.audio` is true.
 
-Server events: `hello`, `station`, `satellites`, `transponders`, `frequency`, `passAlert`, `modem`, `decode`, `waterfall`, `callAlert`, `terminal`, `terminalMessage`, `terminalStations`, `terminalWaterfall`, `cw`, `cwCopy`, `cwWaterfall`, `ok`, `error`, `pong`.
+Server events: `hello`, `station`, `satellites`, `transponders`, `frequency`, `passAlert`, `modem`, `decode`, `waterfall`, `callAlert`, `terminal`, `terminalMessage`, `terminalStations`, `terminalWaterfall`, `cw`, `cwCopy`, `cwWaterfall`, `voice`, `ok`, `error`, `pong`.
 
-Client commands: `auth`, `ping`, `claimControl`, `startSession`, `stopSession`, `selectSatellite`, `selectTransponder`, `setPassScheduled`, `setStandby`, `setRxHz`, `setTxHz`, `setHoldTx`, `answer`, `cq`, `enableTx`, `halt`, `setEvenSlot`, `setAutoReply`, `clearDecodes`, `setCqModifier`, `sendReport`, `send73`, `pounce`, `cancelPounce`, `tune`, `setTxMessage`, `setSkipRrr`, `logQso`, `decodeAgain`, `setBlockedCallsigns`, `setTxLevel`, `setCallAlert`, `setOperatingStyle`, `setDopplerStrategy`, `setOffsetLeg`, `setOffset`, `nudgeOffset`, `storeOffset`, `selectCtcss`, `setPassbandVisible`, `nudgePassband`, `tunePassband`, `setDualRadioSwap`, `setLeadTuningVisible`, `setLeadTuning`, `reportSatelliteStatus`, `setMoonMode`, `setMoonBand`, `setMoonRadioMode`, `setMoonTab`, `setMoonSetup`, `setMoonLargeDigits`, `setPtt`, `terminalConnect`, `terminalDisconnect`, `terminalSend`, `terminalSendMacro`, `terminalSendPosition`, `terminalLogCall`, `setTerminalFormat`, `setTerminalTxDelay`, `cwStart`, `cwStop`, `cwClear`, `cwTune`, `cwResetTune`, `cwSendMacro`, `cwSendText`, `cwStopSend`, `cwAlign`, `cwUndoAlign`, `cwSetWpm`, `cwFill`, `cwLogQso`.
+Client commands: `auth`, `ping`, `claimControl`, `startSession`, `stopSession`, `selectSatellite`, `selectTransponder`, `setPassScheduled`, `setStandby`, `setRxHz`, `setTxHz`, `setHoldTx`, `answer`, `cq`, `enableTx`, `halt`, `setEvenSlot`, `setAutoReply`, `clearDecodes`, `setCqModifier`, `sendReport`, `send73`, `pounce`, `cancelPounce`, `tune`, `setTxMessage`, `setSkipRrr`, `logQso`, `decodeAgain`, `setBlockedCallsigns`, `setTxLevel`, `setCallAlert`, `setOperatingStyle`, `setDopplerStrategy`, `setOffsetLeg`, `setOffset`, `nudgeOffset`, `storeOffset`, `selectCtcss`, `setPassbandVisible`, `nudgePassband`, `tunePassband`, `setDualRadioSwap`, `setLeadTuningVisible`, `setLeadTuning`, `reportSatelliteStatus`, `setMoonMode`, `setMoonBand`, `setMoonRadioMode`, `setMoonTab`, `setMoonSetup`, `setMoonLargeDigits`, `setPtt`, `startListen`, `stopListen`, `setVoicePtt`, `terminalConnect`, `terminalDisconnect`, `terminalSend`, `terminalSendMacro`, `terminalSendPosition`, `terminalLogCall`, `setTerminalFormat`, `setTerminalTxDelay`, `cwStart`, `cwStop`, `cwClear`, `cwTune`, `cwResetTune`, `cwSendMacro`, `cwSendText`, `cwStopSend`, `cwAlign`, `cwUndoAlign`, `cwSetWpm`, `cwFill`, `cwLogQso`.
 
 On connect the server sends a snapshot of station, satellites, transponders, modem, recent decodes, and waterfall history. When Terminal is available it also sends Terminal state, recent Terminal messages, stations, and the Terminal waterfall. When CW is available it also sends CW state, the copy, and the CW waterfall.
 
@@ -179,7 +196,7 @@ Send:
 {"type":"auth","version":1,"timestampUtc":"2026-12-23T13:20:00.000Z","requestId":"1","token":"<token>","clientName":"OscarWatch Mobile","wantControl":true}
 ```
 
-Expect `hello`, then `station`, `satellites`, `transponders`, `modem`, `decode`, and `waterfall`.
+Expect `hello`, then `station`, `satellites`, `transponders`, `frequency`, `modem`, `decode`, and `waterfall`. When remote voice is offered, the snapshot also includes `voice`.
 
 Send `ping` about every 5 seconds.
 
@@ -195,6 +212,15 @@ To stop transmitting:
 ```json
 {"type":"halt","version":1,"timestampUtc":"2026-12-23T13:20:20.000Z","requestId":"4"}
 ```
+
+Voice session, when remote voice is enabled:
+
+```json
+{"type":"startListen","version":1,"timestampUtc":"2026-12-23T13:21:00.000Z","requestId":"v1"}
+{"type":"setVoicePtt","version":1,"timestampUtc":"2026-12-23T13:21:05.000Z","requestId":"v2","keyed":true}
+```
+
+After `startListen` returns `ok`, play the binary RX Opus frames. While hold to talk is down, send binary TX Opus frames every 20 ms. Release with `setVoicePtt` and `keyed` false. Halt unkeys voice.
 
 ## Acceptance checks
 
@@ -230,6 +256,10 @@ To stop transmitting:
 30. A watcher that sends `setPtt` receives `notController`.
 31. A watcher can still `halt`, and that unkeys frequency-panel PTT.
 32. If the controlling phone disconnects after it keyed panel PTT, the shack unkeys.
+33. When remote voice is offered, `hello.capabilities.audio` is true and the snapshot includes `voice`.
+34. `startListen` returns `ok` and binary RX frames follow. A watcher may listen.
+35. The controller can `setVoicePtt`. A watcher that sends `setVoicePtt` receives `notController`.
+36. Halt unkeys voice PTT. If the controlling phone disconnects while keyed, the shack unkeys.
 
 ## Agent handoff for the Android app
 
@@ -238,4 +268,4 @@ This Tracker repository does not contain the Android app. Give the phone agent t
 - `documents/remote-link-phone-app.md`
 - `documents/remote-link-protocol.md`
 
-Ask it to add frequency-panel PTT to the existing Remote Link frequency panel. The phone shows **PTT** when `frequency.panel.showPtt` is true, shows **TX** while `panel.pttKeyed` is true, disables the control while `panel.pttBlocked` is true, and sends `setPtt` with `keyed`. Halt already exists and now also unkeys panel PTT. The phone must not talk CAT, and it must not invent a local PTT path.
+Ask it to add frequency-panel PTT and remote voice. The phone shows **PTT** when `frequency.panel.showPtt` is true, shows **TX** while `panel.pttKeyed` is true, disables the control while `panel.pttBlocked` is true, and sends `setPtt` with `keyed`. When `capabilities.audio` is true, show the voice strip, send `startListen`, play binary RX Opus, hold to talk with `setVoicePtt`, and send binary TX Opus. Halt already exists and now also unkeys panel PTT and voice PTT. The phone must not talk CAT, must not pick shack soundcards, and must not invent a local PTT path.

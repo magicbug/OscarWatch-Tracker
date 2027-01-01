@@ -83,7 +83,8 @@ public partial class SstvViewModel : ISstvTxHost
             _rig.GetStatus(),
             _rig.UplinkSupportsCatPtt,
             app.GroundStation.Callsign,
-            _txEnvironment?.OthersTransmitting() ?? Hardware.TransmitActivity.TestRunning,
+            _txEnvironment?.OthersTransmitting()
+                ?? (Hardware.TransmitActivity.TestRunning || Hardware.TransmitActivity.VoiceTransmitting),
             conflict);
     }
 

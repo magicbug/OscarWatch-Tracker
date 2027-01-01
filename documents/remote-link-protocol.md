@@ -11,7 +11,7 @@ Satellite Link is a separate, one-way logger feed on port 7373. Do not use Satel
 | Scheme | `ws://` |
 | Default port | `7374` |
 | Path | `/remote-link` (the server also accepts `/`) |
-| Transport | WebSocket text frames, UTF-8 JSON |
+| Transport | WebSocket text frames, UTF-8 JSON, plus binary Opus audio after authentication when voice is offered |
 | Reach | LAN or a VPN such as Tailscale or WireGuard |
 
 The operator must turn on **Enable Remote Link WebSocket server** in OscarWatch Settings. Remote Link is off by default. When **Allow connections from local network** is off, only `127.0.0.1` accepts connections. When it is on, OscarWatch listens on all IPv4 interfaces.
@@ -44,8 +44,9 @@ Rules:
 - An unknown client `type` is answered with `error` and code `unknownCommand`.
 - A client message whose `version` is not `1` is rejected with `error` and code `unsupportedVersion`.
 - Null and omitted optional fields mean the same thing.
-- Binary frames are not used in version 1. The server closes a client that sends a binary frame.
-- The server accepts client messages up to 16 KiB.
+- JSON control stays on text frames. After authentication, binary frames carry Opus voice audio when `hello.capabilities.audio` is true. An unauthenticated client, or a client that was not offered audio, is closed if it sends a binary frame.
+- The server accepts client JSON messages up to 16 KiB. A binary audio frame is a 16-byte header plus one Opus packet, at most 1040 bytes.
+- Stay on protocol version 1. Binary audio is an additive capability.
 
 Client commands include `requestId`, a string chosen by the client. The matching `ok` or `error` echoes it.
 
@@ -73,7 +74,7 @@ The first client message must be `auth`, sent within 5 seconds of the WebSocket 
 
 If the token is wrong, the server sends `error` with code `unauthorized` and closes the socket. If `auth` does not arrive in time, the server sends `error` with code `authTimeout` and closes the socket. Any other first message is rejected the same way.
 
-On success the server sends `hello`, then a snapshot: `station`, `satellites`, `transponders`, `frequency`, `modem`, `decode`, and `waterfall`. When Terminal is available the snapshot also includes `terminal`, `terminalMessage`, `terminalStations`, and `terminalWaterfall`. When CW is available the snapshot also includes `cw`, `cwCopy`, and `cwWaterfall`.
+On success the server sends `hello`, then a snapshot: `station`, `satellites`, `transponders`, `frequency`, `modem`, `decode`, and `waterfall`. When Terminal is available the snapshot also includes `terminal`, `terminalMessage`, `terminalStations`, and `terminalWaterfall`. When CW is available the snapshot also includes `cw`, `cwCopy`, and `cwWaterfall`. When remote voice is offered the snapshot also includes `voice`.
 
 ### Control lock
 
@@ -82,14 +83,14 @@ One authenticated client is the controller. Other authenticated clients are watc
 - If no controller exists and `wantControl` is true, this client becomes controller.
 - If a controller already exists, this client becomes a watcher even when `wantControl` is true.
 - `claimControl` lets a watcher take control.
-- Watchers receive the same events. Only the controller may send operating commands, except `halt` and `ping`.
+- Watchers receive the same events. Only the controller may send operating commands, except `halt`, `ping`, `startListen`, and `stopListen`.
 - `halt` is accepted from every authenticated client.
 
 The desktop FT4 window remains the local console. The desktop operator can still change frequencies and transmit.
 
 ### Heartbeat
 
-The client sends `ping` about every 5 seconds. The server answers `pong`. If an authenticated client sends nothing for 20 seconds, the server closes that client.
+The client sends `ping` about every 5 seconds. The server answers `pong`. If an authenticated client sends nothing for 20 seconds, the server closes that client. TX audio binary frames count as client activity.
 
 ## Server events
 
@@ -109,6 +110,7 @@ The client sends `ping` about every 5 seconds. The server answers `pong`. If an 
     "operate": true,
     "relay": false,
     "audio": false,
+    "voiceTx": false,
     "terminal": true,
     "cw": true
   },
@@ -132,9 +134,117 @@ The client sends `ping` about every 5 seconds. The server answers `pong`. If an 
 | `capabilities.watch` | boolean | Decodes, waterfall, modem and station events |
 | `capabilities.operate` | boolean | Operating commands |
 | `capabilities.relay` | boolean | `false` in version 1. Reserved for a later relay |
-| `capabilities.audio` | boolean | `false` in version 1. Reserved for later RX listen audio |
+| `capabilities.audio` | boolean | `true` when remote voice listen is available. `false` when remote voice is off or the radio input cannot be used |
+| `capabilities.voiceTx` | boolean | `true` when talk and voice PTT are available |
 | `capabilities.terminal` | boolean | `true` when OscarWatch Terminal can be operated over Remote Link |
 | `capabilities.cw` | boolean | `true` when OscarWatch CW can be operated over Remote Link |
+| `audio` | object | Present when audio is offered. Codec, sample rates, frame length, channels, and binary header version |
+
+When `audio` is present:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `codec` | string | `opus` |
+| `sampleRatesHz` | array of integers | Offered rates. `16000` and `24000` |
+| `defaultSampleRateHz` | integer | `16000` unless a later slice negotiates otherwise |
+| `frameMs` | integer | `20` |
+| `channels` | integer | `1` |
+| `headerVersion` | integer | Binary header version. Currently `1` |
+
+### voice
+
+Sent on connect when voice is offered, then on change, and about 10 times a second while a client is connected so meters stay live even before listen starts.
+
+```json
+{
+  "type": "voice",
+  "version": 1,
+  "timestampUtc": "2026-12-23T13:20:00.100Z",
+  "available": true,
+  "listenAvailable": true,
+  "talkAvailable": true,
+  "listening": false,
+  "keyed": false,
+  "blocked": false,
+  "youAreController": true,
+  "blockedReason": "none",
+  "pttMethod": "cat",
+  "manualPtt": "none",
+  "fullDuplex": true,
+  "operatingStyle": "voice",
+  "rxLevel": 0.12,
+  "txLevel": 0.0,
+  "rfPowerWatts": null,
+  "rfPowerAvailable": false,
+  "timeoutSeconds": 60,
+  "timeoutRemainingSeconds": 0,
+  "codec": "opus",
+  "sampleRateHz": 16000,
+  "frameMs": 20,
+  "rxGain": 1.0,
+  "txLevelSetting": 0.5,
+  "inputReady": true,
+  "outputReady": true,
+  "controllerKeyed": false
+}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `available` | boolean | Remote voice is enabled and radio input is ready |
+| `listenAvailable` | boolean | This client may `startListen` |
+| `talkAvailable` | boolean | Talk and voice PTT can be offered |
+| `listening` | boolean | This client has started listen |
+| `keyed` | boolean | Voice PTT is keyed |
+| `blocked` | boolean | Talk is blocked for the reason in `blockedReason` |
+| `youAreController` | boolean | This client holds control |
+| `blockedReason` | string | `none`, `ft4Running`, `terminalTx`, `cwTx`, `sstvTx`, `standby`, `belowHorizon`, `beaconOnly`, `rigDisconnected`, `catPaused`, `sameBandDownlinkOnly`, `noAudio`, `manualPtt`, `notController`, or `panelPtt` |
+| `unavailableReason` | string | Short code when voice cannot start. Same style as other Remote Link reasons |
+| `unavailableMessage` | string | English support text for `unavailableReason` |
+| `pttMethod` | string | `vox`, `cat`, `catPortHandshake`, `separateComPort`, or `manual` |
+| `manualPtt` | string | `none`, `key`, or `unkey` |
+| `fullDuplex` | boolean | `true` for linear transponders. Keep listen on during TX |
+| `operatingStyle` | string | `voice`, `cw`, or empty |
+| `rxLevel` | number | Radio-input peak, 0 to 1 |
+| `txLevel` | number | Peak of audio played into the radio, 0 to 1 |
+| `rfPowerWatts` | number or null | Uplink RF power while keyed, when CAT can read it |
+| `rfPowerAvailable` | boolean | Hide the power meter when false |
+| `timeoutSeconds` | integer | Voice PTT timeout |
+| `timeoutRemainingSeconds` | number | Remaining keyed time |
+| `codec` | string | `opus` |
+| `sampleRateHz` | integer | Negotiated or default rate |
+| `frameMs` | integer | `20` |
+| `rxGain` | number | Shack receive gain. Display only in this slice |
+| `txLevelSetting` | number | Shack transmit level. Display only in this slice |
+| `inputReady` | boolean | Radio input is ready |
+| `outputReady` | boolean | Radio output is ready |
+| `controllerKeyed` | boolean | The controlling phone holds voice PTT |
+
+`station.audioAvailable` stays FT4 audio readiness. Voice readiness lives on `voice`.
+
+### Binary audio
+
+One Opus packet per WebSocket binary frame. Do not batch frames. Do not use base64.
+
+Header, 16 bytes, little-endian:
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 1 | Version. `1` |
+| 1 | 1 | Direction. `1` = RX shack to phone, `2` = TX phone to shack |
+| 2 | 1 | Peak, 0 to 255, mapped from 0 to 1 |
+| 3 | 1 | Flags. `0` |
+| 4 | 2 | Sequence, unsigned, wraps at 65535 |
+| 6 | 4 | Capture timestamp, milliseconds |
+| 10 | 2 | Payload length |
+| 12 | 2 | Reserved. `0` |
+| 16 | n | One Opus packet |
+
+RX frames go from the shack to every listening client. TX frames go from the controller to the shack only. Watcher TX binary is ignored.
+
+While audio is flowing, draw meters from the peak byte. Otherwise use `voice.rxLevel` and `voice.txLevel`.
+
+If TX frames stop for about 450 ms while keyed, the shack unkeys. A slow listener drops RX frames and does not stall CAT.
 
 ### station
 
@@ -1100,6 +1210,9 @@ These commands change the same controls as the shack frequency panel. They need 
 | `setMoonSetup` | any of `frequencyText`, `locator`, `beamwidth`, `circular`. `beamwidth` is empty, or greater than 0 and at most 180 |
 | `setMoonLargeDigits` | `enabled` |
 | `setPtt` | `keyed`: `true` keys the uplink radio, `false` unkeys it |
+| `startListen` | none. Any authenticated client, including a watcher |
+| `stopListen` | none. Any authenticated client |
+| `setVoicePtt` | `keyed`: `true` starts voice transmit, `false` stops it. Controller only |
 
 `setMoonMode` halts transmit before changing mode. Moon RX and TX offsets use the same `setOffset`, `nudgeOffset`, and `setOffsetLeg` commands while Track Moon is on. Moon offsets are stored with the band, so `storeOffset` is only for satellite offsets.
 
@@ -1110,6 +1223,30 @@ These commands change the same controls as the shack frequency panel. They need 
 ```json
 { "type": "setPtt", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c17", "keyed": true }
 ```
+
+`setPtt` stays the CAT frequency-panel button. Remote voice uses `setVoicePtt`.
+
+### startListen
+
+```json
+{ "type": "startListen", "version": 1, "timestampUtc": "2026-12-23T13:20:11.000Z", "requestId": "c18" }
+```
+
+Any authenticated client may start listen, including a watcher. After `ok`, the shack sends binary RX frames to that client.
+
+### stopListen
+
+```json
+{ "type": "stopListen", "version": 1, "timestampUtc": "2026-12-23T13:20:12.000Z", "requestId": "c19" }
+```
+
+### setVoicePtt
+
+```json
+{ "type": "setVoicePtt", "version": 1, "timestampUtc": "2026-12-23T13:20:13.000Z", "requestId": "c20", "keyed": true }
+```
+
+Needs control. Distinct from CAT `setPtt`. Returns `unavailable` when talk is not offered, `blocked` when transmit is blocked, `notController` from a watcher, and `invalidArgument` when `keyed` is missing. Hold-to-talk: key, send TX frames while held, unkey on release.
 
 ### setCqModifier
 
@@ -1411,10 +1548,17 @@ Waterfall rows are about 5 a second. Terminal packet waterfall rows are also abo
 - Closing the desktop Terminal window does not stop a Terminal session that Remote Link is holding. The last Remote Link client, or turning Remote Link off, releases that hold. If the desktop window is closed, Terminal then stops.
 - Closing the desktop CW window does not stop CW listening that Remote Link is holding. The last Remote Link client, or turning Remote Link off, releases that hold. If the desktop window is closed, CW then stops.
 - FT4, Terminal and CW can share the shack soundcard. Halt is the safety stop.
+- Halt unkeys remote voice, even from a watcher.
+- If the controlling client disconnects after it keyed voice PTT, the shack unkeys.
+- Turning Remote Link off unkeys remote voice.
+- Voice PTT timeout is independent of frequency-panel PTT (default 60 seconds, set in Settings → Remote Control).
+- If phone TX audio stops while keyed, the shack unkeys when that safety option is on.
+- Voice TX is blocked while FT4 is running, or while Terminal, CW, or SSTV is transmitting, when that safety option is on. Those transmitters are blocked while voice is keyed.
+- If OscarWatch stops while remote voice is keyed, the next start unkeys once the radio connects.
 
 ## Later extensions
 
-`capabilities.relay` and `capabilities.audio` stay `false` in version 1. A later relay will carry the same JSON. A later `audio` event will carry compressed RX listen audio. Phones must ignore unknown server events.
+`capabilities.relay` stays `false` in version 1. A later relay will carry the same JSON and the same binary audio frames. Phones must ignore unknown server events.
 
 ## Sample session
 
@@ -1446,4 +1590,35 @@ Server:
 ```json
 {"type":"ok","version":1,"timestampUtc":"2026-12-23T13:20:01.100Z","requestId":"2","command":"startSession"}
 {"type":"ok","version":1,"timestampUtc":"2026-12-23T13:20:02.100Z","requestId":"3","command":"cq"}
+```
+
+Voice session, when remote voice is enabled:
+
+Client:
+
+```json
+{"type":"auth","version":1,"timestampUtc":"2026-12-23T13:20:00.000Z","requestId":"1","token":"k3J9mQ2pL8sV4nR7tW1xYc","clientName":"OscarWatch Mobile","wantControl":true}
+```
+
+Server hello includes `"audio":true` and `"voiceTx":true`, plus the `audio` object, then a `voice` snapshot.
+
+Client:
+
+```json
+{"type":"startListen","version":1,"timestampUtc":"2026-12-23T13:21:00.000Z","requestId":"v1"}
+```
+
+Server sends `ok`, then binary RX frames. Each frame is a 16-byte header with direction `1`, then one Opus packet.
+
+Client holds to talk:
+
+```json
+{"type":"setVoicePtt","version":1,"timestampUtc":"2026-12-23T13:21:05.000Z","requestId":"v2","keyed":true}
+```
+
+Then the phone sends binary TX frames with direction `2` every 20 ms. Release:
+
+```json
+{"type":"setVoicePtt","version":1,"timestampUtc":"2026-12-23T13:21:12.000Z","requestId":"v3","keyed":false}
+{"type":"halt","version":1,"timestampUtc":"2026-12-23T13:21:13.000Z","requestId":"v4"}
 ```

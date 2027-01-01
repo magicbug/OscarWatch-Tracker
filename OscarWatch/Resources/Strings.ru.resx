@@ -3817,7 +3817,7 @@ LOS: {2}
     <value>PTT панели частот</value>
   </data>
   <data name="Settings.Radio.FrequencyPanelPttNote">
-    <value>Показывает кнопку PTT на панели частот, если радиоканал вверх можно включить на передачу по CAT. По умолчанию выключено. Кнопка остаётся на этом ПК.</value>
+    <value>Показывает кнопку PTT на панели частот, когда радиостанцию восходящего канала можно включить по CAT. По умолчанию выключено. Управляющий телефон Remote Link может использовать ту же кнопку. PTT удалённой речи задаётся в разделе Удалённое управление.</value>
   </data>
   <data name="Settings.Radio.FrequencyPanelPttTimeout">
     <value>Тайм-аут PTT (секунды)</value>
@@ -5904,6 +5904,9 @@ LOS: {2}
   <data name="Ft4.Status.TxError">
     <value>Ошибка TX: {0}</value>
   </data>
+  <data name="Ft4.Status.VoiceBusy">
+    <value>Удалённая речь передаёт.</value>
+  </data>
   <data name="Ft4.Status.EncodeFailed">
     <value>Ошибка кодирования</value>
   </data>
@@ -7457,6 +7460,9 @@ LOS: {2}
   </data>
   <data name="Logbook.Cw.Status.KeyLineUnavailable">
     <value>Это подключение к радиостанции не может управлять DTR или RTS. Выберите отдельный COM-порт в настройках журнала.</value>
+  </data>
+  <data name="Logbook.Cw.Status.Busy">
+    <value>Удалённая речь передаёт.</value>
   </data>
   <data name="Logbook.Cw.Status.RtsBlocked">
     <value>RTS на CAT-порту этой радиостанции служит для управления потоком. Используйте DTR или отдельный COM-порт.</value>
@@ -10040,5 +10046,128 @@ LOS: {2}
   </data>
   <data name="Ft4.Settings.DopplerEchoTab" xml:space="preserve">
     <value>Доплер и эхо</value>
+  </data>
+  <data name="Settings.Tab.RemoteControl">
+    <value>Удалённое управление</value>
+  </data>
+  <data name="Settings.RemoteControl.Intro">
+    <value>Позволяет управляющему телефону слышать радиостанцию и говорить через неё. Remote Link должен быть включён. Настройки подключения остаются в разделе Интеграции, Remote Link.</value>
+  </data>
+  <data name="Settings.RemoteControl.Enable">
+    <value>Включить удалённую речь</value>
+  </data>
+  <data name="Settings.RemoteControl.RadioAudio">
+    <value>Аудио радиостанции</value>
+  </data>
+  <data name="Settings.RemoteControl.InputDevice">
+    <value>Вход радиостанции (приём с радиостанции)</value>
+  </data>
+  <data name="Settings.RemoteControl.OutputDevice">
+    <value>Выход радиостанции (передача на радиостанцию)</value>
+  </data>
+  <data name="Settings.RemoteControl.UseFt4Devices">
+    <value>Использовать те же устройства, что и FT4/FT8</value>
+  </data>
+  <data name="Settings.RemoteControl.TestReceive">
+    <value>Проверить приём</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmit">
+    <value>Проверить передачу</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmitKey">
+    <value>Включить PTT и подать тон</value>
+  </data>
+  <data name="Settings.RemoteControl.ReceiveMeter">
+    <value>Приём</value>
+  </data>
+  <data name="Settings.RemoteControl.TxMeter">
+    <value>TX на радиостанцию</value>
+  </data>
+  <data name="Settings.RemoteControl.Ptt">
+    <value>PTT</value>
+  </data>
+  <data name="Settings.RemoteControl.PttMethod">
+    <value>Способ</value>
+  </data>
+  <data name="Settings.RemoteControl.PttLead">
+    <value>Опережение, мс</value>
+  </data>
+  <data name="Settings.RemoteControl.PttTail">
+    <value>Хвост, мс</value>
+  </data>
+  <data name="Settings.RemoteControl.Timeout">
+    <value>Тайм-аут голосового PTT (секунды)</value>
+  </data>
+  <data name="Settings.RemoteControl.Levels">
+    <value>Уровни</value>
+  </data>
+  <data name="Settings.RemoteControl.RxGain">
+    <value>Усиление приёма на телефон</value>
+  </data>
+  <data name="Settings.RemoteControl.TxLevel">
+    <value>Уровень передачи на радиостанцию</value>
+  </data>
+  <data name="Settings.RemoteControl.Monitor">
+    <value>Монитор в шеке</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorRx">
+    <value>Воспроизводить удалённый приём на этом ПК</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorTx">
+    <value>Воспроизводить удалённую передачу на этом ПК</value>
+  </data>
+  <data name="Settings.RemoteControl.MonitorDevice">
+    <value>Выход монитора</value>
+  </data>
+  <data name="Settings.RemoteControl.Safety">
+    <value>Безопасность</value>
+  </data>
+  <data name="Settings.RemoteControl.UnkeyIfTxStops">
+    <value>Снимать PTT, если передающее аудио с телефона остановилось</value>
+  </data>
+  <data name="Settings.RemoteControl.BlockWhenDigitalBusy">
+    <value>Блокировать TX удалённой речи, пока работают FT4, Terminal, CW или SSTV</value>
+  </data>
+  <data name="Settings.RemoteControl.DevicesLoading">
+    <value>Поиск звуковых карт</value>
+  </data>
+  <data name="Settings.RemoteControl.TestReceiveRunning">
+    <value>Проверка приёма</value>
+  </data>
+  <data name="Settings.RemoteControl.TestTransmitRunning">
+    <value>Проверка передачи</value>
+  </data>
+  <data name="Settings.RemoteControl.TestOk">
+    <value>Проверка завершена.</value>
+  </data>
+  <data name="Settings.RemoteControl.TestFailed">
+    <value>Проверка не удалась: {0}</value>
+  </data>
+  <data name="Settings.RemoteControl.Status">
+    <value>Состояние: {0}. {1}. {2}.</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusRemoteOn">
+    <value>Remote Link включён</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusRemoteOff">
+    <value>Remote Link выключен</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusInputReady">
+    <value>Вход радиостанции готов</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusInputMissing">
+    <value>Вход радиостанции не готов</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusPttReady">
+    <value>PTT доступен</value>
+  </data>
+  <data name="Settings.RemoteControl.StatusPttMissing">
+    <value>Для CAT PTT нужна подключённая радиостанция</value>
+  </data>
+  <data name="Settings.RemoteLink.VoicePointer">
+    <value>Аудио и PTT удалённой речи: Настройки, Удалённое управление.</value>
+  </data>
+  <data name="Main.RemoteLink.VoiceTx">
+    <value>Remote Link • {0} клиентов • голосовой TX</value>
   </data>
 </root>
