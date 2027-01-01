@@ -646,6 +646,29 @@
               <Setter Property="BorderBrush" Value="{DynamicResource StandbyBannerBorderBrush}" />
               <Setter Property="Foreground" Value="{DynamicResource StandbyActionForegroundBrush}" />
             </Style>
+            <Style Selector="Border.live-panel.catpaused">
+              <Setter Property="Background" Value="{DynamicResource StandbyBannerBackgroundBrush}" />
+              <Setter Property="BorderBrush" Value="{DynamicResource StandbyBannerBorderBrush}" />
+            </Style>
+            <Style Selector="Border.live-panel.catpaused TextBlock.rig-status">
+              <Setter Property="Foreground" Value="{DynamicResource StandbyBannerForegroundBrush}" />
+            </Style>
+            <Style Selector="Button.live-sidebar-action.catpaused">
+              <Setter Property="Background" Value="{DynamicResource StandbyActionBackgroundBrush}" />
+              <Setter Property="Foreground" Value="{DynamicResource StandbyActionForegroundBrush}" />
+              <Setter Property="BorderBrush" Value="{DynamicResource StandbyBannerBorderBrush}" />
+              <Setter Property="BorderThickness" Value="1" />
+            </Style>
+            <Style Selector="Button.live-sidebar-action.catpaused:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+              <Setter Property="Background" Value="{DynamicResource StandbyActionHoverBackgroundBrush}" />
+              <Setter Property="BorderBrush" Value="{DynamicResource StandbyBannerBorderBrush}" />
+              <Setter Property="Foreground" Value="{DynamicResource StandbyActionForegroundBrush}" />
+            </Style>
+            <Style Selector="Button.live-sidebar-action.catpaused:pressed /template/ ContentPresenter#PART_ContentPresenter">
+              <Setter Property="Background" Value="{DynamicResource StandbyActionPressedBackgroundBrush}" />
+              <Setter Property="BorderBrush" Value="{DynamicResource StandbyBannerBorderBrush}" />
+              <Setter Property="Foreground" Value="{DynamicResource StandbyActionForegroundBrush}" />
+            </Style>
             <Style Selector="Border.recordingbanner">
               <Setter Property="Background" Value="{DynamicResource RecordingBannerBackgroundBrush}" />
               <Setter Property="BorderBrush" Value="{DynamicResource RecordingBannerBorderBrush}" />
@@ -970,6 +993,7 @@
                        IsVisible="{Binding ShowComPortConflict}" />
 
             <Border Classes="live-panel"
+                    Classes.catpaused="{Binding RigCatPaused}"
                     IsVisible="{Binding ShowRigStatus}">
               <StackPanel Spacing="6">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
@@ -977,7 +1001,8 @@
                              Grid.Column="0"
                              Text="{loc:Localize Key=Main.Radio}"
                              VerticalAlignment="Center" />
-                  <TextBlock Grid.Column="1"
+                  <TextBlock Classes="rig-status"
+                             Grid.Column="1"
                              Text="{Binding RigStatusText}"
                              FontSize="11"
                              TextWrapping="Wrap"
@@ -988,6 +1013,7 @@
                              Margin="0,0,6,0" />
                   <Button Grid.Column="2"
                           Classes="live-sidebar-action rotator-icon"
+                          Classes.catpaused="{Binding RigCatPaused}"
                           Command="{Binding ToggleRigCatPauseCommand}"
                           Width="34"
                           HorizontalAlignment="Right"
