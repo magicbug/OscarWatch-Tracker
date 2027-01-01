@@ -3050,10 +3050,10 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     private static string FormatSidebarFrequency(long? rigHz, string overlayText, bool rigConnected)
     {
         if (rigHz is { } hz && IcomCivCodec.IsValidSatelliteFrequencyHz(hz))
-            return FrequencyDisplayFormat.FormatMHz(hz / 1000.0);
+            return FrequencyDisplayFormat.FormatMHz(hz / 1000.0).Trim();
 
         if (rigConnected && !string.IsNullOrWhiteSpace(overlayText) && overlayText != "—")
-            return overlayText;
+            return overlayText.Trim();
 
         return "—";
     }
