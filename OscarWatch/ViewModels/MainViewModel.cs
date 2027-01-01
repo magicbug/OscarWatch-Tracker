@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Net;
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -16,6 +18,7 @@ using OscarWatch.Core.Rotator;
 using OscarWatch.Core.Orbit;
 using OscarWatch.Core.Recording;
 using OscarWatch.Core.Services;
+using OscarWatch.Controls;
 using OscarWatch.Theme;
 using OscarWatch.Diagnostics;
 using OscarWatch.Cw;
@@ -37,6 +40,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     private readonly ISettingsProfileService? _profiles;
     private readonly DualRadioLegSwapState _dualRadioLegSwap;
     private bool _settingsWindowOpen;
+    private SettingsWindow? _openSettingsWindow;
     private readonly ITleService _tleService;
     private readonly TrackingOrchestrator _tracking;
     private readonly ILiveTrackingService _liveTracking;
@@ -497,6 +501,9 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
 
     [ObservableProperty]
     private MapCentreMode _mapCentreMode = MapCentreMode.Greenwich;
+
+    [ObservableProperty]
+    private MapBasemapStyle _mapBasemapStyle = MapBasemapStyle.BlueMarble;
 
     [ObservableProperty]
     private double _mapCentreCustomLongitudeDeg;
@@ -1257,6 +1264,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             UpdateMoonDxMarker();
             ShowMultiTrackOverlay = _settings.Current.ShowMultiTrackOverlay;
             ApplyMapCentreFromSettings();
+            ApplyMapBasemapStyleFromSettings();
             IsSkyPlotExpanded = _settings.Current.SkyPlotExpanded;
             IsPassesExpanded = _settings.Current.PassesExpanded;
             IsPassesDetached = _settings.Current.IsPassesDetached;
@@ -4807,17 +4815,31 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
 
     private async Task OpenSettingsAsync(string? initialTabTag)
     {
+        if (App.MainWindow is null)
+            return;
+
+        if (_openSettingsWindow is { IsVisible: true } open)
+        {
+            if (!string.IsNullOrWhiteSpace(initialTabTag))
+                open.SelectTabByTag(initialTabTag);
+            open.Activate();
+            return;
+        }
+
         var vm = App.Services.GetRequiredService<SettingsViewModel>();
         try
         {
             var window = new SettingsWindow { DataContext = vm };
             if (!string.IsNullOrWhiteSpace(initialTabTag))
                 window.SelectTabByTag(initialTabTag);
-            if (App.MainWindow is null)
-                return;
 
             _settingsWindowOpen = true;
-            var saved = await window.ShowDialog<bool?>(App.MainWindow) == true;
+            _openSettingsWindow = window;
+            var closed = new TaskCompletionSource<bool?>();
+            window.Closed += (_, _) => closed.TrySetResult(window.CloseResult);
+            PlaceSettingsBesideMap(window, App.MainWindow);
+            window.Show(App.MainWindow);
+            var saved = await closed.Task == true;
 
             if (saved || vm.ProfileSwitchedOnLastClose)
             {
@@ -4831,17 +4853,53 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
             }
             else
             {
-                UiScaleManager.Apply(_settings.Current.UiScalePercent);
-                ApplyFootprintAppearanceFromSettings();
+                RestoreMapAppearancePreview();
             }
 
             RefreshProfileStatus();
         }
         finally
         {
+            _openSettingsWindow = null;
             _settingsWindowOpen = false;
             vm.Dispose();
         }
+    }
+
+    /// <summary>
+    /// Puts Settings on the right of the main window so the tracking map stays visible
+    /// while map appearance is previewed.
+    /// </summary>
+    private static void PlaceSettingsBesideMap(SettingsWindow window, Window owner)
+    {
+        var scaling = owner.RenderScaling;
+        var settingsWidthPx = window.Width * scaling;
+        var settingsHeightPx = window.Height * scaling;
+        var ownerWidthPx = owner.Bounds.Width * scaling;
+        var x = owner.Position.X + Math.Max(0, ownerWidthPx - settingsWidthPx - 12);
+        var y = owner.Position.Y + 36 * scaling;
+
+        var screen = owner.Screens.ScreenFromWindow(owner);
+        if (screen is not null)
+        {
+            var work = screen.WorkingArea;
+            x = Math.Clamp(x, work.X, Math.Max(work.X, work.X + work.Width - settingsWidthPx));
+            y = Math.Clamp(y, work.Y, Math.Max(work.Y, work.Y + work.Height - settingsHeightPx));
+        }
+
+        window.Position = new PixelPoint((int)Math.Round(x), (int)Math.Round(y));
+    }
+
+    /// <summary>Puts the tracking map back to the last saved appearance after Settings is cancelled.</summary>
+    private void RestoreMapAppearancePreview()
+    {
+        UiScaleManager.Apply(_settings.Current.UiScalePercent);
+        ShowFootprintMotionArrows = _settings.Current.ShowFootprintMotionArrows;
+        ApplyFootprintAppearanceFromSettings();
+        ShowGreylineOverlay = _settings.Current.ShowGreylineOverlay;
+        ShowMultiTrackOverlay = _settings.Current.ShowMultiTrackOverlay;
+        ApplyMapCentreFromSettings();
+        ApplyMapBasemapStyleFromSettings();
     }
 
     public async Task MaybeShowFirstRunSetupWizardAsync()
@@ -5449,6 +5507,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         Frequencies.SetMoonMode(IsMoonMode);
         ShowMultiTrackOverlay = _settings.Current.ShowMultiTrackOverlay;
         ApplyMapCentreFromSettings();
+        ApplyMapBasemapStyleFromSettings();
         if (IsStandby)
         {
             // Standby holds CAT paused without persisting it. Restore the saved choice on resume.
@@ -5581,6 +5640,10 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         FootprintOutlineColour = FootprintAppearance.NormalizeOutlineColour(
             _settings.Current.FootprintOutlineColour);
     }
+
+    /// <summary>Applies the persisted Blue Marble or political basemap.</summary>
+    public void ApplyMapBasemapStyleFromSettings() =>
+        MapBasemapStyle = MapBasemapAssets.Normalise(_settings.Current.MapBasemapStyle);
 
     /// <summary>Applies persisted map-centre settings and recomputes the effective mid-map longitude.</summary>
     public void ApplyMapCentreFromSettings()

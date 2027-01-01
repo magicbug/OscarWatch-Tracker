@@ -73,6 +73,8 @@ public sealed class AppSettings
     public MapCentreMode MapCentreMode { get; set; } = MapCentreMode.Greenwich;
     /// <summary>Centre longitude when <see cref="MapCentreMode"/> is <see cref="MapCentreMode.Custom"/> (−180…180).</summary>
     public double MapCentreLongitudeDeg { get; set; }
+    /// <summary>Blue Marble satellite imagery, or a political map of countries and borders.</summary>
+    public MapBasemapStyle MapBasemapStyle { get; set; } = MapBasemapStyle.BlueMarble;
     public VoiceAnnouncementSettings VoiceAnnouncements { get; set; } = new();
     /// <summary>Lead time and sound/alert options for scheduled upcoming passes.</summary>
     public PassScheduleSettings PassSchedule { get; set; } = new();

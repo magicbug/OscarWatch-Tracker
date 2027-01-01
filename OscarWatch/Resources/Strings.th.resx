@@ -1324,6 +1324,18 @@ LOS: {2}
   <data name="Settings.MapCentre.CustomLongitude">
     <value>ลองจิจูดกึ่งกลางกำหนดเอง (°)</value>
   </data>
+  <data name="Settings.MapStyle">
+    <value>รูปแบบแผนที่</value>
+  </data>
+  <data name="Settings.MapStyle.Note">
+    <value>Blue Marble คือภาพถ่ายดาวเทียม แบบการเมืองแสดงประเทศและพรมแดน</value>
+  </data>
+  <data name="Settings.MapStyle.BlueMarble">
+    <value>Blue Marble</value>
+  </data>
+  <data name="Settings.MapStyle.Political">
+    <value>การเมือง</value>
+  </data>
   <data name="Settings.Language">
     <value>ภาษา</value>
   </data>
@@ -1377,6 +1389,9 @@ LOS: {2}
   </data>
   <data name="Settings.Appearance.Section.Map">
     <value>แผนที่</value>
+  </data>
+  <data name="Settings.MapAppearance.PreviewNote">
+    <value>การเปลี่ยนแปลงแผนที่เหล่านี้แสดงบนแผนที่ติดตามทันที บันทึกเพื่อเก็บไว้ หรือยกเลิกเพื่อคืนลักษณะที่บันทึกล่าสุด</value>
   </data>
   <data name="Settings.Appearance.Section.Theme">
     <value>ธีม</value>

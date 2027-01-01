@@ -371,6 +371,7 @@
                                 MoonDxLabel="{Binding MoonDxLocatorLabel}"
                                 ShowMultiTrackOverlay="{Binding ShowMultiTrackOverlay}"
                                 MapCentreLongitude="{Binding MapCentreLongitude}"
+                                MapBasemapStyle="{Binding MapBasemapStyle}"
                                 MapDisplayUtc="{Binding MapDisplayUtc}"
                                 MoonMarkerClicked="OnMapMoonMarkerClicked" />
         </Grid>

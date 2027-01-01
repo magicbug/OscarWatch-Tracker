@@ -47,6 +47,7 @@
                            GroundStation="{Binding GroundStation}"
                            FocusedNoradId="{Binding FocusedNoradId, Mode=OneWay}"
                            MapCentreLongitude="{Binding MapCentreLongitude}"
+                           MapBasemapStyle="{Binding MapBasemapStyle}"
                            StationMarkers="{Binding StationMarkers}"
                            SoloFocusedSatellite="True"
                            ShowMultiTrackOverlay="False"

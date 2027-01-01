@@ -1324,6 +1324,18 @@ LOS: {2}
   <data name="Settings.MapCentre.CustomLongitude">
     <value>Своя долгота центра (°)</value>
   </data>
+  <data name="Settings.MapStyle">
+    <value>Стиль карты</value>
+  </data>
+  <data name="Settings.MapStyle.Note">
+    <value>Blue Marble: спутниковый снимок. Политическая карта показывает страны и границы.</value>
+  </data>
+  <data name="Settings.MapStyle.BlueMarble">
+    <value>Blue Marble</value>
+  </data>
+  <data name="Settings.MapStyle.Political">
+    <value>Политическая</value>
+  </data>
   <data name="Settings.Language">
     <value>Язык</value>
   </data>
@@ -1377,6 +1389,9 @@ LOS: {2}
   </data>
   <data name="Settings.Appearance.Section.Map">
     <value>Карта</value>
+  </data>
+  <data name="Settings.MapAppearance.PreviewNote">
+    <value>Эти изменения карты сразу видны на карте слежения. Сохраните, чтобы оставить их, или Отмена, чтобы вернуть последний сохранённый вид.</value>
   </data>
   <data name="Settings.Appearance.Section.Theme">
     <value>Тема</value>

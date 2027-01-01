@@ -11,6 +11,7 @@ using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using OscarWatch.Core.Geo;
+using OscarWatch.Core.Models;
 using OscarWatch.Localization;
 using Serilog;
 
@@ -67,6 +68,9 @@ public sealed class EarthViewControl : ThemeAwareControl
     public static readonly StyledProperty<double> ZoomFactorProperty =
         AvaloniaProperty.Register<EarthViewControl, double>(nameof(ZoomFactor), 1.0, coerce: CoerceZoom);
 
+    public static readonly StyledProperty<MapBasemapStyle> MapBasemapStyleProperty =
+        AvaloniaProperty.Register<EarthViewControl, MapBasemapStyle>(nameof(MapBasemapStyle));
+
     private readonly RenderResourceCache _renderCache = new();
     private readonly FormattedTextCache _textCache = new();
     private readonly List<(Point Centre, string Text)> _markerHits = [];
@@ -116,6 +120,12 @@ public sealed class EarthViewControl : ThemeAwareControl
     {
         get => GetValue(ZoomFactorProperty);
         set => SetValue(ZoomFactorProperty, value);
+    }
+
+    public MapBasemapStyle MapBasemapStyle
+    {
+        get => GetValue(MapBasemapStyleProperty);
+        set => SetValue(MapBasemapStyleProperty, value);
     }
 
     public bool CanZoomIn => ZoomFactor < MaxZoom - 1e-9;
@@ -179,6 +189,10 @@ public sealed class EarthViewControl : ThemeAwareControl
             RequestRaster();
             ViewChanged?.Invoke(this, EventArgs.Empty);
         }
+        else if (change.Property == MapBasemapStyleProperty && _attached)
+        {
+            ReloadBasemap();
+        }
     }
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)
@@ -191,10 +205,23 @@ public sealed class EarthViewControl : ThemeAwareControl
     /// Takes the world map lease on a background thread, because the first lease decodes a large JPEG and
     /// that must not freeze the window as it opens.
     /// </summary>
+    private void ReloadBasemap()
+    {
+        _leaseRequest++;
+        _generation++;
+        _renderCts?.Cancel();
+        _renderCts = null;
+        _requestedKey = null;
+        _lease?.Dispose();
+        _lease = null;
+        BeginAcquireLease();
+    }
+
     private void BeginAcquireLease()
     {
         var request = ++_leaseRequest;
-        Task.Run(() => BasemapPixelCache.Default.Acquire())
+        var style = MapBasemapStyle;
+        Task.Run(() => BasemapPixelCache.For(style).Acquire())
             .ContinueWith(
                 task => Dispatcher.UIThread.Post(() => OnLeaseAcquired(request, task)),
                 TaskScheduler.Default);

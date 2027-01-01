@@ -880,6 +880,18 @@
   <data name="Settings.MapCentre.CustomLongitude">
     <value>自定义中心经度 (°)</value>
   </data>
+  <data name="Settings.MapStyle">
+    <value>地图样式</value>
+  </data>
+  <data name="Settings.MapStyle.Note">
+    <value>Blue Marble 是卫星影像。政区图显示国家和边界。</value>
+  </data>
+  <data name="Settings.MapStyle.BlueMarble">
+    <value>Blue Marble</value>
+  </data>
+  <data name="Settings.MapStyle.Political">
+    <value>政区</value>
+  </data>
   <data name="Settings.Language">
     <value>语言</value>
   </data>
@@ -933,6 +945,9 @@
   </data>
   <data name="Settings.Appearance.Section.Map">
     <value>地图</value>
+  </data>
+  <data name="Settings.MapAppearance.PreviewNote">
+    <value>这些地图更改会立即显示在跟踪地图上。保存以保留，或取消以恢复上次保存的外观。</value>
   </data>
   <data name="Settings.Appearance.Section.Theme">
     <value>主题</value>

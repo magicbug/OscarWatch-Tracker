@@ -58,6 +58,7 @@
       <ctl:EarthViewControl x:Name="Globe"
                             TabIndex="1"
                             Frame="{Binding Frame}"
+                            MapBasemapStyle="{Binding MapBasemapStyle}"
                             AutomationProperties.Name="{Binding AccessibleName}"
                             AutomationProperties.HelpText="{Binding AccessibleSummary}" />
       <Border IsVisible="{Binding !HasSatellite}" IsHitTestVisible="False"

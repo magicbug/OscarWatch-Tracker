@@ -1324,6 +1324,18 @@ Fortfahren?</value>
   <data name="Settings.MapCentre.CustomLongitude">
     <value>Eigene Kartenmitte, Längengrad (°)</value>
   </data>
+  <data name="Settings.MapStyle">
+    <value>Kartenstil</value>
+  </data>
+  <data name="Settings.MapStyle.Note">
+    <value>Blue Marble ist das Satellitenbild. Politisch zeigt Länder und Grenzen.</value>
+  </data>
+  <data name="Settings.MapStyle.BlueMarble">
+    <value>Blue Marble</value>
+  </data>
+  <data name="Settings.MapStyle.Political">
+    <value>Politisch</value>
+  </data>
   <data name="Settings.Language">
     <value>Sprache</value>
   </data>
@@ -1377,6 +1389,9 @@ Fortfahren?</value>
   </data>
   <data name="Settings.Appearance.Section.Map">
     <value>Karte</value>
+  </data>
+  <data name="Settings.MapAppearance.PreviewNote">
+    <value>Diese Kartenänderungen erscheinen sofort auf der Tracking-Karte. Speichern behält sie, Abbrechen stellt das zuletzt gespeicherte Aussehen wieder her.</value>
   </data>
   <data name="Settings.Appearance.Section.Theme">
     <value>Design</value>

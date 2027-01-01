@@ -56,6 +56,7 @@ public sealed partial class TerminalMapViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private int _footprintRingOpacityPercent = FootprintAppearance.DefaultRingOpacityPercent;
     [ObservableProperty] private bool _footprintUseCustomOutlineColour;
     [ObservableProperty] private string _footprintOutlineColour = FootprintAppearance.DefaultOutlineColour;
+    [ObservableProperty] private MapBasemapStyle _mapBasemapStyle;
 
     public int MinFadeMinutes => TerminalSettings.MinMapFadeMinutes;
     public int MaxFadeMinutes => TerminalSettings.MaxMapFadeMinutes;
@@ -113,6 +114,7 @@ public sealed partial class TerminalMapViewModel : ViewModelBase, IDisposable
             FootprintUseCustomOutlineColour = _settings.Current.FootprintUseCustomOutlineColour;
             FootprintOutlineColour = FootprintAppearance.NormalizeOutlineColour(
                 _settings.Current.FootprintOutlineColour);
+            MapBasemapStyle = MapBasemapStyleLive.Current(_settings);
 
             var norad = _tracking.FocusedNoradId;
             FocusedNoradId = norad;

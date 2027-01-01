@@ -1,6 +1,7 @@
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using OscarWatch.Core.Geo;
+using OscarWatch.Core.Models;
 using OscarWatch.Core.Services;
 using OscarWatch.Localization;
 using Serilog;
@@ -46,6 +47,9 @@ public sealed partial class EarthViewViewModel : ViewModelBase, IDisposable
 
     /// <summary>What to draw. Null when there is nothing to show.</summary>
     [ObservableProperty] private EarthViewFrame? _frame;
+
+    /// <summary>Blue Marble or the political country map.</summary>
+    [ObservableProperty] private MapBasemapStyle _mapBasemapStyle;
 
     /// <summary>True when there is a satellite and a position to show.</summary>
     [ObservableProperty] private bool _hasSatellite;
@@ -94,6 +98,7 @@ public sealed partial class EarthViewViewModel : ViewModelBase, IDisposable
 
         try
         {
+            MapBasemapStyle = ReadLiveMapBasemapStyle();
             var norad = _tracking.FocusedNoradId;
             if (string.IsNullOrWhiteSpace(norad))
             {
@@ -154,6 +159,8 @@ public sealed partial class EarthViewViewModel : ViewModelBase, IDisposable
             AccessibleSummary = EarthViewTextBuilder.AccessibleSummary(_l, next);
         }
     }
+
+    private MapBasemapStyle ReadLiveMapBasemapStyle() => MapBasemapStyleLive.Current(_settings);
 
     private void ShowNothing(string messageKey)
     {

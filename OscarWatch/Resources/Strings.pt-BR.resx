@@ -880,6 +880,18 @@ Continuar?</value>
   <data name="Settings.MapCentre.CustomLongitude">
     <value>Longitude central personalizada (°)</value>
   </data>
+  <data name="Settings.MapStyle">
+    <value>Estilo do mapa</value>
+  </data>
+  <data name="Settings.MapStyle.Note">
+    <value>Blue Marble é a imagem de satélite. Político mostra países e fronteiras.</value>
+  </data>
+  <data name="Settings.MapStyle.BlueMarble">
+    <value>Blue Marble</value>
+  </data>
+  <data name="Settings.MapStyle.Political">
+    <value>Político</value>
+  </data>
   <data name="Settings.Language">
     <value>Idioma</value>
   </data>
@@ -933,6 +945,9 @@ Continuar?</value>
   </data>
   <data name="Settings.Appearance.Section.Map">
     <value>Mapa</value>
+  </data>
+  <data name="Settings.MapAppearance.PreviewNote">
+    <value>Estas alterações do mapa aparecem na hora no mapa de rastreamento. Salve para mantê-las, ou Cancelar para voltar à aparência salva.</value>
   </data>
   <data name="Settings.Appearance.Section.Theme">
     <value>Tema</value>

@@ -1324,6 +1324,18 @@ Lanjutkan?</value>
   <data name="Settings.MapCentre.CustomLongitude">
     <value>Bujur pusat kustom (°)</value>
   </data>
+  <data name="Settings.MapStyle">
+    <value>Gaya peta</value>
+  </data>
+  <data name="Settings.MapStyle.Note">
+    <value>Blue Marble adalah citra satelit. Politik menampilkan negara dan perbatasan.</value>
+  </data>
+  <data name="Settings.MapStyle.BlueMarble">
+    <value>Blue Marble</value>
+  </data>
+  <data name="Settings.MapStyle.Political">
+    <value>Politik</value>
+  </data>
   <data name="Settings.Language">
     <value>Bahasa</value>
   </data>
@@ -1377,6 +1389,9 @@ Lanjutkan?</value>
   </data>
   <data name="Settings.Appearance.Section.Map">
     <value>Peta</value>
+  </data>
+  <data name="Settings.MapAppearance.PreviewNote">
+    <value>Perubahan peta ini langsung tampil di peta pelacakan. Simpan untuk mempertahankannya, atau Batal untuk mengembalikan tampilan yang terakhir disimpan.</value>
   </data>
   <data name="Settings.Appearance.Section.Theme">
     <value>Tema</value>

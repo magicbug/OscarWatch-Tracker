@@ -1,5 +1,6 @@
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using OscarWatch.Core.Models;
 using Serilog;
 
 namespace OscarWatch.Controls;
@@ -18,8 +19,6 @@ internal sealed class BasemapPixels
     public const int DecodeWidth = 4096;
 
     private static readonly ILogger Log = Serilog.Log.ForContext<BasemapPixels>();
-
-    private const string MapUri = "avares://OscarWatch/Assets/Maps/world_map.jpg";
 
     private readonly uint[] _pixels;
 
@@ -120,11 +119,13 @@ internal sealed class BasemapPixels
     /// Decodes the bundled world map. Never throws: on any failure it logs one warning and returns
     /// <see cref="Unavailable"/>, so the Earth View can still draw its overlays.
     /// </summary>
-    internal static unsafe BasemapPixels LoadFromAsset()
+    internal static BasemapPixels LoadFromAsset() => LoadFromAsset(MapBasemapStyle.BlueMarble);
+
+    internal static unsafe BasemapPixels LoadFromAsset(MapBasemapStyle style)
     {
         try
         {
-            using var stream = AssetLoader.Open(new Uri(MapUri));
+            using var stream = AssetLoader.Open(new Uri(MapBasemapAssets.UriFor(style)));
             using var bitmap = WriteableBitmap.DecodeToWidth(stream, DecodeWidth);
             using var framebuffer = bitmap.Lock();
 

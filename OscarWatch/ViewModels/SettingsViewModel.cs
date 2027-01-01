@@ -18,6 +18,7 @@ using OscarWatch.Localization;
 using OscarWatch.Services;
 using OscarWatch.Rig;
 using OscarWatch.Rotator;
+using OscarWatch.Controls;
 using OscarWatch.Theme;
 
 namespace OscarWatch.ViewModels;
@@ -151,6 +152,9 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty]
     private double _mapCentreLongitudeDeg;
+
+    [ObservableProperty]
+    private MapBasemapStyle _mapBasemapStyle = MapBasemapStyle.BlueMarble;
 
     [ObservableProperty]
     private bool _use24HourClock;
@@ -347,6 +351,8 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
     public IReadOnlyList<MapCentreModeOption> MapCentreModeOptions { get; }
 
+    public IReadOnlyList<MapBasemapStyleOption> MapBasemapStyleOptions { get; }
+
     [ObservableProperty]
     private ThemeOption? _selectedThemeOption;
 
@@ -355,6 +361,9 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty]
     private MapCentreModeOption? _selectedMapCentreModeOption;
+
+    [ObservableProperty]
+    private MapBasemapStyleOption? _selectedMapBasemapStyleOption;
 
     public IReadOnlyList<TleAutoUpdateOption> TleAutoUpdateOptions { get; }
 
@@ -1218,6 +1227,11 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             new(MapCentreMode.Station, _l.Get("Settings.MapCentre.Station")),
             new(MapCentreMode.Custom, _l.Get("Settings.MapCentre.Custom"))
         ];
+        MapBasemapStyleOptions =
+        [
+            new(MapBasemapStyle.BlueMarble, _l.Get("Settings.MapStyle.BlueMarble")),
+            new(MapBasemapStyle.Political, _l.Get("Settings.MapStyle.Political"))
+        ];
         ClockFormatLabels =
         [
             _l.Get("Settings.ClockFormat.12Hour"),
@@ -1600,6 +1614,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         _settings.Current.ShowMultiTrackOverlay = ShowMultiTrackOverlay;
         _settings.Current.MapCentreMode = MapCentreMode;
         _settings.Current.MapCentreLongitudeDeg = MapCentreLongitudeDeg;
+        _settings.Current.MapBasemapStyle = MapBasemapAssets.Normalise(MapBasemapStyle);
         _settings.Current.Use24HourClock = Use24HourClock;
         _settings.Current.DisplayTimesInUtc = DisplayTimesInUtc;
         _settings.Current.TleSource = new TleSourceSettings
@@ -1929,7 +1944,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
         SelectedProfile = ProfileChoices.FirstOrDefault(p => p.Id == created.ProfileId);
         if (await TrySwitchSelectedProfileAsync(owner).ConfigureAwait(true))
-            owner.Close(true);
+            CloseSettingsOwner(owner);
     }
 
     public async Task RenameActiveProfileAsync(Window owner)
@@ -1974,7 +1989,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             return;
 
         _profiles.Delete(currentId);
-        owner.Close(true);
+        CloseSettingsOwner(owner);
     }
 
     public async Task ManageProfilesAsync(Window owner)
@@ -1995,8 +2010,16 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         {
             if (!string.IsNullOrWhiteSpace(deleteAfter) && deleteAfter != _profiles.ActiveProfileId)
                 _profiles.Delete(deleteAfter);
-            owner.Close(true);
+            CloseSettingsOwner(owner);
         }
+    }
+
+    private static void CloseSettingsOwner(Window owner)
+    {
+        if (owner is Views.SettingsWindow settings)
+            settings.CloseWithResult(true);
+        else
+            owner.Close();
     }
 
     [RelayCommand(CanExecute = nameof(CanTestVoiceAnnouncement))]
@@ -2111,6 +2134,9 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             MapCentreLongitudeDeg = _settings.Current.MapCentreLongitudeDeg;
             SelectedMapCentreModeOption = MapCentreModeOptions.FirstOrDefault(o => o.Value == MapCentreMode)
                 ?? MapCentreModeOptions[0];
+            MapBasemapStyle = MapBasemapAssets.Normalise(_settings.Current.MapBasemapStyle);
+            SelectedMapBasemapStyleOption = MapBasemapStyleOptions.FirstOrDefault(o => o.Value == MapBasemapStyle)
+                ?? MapBasemapStyleOptions[0];
             Use24HourClock = _settings.Current.Use24HourClock;
             DisplayTimesInUtc = _settings.Current.DisplayTimesInUtc;
             var langCode = LocalizationCulture.NormalizeLanguageCode(_settings.Current.UiLanguage);
@@ -3878,6 +3904,28 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             main.ShowMultiTrackOverlay = value;
     }
 
+    partial void OnSelectedMapBasemapStyleOptionChanged(MapBasemapStyleOption? value)
+    {
+        if (_isSynchronizing || value is null)
+            return;
+
+        MapBasemapStyle = value.Value;
+    }
+
+    partial void OnMapBasemapStyleChanged(MapBasemapStyle value)
+    {
+        var style = MapBasemapAssets.Normalise(value);
+        var option = MapBasemapStyleOptions.FirstOrDefault(o => o.Value == style);
+        if (option is not null && !ReferenceEquals(SelectedMapBasemapStyleOption, option))
+            SelectedMapBasemapStyleOption = option;
+
+        if (_isSynchronizing)
+            return;
+
+        if (App.MainWindow?.DataContext is MainViewModel main)
+            main.MapBasemapStyle = style;
+    }
+
     partial void OnSelectedMapCentreModeOptionChanged(MapCentreModeOption? value)
     {
         if (_isSynchronizing || value is null)
@@ -4013,6 +4061,8 @@ public sealed record ThemeOption(AppThemePreference Value, string Label);
 public sealed record UiScaleOption(int Percent, string Label);
 
 public sealed record MapCentreModeOption(MapCentreMode Value, string Label);
+
+public sealed record MapBasemapStyleOption(MapBasemapStyle Value, string Label);
 
 public sealed record TleSourceOption(TleSourceMode Mode, string Label);
 

@@ -4,8 +4,11 @@
 
 The default `OscarWatch/Assets/Maps/world_map.jpg` is an equirectangular Blue Marble–style texture suitable for map overlay rendering. Replace with NASA Marble `world_map.jpg` from KDE Marble if you prefer that asset locally.
 
-- NASA Blue Marble / Visible Earth imagery — public domain ([NASA Earth Observatory](https://earthobservatory.nasa.gov/))
-- KDE Marble project — map tiling and `world_map.jpg` convention ([Marble](https://marble.kde.org/))
+The optional political map `OscarWatch/Assets/Maps/world_map_political.png` is built by `tools/build_political_map.py` from Natural Earth 50m Admin 0 countries.
+
+- NASA Blue Marble / Visible Earth imagery, public domain ([NASA Earth Observatory](https://earthobservatory.nasa.gov/))
+- KDE Marble project, map tiling and `world_map.jpg` convention ([Marble](https://marble.kde.org/))
+- Natural Earth, public domain country boundaries ([Natural Earth](https://www.naturalearthdata.com/))
 
 ## Audio
 

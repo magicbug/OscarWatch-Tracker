@@ -1,3 +1,5 @@
+using OscarWatch.Core.Models;
+
 namespace OscarWatch.Controls;
 
 /// <summary>
@@ -17,8 +19,15 @@ internal sealed class BasemapPixelCache
         _loader = loader ?? throw new ArgumentNullException(nameof(loader));
     }
 
-    /// <summary>The cache used by the application: decodes the bundled world map on first use.</summary>
-    public static BasemapPixelCache Default { get; } = new(BasemapPixels.LoadFromAsset);
+    private static readonly BasemapPixelCache BlueMarbleCache = new(BasemapPixels.LoadFromAsset);
+    private static readonly BasemapPixelCache PoliticalCache = new(() => BasemapPixels.LoadFromAsset(MapBasemapStyle.Political));
+
+    /// <summary>The cache used by the application: decodes the Blue Marble map on first use.</summary>
+    public static BasemapPixelCache Default => BlueMarbleCache;
+
+    /// <summary>The cache for one map style. Each style is decoded only while something is using it.</summary>
+    public static BasemapPixelCache For(MapBasemapStyle style) =>
+        MapBasemapAssets.Normalise(style) == MapBasemapStyle.Political ? PoliticalCache : BlueMarbleCache;
 
     /// <summary>Number of leases currently held. Exposed for tests.</summary>
     internal int ActiveLeaseCount

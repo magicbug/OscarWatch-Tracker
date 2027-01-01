@@ -68,6 +68,7 @@ public sealed partial class EmePlannerViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private IReadOnlyList<EmePlannerStationRow> _stationTableRows = [];
     [ObservableProperty] private DateTime _mapDisplayUtc;
     [ObservableProperty] private bool _showMoonOnMap = true;
+    [ObservableProperty] private MapBasemapStyle _mapBasemapStyle;
 
     public IReadOnlyList<string> ExtraDxLocators { get; private set; } = [];
 
@@ -178,6 +179,7 @@ public sealed partial class EmePlannerViewModel : ViewModelBase, IDisposable
         SelectedDayUtc = _utcNow().Date;
         CursorUtc = _utcNow();
         MapDisplayUtc = CursorUtc;
+        MapBasemapStyle = MapBasemapStyleLive.Current(_settings);
     }
 
     private void RefreshPlan()
@@ -431,6 +433,7 @@ public sealed partial class EmePlannerViewModel : ViewModelBase, IDisposable
     private void UpdateCountdowns()
     {
         var now = _utcNow();
+        MapBasemapStyle = MapBasemapStyleLive.Current(_settings);
         foreach (var row in RankedWindowRows)
             row.CountdownText = EmePlannerWindowRow.FormatLead(now, row.StartUtc);
     }

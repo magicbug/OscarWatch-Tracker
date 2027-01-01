@@ -850,6 +850,18 @@ LOS: {2} UTC
   <data name="Settings.MapCentre.CustomLongitude">
     <value>任意の中心経度 (°)</value>
   </data>
+  <data name="Settings.MapStyle">
+    <value>地図の種類</value>
+  </data>
+  <data name="Settings.MapStyle.Note">
+    <value>Blue Marble は衛星画像です。政治地図は国と国境を表示します。</value>
+  </data>
+  <data name="Settings.MapStyle.BlueMarble">
+    <value>Blue Marble</value>
+  </data>
+  <data name="Settings.MapStyle.Political">
+    <value>政治地図</value>
+  </data>
   <data name="Settings.Language">
     <value>言語</value>
   </data>
@@ -903,6 +915,9 @@ LOS: {2} UTC
   </data>
   <data name="Settings.Appearance.Section.Map">
     <value>地図</value>
+  </data>
+  <data name="Settings.MapAppearance.PreviewNote">
+    <value>これらの地図の変更は追跡地図にすぐ表示されます。保存すると残り、キャンセルすると前回保存した表示に戻ります。</value>
   </data>
   <data name="Settings.Appearance.Section.Theme">
     <value>テーマ</value>

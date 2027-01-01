@@ -78,7 +78,8 @@
                     CornerRadius="6"
                     ClipToBounds="True">
               <controls:WorldMapControl ShowMoonOverlay="{Binding ShowMoonOnMap}"
-                                        MapDisplayUtc="{Binding MapDisplayUtc}" />
+                                        MapDisplayUtc="{Binding MapDisplayUtc}"
+                                        MapBasemapStyle="{Binding MapBasemapStyle}" />
             </Border>
             <StackPanel Grid.Column="1"
                         Grid.IsSharedSizeScope="True"

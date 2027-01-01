@@ -1324,6 +1324,18 @@ Continue?</value>
   <data name="Settings.MapCentre.CustomLongitude">
     <value>Custom centre longitude (°)</value>
   </data>
+  <data name="Settings.MapStyle">
+    <value>Map style</value>
+  </data>
+  <data name="Settings.MapStyle.Note">
+    <value>Blue Marble is the satellite image. Political shows countries and borders.</value>
+  </data>
+  <data name="Settings.MapStyle.BlueMarble">
+    <value>Blue Marble</value>
+  </data>
+  <data name="Settings.MapStyle.Political">
+    <value>Political</value>
+  </data>
   <data name="Settings.Language">
     <value>Language</value>
   </data>
@@ -1377,6 +1389,9 @@ Continue?</value>
   </data>
   <data name="Settings.Appearance.Section.Map">
     <value>Map</value>
+  </data>
+  <data name="Settings.MapAppearance.PreviewNote">
+    <value>These map changes show on the tracking map at once. Save to keep them, or Cancel to put the last saved look back.</value>
   </data>
   <data name="Settings.Appearance.Section.Theme">
     <value>Theme</value>

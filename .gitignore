@@ -35,6 +35,9 @@ artifacts/
 ## App data (local dev only)
 *.local.json
 
+## Downloaded Natural Earth source for tools/build_political_map.py
+tools/.cache/
+
 # Publish output
 publish/
 

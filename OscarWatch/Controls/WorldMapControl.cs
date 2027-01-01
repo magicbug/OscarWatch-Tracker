@@ -90,6 +90,9 @@ public class WorldMapControl : ThemeAwareControl
     public static readonly StyledProperty<bool> IsZoomEnabledProperty =
         AvaloniaProperty.Register<WorldMapControl, bool>(nameof(IsZoomEnabled));
 
+    public static readonly StyledProperty<MapBasemapStyle> MapBasemapStyleProperty =
+        AvaloniaProperty.Register<WorldMapControl, MapBasemapStyle>(nameof(MapBasemapStyle));
+
     public const double MaxZoom = 16;
     private const double WheelZoomStep = 1.25;
     private const double ButtonZoomStep = 2;
@@ -121,6 +124,12 @@ public class WorldMapControl : ThemeAwareControl
     {
         get => GetValue(IsZoomEnabledProperty);
         set => SetValue(IsZoomEnabledProperty, value);
+    }
+
+    public MapBasemapStyle MapBasemapStyle
+    {
+        get => GetValue(MapBasemapStyleProperty);
+        set => SetValue(MapBasemapStyleProperty, value);
     }
 
     public double ZoomLevel => _zoom;
@@ -247,9 +256,10 @@ public class WorldMapControl : ThemeAwareControl
     }
 
     private static readonly object SharedMapLock = new();
-    private static volatile Bitmap? _sharedMapBitmap;
+    private static readonly Dictionary<MapBasemapStyle, Bitmap> SharedMapBitmaps = new();
 
     private Bitmap? _mapBitmap;
+    private MapBasemapStyle _loadedMapStyle;
     private bool _mapLoadFailed;
     private FormattedText? _missingMapText;
     private Color _missingMapTextColor;
@@ -306,7 +316,8 @@ public class WorldMapControl : ThemeAwareControl
             MoonDxLabelProperty,
             ShowMultiTrackOverlayProperty,
             MapCentreLongitudeProperty,
-            StationMarkersProperty);
+            StationMarkersProperty,
+            MapBasemapStyleProperty);
     }
 
     /// <summary>Heard Terminal stations to plot (pass map). Null or empty draws nothing.</summary>
@@ -475,6 +486,12 @@ public class WorldMapControl : ThemeAwareControl
         else if (change.Property == IsZoomEnabledProperty && !change.GetNewValue<bool>())
         {
             ResetView();
+        }
+        else if (change.Property == MapBasemapStyleProperty)
+        {
+            _mapBitmap = null;
+            _mapLoadFailed = false;
+            _missingMapText = null;
         }
         else if (change.Property == ShowMoonOverlayProperty && !change.GetNewValue<bool>())
         {
@@ -904,7 +921,7 @@ public class WorldMapControl : ThemeAwareControl
             {
                 _missingMapTextColor = palette.MapLabelForeground;
                 _missingMapText = new FormattedText(
-                    "world_map.jpg not found in Assets/Maps",
+                    $"{MapBasemapAssets.FileNameFor(MapBasemapStyle)} not found in Assets/Maps",
                     System.Globalization.CultureInfo.CurrentCulture,
                     FlowDirection.LeftToRight,
                     new Typeface("Inter"),
@@ -1427,34 +1444,34 @@ public class WorldMapControl : ThemeAwareControl
 
     private void EnsureMapLoaded()
     {
-        if (_mapBitmap is not null || _mapLoadFailed)
+        var style = MapBasemapAssets.Normalise(MapBasemapStyle);
+        if (_mapBitmap is not null && _loadedMapStyle == style && !_mapLoadFailed)
             return;
-
-        var shared = _sharedMapBitmap;
-        if (shared is not null)
-        {
-            _mapBitmap = shared;
-            return;
-        }
 
         lock (SharedMapLock)
         {
-            if (_sharedMapBitmap is not null)
+            if (SharedMapBitmaps.TryGetValue(style, out var shared))
             {
-                _mapBitmap = _sharedMapBitmap;
+                _mapBitmap = shared;
+                _loadedMapStyle = style;
+                _mapLoadFailed = false;
                 return;
             }
 
             try
             {
-                var uri = new Uri("avares://OscarWatch/Assets/Maps/world_map.jpg");
+                var uri = new Uri(MapBasemapAssets.UriFor(style));
                 using var stream = AssetLoader.Open(uri);
-                _sharedMapBitmap = Bitmap.DecodeToWidth(stream, MapDecodeMaxWidth);
-                _mapBitmap = _sharedMapBitmap;
+                var bitmap = Bitmap.DecodeToWidth(stream, MapDecodeMaxWidth);
+                SharedMapBitmaps[style] = bitmap;
+                _mapBitmap = bitmap;
+                _loadedMapStyle = style;
+                _mapLoadFailed = false;
             }
             catch
             {
                 // map asset missing or headless test environment without AssetLoader
+                _mapBitmap = null;
                 _mapLoadFailed = true;
             }
         }

@@ -9,9 +9,18 @@ namespace OscarWatch.Views;
 
 public partial class SettingsWindow : Window
 {
+    /// <summary>True after Save or a profile switch. False after Cancel. Null if the window is closed with the title-bar button.</summary>
+    public bool? CloseResult { get; private set; }
+
     public SettingsWindow()
     {
         InitializeComponent();
+    }
+
+    public void CloseWithResult(bool saved)
+    {
+        CloseResult = saved;
+        Close();
     }
 
     public void SelectTabByTag(string tag)
@@ -41,7 +50,7 @@ public partial class SettingsWindow : Window
             if (DataContext is SettingsViewModel vm)
                 await vm.SaveAsync();
 
-            Close(true);
+            CloseWithResult(true);
         }
         catch (Exception ex)
         {
@@ -68,7 +77,7 @@ public partial class SettingsWindow : Window
     {
         if (DataContext is SettingsViewModel vm)
             vm.StopRemoteVoiceTests();
-        Close(false);
+        CloseWithResult(false);
     }
 
     private async void OnProfileSelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -76,7 +85,7 @@ public partial class SettingsWindow : Window
         if (DataContext is not SettingsViewModel vm)
             return;
         if (await vm.TrySwitchSelectedProfileAsync(this).ConfigureAwait(true))
-            Close(true);
+            CloseWithResult(true);
     }
 
     private async void OnNewProfileClick(object? sender, RoutedEventArgs e)

@@ -11,7 +11,8 @@
         Title="{loc:Localize Key=Settings.Title}"
         Width="960" Height="560"
         MinWidth="860" MinHeight="360"
-        WindowStartupLocation="CenterOwner">
+        WindowStartupLocation="Manual"
+        ShowInTaskbar="False">
   <DockPanel Margin="0">
     <Border DockPanel.Dock="Bottom"
             BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
@@ -331,6 +332,25 @@
 
             <TextBlock Text="{loc:Localize Key=Settings.Appearance.Section.Map}"
                        Margin="0,12,0,0" FontWeight="SemiBold" FontSize="13" />
+            <TextBlock Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Text="{loc:Localize Key=Settings.MapAppearance.PreviewNote}" />
+            <TextBlock Text="{loc:Localize Key=Settings.MapStyle}" />
+            <ComboBox ItemsSource="{Binding MapBasemapStyleOptions}"
+                      SelectedItem="{Binding SelectedMapBasemapStyleOption, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="{loc:Localize Key=Settings.MapStyle}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:MapBasemapStyleOption">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Text="{loc:Localize Key=Settings.MapStyle.Note}" />
             <CheckBox Content="{loc:Localize Key=Settings.FootprintArrows}"
                       IsChecked="{Binding ShowFootprintMotionArrows, Mode=TwoWay}" />
             <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
