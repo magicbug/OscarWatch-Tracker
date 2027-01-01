@@ -5,126 +5,189 @@
         x:Class="OscarWatch.Views.SatelliteDatabaseMergeWindow"
         x:DataType="vm:SatelliteDatabaseMergeViewModel"
         Title="{Binding WindowTitle}"
-        Width="720" Height="560"
-        MinWidth="560" MinHeight="420"
+        Width="740" Height="580"
+        MinWidth="580" MinHeight="440"
         WindowStartupLocation="CenterOwner">
-  <DockPanel Margin="12">
-    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
-      <TextBlock Text="{Binding SummaryText}"
-                 TextWrapping="Wrap" />
-      <TextBlock Text="{Binding IntroHintText}"
-                 TextWrapping="Wrap"
-                 FontSize="11"
-                 Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-    </StackPanel>
+  <Window.Styles>
+    <Style Selector="Border.merge-card">
+      <Setter Property="Background" Value="{DynamicResource SettingsCardBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="14,12" />
+    </Style>
+  </Window.Styles>
 
-    <StackPanel DockPanel.Dock="Bottom"
-                Orientation="Horizontal"
-                HorizontalAlignment="Right"
-                Spacing="8"
-                Margin="0,8,0,0">
-      <Button Content="{loc:Localize Key=Common.Cancel}" Classes="dialog-footer" Click="OnCancelClick" />
-      <Button Content="{Binding ApplyButtonText}" Classes="dialog-footer accent" Click="OnApplyClick" />
-    </StackPanel>
+  <DockPanel Margin="0">
+    <!-- Top Summary Header -->
+    <Border DockPanel.Dock="Top"
+            Background="{DynamicResource SettingsRailBackgroundBrush}"
+            BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="16,12">
+      <StackPanel Spacing="4">
+        <TextBlock Text="{Binding SummaryText}"
+                   FontSize="14"
+                   FontWeight="SemiBold"
+                   TextWrapping="Wrap" />
+        <TextBlock Text="{Binding IntroHintText}"
+                   TextWrapping="Wrap"
+                   FontSize="12"
+                   Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+      </StackPanel>
+    </Border>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel Spacing="16">
-        <StackPanel Spacing="6" IsVisible="{Binding HasPreferredNameUpdates}">
-          <TextBlock Text="{loc:Localize Key=DbMerge.PreferredNameUpdates}" FontWeight="SemiBold" />
-          <ItemsControl ItemsSource="{Binding PreferredNameUpdates}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:MergePreferredNameUpdateItem">
-                <TextBlock Text="{Binding Label}"
-                           Margin="0,2"
-                           TextWrapping="Wrap" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
+    <!-- Sticky Bottom Footer -->
+    <Border DockPanel.Dock="Bottom"
+            Background="{DynamicResource SettingsRailBackgroundBrush}"
+            BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+            BorderThickness="0,1,0,0"
+            Padding="16,10">
+      <StackPanel Orientation="Horizontal"
+                  HorizontalAlignment="Right"
+                  Spacing="8">
+        <Button Content="{loc:Localize Key=Common.Cancel}"
+                Classes="dialog-footer"
+                Click="OnCancelClick"
+                IsCancel="True" />
+        <Button Content="{Binding ApplyButtonText}"
+                Classes="dialog-footer accent"
+                Click="OnApplyClick"
+                IsDefault="True" />
+      </StackPanel>
+    </Border>
 
-        <StackPanel Spacing="6" IsVisible="{Binding HasNoradIdBackfills}">
-          <TextBlock Text="{loc:Localize Key=DbMerge.NoradIdBackfills}" FontWeight="SemiBold" />
-          <ItemsControl ItemsSource="{Binding NoradIdBackfills}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:MergeNoradIdBackfillItem">
-                <TextBlock Text="{Binding Label}"
-                           Margin="0,2"
-                           TextWrapping="Wrap" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
+      <StackPanel Spacing="12">
+        <Border Classes="merge-card" IsVisible="{Binding HasPreferredNameUpdates}">
+          <StackPanel Spacing="6">
+            <TextBlock Text="{loc:Localize Key=DbMerge.PreferredNameUpdates}"
+                       FontSize="13"
+                       FontWeight="SemiBold" />
+            <ItemsControl ItemsSource="{Binding PreferredNameUpdates}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:MergePreferredNameUpdateItem">
+                  <TextBlock Text="{Binding Label}"
+                             FontSize="12"
+                             Margin="0,2"
+                             TextWrapping="Wrap" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
 
-        <StackPanel Spacing="6" IsVisible="{Binding HasNoticeUpdates}">
-          <TextBlock Text="{loc:Localize Key=DbMerge.NoticeUpdates}" FontWeight="SemiBold" />
-          <ItemsControl ItemsSource="{Binding NoticeUpdates}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:MergeNoticeUpdateItem">
-                <TextBlock Text="{Binding Label}"
-                           Margin="0,2"
-                           TextWrapping="Wrap" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
+        <Border Classes="merge-card" IsVisible="{Binding HasNoradIdBackfills}">
+          <StackPanel Spacing="6">
+            <TextBlock Text="{loc:Localize Key=DbMerge.NoradIdBackfills}"
+                       FontSize="13"
+                       FontWeight="SemiBold" />
+            <ItemsControl ItemsSource="{Binding NoradIdBackfills}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:MergeNoradIdBackfillItem">
+                  <TextBlock Text="{Binding Label}"
+                             FontSize="12"
+                             Margin="0,2"
+                             TextWrapping="Wrap" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
 
-        <StackPanel Spacing="6" IsVisible="{Binding HasNewSatellites}">
-          <TextBlock Text="{loc:Localize Key=DbMerge.NewSatellites}" FontWeight="SemiBold" />
-          <ItemsControl ItemsSource="{Binding NewSatellites}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:MergeAdditionItem">
-                <CheckBox Content="{Binding Label}"
-                          IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                          Margin="0,2" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
+        <Border Classes="merge-card" IsVisible="{Binding HasNoticeUpdates}">
+          <StackPanel Spacing="6">
+            <TextBlock Text="{loc:Localize Key=DbMerge.NoticeUpdates}"
+                       FontSize="13"
+                       FontWeight="SemiBold" />
+            <ItemsControl ItemsSource="{Binding NoticeUpdates}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:MergeNoticeUpdateItem">
+                  <TextBlock Text="{Binding Label}"
+                             FontSize="12"
+                             Margin="0,2"
+                             TextWrapping="Wrap" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
 
-        <StackPanel Spacing="6" IsVisible="{Binding HasNewModes}">
-          <TextBlock Text="{loc:Localize Key=DbMerge.NewModes}" FontWeight="SemiBold" />
-          <ItemsControl ItemsSource="{Binding NewModes}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:MergeAdditionItem">
-                <CheckBox Content="{Binding Label}"
-                          IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                          Margin="0,2" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
+        <Border Classes="merge-card" IsVisible="{Binding HasNewSatellites}">
+          <StackPanel Spacing="6">
+            <TextBlock Text="{loc:Localize Key=DbMerge.NewSatellites}"
+                       FontSize="13"
+                       FontWeight="SemiBold" />
+            <ItemsControl ItemsSource="{Binding NewSatellites}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:MergeAdditionItem">
+                  <CheckBox Content="{Binding Label}"
+                            IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                            Margin="0,2" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
 
-        <StackPanel Spacing="8" IsVisible="{Binding HasConflicts}">
-          <TextBlock Text="{loc:Localize Key=DbMerge.Conflicts}" FontWeight="SemiBold" />
-          <ItemsControl ItemsSource="{Binding Conflicts}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:MergeConflictItem">
-                <Border Padding="8"
-                        Margin="0,0,0,8"
-                        CornerRadius="4"
-                        BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                        BorderThickness="1">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="{Binding Title}"
-                               FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding YoursSummaryLine}"
-                               FontSize="11"
-                               TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding RemoteSummaryLine}"
-                               FontSize="11"
-                               TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" Spacing="16">
-                      <CheckBox Content="{Binding UseLocalLabel}"
-                                IsChecked="{Binding UseLocal, Mode=TwoWay}" />
-                      <CheckBox Content="{Binding UseRemoteLabel}"
-                                IsChecked="{Binding UseRemote, Mode=TwoWay}" />
+        <Border Classes="merge-card" IsVisible="{Binding HasNewModes}">
+          <StackPanel Spacing="6">
+            <TextBlock Text="{loc:Localize Key=DbMerge.NewModes}"
+                       FontSize="13"
+                       FontWeight="SemiBold" />
+            <ItemsControl ItemsSource="{Binding NewModes}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:MergeAdditionItem">
+                  <CheckBox Content="{Binding Label}"
+                            IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                            Margin="0,2" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="merge-card" IsVisible="{Binding HasConflicts}">
+          <StackPanel Spacing="8">
+            <TextBlock Text="{loc:Localize Key=DbMerge.Conflicts}"
+                       FontSize="13"
+                       FontWeight="SemiBold" />
+            <ItemsControl ItemsSource="{Binding Conflicts}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:MergeConflictItem">
+                  <Border Padding="12,10"
+                          Margin="0,0,0,8"
+                          CornerRadius="6"
+                          Background="{DynamicResource SidebarSubCardBackgroundBrush}"
+                          BorderBrush="{DynamicResource SidebarSubCardBorderBrush}"
+                          BorderThickness="1">
+                    <StackPanel Spacing="5">
+                      <TextBlock Text="{Binding Title}"
+                                 FontSize="13"
+                                 FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding YoursSummaryLine}"
+                                 FontSize="12"
+                                 FontFamily="Consolas,Courier New,monospace"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                                 TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding RemoteSummaryLine}"
+                                 FontSize="12"
+                                 FontFamily="Consolas,Courier New,monospace"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                                 TextWrapping="Wrap" />
+                      <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,2,0,0">
+                        <CheckBox Content="{Binding UseLocalLabel}"
+                                  IsChecked="{Binding UseLocal, Mode=TwoWay}" />
+                        <CheckBox Content="{Binding UseRemoteLabel}"
+                                  IsChecked="{Binding UseRemote, Mode=TwoWay}" />
+                      </StackPanel>
                     </StackPanel>
-                  </StackPanel>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
       </StackPanel>
     </ScrollViewer>
   </DockPanel>

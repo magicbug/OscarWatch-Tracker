@@ -5,46 +5,97 @@
         x:Class="OscarWatch.Views.AddSatelliteFromTleWindow"
         x:DataType="vm:AddSatelliteFromTleViewModel"
         Title="{loc:Localize Key=DbAdd.Title}"
-        Width="520" Height="520"
-        MinWidth="420" MinHeight="400"
+        Width="540" Height="540"
+        MinWidth="440" MinHeight="420"
         WindowStartupLocation="CenterOwner">
-  <DockPanel Margin="12">
-    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
-      <TextBlock Text="{Binding IntroText}"
-                 TextWrapping="Wrap" />
-      <TextBox Watermark="{loc:Localize Key=DbAdd.SearchWatermark}"
-               Text="{Binding SearchText, Mode=TwoWay}" />
-    </StackPanel>
-
-    <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,8,0,0">
-      <TextBlock Text="{loc:Localize Key=DbAdd.CustomNameLabel}"
-                 FontSize="12"
-                 Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-      <TextBox Watermark="{loc:Localize Key=DbAdd.CustomNameWatermark}"
-               Text="{Binding CustomName, Mode=TwoWay}" />
-      <TextBlock Text="{Binding StatusMessage}"
-                 FontSize="11"
-                 TextWrapping="Wrap"
-                 Foreground="#FFC07070"
-                 IsVisible="{Binding HasStatusMessage}" />
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-        <Button Content="{loc:Localize Key=Common.Cancel}" Classes="dialog-footer" Click="OnCancelClick" />
-        <Button Content="{loc:Localize Key=Common.Add}" Classes="dialog-footer accent" Click="OnOkClick" IsDefault="True" />
+  <DockPanel Margin="0">
+    <!-- Top Header & Search -->
+    <Border DockPanel.Dock="Top"
+            Background="{DynamicResource SettingsRailBackgroundBrush}"
+            BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="16,12">
+      <StackPanel Spacing="8">
+        <TextBlock Text="{Binding IntroText}"
+                   FontSize="12"
+                   TextWrapping="Wrap"
+                   Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+        <TextBox Watermark="{loc:Localize Key=DbAdd.SearchWatermark}"
+                 Text="{Binding SearchText, Mode=TwoWay}" />
       </StackPanel>
-    </StackPanel>
+    </Border>
 
-    <ListBox ItemsSource="{Binding FilteredCandidates}"
-             SelectedItem="{Binding SelectedCandidate, Mode=TwoWay}"
-             IsEnabled="{Binding HasCatalogCandidates}"
-             MinHeight="240"
-             DoubleTapped="OnCandidateDoubleTapped">
-      <ListBox.ItemTemplate>
-        <DataTemplate x:DataType="vm:TleSatellitePickItem">
-          <TextBlock Text="{Binding Display}"
+    <!-- Sticky Bottom Footer -->
+    <Border DockPanel.Dock="Bottom"
+            Background="{DynamicResource SettingsRailBackgroundBrush}"
+            BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+            BorderThickness="0,1,0,0"
+            Padding="16,10">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+        <Button Content="{loc:Localize Key=Common.Cancel}"
+                Classes="dialog-footer"
+                Click="OnCancelClick"
+                IsCancel="True" />
+        <Button Content="{loc:Localize Key=Common.Add}"
+                Classes="dialog-footer accent"
+                Click="OnOkClick"
+                IsDefault="True" />
+      </StackPanel>
+    </Border>
+
+    <!-- Content -->
+    <DockPanel Margin="16" LastChildFill="True">
+      <Border DockPanel.Dock="Bottom"
+              Background="{DynamicResource SettingsCardBackgroundBrush}"
+              BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="8"
+              Padding="14,12"
+              Margin="0,12,0,0">
+        <StackPanel Spacing="6">
+          <TextBlock Text="{loc:Localize Key=DbAdd.CustomNameLabel}"
+                     FontSize="12"
                      FontWeight="SemiBold"
-                     Padding="2,4" />
-        </DataTemplate>
-      </ListBox.ItemTemplate>
-    </ListBox>
+                     Foreground="{DynamicResource ThemeForegroundBrush}" />
+          <TextBox Watermark="{loc:Localize Key=DbAdd.CustomNameWatermark}"
+                   Text="{Binding CustomName, Mode=TwoWay}" />
+          <TextBlock Text="{Binding StatusMessage}"
+                     FontSize="12"
+                     FontWeight="SemiBold"
+                     TextWrapping="Wrap"
+                     Foreground="{DynamicResource GpsWarnBrush}"
+                     IsVisible="{Binding HasStatusMessage}" />
+        </StackPanel>
+      </Border>
+
+      <Border Background="{DynamicResource SettingsCardBackgroundBrush}"
+              BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="8"
+              ClipToBounds="True">
+        <ListBox ItemsSource="{Binding FilteredCandidates}"
+                 SelectedItem="{Binding SelectedCandidate, Mode=TwoWay}"
+                 IsEnabled="{Binding HasCatalogCandidates}"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 Padding="6"
+                 DoubleTapped="OnCandidateDoubleTapped">
+          <ListBox.Styles>
+            <Style Selector="ListBoxItem">
+              <Setter Property="Padding" Value="10,7" />
+              <Setter Property="Margin" Value="0,1" />
+              <Setter Property="CornerRadius" Value="6" />
+            </Style>
+          </ListBox.Styles>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:TleSatellitePickItem">
+              <TextBlock Text="{Binding Display}"
+                         FontSize="13"
+                         FontWeight="SemiBold" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Border>
+    </DockPanel>
   </DockPanel>
 </Window>

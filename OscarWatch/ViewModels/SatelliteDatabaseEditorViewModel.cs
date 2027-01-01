@@ -54,9 +54,13 @@ public partial class SatelliteDatabaseEditorViewModel : ViewModelBase
     private string _modeType = "";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DownlinkMHzPreview))]
+    [NotifyPropertyChangedFor(nameof(ModeBandBadgeText))]
     private double _downlinkKHz;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UplinkMHzPreview))]
+    [NotifyPropertyChangedFor(nameof(ModeBandBadgeText))]
     private double _uplinkKHz;
 
     [ObservableProperty]
@@ -81,6 +85,42 @@ public partial class SatelliteDatabaseEditorViewModel : ViewModelBase
     public bool HasSelectedSatellite => SelectedSatellite is not null;
 
     public bool HasSelectedMode => SelectedMode is not null;
+
+    public string SatelliteCountBadgeText => $"{Satellites.Count} satellites";
+
+    public string DownlinkMHzPreview => DownlinkKHz > 0
+        ? $"{DownlinkKHz / 1000.0:F4} MHz"
+        : "—";
+
+    public string UplinkMHzPreview => UplinkKHz > 0
+        ? $"{UplinkKHz / 1000.0:F4} MHz"
+        : "Receive only (Beacon)";
+
+    public string ModeBandBadgeText
+    {
+        get
+        {
+            var up = ClassifyBand(UplinkKHz);
+            var dn = ClassifyBand(DownlinkKHz);
+            if (!string.IsNullOrEmpty(up) && !string.IsNullOrEmpty(dn))
+                return $"{up}/{dn}";
+            if (!string.IsNullOrEmpty(dn))
+                return $"{dn} Beacon";
+            return "Custom";
+        }
+    }
+
+    private static string ClassifyBand(double kHz)
+    {
+        if (kHz <= 0) return "";
+        if (kHz < 50_000) return "HF";
+        if (kHz < 200_000) return "V";
+        if (kHz < 500_000) return "U";
+        if (kHz < 2_000_000) return "L";
+        if (kHz < 4_000_000) return "S";
+        if (kHz < 8_000_000) return "C";
+        return "X";
+    }
 
     public IReadOnlyList<string> OperatingModes { get; } = TransponderCatModes.EditorOptions;
 
@@ -252,7 +292,11 @@ public partial class SatelliteDatabaseEditorViewModel : ViewModelBase
         apply(SelectedMode);
     }
 
-    private void NotifyFilteredSatellites() => OnPropertyChanged(nameof(FilteredSatellites));
+    private void NotifyFilteredSatellites()
+    {
+        OnPropertyChanged(nameof(FilteredSatellites));
+        OnPropertyChanged(nameof(SatelliteCountBadgeText));
+    }
 
     public IEnumerable<SatelliteRadioEntry> FilteredSatellites
     {

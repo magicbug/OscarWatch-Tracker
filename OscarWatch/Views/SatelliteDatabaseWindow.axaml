@@ -6,200 +6,484 @@
         x:Class="OscarWatch.Views.SatelliteDatabaseWindow"
         x:DataType="vm:SatelliteDatabaseEditorViewModel"
         Title="{loc:Localize Key=Window.SatelliteDatabase.Title}"
-        Width="920" Height="640"
-        MinWidth="760" MinHeight="520"
+        Width="1060" Height="680"
+        MinWidth="860" MinHeight="560"
         WindowStartupLocation="CenterOwner">
-  <DockPanel Margin="12">
-    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
-      <TextBlock Text="{loc:Localize Key=DbEditor.Intro}"
-                 TextWrapping="Wrap"
-                 Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-      <TextBlock Text="{Binding DatabasePathText}"
-                 FontSize="11"
-                 TextWrapping="Wrap"
-                 Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-      <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
-        <TextBox Grid.Column="0"
-                 Watermark="{loc:Localize Key=DbEditor.SearchWatermark}"
-                 Text="{Binding SearchText, Mode=TwoWay}" />
-        <Button Grid.Column="1"
-                Content="{loc:Localize Key=DbEditor.ImportJson}"
-                Command="{Binding ImportJsonCommand}" />
-        <Button Grid.Column="2"
-                Content="{loc:Localize Key=DbEditor.ExportJson}"
-                Command="{Binding ExportJsonCommand}" />
-        <Button Grid.Column="3"
-                Content="{loc:Localize Key=DbEditor.CheckUpdates}"
-                Command="{Binding CheckForUpdatesCommand}" />
-        <Button Grid.Column="4"
-                Content="{loc:Localize Key=DbEditor.AddSatellite}"
-                Command="{Binding AddSatelliteCommand}" />
-        <Button Grid.Column="5"
-                Content="{loc:Localize Key=DbEditor.RestoreDefaults}"
-                Command="{Binding ResetToBundledCommand}" />
-      </Grid>
-    </StackPanel>
+  <Window.Styles>
+    <Style Selector="Border.db-card">
+      <Setter Property="Background" Value="{DynamicResource SettingsCardBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="TextBlock.db-field-label">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+    </Style>
+    <Style Selector="TextBlock.db-note">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+    </Style>
+    <Style Selector="Button.db-danger">
+      <Setter Property="Background" Value="{DynamicResource RotatorStopBackgroundBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource RotatorStopForegroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource RotatorStopBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.db-danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource RotatorStopBorderBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource RotatorStopBorderBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource PassRecordingBadgeForegroundBrush}" />
+    </Style>
+    <Style Selector="ListBox.db-list">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="6" />
+    </Style>
+    <Style Selector="ListBox.db-list ListBoxItem">
+      <Setter Property="Padding" Value="10,7" />
+      <Setter Property="Margin" Value="0,1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+  </Window.Styles>
 
-    <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,8,0,0">
-      <TextBlock Text="{Binding StatusMessage}"
-                 FontSize="11"
-                 TextWrapping="Wrap"
-                 Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-        <Button Content="{loc:Localize Key=Common.Cancel}" Classes="dialog-footer" Click="OnCancelClick" />
-        <Button Content="{loc:Localize Key=Common.Save}" Classes="dialog-footer accent" Click="OnSaveClick" />
-      </StackPanel>
-    </StackPanel>
-
-    <Grid ColumnDefinitions="220,*" ColumnSpacing="12">
-      <DockPanel Grid.Column="0">
-        <Button DockPanel.Dock="Bottom"
-                Content="{loc:Localize Key=DbEditor.RemoveSatellite}"
-                Command="{Binding RemoveSatelliteCommand}"
-                HorizontalAlignment="Stretch"
-                Margin="0,8,0,0" />
-        <ListBox ItemsSource="{Binding FilteredSatellites}"
-                 SelectedItem="{Binding SelectedSatellite, Mode=TwoWay}"
-                 MinHeight="200">
-          <ListBox.Styles>
-            <Style Selector="ListBoxItem">
-              <Setter Property="Padding" Value="8,6,14,6" />
-            </Style>
-          </ListBox.Styles>
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="models:SatelliteRadioEntry">
-              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </DockPanel>
-
-      <ScrollViewer Grid.Column="1"
-                    VerticalScrollBarVisibility="Auto"
-                    HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Spacing="12"
-                    Margin="0,0,14,0"
-                    IsEnabled="{Binding HasSelectedSatellite}">
-          <TextBlock Text="{loc:Localize Key=DbEditor.Satellite}" FontWeight="SemiBold" />
-          <TextBox Watermark="{loc:Localize Key=DbEditor.NameWatermark}"
-                   Text="{Binding SatelliteName, Mode=TwoWay}" />
-          <TextBlock Text="{loc:Localize Key=DbEditor.NoradIdLabel}" FontWeight="SemiBold" />
-          <TextBox Watermark="{loc:Localize Key=DbEditor.NoradIdWatermark}"
-                   Text="{Binding SatelliteNoradId, Mode=TwoWay}"
-                   MaxLength="5" />
-          <TextBlock Text="{loc:Localize Key=DbEditor.AlternativeNamesLabel}" FontWeight="SemiBold" />
-          <TextBox Watermark="{loc:Localize Key=DbEditor.AlternativeNamesWatermark}"
-                   Text="{Binding SatelliteAlternativeNames, Mode=TwoWay}"
-                   TextWrapping="Wrap"
-                   AcceptsReturn="False" />
-          <TextBlock Text="{loc:Localize Key=DbEditor.AlternativeNamesHint}"
-                     FontSize="11"
-                     TextWrapping="Wrap"
-                     Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-
-          <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
-            <TextBlock Grid.Column="0" Text="{loc:Localize Key=DbEditor.ModesHeader}" FontWeight="SemiBold" VerticalAlignment="Center" />
-            <Button Grid.Column="1" Content="{loc:Localize Key=DbEditor.AddMode}" Command="{Binding AddModeCommand}" />
-            <Button Grid.Column="2" Content="{loc:Localize Key=DbEditor.Duplicate}" Command="{Binding DuplicateModeCommand}" />
-            <Button Grid.Column="3" Content="{loc:Localize Key=DbEditor.Remove}" Command="{Binding RemoveModeCommand}" />
-          </Grid>
-
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <ListBox Grid.Column="0"
-                     ItemsSource="{Binding EditingModes}"
-                     SelectedItem="{Binding SelectedMode, Mode=TwoWay}"
-                     MinHeight="120"
-                     MaxHeight="180">
-              <ListBox.Styles>
-                <Style Selector="ListBoxItem">
-                  <Setter Property="Padding" Value="8,6,14,6" />
-                </Style>
-              </ListBox.Styles>
-              <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="models:SatelliteTransponderMode">
-                  <StackPanel Spacing="2">
-                    <TextBlock Text="{Binding DisplayLabel}" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding SummaryLine}"
-                               FontSize="11"
-                               TextWrapping="Wrap"
-                               Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-                  </StackPanel>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-            <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Top">
-              <Button Content="{loc:Localize Key=DbEditor.MoveModeUp}"
-                      Command="{Binding MoveModeUpCommand}"
-                      HorizontalAlignment="Stretch" />
-              <Button Content="{loc:Localize Key=DbEditor.MoveModeDown}"
-                      Command="{Binding MoveModeDownCommand}"
-                      HorizontalAlignment="Stretch" />
-            </StackPanel>
-          </Grid>
-
-          <Border BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+  <DockPanel Margin="0">
+    <!-- Top Compact Header & Utility Bar -->
+    <Border DockPanel.Dock="Top"
+            Background="{DynamicResource SettingsRailBackgroundBrush}"
+            BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="16,10">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <TextBlock Text="{loc:Localize Key=Window.SatelliteDatabase.Title}"
+                     FontSize="15"
+                     FontWeight="SemiBold"
+                     VerticalAlignment="Center" />
+          <Border Background="{DynamicResource SettingsCardBackgroundBrush}"
+                  BorderBrush="{DynamicResource SettingsCardBorderBrush}"
                   BorderThickness="1"
-                  Padding="12"
-                  CornerRadius="4"
-                  IsVisible="{Binding HasSelectedMode}">
-            <StackPanel Spacing="8">
-              <TextBlock Text="{loc:Localize Key=DbEditor.ModeDetails}" FontWeight="SemiBold" />
-              <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
-                    ColumnSpacing="12" RowSpacing="8">
-                <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Localize Key=DbEditor.TypeLabel}" VerticalAlignment="Center" />
-                <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding ModeType, Mode=TwoWay}" />
-
-                <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:Localize Key=DbEditor.DownlinkKhz}" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="1" Grid.Column="1"
-                               Value="{Binding DownlinkKHz, Mode=TwoWay}"
-                               Minimum="0" Maximum="{x:Static vm:SatelliteDatabaseEditorViewModel.MaxFrequencyKHz}"
-                               Increment="1" FormatString="F3" />
-
-                <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Localize Key=DbEditor.UplinkKhz}" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="2" Grid.Column="1"
-                               Value="{Binding UplinkKHz, Mode=TwoWay}"
-                               Minimum="0" Maximum="{x:Static vm:SatelliteDatabaseEditorViewModel.MaxFrequencyKHz}"
-                               Increment="1" FormatString="F3" />
-
-                <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:Localize Key=DbEditor.DownlinkMode}" VerticalAlignment="Center" />
-                <ComboBox Grid.Row="3" Grid.Column="1"
-                          ItemsSource="{Binding OperatingModes}"
-                          SelectedItem="{Binding DownlinkMode, Mode=TwoWay}" />
-
-                <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:Localize Key=DbEditor.UplinkMode}" VerticalAlignment="Center" />
-                <ComboBox Grid.Row="4" Grid.Column="1"
-                          ItemsSource="{Binding OperatingModes}"
-                          SelectedItem="{Binding UplinkMode, Mode=TwoWay}" />
-
-                <TextBlock Grid.Row="5" Grid.Column="0" Text="{loc:Localize Key=DbEditor.Doppler}" VerticalAlignment="Center" />
-                <ComboBox Grid.Row="5" Grid.Column="1"
-                          ItemsSource="{Binding DopplerOptions}"
-                          SelectedItem="{Binding Doppler, Mode=TwoWay}" />
-
-                <TextBlock Grid.Row="6" Grid.Column="0" Text="{loc:Localize Key=DbEditor.CtcssAccess}" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="6" Grid.Column="1"
-                               Value="{Binding CtcssHz, Mode=TwoWay}"
-                               Minimum="0" Maximum="300"
-                               Increment="0.1" FormatString="F1"
-                               AllowSpin="True" ShowButtonSpinner="True" />
-
-                <TextBlock Grid.Row="7" Grid.Column="0" Text="{loc:Localize Key=DbEditor.CtcssArm}" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="7" Grid.Column="1"
-                               Value="{Binding CtcssArmHz, Mode=TwoWay}"
-                               Minimum="0" Maximum="300"
-                               Increment="0.1" FormatString="F1"
-                               AllowSpin="True" ShowButtonSpinner="True" />
-
-                <TextBlock Grid.Row="8" Grid.Column="1"
-                           Text="{loc:Localize Key=DbEditor.ModeHint}"
-                           TextWrapping="Wrap"
-                           FontSize="11"
-                           Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-              </Grid>
-            </StackPanel>
+                  CornerRadius="99"
+                  Padding="8,2"
+                  VerticalAlignment="Center">
+            <TextBlock Text="{Binding SatelliteCountBadgeText}"
+                       FontSize="11"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
           </Border>
         </StackPanel>
-      </ScrollViewer>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <Button Content="{loc:Localize Key=DbEditor.CheckUpdates}"
+                  Command="{Binding CheckForUpdatesCommand}"
+                  Padding="10,5"
+                  FontSize="12" />
+          <Button Content="{loc:Localize Key=DbEditor.ImportJson}"
+                  Command="{Binding ImportJsonCommand}"
+                  Padding="10,5"
+                  FontSize="12" />
+          <Button Content="{loc:Localize Key=DbEditor.ExportJson}"
+                  Command="{Binding ExportJsonCommand}"
+                  Padding="10,5"
+                  FontSize="12" />
+          <Button Content="{loc:Localize Key=DbEditor.RestoreDefaults}"
+                  Command="{Binding ResetToBundledCommand}"
+                  Padding="10,5"
+                  FontSize="12" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Sticky Bottom Footer -->
+    <Border DockPanel.Dock="Bottom"
+            Background="{DynamicResource SettingsRailBackgroundBrush}"
+            BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+            BorderThickness="0,1,0,0"
+            Padding="16,10">
+      <DockPanel LastChildFill="True">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+          <Button Content="{loc:Localize Key=Common.Cancel}"
+                  Classes="dialog-footer"
+                  Click="OnCancelClick"
+                  IsCancel="True" />
+          <Button Content="{loc:Localize Key=Common.Save}"
+                  Classes="dialog-footer accent"
+                  Click="OnSaveClick"
+                  IsDefault="True" />
+        </StackPanel>
+        <StackPanel VerticalAlignment="Center" Margin="0,0,16,0" Spacing="1">
+          <TextBlock Text="{Binding StatusMessage}"
+                     FontSize="12"
+                     FontWeight="SemiBold"
+                     TextTrimming="CharacterEllipsis"
+                     Foreground="{DynamicResource ThemeForegroundBrush}" />
+          <TextBlock Text="{Binding DatabasePathText}"
+                     FontSize="11"
+                     TextTrimming="CharacterEllipsis"
+                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                     ToolTip.Tip="{Binding DatabasePathText}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- Main 2-Pane Split -->
+    <Grid ColumnDefinitions="248,*">
+
+      <!-- LEFT RAIL: Searchable Satellite List -->
+      <Border Grid.Column="0"
+              Background="{DynamicResource SettingsRailBackgroundBrush}"
+              BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+              BorderThickness="0,0,1,0">
+        <DockPanel LastChildFill="True">
+          <Border DockPanel.Dock="Top"
+                  BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                  BorderThickness="0,0,0,1"
+                  Padding="10">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+              <TextBox Grid.Column="0"
+                       Watermark="{loc:Localize Key=DbEditor.SearchWatermark}"
+                       Text="{Binding SearchText, Mode=TwoWay}"
+                       FontSize="12" />
+              <Button Grid.Column="1"
+                      Content="{loc:Localize Key=Common.Add}"
+                      Classes="accent"
+                      Padding="10,5"
+                      FontSize="12"
+                      Command="{Binding AddSatelliteCommand}"
+                      ToolTip.Tip="{loc:Localize Key=DbEditor.AddSatellite}" />
+            </Grid>
+          </Border>
+
+          <Border DockPanel.Dock="Bottom"
+                  BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                  BorderThickness="0,1,0,0"
+                  Padding="10">
+            <Button Content="{loc:Localize Key=DbEditor.RemoveSatellite}"
+                    Classes="db-danger"
+                    Command="{Binding RemoveSatelliteCommand}"
+                    HorizontalAlignment="Stretch"
+                    FontSize="12"
+                    Padding="8,6" />
+          </Border>
+
+          <ListBox Classes="db-list"
+                   ItemsSource="{Binding FilteredSatellites}"
+                   SelectedItem="{Binding SelectedSatellite, Mode=TwoWay}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="models:SatelliteRadioEntry">
+                <StackPanel Spacing="2">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                    <TextBlock Grid.Column="0"
+                               Text="{Binding Name}"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+                    <Border Grid.Column="1"
+                            Background="{DynamicResource SidebarSubCardBackgroundBrush}"
+                            BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            Padding="5,1"
+                            VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Modes.Count}"
+                                 FontSize="11"
+                                 FontWeight="SemiBold"
+                                 FontFamily="Consolas,Courier New,monospace"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                    </Border>
+                  </Grid>
+                  <TextBlock Text="{Binding NoradId, StringFormat='NORAD {0}', TargetNullValue='NORAD —'}"
+                             FontSize="11"
+                             FontFamily="Consolas,Courier New,monospace"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+
+      <!-- RIGHT WORKSPACE: Compact Identity Card + Side-by-Side Modes & Editor -->
+      <Grid Grid.Column="1"
+            RowDefinitions="Auto,*"
+            RowSpacing="12"
+            Margin="16"
+            IsEnabled="{Binding HasSelectedSatellite}">
+
+        <!-- ZONE A: Compact Satellite Identity Card -->
+        <Border Grid.Row="0" Classes="db-card" Padding="14,12">
+          <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="2*,110,2*" ColumnSpacing="12">
+              <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock Classes="db-field-label" Text="{loc:Localize Key=DbEditor.Satellite}" />
+                <TextBox Watermark="{loc:Localize Key=DbEditor.NameWatermark}"
+                         Text="{Binding SatelliteName, Mode=TwoWay}"
+                         FontWeight="SemiBold" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Spacing="4">
+                <TextBlock Classes="db-field-label" Text="{loc:Localize Key=DbEditor.NoradIdLabel}" />
+                <TextBox Watermark="{loc:Localize Key=DbEditor.NoradIdWatermark}"
+                         Text="{Binding SatelliteNoradId, Mode=TwoWay}"
+                         FontFamily="Consolas,Courier New,monospace"
+                         MaxLength="5" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Spacing="4">
+                <TextBlock Classes="db-field-label" Text="{loc:Localize Key=DbEditor.AlternativeNamesLabel}" />
+                <TextBox Watermark="{loc:Localize Key=DbEditor.AlternativeNamesWatermark}"
+                         Text="{Binding SatelliteAlternativeNames, Mode=TwoWay}"
+                         AcceptsReturn="False" />
+              </StackPanel>
+            </Grid>
+            <TextBlock Classes="db-note"
+                       FontSize="11"
+                       Text="{loc:Localize Key=DbEditor.AlternativeNamesHint}" />
+          </StackPanel>
+        </Border>
+
+        <!-- ZONE B: Side-by-Side Transponder Modes + Always-Visible Mode Details -->
+        <Grid Grid.Row="1" ColumnDefinitions="270,*" ColumnSpacing="12" MinHeight="0">
+
+          <!-- Left Sub-Pane: Transponder Modes List -->
+          <Border Grid.Column="0" Classes="db-card" ClipToBounds="True">
+            <DockPanel LastChildFill="True">
+              <Border DockPanel.Dock="Top"
+                      Background="{DynamicResource SettingsRailBackgroundBrush}"
+                      BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                      BorderThickness="0,0,0,1"
+                      Padding="10,8">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                  <TextBlock Grid.Column="0"
+                             Text="{loc:Localize Key=DbEditor.ModesHeader}"
+                             FontSize="13"
+                             FontWeight="SemiBold"
+                             VerticalAlignment="Center"
+                             TextTrimming="CharacterEllipsis" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                    <Button Content="+"
+                            Classes="accent"
+                            Command="{Binding AddModeCommand}"
+                            Padding="7,2"
+                            MinWidth="26"
+                            FontSize="12"
+                            FontWeight="Bold"
+                            ToolTip.Tip="{loc:Localize Key=DbEditor.AddMode}" />
+                    <Button Content="⧉"
+                            Command="{Binding DuplicateModeCommand}"
+                            Padding="6,2"
+                            MinWidth="26"
+                            FontSize="12"
+                            ToolTip.Tip="{loc:Localize Key=DbEditor.Duplicate}" />
+                    <Button Content="↑"
+                            Command="{Binding MoveModeUpCommand}"
+                            Padding="6,2"
+                            MinWidth="24"
+                            FontSize="12"
+                            ToolTip.Tip="{loc:Localize Key=DbEditor.MoveModeUp}" />
+                    <Button Content="↓"
+                            Command="{Binding MoveModeDownCommand}"
+                            Padding="6,2"
+                            MinWidth="24"
+                            FontSize="12"
+                            ToolTip.Tip="{loc:Localize Key=DbEditor.MoveModeDown}" />
+                    <Button Content="✕"
+                            Classes="db-danger"
+                            Command="{Binding RemoveModeCommand}"
+                            Padding="6,2"
+                            MinWidth="24"
+                            FontSize="11"
+                            ToolTip.Tip="{loc:Localize Key=DbEditor.Remove}" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+
+              <ListBox Classes="db-list"
+                       ItemsSource="{Binding EditingModes}"
+                       SelectedItem="{Binding SelectedMode, Mode=TwoWay}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="models:SatelliteTransponderMode">
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{Binding DisplayLabel}"
+                                 FontSize="13"
+                                 FontWeight="SemiBold"
+                                 TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding SummaryLine}"
+                                 FontSize="11"
+                                 FontFamily="Consolas,Courier New,monospace"
+                                 TextWrapping="Wrap"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </Border>
+
+          <!-- Right Sub-Pane: Always-Visible Mode Details Editor -->
+          <Border Grid.Column="1" Classes="db-card" ClipToBounds="True">
+            <DockPanel LastChildFill="True">
+              <Border DockPanel.Dock="Top"
+                      Background="{DynamicResource SettingsRailBackgroundBrush}"
+                      BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                      BorderThickness="0,0,0,1"
+                      Padding="14,8">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Grid.Column="0"
+                             Text="{loc:Localize Key=DbEditor.ModeDetails}"
+                             FontSize="13"
+                             FontWeight="SemiBold"
+                             VerticalAlignment="Center" />
+                  <Border Grid.Column="1"
+                          IsVisible="{Binding HasSelectedMode}"
+                          Background="{DynamicResource SettingsNavSelectedBackgroundBrush}"
+                          BorderBrush="{DynamicResource SettingsNavSelectedBorderBrush}"
+                          BorderThickness="1"
+                          CornerRadius="4"
+                          Padding="7,1"
+                          VerticalAlignment="Center">
+                    <TextBlock Text="{Binding ModeBandBadgeText}"
+                               FontSize="11"
+                               FontWeight="SemiBold"
+                               FontFamily="Consolas,Courier New,monospace"
+                               Foreground="{DynamicResource SidebarAccentBrush}" />
+                  </Border>
+                </Grid>
+              </Border>
+
+              <ScrollViewer VerticalScrollBarVisibility="Auto"
+                            HorizontalScrollBarVisibility="Disabled"
+                            Padding="14,12">
+                <Panel>
+                  <TextBlock Text="Select or add a transponder mode on the left to edit its frequencies and tones."
+                             Classes="db-note"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center"
+                             IsVisible="{Binding !HasSelectedMode}" />
+
+                  <StackPanel Spacing="12" IsVisible="{Binding HasSelectedMode}">
+                    <!-- Mode Type & Doppler -->
+                    <Grid ColumnDefinitions="2*,*" ColumnSpacing="10">
+                      <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Classes="db-field-label" Text="{loc:Localize Key=DbEditor.TypeLabel}" />
+                        <TextBox Text="{Binding ModeType, Mode=TwoWay}" FontWeight="SemiBold" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Classes="db-field-label" Text="{loc:Localize Key=DbEditor.Doppler}" />
+                        <ComboBox ItemsSource="{Binding DopplerOptions}"
+                                  SelectedItem="{Binding Doppler, Mode=TwoWay}"
+                                  HorizontalAlignment="Stretch" />
+                      </StackPanel>
+                    </Grid>
+
+                    <!-- RX Downlink Sub-Card -->
+                    <Border Background="{DynamicResource SidebarSubCardBackgroundBrush}"
+                            BorderBrush="{DynamicResource SidebarSubCardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="12,10">
+                      <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                          <TextBlock Grid.Column="0"
+                                     Text="RX · Downlink"
+                                     FontSize="12"
+                                     FontWeight="Bold"
+                                     Foreground="{DynamicResource SidebarRxLabelBrush}" />
+                          <TextBlock Grid.Column="1"
+                                     Text="{Binding DownlinkMHzPreview}"
+                                     FontSize="12"
+                                     FontWeight="SemiBold"
+                                     FontFamily="Consolas,Courier New,monospace"
+                                     Foreground="{DynamicResource ThemeForegroundBrush}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="2*,*" ColumnSpacing="10">
+                          <StackPanel Grid.Column="0" Spacing="4">
+                            <TextBlock Classes="db-field-label" Text="{loc:Localize Key=DbEditor.DownlinkKhz}" />
+                            <NumericUpDown Value="{Binding DownlinkKHz, Mode=TwoWay}"
+                                           Minimum="0" Maximum="{x:Static vm:SatelliteDatabaseEditorViewModel.MaxFrequencyKHz}"
+                                           Increment="1" FormatString="F3"
+                                           FontFamily="Consolas,Courier New,monospace" />
+                          </StackPanel>
+                          <StackPanel Grid.Column="1" Spacing="4">
+                            <TextBlock Classes="db-field-label" Text="{loc:Localize Key=DbEditor.DownlinkMode}" />
+                            <ComboBox ItemsSource="{Binding OperatingModes}"
+                                      SelectedItem="{Binding DownlinkMode, Mode=TwoWay}"
+                                      HorizontalAlignment="Stretch" />
+                          </StackPanel>
+                        </Grid>
+                      </StackPanel>
+                    </Border>
+
+                    <!-- TX Uplink Sub-Card -->
+                    <Border Background="{DynamicResource SidebarSubCardBackgroundBrush}"
+                            BorderBrush="{DynamicResource SidebarSubCardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="12,10">
+                      <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                          <TextBlock Grid.Column="0"
+                                     Text="TX · Uplink"
+                                     FontSize="12"
+                                     FontWeight="Bold"
+                                     Foreground="{DynamicResource SidebarTxLabelBrush}" />
+                          <TextBlock Grid.Column="1"
+                                     Text="{Binding UplinkMHzPreview}"
+                                     FontSize="12"
+                                     FontWeight="SemiBold"
+                                     FontFamily="Consolas,Courier New,monospace"
+                                     Foreground="{DynamicResource ThemeForegroundBrush}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="2*,*" ColumnSpacing="10">
+                          <StackPanel Grid.Column="0" Spacing="4">
+                            <TextBlock Classes="db-field-label" Text="{loc:Localize Key=DbEditor.UplinkKhz}" />
+                            <NumericUpDown Value="{Binding UplinkKHz, Mode=TwoWay}"
+                                           Minimum="0" Maximum="{x:Static vm:SatelliteDatabaseEditorViewModel.MaxFrequencyKHz}"
+                                           Increment="1" FormatString="F3"
+                                           FontFamily="Consolas,Courier New,monospace" />
+                          </StackPanel>
+                          <StackPanel Grid.Column="1" Spacing="4">
+                            <TextBlock Classes="db-field-label" Text="{loc:Localize Key=DbEditor.UplinkMode}" />
+                            <ComboBox ItemsSource="{Binding OperatingModes}"
+                                      SelectedItem="{Binding UplinkMode, Mode=TwoWay}"
+                                      HorizontalAlignment="Stretch" />
+                          </StackPanel>
+                        </Grid>
+                      </StackPanel>
+                    </Border>
+
+                    <!-- CTCSS Access & Arm Tones -->
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                      <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Classes="db-field-label" Text="{loc:Localize Key=DbEditor.CtcssAccess}" />
+                        <NumericUpDown Value="{Binding CtcssHz, Mode=TwoWay}"
+                                       Minimum="0" Maximum="300"
+                                       Increment="0.1" FormatString="F1"
+                                       AllowSpin="True" ShowButtonSpinner="True"
+                                       FontFamily="Consolas,Courier New,monospace" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Classes="db-field-label" Text="{loc:Localize Key=DbEditor.CtcssArm}" />
+                        <NumericUpDown Value="{Binding CtcssArmHz, Mode=TwoWay}"
+                                       Minimum="0" Maximum="300"
+                                       Increment="0.1" FormatString="F1"
+                                       AllowSpin="True" ShowButtonSpinner="True"
+                                       FontFamily="Consolas,Courier New,monospace" />
+                      </StackPanel>
+                    </Grid>
+
+                    <TextBlock Classes="db-note"
+                               FontSize="11"
+                               Text="{loc:Localize Key=DbEditor.ModeHint}" />
+                  </StackPanel>
+                </Panel>
+              </ScrollViewer>
+            </DockPanel>
+          </Border>
+        </Grid>
+      </Grid>
     </Grid>
   </DockPanel>
 </Window>
