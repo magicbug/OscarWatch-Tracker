@@ -7,407 +7,758 @@
         x:Class="OscarWatch.Views.SetupWizardWindow"
         x:DataType="vm:SetupWizardViewModel"
         Title="{loc:Localize Key=Window.SetupWizard.Title}"
-        Width="620"
-        Height="640"
-        MinWidth="520"
+        Width="860"
+        Height="620"
+        MinWidth="740"
         MinHeight="520"
         WindowStartupLocation="CenterOwner"
         KeyDown="OnWindowKeyDown">
   <Window.Styles>
-    <Style Selector="Button.step-pill">
-      <Setter Property="Padding" Value="10,6" />
-      <Setter Property="FontSize" Value="12" />
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Style Selector="Border.wizard-card">
+      <Setter Property="Background" Value="{DynamicResource SettingsCardBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="16,14" />
     </Style>
-    <Style Selector="Button.step-pill.active">
+    <Style Selector="Border.wizard-subcard">
+      <Setter Property="Background" Value="{DynamicResource SidebarSubCardBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="18,16" />
+    </Style>
+    <Style Selector="Border.wizard-hero-card">
+      <Setter Property="Background" Value="{DynamicResource SettingsNavSelectedBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsNavSelectedBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="16,14" />
+    </Style>
+    <Style Selector="TextBlock.wizard-card-title">
+      <Setter Property="FontSize" Value="14" />
       <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeForegroundBrush}" />
+    </Style>
+    <Style Selector="TextBlock.wizard-field-label">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeForegroundBrush}" />
+    </Style>
+    <Style Selector="TextBlock.wizard-note">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+    </Style>
+    <Style Selector="Button.wizard-step-btn">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="10,8" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.wizard-step-btn /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.wizard-step-btn.active">
+      <Setter Property="Background" Value="{DynamicResource SettingsNavSelectedBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsNavSelectedBorderBrush}" />
+    </Style>
+    <Style Selector="Button.wizard-step-btn.active /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SettingsNavSelectedBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsNavSelectedBorderBrush}" />
+    </Style>
+    <Style Selector="Button.wizard-step-btn.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SettingsNavSelectedBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsNavSelectedBorderBrush}" />
+    </Style>
+    <Style Selector="Border.step-circle">
+      <Setter Property="Width" Value="24" />
+      <Setter Property="Height" Value="24" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Background" Value="{DynamicResource SidebarSubCardBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.step-circle.active">
+      <Setter Property="Background" Value="{DynamicResource SidebarAccentBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SidebarAccentBrush}" />
+    </Style>
+    <Style Selector="Border.step-circle.done">
+      <Setter Property="Background" Value="{DynamicResource LiveModeBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource LiveModeBorderBrush}" />
+    </Style>
+    <Style Selector="TextBlock.step-num">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+    </Style>
+    <Style Selector="Border.step-circle.active TextBlock.step-num">
+      <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+    <Style Selector="Border.step-circle.done TextBlock.step-num">
+      <Setter Property="Foreground" Value="{DynamicResource LiveModeForegroundBrush}" />
+    </Style>
+    <Style Selector="TextBlock.summary-val">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.summary-val.configured">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource LiveModeForegroundBrush}" />
     </Style>
   </Window.Styles>
 
-  <DockPanel Margin="18">
-    <!-- Top Header & Step Progress -->
-    <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,14">
-      <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Grid.Column="0"
-                   Text="{Binding StepTitle}"
-                   FontSize="18"
-                   FontWeight="SemiBold"
-                   Foreground="{DynamicResource ThemeForegroundBrush}" />
-        <TextBlock Grid.Column="1"
-                   Text="{Binding StepIndicatorText}"
+  <DockPanel Margin="0">
+    <!-- Sticky Bottom Footer -->
+    <Border DockPanel.Dock="Bottom"
+            Background="{DynamicResource SettingsRailBackgroundBrush}"
+            BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+            BorderThickness="0,1,0,0"
+            Padding="18,12">
+      <StackPanel Spacing="8">
+        <TextBlock Text="{Binding ErrorText}"
                    FontSize="12"
-                   VerticalAlignment="Center"
-                   Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-      </Grid>
-
-      <TextBlock Text="{Binding StepSubtitle}"
-                 FontSize="12"
-                 TextWrapping="Wrap"
-                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-
-      <ProgressBar Value="{Binding ProgressValue}"
-                   Minimum="0"
-                   Maximum="100"
-                   Height="4"
-                   AutomationProperties.Name="{Binding StepIndicatorText}" />
-
-      <UniformGrid Columns="4" Margin="0,2,0,0">
-        <Button Classes="step-pill"
-                Classes.active="{Binding IsStepStation}"
-                Content="{loc:Localize Key=SetupWizard.Step.Station}"
-                Command="{Binding GoToStepCommand}"
-                CommandParameter="0"
-                Margin="0,0,4,0" />
-        <Button Classes="step-pill"
-                Classes.active="{Binding IsStepRadio}"
-                Content="{loc:Localize Key=SetupWizard.Step.Radio}"
-                Command="{Binding GoToStepCommand}"
-                CommandParameter="1"
-                Margin="2,0,2,0" />
-        <Button Classes="step-pill"
-                Classes.active="{Binding IsStepRotator}"
-                Content="{loc:Localize Key=SetupWizard.Step.Rotator}"
-                Command="{Binding GoToStepCommand}"
-                CommandParameter="2"
-                Margin="2,0,2,0" />
-        <Button Classes="step-pill"
-                Classes.active="{Binding IsStepOscarWatch}"
-                Content="{loc:Localize Key=SetupWizard.Step.OscarWatch}"
-                Command="{Binding GoToStepCommand}"
-                CommandParameter="3"
-                Margin="4,0,0,0" />
-      </UniformGrid>
-
-      <Separator />
-    </StackPanel>
-
-    <!-- Bottom Footer -->
-    <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,14,0,0">
-      <TextBlock Text="{Binding ErrorText}"
-                 FontSize="12"
-                 TextWrapping="Wrap"
-                 Foreground="{DynamicResource StaleTleForegroundBrush}"
-                 IsVisible="{Binding HasError}" />
-      <Separator />
-      <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4,0,0">
-        <Button Grid.Column="0"
-                Content="{loc:Localize Key=SetupWizard.Skip}"
-                Classes="dialog-footer"
-                Click="OnSkipClick"
-                IsEnabled="{Binding !IsBusy}" />
-
-        <StackPanel Grid.Column="2"
-                    Orientation="Horizontal"
-                    Spacing="8">
-          <Button Content="{loc:Localize Key=SetupWizard.Back}"
+                   FontWeight="SemiBold"
+                   TextWrapping="Wrap"
+                   Foreground="{DynamicResource GpsWarnBrush}"
+                   IsVisible="{Binding HasError}" />
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Button Grid.Column="0"
+                  Content="{loc:Localize Key=SetupWizard.Skip}"
                   Classes="dialog-footer"
-                  Command="{Binding BackCommand}"
-                  IsVisible="{Binding CanGoBack}"
+                  Click="OnSkipClick"
                   IsEnabled="{Binding !IsBusy}" />
-          <Button Content="{loc:Localize Key=SetupWizard.Next}"
-                  Classes="dialog-footer accent"
-                  Command="{Binding NextCommand}"
-                  IsVisible="{Binding !IsLastStep}"
-                  IsDefault="{Binding !IsLastStep}"
-                  IsEnabled="{Binding !IsBusy}" />
-          <Button Content="{loc:Localize Key=SetupWizard.Finish}"
-                  Classes="dialog-footer accent"
-                  Click="OnFinishClick"
-                  IsVisible="{Binding IsLastStep}"
-                  IsDefault="{Binding IsLastStep}"
-                  IsEnabled="{Binding !IsBusy}" />
-        </StackPanel>
-      </Grid>
-    </StackPanel>
 
-    <!-- Step Content -->
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
-      <Panel>
-        <!-- Step 1: Station & QTH -->
-        <StackPanel Spacing="10" IsVisible="{Binding IsStepStation}">
-          <TextBlock Text="{loc:Localize Key=Settings.Station.DisplayName}" FontSize="12" />
-          <TextBox Text="{Binding Settings.DisplayName, Mode=TwoWay}" />
+          <StackPanel Grid.Column="2"
+                      Orientation="Horizontal"
+                      Spacing="8">
+            <Button Content="{loc:Localize Key=SetupWizard.Back}"
+                    Classes="dialog-footer"
+                    Command="{Binding BackCommand}"
+                    IsVisible="{Binding CanGoBack}"
+                    IsEnabled="{Binding !IsBusy}" />
+            <Button Content="{loc:Localize Key=SetupWizard.Next}"
+                    Classes="dialog-footer accent"
+                    Command="{Binding NextCommand}"
+                    IsVisible="{Binding !IsLastStep}"
+                    IsDefault="{Binding !IsLastStep}"
+                    IsEnabled="{Binding !IsBusy}" />
+            <Button Content="{loc:Localize Key=SetupWizard.Finish}"
+                    Classes="dialog-footer accent"
+                    Click="OnFinishClick"
+                    IsVisible="{Binding IsLastStep}"
+                    IsDefault="{Binding IsLastStep}"
+                    IsEnabled="{Binding !IsBusy}" />
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+    </Border>
 
-          <TextBlock Text="{loc:Localize Key=Settings.Station.Callsign}" FontSize="12" />
-          <TextBox x:Name="CallsignBox"
-                   Text="{Binding Settings.Callsign, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                   MaxLength="20" />
-          <TextBlock Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
-                     FontSize="12"
-                     TextWrapping="Wrap"
-                     Text="{loc:Localize Key=Settings.Station.CallsignNote}" />
+    <!-- Main 2-Pane Layout -->
+    <Grid ColumnDefinitions="260,*">
 
-          <TextBlock Text="{loc:Localize Key=Settings.Station.GridSquare}" FontSize="12" />
-          <TextBox Text="{Binding Settings.GridSquare, Mode=TwoWay}" MaxLength="40" />
-          <TextBlock Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
-                     FontSize="12"
-                     TextWrapping="Wrap"
-                     Text="{loc:Localize Key=Settings.Station.GridSquareNote}" />
+      <!-- LEFT RAIL: Brand + Vertical Stepper + Live Station Summary -->
+      <Border Grid.Column="0"
+              Background="{DynamicResource SettingsRailBackgroundBrush}"
+              BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+              BorderThickness="0,0,1,0"
+              Padding="14,16">
+        <DockPanel LastChildFill="True">
 
-          <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-            <StackPanel Grid.Column="0" Spacing="4">
-              <TextBlock Text="{loc:Localize Key=Settings.Station.Latitude}" FontSize="12" />
-              <NumericUpDown Value="{Binding Settings.LatitudeDeg, Mode=TwoWay}"
-                             Minimum="-90" Maximum="90" FormatString="F4" />
-            </StackPanel>
-            <StackPanel Grid.Column="1" Spacing="4">
-              <TextBlock Text="{loc:Localize Key=Settings.Station.Longitude}" FontSize="12" />
-              <NumericUpDown Value="{Binding Settings.LongitudeDeg, Mode=TwoWay}"
-                             Minimum="-180" Maximum="180" FormatString="F4" />
-            </StackPanel>
-          </Grid>
-
-          <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-            <StackPanel Grid.Column="0" Spacing="4">
-              <TextBlock Text="{loc:Localize Key=Settings.Station.Altitude}" FontSize="12" />
-              <NumericUpDown Value="{Binding Settings.AltitudeMeters, Mode=TwoWay}"
-                             Minimum="0" Maximum="9000"
-                             Increment="0.1" FormatString="F1" />
-            </StackPanel>
-            <StackPanel Grid.Column="1" Spacing="4">
-              <TextBlock Text="{loc:Localize Key=Settings.Tracking.MinElevation}" FontSize="12" />
-              <NumericUpDown Value="{Binding Settings.MinimumElevationDeg, Mode=TwoWay}"
-                             Minimum="0" Maximum="45"
-                             Increment="1" FormatString="F1" />
-            </StackPanel>
-          </Grid>
-        </StackPanel>
-
-        <!-- Step 2: Radio (Optional) -->
-        <StackPanel Spacing="10" IsVisible="{Binding IsStepRadio}">
-          <TextBlock Text="{loc:Localize Key=SetupWizard.Radio.OptionalNote}"
-                     FontSize="12"
-                     TextWrapping="Wrap"
-                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-          <controls:RadioSettingsControl DataContext="{Binding Settings}"
-                                         HideDetailsWhenDisabled="True"
-                                         ShowAdvancedOptions="True" />
-        </StackPanel>
-
-        <!-- Step 3: Rotator (Optional) -->
-        <StackPanel Spacing="10" IsVisible="{Binding IsStepRotator}">
-          <TextBlock Text="{loc:Localize Key=SetupWizard.Rotator.OptionalNote}"
-                     FontSize="12"
-                     TextWrapping="Wrap"
-                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-
-          <TextBlock Text="{Binding Settings.ComPortConflictText}"
-                     Foreground="{DynamicResource StaleTleForegroundBrush}"
-                     FontSize="12"
-                     TextWrapping="Wrap"
-                     IsVisible="{Binding Settings.ShowComPortConflict}" />
-          <TextBlock Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
-                     FontSize="12"
-                     TextWrapping="Wrap"
-                     IsVisible="{Binding Settings.ShowLinuxSerialPortHint}"
-                     Text="{loc:Localize Key=Settings.Radio.SerialPortLinuxHint}" />
-
-          <CheckBox Content="{loc:Localize Key=Settings.Rotator.Enable}"
-                    IsChecked="{Binding Settings.RotatorEnabled, Mode=TwoWay}" />
-
-          <StackPanel Spacing="10" IsVisible="{Binding ShowRotatorWizardFields}">
-            <TextBlock Text="{loc:Localize Key=Settings.Rotator.Type}" FontSize="12" />
-            <ComboBox ItemsSource="{Binding Settings.RotatorTypeChoices}"
-                      SelectedItem="{Binding Settings.SelectedRotatorTypeChoice, Mode=TwoWay}"
-                      HorizontalAlignment="Stretch">
-              <ComboBox.ItemTemplate>
-                <DataTemplate x:DataType="vm:RotatorTypeOption">
-                  <TextBlock Text="{Binding Label}" />
-                </DataTemplate>
-              </ComboBox.ItemTemplate>
-            </ComboBox>
-            <TextBlock Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
-                       FontSize="12"
-                       TextWrapping="Wrap"
-                       Text="{Binding Settings.RotatorTypeNote}" />
-
-            <CheckBox Content="{loc:Localize Key=Settings.Rotator.AzimuthOnly}"
-                      IsChecked="{Binding Settings.RotatorAzimuthOnly, Mode=TwoWay}"
-                      IsVisible="{Binding Settings.ShowRotatorAzimuthOnlyOption}" />
-
-            <StackPanel Spacing="6" IsVisible="{Binding Settings.ShowRotatorTransportFields}">
-              <TextBlock Text="{loc:Localize Key=Settings.Rotator.Transport}" FontSize="12" />
-              <ComboBox ItemsSource="{Binding Settings.RotatorTransportChoices}"
-                        SelectedItem="{Binding Settings.SelectedRotatorTransportChoice, Mode=TwoWay}"
-                        HorizontalAlignment="Stretch">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="vm:RotatorTransportOption">
-                    <TextBlock Text="{Binding Label}" />
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
-            </StackPanel>
-
-            <!-- Single serial port -->
-            <StackPanel Spacing="8" IsVisible="{Binding Settings.ShowRotatorSerialFields}">
-              <TextBlock Text="{loc:Localize Key=Settings.Radio.SerialPort}" FontSize="12" />
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <ComboBox Grid.Column="0"
-                          ItemsSource="{Binding Settings.AvailableComPorts}"
-                          Text="{Binding Settings.SelectedComPort, Mode=TwoWay}"
-                          PlaceholderText="{loc:Localize Key=Settings.Radio.SelectComPort}"
-                          HorizontalAlignment="Stretch"
-                          IsEditable="True">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                      <TextBlock Text="{Binding Converter={x:Static theme:SerialPortDisplayConverter.Instance}}"
-                                 ToolTip.Tip="{Binding}" />
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
-                <Button Grid.Column="1"
-                        Content="{loc:Localize Key=Common.Refresh}"
-                        Command="{Binding Settings.RefreshComPortsCommand}"
-                        MinWidth="72" />
-              </Grid>
-              <TextBlock Text="{loc:Localize Key=Settings.Radio.BaudRate}" FontSize="12" />
-              <ComboBox ItemsSource="{Binding Settings.RotatorBaudRateOptions}"
-                        SelectedItem="{Binding Settings.RotatorBaudRate, Mode=TwoWay}"
-                        HorizontalAlignment="Stretch" />
-            </StackPanel>
-
-            <!-- Dual serial ports (Green Heron RT-21) -->
-            <StackPanel Spacing="8" IsVisible="{Binding Settings.ShowRotatorDualSerialFields}">
-              <TextBlock Text="{loc:Localize Key=Settings.Rotator.AzimuthPort}" FontSize="12" />
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <ComboBox Grid.Column="0"
-                          ItemsSource="{Binding Settings.AvailableComPorts}"
-                          Text="{Binding Settings.SelectedComPort, Mode=TwoWay}"
-                          PlaceholderText="{loc:Localize Key=Settings.Radio.SelectComPort}"
-                          HorizontalAlignment="Stretch"
-                          IsEditable="True">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                      <TextBlock Text="{Binding Converter={x:Static theme:SerialPortDisplayConverter.Instance}}"
-                                 ToolTip.Tip="{Binding}" />
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
-                <Button Grid.Column="1"
-                        Content="{loc:Localize Key=Common.Refresh}"
-                        Command="{Binding Settings.RefreshComPortsCommand}"
-                        MinWidth="72" />
-              </Grid>
-              <TextBlock Text="{loc:Localize Key=Settings.Rotator.ElevationPort}" FontSize="12" />
-              <ComboBox ItemsSource="{Binding Settings.AvailableComPorts}"
-                        Text="{Binding Settings.SelectedElevationComPort, Mode=TwoWay}"
-                        PlaceholderText="{loc:Localize Key=Settings.Radio.SelectComPort}"
-                        HorizontalAlignment="Stretch"
-                        IsEditable="True">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate>
-                    <TextBlock Text="{Binding Converter={x:Static theme:SerialPortDisplayConverter.Instance}}"
-                               ToolTip.Tip="{Binding}" />
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
-              <TextBlock Text="{loc:Localize Key=Settings.Radio.BaudRate}" FontSize="12" />
-              <ComboBox ItemsSource="{Binding Settings.RotatorBaudRateOptions}"
-                        SelectedItem="{Binding Settings.RotatorBaudRate, Mode=TwoWay}"
-                        HorizontalAlignment="Stretch" />
-            </StackPanel>
-
-            <!-- Network host/port -->
-            <StackPanel Spacing="8" IsVisible="{Binding Settings.ShowRotatorNetworkFields}">
-              <TextBlock Text="{loc:Localize Key=Settings.Rotator.NetworkHost}" FontSize="12" />
-              <TextBox Text="{Binding Settings.RotatorNetworkHost, Mode=TwoWay}"
-                       Watermark="{loc:Localize Key=Settings.Rotator.NetworkHostWatermark}" />
-              <TextBlock Text="{loc:Localize Key=Settings.Rotator.NetworkPort}" FontSize="12" />
-              <NumericUpDown Value="{Binding Settings.RotatorNetworkPort, Mode=TwoWay}"
-                             Minimum="1" Maximum="65535" Increment="1" FormatString="F0" />
-              <Button Content="{loc:Localize Key=Settings.Rotator.TestConnection}"
-                      Command="{Binding Settings.TestRotatorNetworkConnectionCommand}"
-                      HorizontalAlignment="Left" />
-              <TextBlock Text="{Binding Settings.RotatorNetworkTestStatus}"
-                         IsVisible="{Binding Settings.HasRotatorNetworkTestStatus}"
-                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
-                         FontSize="12"
-                         TextWrapping="Wrap" />
-            </StackPanel>
-
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-              <StackPanel Grid.Column="0" Spacing="4">
-                <TextBlock Text="{loc:Localize Key=Settings.Rotator.AzimuthRange}" FontSize="12" />
-                <ComboBox ItemsSource="{Binding Settings.AzimuthRangeChoices}"
-                          SelectedItem="{Binding Settings.SelectedAzimuthRangeChoice, Mode=TwoWay}"
-                          HorizontalAlignment="Stretch">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:RotatorAzimuthOption">
-                      <TextBlock Text="{Binding Label}" />
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
-              </StackPanel>
-              <StackPanel Grid.Column="1" Spacing="4" IsVisible="{Binding Settings.ShowRotatorElevationSettings}">
-                <TextBlock Text="{loc:Localize Key=Settings.Rotator.ElevationRange}" FontSize="12" />
-                <ComboBox ItemsSource="{Binding Settings.ElevationRangeChoices}"
-                          SelectedItem="{Binding Settings.SelectedElevationRangeChoice, Mode=TwoWay}"
-                          HorizontalAlignment="Stretch">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:RotatorElevationOption">
-                      <TextBlock Text="{Binding Label}" />
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
+          <!-- Brand Header -->
+          <StackPanel DockPanel.Dock="Top" Spacing="14">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="4,0,4,0">
+              <Border Grid.Column="0"
+                      Width="38" Height="38"
+                      CornerRadius="10"
+                      Background="{DynamicResource SettingsNavSelectedBackgroundBrush}"
+                      BorderBrush="{DynamicResource SettingsNavSelectedBorderBrush}"
+                      BorderThickness="1">
+                <PathIcon Width="18" Height="18"
+                          Foreground="{DynamicResource SidebarAccentBrush}"
+                          Data="M12,2 A10,10 0 1 0 12,22 A10,10 0 1 0 12,2 Z M11,19.93 C7.05,19.44 4,16.08 4,12 C4,11.38 4.08,10.79 4.21,10.21 L9,15 V16 A2,2 0 0 0 11,18 V19.93 Z M17.9,17.39 C17.64,16.58 16.9,16 16,16 H15 V13 A1,1 0 0 0 14,12 H8 V10 H10 A1,1 0 0 0 11,9 V7 H13 A2,2 0 0 0 15,5 V4.59 C17.93,5.78 20,8.65 20,12 C20,14.08 19.2,15.97 17.9,17.39 Z" />
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                <TextBlock Text="OscarWatch"
+                           FontSize="15"
+                           FontWeight="Bold"
+                           Foreground="{DynamicResource ThemeForegroundBrush}" />
+                <TextBlock Text="First-time station setup"
+                           FontSize="12"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
               </StackPanel>
             </Grid>
 
-            <TextBlock Text="{loc:Localize Key=SetupWizard.Rotator.AdvancedHint}"
+            <ProgressBar Value="{Binding ProgressValue}"
+                         Minimum="0"
+                         Maximum="100"
+                         Height="4"
+                         Margin="4,0"
+                         AutomationProperties.Name="{Binding StepIndicatorText}" />
+
+            <!-- Vertical Stepper -->
+            <StackPanel Spacing="4">
+              <!-- Step 1: Station -->
+              <Button Classes="wizard-step-btn"
+                      Classes.active="{Binding IsStepStation}"
+                      Command="{Binding GoToStepCommand}"
+                      CommandParameter="0">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                  <Border Grid.Column="0"
+                          Classes="step-circle"
+                          Classes.active="{Binding IsStepStation}"
+                          Classes.done="{Binding IsStepStationDone}">
+                    <Panel>
+                      <TextBlock Classes="step-num" Text="1" IsVisible="{Binding !IsStepStationDone}" />
+                      <TextBlock Classes="step-num" Text="✓" IsVisible="{Binding IsStepStationDone}" />
+                    </Panel>
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Text="{loc:Localize Key=SetupWizard.Step.Station}"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource ThemeForegroundBrush}" />
+                    <TextBlock Text="Callsign, grid &amp; coordinates"
+                               FontSize="11"
+                               Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+
+              <!-- Step 2: Radio -->
+              <Button Classes="wizard-step-btn"
+                      Classes.active="{Binding IsStepRadio}"
+                      Command="{Binding GoToStepCommand}"
+                      CommandParameter="1">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                  <Border Grid.Column="0"
+                          Classes="step-circle"
+                          Classes.active="{Binding IsStepRadio}"
+                          Classes.done="{Binding IsStepRadioDone}">
+                    <Panel>
+                      <TextBlock Classes="step-num" Text="2" IsVisible="{Binding !IsStepRadioDone}" />
+                      <TextBlock Classes="step-num" Text="✓" IsVisible="{Binding IsStepRadioDone}" />
+                    </Panel>
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0"
+                                 Text="{loc:Localize Key=SetupWizard.Step.Radio}"
+                                 FontSize="13"
+                                 FontWeight="SemiBold"
+                                 Foreground="{DynamicResource ThemeForegroundBrush}" />
+                      <TextBlock Grid.Column="1"
+                                 Text="Optional"
+                                 FontSize="10"
+                                 VerticalAlignment="Center"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                    </Grid>
+                    <TextBlock Text="Doppler rig control"
+                               FontSize="11"
+                               Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+
+              <!-- Step 3: Rotator -->
+              <Button Classes="wizard-step-btn"
+                      Classes.active="{Binding IsStepRotator}"
+                      Command="{Binding GoToStepCommand}"
+                      CommandParameter="2">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                  <Border Grid.Column="0"
+                          Classes="step-circle"
+                          Classes.active="{Binding IsStepRotator}"
+                          Classes.done="{Binding IsStepRotatorDone}">
+                    <Panel>
+                      <TextBlock Classes="step-num" Text="3" IsVisible="{Binding !IsStepRotatorDone}" />
+                      <TextBlock Classes="step-num" Text="✓" IsVisible="{Binding IsStepRotatorDone}" />
+                    </Panel>
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0"
+                                 Text="{loc:Localize Key=SetupWizard.Step.Rotator}"
+                                 FontSize="13"
+                                 FontWeight="SemiBold"
+                                 Foreground="{DynamicResource ThemeForegroundBrush}" />
+                      <TextBlock Grid.Column="1"
+                                 Text="Optional"
+                                 FontSize="10"
+                                 VerticalAlignment="Center"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                    </Grid>
+                    <TextBlock Text="Az/El antenna tracking"
+                               FontSize="11"
+                               Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+
+              <!-- Step 4: OscarWatch.org -->
+              <Button Classes="wizard-step-btn"
+                      Classes.active="{Binding IsStepOscarWatch}"
+                      Command="{Binding GoToStepCommand}"
+                      CommandParameter="3">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                  <Border Grid.Column="0"
+                          Classes="step-circle"
+                          Classes.active="{Binding IsStepOscarWatch}">
+                    <TextBlock Classes="step-num" Text="4" />
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0"
+                                 Text="{loc:Localize Key=SetupWizard.Step.OscarWatch}"
+                                 FontSize="13"
+                                 FontWeight="SemiBold"
+                                 Foreground="{DynamicResource ThemeForegroundBrush}" />
+                      <TextBlock Grid.Column="1"
+                                 Text="Optional"
+                                 FontSize="10"
+                                 VerticalAlignment="Center"
+                                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                    </Grid>
+                    <TextBlock Text="Live satellite status"
+                               FontSize="11"
+                               Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+            </StackPanel>
+          </StackPanel>
+
+          <!-- Live Station Summary Card (pinned at bottom of rail) -->
+          <Border DockPanel.Dock="Bottom"
+                  Background="{DynamicResource SettingsCardBackgroundBrush}"
+                  BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="8"
+                  Padding="12,10"
+                  VerticalAlignment="Bottom">
+            <StackPanel Spacing="6">
+              <TextBlock Text="YOUR STATION"
+                         FontSize="11"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <TextBlock Grid.Column="0" Text="QTH" FontSize="12" Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                <TextBlock Grid.Column="1" Text="{Binding SummaryQthText}" FontSize="12" FontWeight="SemiBold"
+                           FontFamily="Consolas,Courier New,monospace" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" />
+              </Grid>
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <TextBlock Grid.Column="0" Text="Radio" FontSize="12" Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                <TextBlock Grid.Column="1" Text="{Binding SummaryRadioText}" Classes="summary-val"
+                           Classes.configured="{Binding IsSummaryRadioConfigured}" HorizontalAlignment="Right" />
+              </Grid>
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <TextBlock Grid.Column="0" Text="Rotator" FontSize="12" Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                <TextBlock Grid.Column="1" Text="{Binding SummaryRotatorText}" Classes="summary-val"
+                           Classes.configured="{Binding IsSummaryRotatorConfigured}" HorizontalAlignment="Right" />
+              </Grid>
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <TextBlock Grid.Column="0" Text="Status" FontSize="12" Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                <TextBlock Grid.Column="1" Text="{Binding SummaryOscarWatchText}" Classes="summary-val"
+                           Classes.configured="{Binding IsSummaryOscarWatchConfigured}" HorizontalAlignment="Right" />
+              </Grid>
+            </StackPanel>
+          </Border>
+        </DockPanel>
+      </Border>
+
+      <!-- RIGHT CONTENT PANE -->
+      <ScrollViewer Grid.Column="1"
+                    VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled"
+                    Padding="24,20,24,24">
+        <StackPanel MaxWidth="560" Spacing="14">
+
+          <!-- Step Header -->
+          <StackPanel Spacing="6">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Border Background="{DynamicResource SettingsNavSelectedBackgroundBrush}"
+                      BorderBrush="{DynamicResource SettingsNavSelectedBorderBrush}"
+                      BorderThickness="1"
+                      CornerRadius="99"
+                      Padding="8,2">
+                <TextBlock Text="{Binding StepIndicatorText}"
+                           FontSize="11"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource SidebarAccentBrush}" />
+              </Border>
+              <Border Background="{DynamicResource SidebarSubCardBackgroundBrush}"
+                      BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                      BorderThickness="1"
+                      CornerRadius="99"
+                      Padding="8,2"
+                      IsVisible="{Binding IsCurrentStepOptional}">
+                <TextBlock Text="Optional — can configure later in Settings"
+                           FontSize="11"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+              </Border>
+            </StackPanel>
+
+            <TextBlock Text="{Binding StepTitle}"
+                       FontSize="20"
+                       FontWeight="Bold"
+                       Foreground="{DynamicResource ThemeForegroundBrush}" />
+            <TextBlock Text="{Binding StepSubtitle}"
+                       Classes="wizard-note" />
+          </StackPanel>
+
+          <!-- ==================== STEP 1: STATION & QTH ==================== -->
+          <StackPanel Spacing="12" IsVisible="{Binding IsStepStation}">
+            <Border Classes="wizard-card">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="wizard-card-title" Text="Station Identity &amp; Theme" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                  <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Classes="wizard-field-label" Text="{loc:Localize Key=Settings.Station.Callsign}" />
+                    <TextBox x:Name="CallsignBox"
+                             Text="{Binding Settings.Callsign, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             MaxLength="20" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Classes="wizard-field-label" Text="{loc:Localize Key=Settings.Station.DisplayName}" />
+                    <TextBox Text="{Binding Settings.DisplayName, Mode=TwoWay}" />
+                  </StackPanel>
+                </Grid>
+                <TextBlock Classes="wizard-note" Text="{loc:Localize Key=Settings.Station.CallsignNote}" />
+
+                <StackPanel Spacing="4" MaxWidth="260" HorizontalAlignment="Left">
+                  <TextBlock Classes="wizard-field-label" Text="{loc:Localize Key=Settings.Appearance.Section.Theme}" />
+                  <ComboBox ItemsSource="{Binding Settings.ThemeOptions}"
+                            SelectedItem="{Binding Settings.SelectedThemeOption, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:ThemeOption">
+                        <TextBlock Text="{Binding Label}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="wizard-card">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="wizard-card-title" Text="Location (QTH)" />
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="wizard-field-label" Text="{loc:Localize Key=Settings.Station.GridSquare}" />
+                  <TextBox Text="{Binding Settings.GridSquare, Mode=TwoWay}" MaxLength="40" />
+                  <TextBlock Classes="wizard-note" Text="{loc:Localize Key=Settings.Station.GridSquareNote}" />
+                </StackPanel>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                  <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Classes="wizard-field-label" Text="{loc:Localize Key=Settings.Station.Latitude}" />
+                    <NumericUpDown Value="{Binding Settings.LatitudeDeg, Mode=TwoWay}"
+                                   Minimum="-90" Maximum="90" FormatString="F4" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Classes="wizard-field-label" Text="{loc:Localize Key=Settings.Station.Longitude}" />
+                    <NumericUpDown Value="{Binding Settings.LongitudeDeg, Mode=TwoWay}"
+                                   Minimum="-180" Maximum="180" FormatString="F4" />
+                  </StackPanel>
+                </Grid>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                  <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Classes="wizard-field-label" Text="{loc:Localize Key=Settings.Station.Altitude}" />
+                    <NumericUpDown Value="{Binding Settings.AltitudeMeters, Mode=TwoWay}"
+                                   Minimum="0" Maximum="9000"
+                                   Increment="0.1" FormatString="F1" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Classes="wizard-field-label" Text="{loc:Localize Key=Settings.Tracking.MinElevation}" />
+                    <NumericUpDown Value="{Binding Settings.MinimumElevationDeg, Mode=TwoWay}"
+                                   Minimum="0" Maximum="45"
+                                   Increment="1" FormatString="F1" />
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- ==================== STEP 2: RADIO (OPTIONAL) ==================== -->
+          <StackPanel Spacing="12" IsVisible="{Binding IsStepRadio}">
+            <Border Classes="wizard-card">
+              <StackPanel Spacing="10">
+                <controls:RadioSettingsControl DataContext="{Binding Settings}"
+                                               HideDetailsWhenDisabled="True"
+                                               ShowAdvancedOptions="True" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="wizard-subcard" IsVisible="{Binding !ShowRadioWizardConfig}">
+              <StackPanel Spacing="6">
+                <TextBlock Text="Operating with a handheld or tuning manually?"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource ThemeForegroundBrush}" />
+                <TextBlock Text="{loc:Localize Key=SetupWizard.Radio.OptionalNote}"
+                           Classes="wizard-note" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- ==================== STEP 3: ROTATOR (OPTIONAL) ==================== -->
+          <StackPanel Spacing="12" IsVisible="{Binding IsStepRotator}">
+            <TextBlock Text="{Binding Settings.ComPortConflictText}"
+                       Foreground="{DynamicResource StaleTleForegroundBrush}"
                        FontSize="12"
                        TextWrapping="Wrap"
-                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                       IsVisible="{Binding Settings.ShowComPortConflict}" />
+            <TextBlock Classes="wizard-note"
+                       IsVisible="{Binding Settings.ShowLinuxSerialPortHint}"
+                       Text="{loc:Localize Key=Settings.Radio.SerialPortLinuxHint}" />
+
+            <Border Classes="wizard-card">
+              <StackPanel Spacing="10">
+                <CheckBox Content="{loc:Localize Key=Settings.Rotator.Enable}"
+                          FontWeight="SemiBold"
+                          IsChecked="{Binding Settings.RotatorEnabled, Mode=TwoWay}" />
+
+                <StackPanel Spacing="10" IsVisible="{Binding ShowRotatorWizardFields}">
+                  <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="4">
+                      <TextBlock Classes="wizard-field-label" Text="{loc:Localize Key=Settings.Rotator.Type}" />
+                      <ComboBox ItemsSource="{Binding Settings.RotatorTypeChoices}"
+                                SelectedItem="{Binding Settings.SelectedRotatorTypeChoice, Mode=TwoWay}"
+                                HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate x:DataType="vm:RotatorTypeOption">
+                            <TextBlock Text="{Binding Label}" />
+                          </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                      </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="4" IsVisible="{Binding Settings.ShowRotatorTransportFields}">
+                      <TextBlock Classes="wizard-field-label" Text="{loc:Localize Key=Settings.Rotator.Transport}" />
+                      <ComboBox ItemsSource="{Binding Settings.RotatorTransportChoices}"
+                                SelectedItem="{Binding Settings.SelectedRotatorTransportChoice, Mode=TwoWay}"
+                                HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate x:DataType="vm:RotatorTransportOption">
+                            <TextBlock Text="{Binding Label}" />
+                          </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                      </ComboBox>
+                    </StackPanel>
+                  </Grid>
+                  <TextBlock Classes="wizard-note" Text="{Binding Settings.RotatorTypeNote}" />
+
+                  <CheckBox Content="{loc:Localize Key=Settings.Rotator.AzimuthOnly}"
+                            IsChecked="{Binding Settings.RotatorAzimuthOnly, Mode=TwoWay}"
+                            IsVisible="{Binding Settings.ShowRotatorAzimuthOnlyOption}" />
+
+                  <!-- Single serial port -->
+                  <Grid ColumnDefinitions="*,*" ColumnSpacing="12" IsVisible="{Binding Settings.ShowRotatorSerialFields}">
+                    <StackPanel Grid.Column="0" Spacing="4">
+                      <TextBlock Classes="wizard-field-label" Text="{loc:Localize Key=Settings.Radio.SerialPort}" />
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                        <ComboBox Grid.Column="0"
+                                  ItemsSource="{Binding Settings.AvailableComPorts}"
+                                  Text="{Binding Settings.SelectedComPort, Mode=TwoWay}"
+                                  PlaceholderText="{loc:Localize Key=Settings.Radio.SelectComPort}"
+                                  HorizontalAlignment="Stretch"
+                                  IsEditable="True">
+                          <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                              <TextBlock Text="{Binding Converter={x:Static theme:SerialPortDisplayConverter.Instance}}"
+                                         ToolTip.Tip="{Binding}" />
+                            </DataTemplate>
+                          </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Grid.Column="1"
+                                Content="{loc:Localize Key=Common.Refresh}"
+                                Command="{Binding Settings.RefreshComPortsCommand}" />
+                      </Grid>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="4">
+                      <TextBlock Classes="wizard-field-label" Text="{loc:Localize Key=Settings.Radio.BaudRate}" />
+                      <ComboBox ItemsSource="{Binding Settings.RotatorBaudRateOptions}"
+                                SelectedItem="{Binding Settings.RotatorBaudRate, Mode=TwoWay}"
+                                HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                  </Grid>
+
+                  <!-- Dual serial ports -->
+                  <StackPanel Spacing="10" IsVisible="{Binding Settings.ShowRotatorDualSerialFields}">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                      <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Classes="wizard-field-label" Text="{loc:Localize Key=Settings.Rotator.AzimuthPort}" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                          <ComboBox Grid.Column="0"
+                                    ItemsSource="{Binding Settings.AvailableComPorts}"
+                                    Text="{Binding Settings.SelectedComPort, Mode=TwoWay}"
+                                    PlaceholderText="{loc:Localize Key=Settings.Radio.SelectComPort}"
+                                    HorizontalAlignment="Stretch"
+                                    IsEditable="True">
+                            <ComboBox.ItemTemplate>
+                              <DataTemplate>
+                                <TextBlock Text="{Binding Converter={x:Static theme:SerialPortDisplayConverter.Instance}}"
+                                           ToolTip.Tip="{Binding}" />
+                              </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                          </ComboBox>
+                          <Button Grid.Column="1"
+                                  Content="{loc:Localize Key=Common.Refresh}"
+                                  Command="{Binding Settings.RefreshComPortsCommand}" />
+                        </Grid>
+                      </StackPanel>
+                      <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Classes="wizard-field-label" Text="{loc:Localize Key=Settings.Rotator.ElevationPort}" />
+                        <ComboBox ItemsSource="{Binding Settings.AvailableComPorts}"
+                                  Text="{Binding Settings.SelectedElevationComPort, Mode=TwoWay}"
+                                  PlaceholderText="{loc:Localize Key=Settings.Radio.SelectComPort}"
+                                  HorizontalAlignment="Stretch"
+                                  IsEditable="True">
+                          <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                              <TextBlock Text="{Binding Converter={x:Static theme:SerialPortDisplayConverter.Instance}}"
+                                         ToolTip.Tip="{Binding}" />
+                            </DataTemplate>
+                          </ComboBox.ItemTemplate>
+                        </ComboBox>
+                      </StackPanel>
+                    </Grid>
+                    <StackPanel Spacing="4" MaxWidth="220" HorizontalAlignment="Left">
+                      <TextBlock Classes="wizard-field-label" Text="{loc:Localize Key=Settings.Radio.BaudRate}" />
+                      <ComboBox ItemsSource="{Binding Settings.RotatorBaudRateOptions}"
+                                SelectedItem="{Binding Settings.RotatorBaudRate, Mode=TwoWay}"
+                                HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                  </StackPanel>
+
+                  <!-- Network host/port -->
+                  <StackPanel Spacing="10" IsVisible="{Binding Settings.ShowRotatorNetworkFields}">
+                    <Grid ColumnDefinitions="2*,*" ColumnSpacing="12">
+                      <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Classes="wizard-field-label" Text="{loc:Localize Key=Settings.Rotator.NetworkHost}" />
+                        <TextBox Text="{Binding Settings.RotatorNetworkHost, Mode=TwoWay}"
+                                 Watermark="{loc:Localize Key=Settings.Rotator.NetworkHostWatermark}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Classes="wizard-field-label" Text="{loc:Localize Key=Settings.Rotator.NetworkPort}" />
+                        <NumericUpDown Value="{Binding Settings.RotatorNetworkPort, Mode=TwoWay}"
+                                       Minimum="1" Maximum="65535" Increment="1" FormatString="F0" />
+                      </StackPanel>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                      <Button Content="{loc:Localize Key=Settings.Rotator.TestConnection}"
+                              Command="{Binding Settings.TestRotatorNetworkConnectionCommand}" />
+                      <TextBlock Text="{Binding Settings.RotatorNetworkTestStatus}"
+                                 IsVisible="{Binding Settings.HasRotatorNetworkTestStatus}"
+                                 Classes="wizard-note"
+                                 VerticalAlignment="Center" />
+                    </StackPanel>
+                  </StackPanel>
+
+                  <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="4">
+                      <TextBlock Classes="wizard-field-label" Text="{loc:Localize Key=Settings.Rotator.AzimuthRange}" />
+                      <ComboBox ItemsSource="{Binding Settings.AzimuthRangeChoices}"
+                                SelectedItem="{Binding Settings.SelectedAzimuthRangeChoice, Mode=TwoWay}"
+                                HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate x:DataType="vm:RotatorAzimuthOption">
+                            <TextBlock Text="{Binding Label}" />
+                          </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                      </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="4" IsVisible="{Binding Settings.ShowRotatorElevationSettings}">
+                      <TextBlock Classes="wizard-field-label" Text="{loc:Localize Key=Settings.Rotator.ElevationRange}" />
+                      <ComboBox ItemsSource="{Binding Settings.ElevationRangeChoices}"
+                                SelectedItem="{Binding Settings.SelectedElevationRangeChoice, Mode=TwoWay}"
+                                HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate x:DataType="vm:RotatorElevationOption">
+                            <TextBlock Text="{Binding Label}" />
+                          </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                      </ComboBox>
+                    </StackPanel>
+                  </Grid>
+
+                  <TextBlock Text="{loc:Localize Key=SetupWizard.Rotator.AdvancedHint}"
+                             Classes="wizard-note" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="wizard-subcard" IsVisible="{Binding !ShowRotatorWizardFields}">
+              <StackPanel Spacing="6">
+                <TextBlock Text="Hand-pointing an Arrow or Elk antenna?"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource ThemeForegroundBrush}" />
+                <TextBlock Text="{loc:Localize Key=SetupWizard.Rotator.OptionalNote}"
+                           Classes="wizard-note" />
+              </StackPanel>
+            </Border>
           </StackPanel>
+
+          <!-- ==================== STEP 4: OSCARWATCH.ORG (OPTIONAL) ==================== -->
+          <StackPanel Spacing="12" IsVisible="{Binding IsStepOscarWatch}">
+            <Border Classes="wizard-hero-card">
+              <StackPanel Spacing="10">
+                <TextBlock Text="{loc:Localize Key=SetupWizard.OscarWatch.Description}"
+                           FontSize="13"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource ThemeForegroundBrush}" />
+                <TextBlock Text="{loc:Localize Key=SetupWizard.OscarWatch.ProfileNote}"
+                           Classes="wizard-note" />
+                <WrapPanel Orientation="Horizontal">
+                  <Button Content="{loc:Localize Key=SetupWizard.OscarWatch.CreateAccount}"
+                          Command="{Binding OpenRegisterPageCommand}"
+                          Margin="0,0,8,0" />
+                  <Button Content="{loc:Localize Key=SetupWizard.OscarWatch.GetApiToken}"
+                          Command="{Binding OpenApiTokensPageCommand}" />
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="wizard-card">
+              <StackPanel Spacing="10">
+                <CheckBox Content="{loc:Localize Key=Settings.SatelliteStatus.Enable}"
+                          FontWeight="SemiBold"
+                          IsChecked="{Binding Settings.SatelliteStatusEnabled, Mode=TwoWay}" />
+                <CheckBox Content="{loc:Localize Key=Settings.SatelliteStatus.AutoReportOnQso}"
+                          IsChecked="{Binding Settings.SatelliteStatusAutoReportOnQso, Mode=TwoWay}"
+                          IsEnabled="{Binding Settings.SatelliteStatusEnabled}" />
+
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="wizard-field-label" Text="{loc:Localize Key=Settings.SatelliteStatus.ApiToken}" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBox Grid.Column="0"
+                             Text="{Binding Settings.SatelliteStatusApiToken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             PasswordChar="•"
+                             Watermark="{loc:Localize Key=Settings.SatelliteStatus.ApiTokenWatermark}" />
+                    <Button Grid.Column="1"
+                            Content="{loc:Localize Key=Settings.SatelliteStatus.TestConnection}"
+                            Command="{Binding TestOscarWatchConnectionCommand}" />
+                  </Grid>
+                </StackPanel>
+
+                <TextBlock Text="{Binding Settings.SatelliteStatusTestStatus}"
+                           Classes="wizard-note"
+                           MinHeight="18" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
         </StackPanel>
-
-        <!-- Step 4: OscarWatch.org Account & API Token (Optional) -->
-        <StackPanel Spacing="12" IsVisible="{Binding IsStepOscarWatch}">
-          <TextBlock Text="{loc:Localize Key=SetupWizard.OscarWatch.Description}"
-                     FontSize="12"
-                     TextWrapping="Wrap"
-                     Foreground="{DynamicResource ThemeForegroundBrush}" />
-
-          <TextBlock Text="{loc:Localize Key=SetupWizard.OscarWatch.ProfileNote}"
-                     FontSize="12"
-                     TextWrapping="Wrap"
-                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-
-          <WrapPanel Orientation="Horizontal">
-            <Button Content="{loc:Localize Key=SetupWizard.OscarWatch.CreateAccount}"
-                    Command="{Binding OpenRegisterPageCommand}"
-                    Margin="0,0,8,8" />
-            <Button Content="{loc:Localize Key=SetupWizard.OscarWatch.GetApiToken}"
-                    Command="{Binding OpenApiTokensPageCommand}"
-                    Margin="0,0,8,8" />
-          </WrapPanel>
-
-          <CheckBox Content="{loc:Localize Key=Settings.SatelliteStatus.Enable}"
-                    IsChecked="{Binding Settings.SatelliteStatusEnabled, Mode=TwoWay}" />
-
-          <CheckBox Content="{loc:Localize Key=Settings.SatelliteStatus.AutoReportOnQso}"
-                    IsChecked="{Binding Settings.SatelliteStatusAutoReportOnQso, Mode=TwoWay}"
-                    IsEnabled="{Binding Settings.SatelliteStatusEnabled}" />
-
-          <StackPanel Spacing="4">
-            <TextBlock Text="{loc:Localize Key=Settings.SatelliteStatus.ApiToken}" FontSize="12" />
-            <TextBox Text="{Binding Settings.SatelliteStatusApiToken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                     PasswordChar="•"
-                     Watermark="{loc:Localize Key=Settings.SatelliteStatus.ApiTokenWatermark}" />
-          </StackPanel>
-
-          <StackPanel Orientation="Horizontal" Spacing="10">
-            <Button Content="{loc:Localize Key=Settings.SatelliteStatus.TestConnection}"
-                    Command="{Binding TestOscarWatchConnectionCommand}"
-                    HorizontalAlignment="Left" />
-          </StackPanel>
-
-          <TextBlock Text="{Binding Settings.SatelliteStatusTestStatus}"
-                     TextWrapping="Wrap"
-                     FontSize="12"
-                     MinHeight="20"
-                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-        </StackPanel>
-      </Panel>
-    </ScrollViewer>
+      </ScrollViewer>
+    </Grid>
   </DockPanel>
 </Window>

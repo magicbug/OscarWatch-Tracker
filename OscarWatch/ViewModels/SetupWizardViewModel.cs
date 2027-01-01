@@ -31,6 +31,10 @@ public partial class SetupWizardViewModel : ViewModelBase, IDisposable
     [NotifyPropertyChangedFor(nameof(IsStepRadio))]
     [NotifyPropertyChangedFor(nameof(IsStepRotator))]
     [NotifyPropertyChangedFor(nameof(IsStepOscarWatch))]
+    [NotifyPropertyChangedFor(nameof(IsStepStationDone))]
+    [NotifyPropertyChangedFor(nameof(IsStepRadioDone))]
+    [NotifyPropertyChangedFor(nameof(IsStepRotatorDone))]
+    [NotifyPropertyChangedFor(nameof(IsCurrentStepOptional))]
     [NotifyPropertyChangedFor(nameof(CanGoBack))]
     [NotifyPropertyChangedFor(nameof(IsLastStep))]
     [NotifyPropertyChangedFor(nameof(StepIndicatorText))]
@@ -54,6 +58,40 @@ public partial class SetupWizardViewModel : ViewModelBase, IDisposable
     public bool IsStepRadio => CurrentStepIndex == StepRadio;
     public bool IsStepRotator => CurrentStepIndex == StepRotator;
     public bool IsStepOscarWatch => CurrentStepIndex == StepOscarWatch;
+
+    public bool IsStepStationDone => CurrentStepIndex > StepStation;
+    public bool IsStepRadioDone => CurrentStepIndex > StepRadio;
+    public bool IsStepRotatorDone => CurrentStepIndex > StepRotator;
+    public bool IsCurrentStepOptional => CurrentStepIndex > StepStation;
+
+    public string SummaryQthText
+    {
+        get
+        {
+            var id = !string.IsNullOrWhiteSpace(Settings.Callsign)
+                ? Settings.Callsign.Trim().ToUpperInvariant()
+                : Settings.DisplayName?.Trim();
+            var grid = Settings.GridSquare?.Trim().ToUpperInvariant();
+            if (!string.IsNullOrWhiteSpace(id) && !string.IsNullOrWhiteSpace(grid))
+                return $"{id} · {grid}";
+            if (!string.IsNullOrWhiteSpace(id))
+                return id;
+            if (!string.IsNullOrWhiteSpace(grid))
+                return grid;
+            return "Not set";
+        }
+    }
+
+    public string SummaryRadioText => Settings.RigEnabled ? "CAT Enabled" : "Manual / Handheld";
+    public bool IsSummaryRadioConfigured => Settings.RigEnabled;
+
+    public string SummaryRotatorText => Settings.RotatorEnabled
+        ? (Settings.SelectedRotatorTypeChoice?.Label ?? "Enabled")
+        : "Hand-pointed";
+    public bool IsSummaryRotatorConfigured => Settings.RotatorEnabled;
+
+    public string SummaryOscarWatchText => Settings.SatelliteStatusEnabled ? "Enabled" : "Not linked";
+    public bool IsSummaryOscarWatchConfigured => Settings.SatelliteStatusEnabled;
 
     public bool CanGoBack => CurrentStepIndex > StepStation;
     public bool IsLastStep => CurrentStepIndex == StepOscarWatch;
@@ -105,10 +143,25 @@ public partial class SetupWizardViewModel : ViewModelBase, IDisposable
             OnPropertyChanged(nameof(ShowRadioWizardConfig));
             OnPropertyChanged(nameof(ShowSingleRadioWizardFields));
             OnPropertyChanged(nameof(ShowDualRadioWizardFields));
+            OnPropertyChanged(nameof(SummaryRadioText));
+            OnPropertyChanged(nameof(IsSummaryRadioConfigured));
         }
-        else if (e.PropertyName == nameof(SettingsViewModel.RotatorEnabled))
+        else if (e.PropertyName is nameof(SettingsViewModel.RotatorEnabled) or nameof(SettingsViewModel.SelectedRotatorTypeChoice))
         {
             OnPropertyChanged(nameof(ShowRotatorWizardFields));
+            OnPropertyChanged(nameof(SummaryRotatorText));
+            OnPropertyChanged(nameof(IsSummaryRotatorConfigured));
+        }
+        else if (e.PropertyName is nameof(SettingsViewModel.Callsign)
+                 or nameof(SettingsViewModel.DisplayName)
+                 or nameof(SettingsViewModel.GridSquare))
+        {
+            OnPropertyChanged(nameof(SummaryQthText));
+        }
+        else if (e.PropertyName == nameof(SettingsViewModel.SatelliteStatusEnabled))
+        {
+            OnPropertyChanged(nameof(SummaryOscarWatchText));
+            OnPropertyChanged(nameof(IsSummaryOscarWatchConfigured));
         }
     }
 
