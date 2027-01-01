@@ -125,6 +125,8 @@ When `hello.capabilities.audio` is true, add a voice strip on the operate screen
 - TX meter from shack playback peak
 - Mic meter from the local phone microphone. This does not need the wire
 - PWR from `voice.rfPowerWatts` only when `voice.rfPowerAvailable` is true
+- Receive gain slider from `voice.rxGain`, sent with `setVoiceRxGain` and `gain` from 0.05 to 2
+- Transmit level slider from `voice.txLevelSetting`, sent with `setVoiceTxLevel` and `level` from 0.05 to 1
 - Show `blockedReason` and `manualPtt` in words. Do not invent shack state
 - Keep listen on during TX when `fullDuplex` is true
 - If audio is unavailable, hide the strip and keep CAT panel PTT when `panel.showPtt` is true
@@ -172,7 +174,7 @@ Messages are UTF-8 JSON text frames. Each object has `type`, `version` (`1`), an
 
 Server events: `hello`, `station`, `satellites`, `transponders`, `frequency`, `passAlert`, `modem`, `decode`, `waterfall`, `callAlert`, `terminal`, `terminalMessage`, `terminalStations`, `terminalWaterfall`, `cw`, `cwCopy`, `cwWaterfall`, `voice`, `ok`, `error`, `pong`.
 
-Client commands: `auth`, `ping`, `claimControl`, `startSession`, `stopSession`, `selectSatellite`, `selectTransponder`, `setPassScheduled`, `setStandby`, `setRxHz`, `setTxHz`, `setHoldTx`, `answer`, `cq`, `enableTx`, `halt`, `setEvenSlot`, `setAutoReply`, `clearDecodes`, `setCqModifier`, `sendReport`, `send73`, `pounce`, `cancelPounce`, `tune`, `setTxMessage`, `setSkipRrr`, `logQso`, `decodeAgain`, `setBlockedCallsigns`, `setTxLevel`, `setCallAlert`, `setOperatingStyle`, `setDopplerStrategy`, `setOffsetLeg`, `setOffset`, `nudgeOffset`, `storeOffset`, `selectCtcss`, `setPassbandVisible`, `nudgePassband`, `tunePassband`, `setDualRadioSwap`, `setLeadTuningVisible`, `setLeadTuning`, `reportSatelliteStatus`, `setMoonMode`, `setMoonBand`, `setMoonRadioMode`, `setMoonTab`, `setMoonSetup`, `setMoonLargeDigits`, `setPtt`, `startListen`, `stopListen`, `setVoicePtt`, `terminalConnect`, `terminalDisconnect`, `terminalSend`, `terminalSendMacro`, `terminalSendPosition`, `terminalLogCall`, `setTerminalFormat`, `setTerminalTxDelay`, `cwStart`, `cwStop`, `cwClear`, `cwTune`, `cwResetTune`, `cwSendMacro`, `cwSendText`, `cwStopSend`, `cwAlign`, `cwUndoAlign`, `cwSetWpm`, `cwFill`, `cwLogQso`.
+Client commands: `auth`, `ping`, `claimControl`, `startSession`, `stopSession`, `selectSatellite`, `selectTransponder`, `setPassScheduled`, `setStandby`, `setRxHz`, `setTxHz`, `setHoldTx`, `answer`, `cq`, `enableTx`, `halt`, `setEvenSlot`, `setAutoReply`, `clearDecodes`, `setCqModifier`, `sendReport`, `send73`, `pounce`, `cancelPounce`, `tune`, `setTxMessage`, `setSkipRrr`, `logQso`, `decodeAgain`, `setBlockedCallsigns`, `setTxLevel`, `setCallAlert`, `setOperatingStyle`, `setDopplerStrategy`, `setOffsetLeg`, `setOffset`, `nudgeOffset`, `storeOffset`, `selectCtcss`, `setPassbandVisible`, `nudgePassband`, `tunePassband`, `setDualRadioSwap`, `setLeadTuningVisible`, `setLeadTuning`, `reportSatelliteStatus`, `setMoonMode`, `setMoonBand`, `setMoonRadioMode`, `setMoonTab`, `setMoonSetup`, `setMoonLargeDigits`, `setPtt`, `startListen`, `stopListen`, `setVoicePtt`, `setVoiceRxGain`, `setVoiceTxLevel`, `terminalConnect`, `terminalDisconnect`, `terminalSend`, `terminalSendMacro`, `terminalSendPosition`, `terminalLogCall`, `setTerminalFormat`, `setTerminalTxDelay`, `cwStart`, `cwStop`, `cwClear`, `cwTune`, `cwResetTune`, `cwSendMacro`, `cwSendText`, `cwStopSend`, `cwAlign`, `cwUndoAlign`, `cwSetWpm`, `cwFill`, `cwLogQso`.
 
 On connect the server sends a snapshot of station, satellites, transponders, modem, recent decodes, and waterfall history. When Terminal is available it also sends Terminal state, recent Terminal messages, stations, and the Terminal waterfall. When CW is available it also sends CW state, the copy, and the CW waterfall.
 
@@ -217,10 +219,12 @@ Voice session, when remote voice is enabled:
 
 ```json
 {"type":"startListen","version":1,"timestampUtc":"2026-12-23T13:21:00.000Z","requestId":"v1"}
+{"type":"setVoiceRxGain","version":1,"timestampUtc":"2026-12-23T13:21:02.000Z","requestId":"v1g","gain":1.25}
+{"type":"setVoiceTxLevel","version":1,"timestampUtc":"2026-12-23T13:21:03.000Z","requestId":"v1t","level":0.4}
 {"type":"setVoicePtt","version":1,"timestampUtc":"2026-12-23T13:21:05.000Z","requestId":"v2","keyed":true}
 ```
 
-After `startListen` returns `ok`, play the binary RX Opus frames. While hold to talk is down, send binary TX Opus frames every 20 ms. Release with `setVoicePtt` and `keyed` false. Halt unkeys voice.
+After `startListen` returns `ok`, play the binary RX Opus frames. While hold to talk is down, send binary TX Opus frames every 20 ms. Release with `setVoicePtt` and `keyed` false. Halt unkeys voice. Use `setVoiceRxGain` and `setVoiceTxLevel` for the shack receive gain and transmit level. Do not send FT4 `setTxLevel` for voice.
 
 ## Acceptance checks
 
@@ -260,6 +264,7 @@ After `startListen` returns `ok`, play the binary RX Opus frames. While hold to 
 34. `startListen` returns `ok` and binary RX frames follow. A watcher may listen.
 35. The controller can `setVoicePtt`. A watcher that sends `setVoicePtt` receives `notController`.
 36. Halt unkeys voice PTT. If the controlling phone disconnects while keyed, the shack unkeys.
+37. The controller can `setVoiceRxGain` and `setVoiceTxLevel`. The next `voice` event reports the new `rxGain` and `txLevelSetting`. A watcher that sends either command receives `notController`. `setTxLevel` stays the FT4 transmit level.
 
 ## Agent handoff for the Android app
 
@@ -268,4 +273,4 @@ This Tracker repository does not contain the Android app. Give the phone agent t
 - `documents/remote-link-phone-app.md`
 - `documents/remote-link-protocol.md`
 
-Ask it to add frequency-panel PTT and remote voice. The phone shows **PTT** when `frequency.panel.showPtt` is true, shows **TX** while `panel.pttKeyed` is true, disables the control while `panel.pttBlocked` is true, and sends `setPtt` with `keyed`. When `capabilities.audio` is true, show the voice strip, send `startListen`, play binary RX Opus, hold to talk with `setVoicePtt`, and send binary TX Opus. Halt already exists and now also unkeys panel PTT and voice PTT. The phone must not talk CAT, must not pick shack soundcards, and must not invent a local PTT path.
+Ask it to add frequency-panel PTT and remote voice. The phone shows **PTT** when `frequency.panel.showPtt` is true, shows **TX** while `panel.pttKeyed` is true, disables the control while `panel.pttBlocked` is true, and sends `setPtt` with `keyed`. When `capabilities.audio` is true, show the voice strip, send `startListen`, play binary RX Opus, hold to talk with `setVoicePtt`, send binary TX Opus, and offer receive gain and transmit level with `setVoiceRxGain` and `setVoiceTxLevel`. Halt already exists and now also unkeys panel PTT and voice PTT. The phone must not talk CAT, must not pick shack soundcards, and must not invent a local PTT path. `setTxLevel` remains the FT4 transmit level.

@@ -42,6 +42,10 @@ public interface IRemoteVoiceService
 
     RemoteVoiceCommandResult SetVoicePtt(bool keyed);
 
+    RemoteVoiceCommandResult SetVoiceRxGain(double gain);
+
+    RemoteVoiceCommandResult SetVoiceTxLevel(double level);
+
     void Halt();
 
     bool TryAcceptTxFrame(RemoteVoiceAudioFrame frame);

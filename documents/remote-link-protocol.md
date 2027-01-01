@@ -214,8 +214,8 @@ Sent on connect when voice is offered, then on change, and about 10 times a seco
 | `codec` | string | `opus` |
 | `sampleRateHz` | integer | Negotiated or default rate |
 | `frameMs` | integer | `20` |
-| `rxGain` | number | Shack receive gain. Display only in this slice |
-| `txLevelSetting` | number | Shack transmit level. Display only in this slice |
+| `rxGain` | number | Shack receive gain, 0.05 to 2. Change it with `setVoiceRxGain` |
+| `txLevelSetting` | number | Shack transmit level, 0.05 to 1. Change it with `setVoiceTxLevel` |
 | `inputReady` | boolean | Radio input is ready |
 | `outputReady` | boolean | Radio output is ready |
 | `controllerKeyed` | boolean | The controlling phone holds voice PTT |
@@ -1213,6 +1213,8 @@ These commands change the same controls as the shack frequency panel. They need 
 | `startListen` | none. Any authenticated client, including a watcher |
 | `stopListen` | none. Any authenticated client |
 | `setVoicePtt` | `keyed`: `true` starts voice transmit, `false` stops it. Controller only |
+| `setVoiceRxGain` | `gain`: receive gain from 0.05 to 2. Controller only |
+| `setVoiceTxLevel` | `level`: transmit level from 0.05 to 1. Controller only |
 
 `setMoonMode` halts transmit before changing mode. Moon RX and TX offsets use the same `setOffset`, `nudgeOffset`, and `setOffsetLeg` commands while Track Moon is on. Moon offsets are stored with the band, so `storeOffset` is only for satellite offsets.
 
@@ -1247,6 +1249,22 @@ Any authenticated client may start listen, including a watcher. After `ok`, the 
 ```
 
 Needs control. Distinct from CAT `setPtt`. Returns `unavailable` when talk is not offered, `blocked` when transmit is blocked, `notController` from a watcher, and `invalidArgument` when `keyed` is missing. Hold-to-talk: key, send TX frames while held, unkey on release.
+
+### setVoiceRxGain
+
+```json
+{ "type": "setVoiceRxGain", "version": 1, "timestampUtc": "2026-12-23T13:20:14.000Z", "requestId": "c21", "gain": 1.25 }
+```
+
+Needs control. Sets the shack receive gain applied to radio audio before it is sent to the phone. `gain` must be from 0.05 to 2. The next `voice` event reports the new `rxGain`. This is not FT4 `setTxLevel`.
+
+### setVoiceTxLevel
+
+```json
+{ "type": "setVoiceTxLevel", "version": 1, "timestampUtc": "2026-12-23T13:20:15.000Z", "requestId": "c22", "level": 0.4 }
+```
+
+Needs control. Sets the level of phone transmit audio played into the radio. `level` must be from 0.05 to 1. The next `voice` event reports the new `txLevelSetting`. This is not FT4 `setTxLevel`.
 
 ### setCqModifier
 
@@ -1606,9 +1624,11 @@ Client:
 
 ```json
 {"type":"startListen","version":1,"timestampUtc":"2026-12-23T13:21:00.000Z","requestId":"v1"}
+{"type":"setVoiceRxGain","version":1,"timestampUtc":"2026-12-23T13:21:02.000Z","requestId":"v1g","gain":1.25}
+{"type":"setVoiceTxLevel","version":1,"timestampUtc":"2026-12-23T13:21:03.000Z","requestId":"v1t","level":0.4}
 ```
 
-Server sends `ok`, then binary RX frames. Each frame is a 16-byte header with direction `1`, then one Opus packet.
+Server sends `ok`, then binary RX frames. Each frame is a 16-byte header with direction `1`, then one Opus packet. The next `voice` event reports the new `rxGain` and `txLevelSetting`.
 
 Client holds to talk:
 

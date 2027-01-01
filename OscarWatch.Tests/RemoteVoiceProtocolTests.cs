@@ -57,8 +57,12 @@ public class RemoteVoiceProtocolTests
         Assert.True(RemoteLinkProtocol.IsKnownClientCommand("startListen"));
         Assert.True(RemoteLinkProtocol.IsKnownClientCommand("stopListen"));
         Assert.True(RemoteLinkProtocol.IsKnownClientCommand("setVoicePtt"));
+        Assert.True(RemoteLinkProtocol.IsKnownClientCommand("setVoiceRxGain"));
+        Assert.True(RemoteLinkProtocol.IsKnownClientCommand("setVoiceTxLevel"));
         Assert.False(RemoteLinkProtocol.RequiresControl("startListen"));
         Assert.False(RemoteLinkProtocol.RequiresControl("stopListen"));
         Assert.True(RemoteLinkProtocol.RequiresControl("setVoicePtt"));
+        Assert.True(RemoteLinkProtocol.RequiresControl("setVoiceRxGain"));
+        Assert.True(RemoteLinkProtocol.RequiresControl("setVoiceTxLevel"));
     }
 }

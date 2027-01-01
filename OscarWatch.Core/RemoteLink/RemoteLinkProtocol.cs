@@ -136,6 +136,8 @@ public static class RemoteLinkProtocol
         public const string StartListen = "startListen";
         public const string StopListen = "stopListen";
         public const string SetVoicePtt = "setVoicePtt";
+        public const string SetVoiceRxGain = "setVoiceRxGain";
+        public const string SetVoiceTxLevel = "setVoiceTxLevel";
     }
 
     public static class Errors
@@ -289,7 +291,9 @@ public static class RemoteLinkProtocol
         Types.CwLogQso or
         Types.StartListen or
         Types.StopListen or
-        Types.SetVoicePtt;
+        Types.SetVoicePtt or
+        Types.SetVoiceRxGain or
+        Types.SetVoiceTxLevel;
 
     public static bool RequiresControl(string? type) => type is
         Types.StartSession or
@@ -364,7 +368,9 @@ public static class RemoteLinkProtocol
         Types.CwSetWpm or
         Types.CwFill or
         Types.CwLogQso or
-        Types.SetVoicePtt;
+        Types.SetVoicePtt or
+        Types.SetVoiceRxGain or
+        Types.SetVoiceTxLevel;
 
     public static bool IsAudioHz(double hz) =>
         double.IsFinite(hz) && hz >= MinAudioHz && hz <= MaxAudioHz;
@@ -485,6 +491,7 @@ public sealed class RemoteLinkMessage
     public bool? PounceArmed { get; set; }
     public bool? SkipRrr { get; set; }
     public double? Level { get; set; }
+    public double? Gain { get; set; }
     public double? TxLevel { get; set; }
     public bool? CallAlertSoundEnabled { get; set; }
     public List<string>? Callsigns { get; set; }

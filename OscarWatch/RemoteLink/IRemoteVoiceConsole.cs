@@ -13,6 +13,10 @@ public interface IRemoteVoiceConsole
 
     RemoteLinkResult SetVoicePtt(bool keyed);
 
+    RemoteLinkResult SetVoiceRxGain(double gain);
+
+    RemoteLinkResult SetVoiceTxLevel(double level);
+
     void Halt();
 
     bool TryAcceptTxFrame(RemoteVoiceAudioFrame frame);

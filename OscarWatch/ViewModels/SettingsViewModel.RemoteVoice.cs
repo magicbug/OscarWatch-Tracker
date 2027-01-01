@@ -13,6 +13,8 @@ public partial class SettingsViewModel
     private readonly IRemoteVoiceService? _remoteVoice;
     private DispatcherTimer? _remoteVoiceMeterTimer;
     private RemoteVoiceSettings? _remoteVoiceBeforeTest;
+    private bool _syncingRemoteVoiceLevels;
+    private bool _remoteVoiceLevelsDraftDirty;
 
     public ObservableCollection<RecordingDeviceOption> RemoteVoiceInputOptions { get; } = [];
     public ObservableCollection<RecordingDeviceOption> RemoteVoiceOutputOptions { get; } = [];
@@ -53,6 +55,16 @@ public partial class SettingsViewModel
 
     partial void OnRemoteVoiceUseFt4DevicesChanged(bool value) =>
         OnPropertyChanged(nameof(RemoteVoiceDevicePickersEnabled));
+
+    partial void OnRemoteVoiceRxGainChanged(double value) => MarkRemoteVoiceLevelsDraftDirty();
+
+    partial void OnRemoteVoiceTxLevelChanged(double value) => MarkRemoteVoiceLevelsDraftDirty();
+
+    private void MarkRemoteVoiceLevelsDraftDirty()
+    {
+        if (!_syncingRemoteVoiceLevels)
+            _remoteVoiceLevelsDraftDirty = true;
+    }
 
     partial void OnSelectedRemoteVoicePttMethodChanged(PttMethodOption? value)
     {
@@ -188,8 +200,7 @@ public partial class SettingsViewModel
         RemoteVoicePttLeadMs = voice.PttLeadMs;
         RemoteVoicePttTailMs = voice.PttTailMs;
         RemoteVoiceTimeoutSeconds = voice.TimeoutSeconds;
-        RemoteVoiceRxGain = voice.RxGain;
-        RemoteVoiceTxLevel = voice.TxLevel;
+        SyncRemoteVoiceLevelsFromCurrent(voice);
         RemoteVoiceMonitorRxOnPc = voice.MonitorRxOnPc;
         RemoteVoiceMonitorTxOnPc = voice.MonitorTxOnPc;
         RemoteVoiceUnkeyIfTxAudioStops = voice.UnkeyIfTxAudioStops;
@@ -217,8 +228,8 @@ public partial class SettingsViewModel
         PttLeadMs = RemoteVoicePttLeadMs,
         PttTailMs = RemoteVoicePttTailMs,
         TimeoutSeconds = RemoteVoiceTimeoutSeconds,
-        RxGain = RemoteVoiceRxGain,
-        TxLevel = RemoteVoiceTxLevel,
+        RxGain = ResolveRemoteVoiceRxGain(),
+        TxLevel = ResolveRemoteVoiceTxLevel(),
         MonitorRxOnPc = RemoteVoiceMonitorRxOnPc,
         MonitorTxOnPc = RemoteVoiceMonitorTxOnPc,
         MonitorDeviceId = SelectedRemoteVoiceMonitor?.Id ?? "",
@@ -279,7 +290,49 @@ public partial class SettingsViewModel
         RemoteVoiceRxMeter = Math.Clamp(_remoteVoice.RxPeak, 0, 1);
         RemoteVoiceTxMeter = Math.Clamp(_remoteVoice.TxPeak, 0, 1);
         RefreshRemoteVoiceStatus();
+        if (!_remoteVoiceLevelsDraftDirty)
+            SyncRemoteVoiceLevelsFromCurrent(_settings.Current.RemoteVoice);
     }
+
+    internal void OnRemoteVoiceLevelsChanged()
+    {
+        if (_disposed || _remoteVoiceLevelsDraftDirty)
+            return;
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_disposed || _remoteVoiceLevelsDraftDirty)
+                return;
+            SyncRemoteVoiceLevelsFromCurrent(_settings.Current.RemoteVoice);
+        });
+    }
+
+    private void SyncRemoteVoiceLevelsFromCurrent(RemoteVoiceSettings? voice)
+    {
+        voice ??= new RemoteVoiceSettings();
+        voice.Normalise();
+        _syncingRemoteVoiceLevels = true;
+        try
+        {
+            RemoteVoiceRxGain = voice.RxGain;
+            RemoteVoiceTxLevel = voice.TxLevel;
+            _remoteVoiceLevelsDraftDirty = false;
+        }
+        finally
+        {
+            _syncingRemoteVoiceLevels = false;
+        }
+    }
+
+    private double ResolveRemoteVoiceRxGain() =>
+        _remoteVoiceLevelsDraftDirty
+            ? RemoteVoiceRxGain
+            : RemoteVoiceSettings.NormalizeRxGain(_settings.Current.RemoteVoice?.RxGain ?? RemoteVoiceRxGain);
+
+    private double ResolveRemoteVoiceTxLevel() =>
+        _remoteVoiceLevelsDraftDirty
+            ? RemoteVoiceTxLevel
+            : RemoteVoiceSettings.NormalizeTxLevel(_settings.Current.RemoteVoice?.TxLevel ?? RemoteVoiceTxLevel);
 
     private void RefreshRemoteVoiceStatus()
     {

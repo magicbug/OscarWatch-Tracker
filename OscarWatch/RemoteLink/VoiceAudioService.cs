@@ -48,6 +48,7 @@ internal sealed class VoiceAudioService : IDisposable
     public bool IsPlaying { get { lock (_gate) return _output is not null; } }
     public int CaptureSampleRate => _captureRate;
     public int PlaybackSampleRate => _playRate;
+    public int MonitorSampleRate => _monitorRate;
     public double RxPeak => Volatile.Read(ref _rxPeak);
     public double TxPeak => Volatile.Read(ref _txPeak);
 

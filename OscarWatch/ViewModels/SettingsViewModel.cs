@@ -61,6 +61,8 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         _flexDiscovery.RadiosChanged -= OnFlexDiscoveryRadiosChanged;
         _flexDiscovery.Dispose();
         StopRemoteVoiceMeterTimer();
+        if (_remoteVoice is not null)
+            _remoteVoice.StateChanged -= OnRemoteVoiceLevelsChanged;
         _remoteVoice?.StopTests();
         RestoreRemoteVoiceAfterTest();
         GC.SuppressFinalize(this);
@@ -1118,6 +1120,8 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         _l = localization;
         _remoteLink = remoteLink;
         _remoteVoice = remoteVoice;
+        if (_remoteVoice is not null)
+            _remoteVoice.StateChanged += OnRemoteVoiceLevelsChanged;
         RigReceiveTransverters = new(localization, "Settings.Radio.Transverter.UseReceive");
         RigTransmitTransverters = new(localization, "Settings.Radio.Transverter.UseTransmit", singleRadioUplink: true);
         DownlinkTransverters = new(localization, "Settings.Radio.Transverter.Use");

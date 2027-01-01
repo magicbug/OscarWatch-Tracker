@@ -880,6 +880,18 @@ public class RemoteLinkServiceTests
         Assert.Equal("startListen", listenOk.GetProperty("command").GetString());
         Assert.True(voice.Listening);
 
+        await SendAsync(client, """{"type":"setVoiceRxGain","version":1,"requestId":"g1","gain":1.25}""");
+        var gainOk = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal("setVoiceRxGain", gainOk.GetProperty("command").GetString());
+        Assert.Equal(1.25, voice.RxGain);
+        await ReceiveVoiceLevelAsync(client, rxGain: 1.25, txLevelSetting: null);
+
+        await SendAsync(client, """{"type":"setVoiceTxLevel","version":1,"requestId":"t1","level":0.4}""");
+        var levelOk = await ReceiveUntilAsync(client, "ok");
+        Assert.Equal("setVoiceTxLevel", levelOk.GetProperty("command").GetString());
+        Assert.Equal(0.4, voice.TxLevel);
+        await ReceiveVoiceLevelAsync(client, rxGain: 1.25, txLevelSetting: 0.4);
+
         await SendAsync(client, """{"type":"setVoicePtt","version":1,"requestId":"p1","keyed":true}""");
         var pttOk = await ReceiveUntilAsync(client, "ok");
         Assert.Equal("setVoicePtt", pttOk.GetProperty("command").GetString());
@@ -948,6 +960,11 @@ public class RemoteLinkServiceTests
         var error = await ReceiveUntilAsync(watcher, "error");
         Assert.Equal("notController", error.GetProperty("code").GetString());
         Assert.False(voice.Keyed);
+
+        await SendAsync(watcher, """{"type":"setVoiceRxGain","version":1,"requestId":"g1","gain":1.1}""");
+        var gainError = await ReceiveUntilAsync(watcher, "error");
+        Assert.Equal("notController", gainError.GetProperty("code").GetString());
+        Assert.Equal(1.0, voice.RxGain);
     }
 
     private static int FreePort()
@@ -1010,6 +1027,20 @@ public class RemoteLinkServiceTests
 
         using var doc = JsonDocument.Parse(Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length));
         return doc.RootElement.Clone();
+    }
+
+    private static async Task ReceiveVoiceLevelAsync(ClientWebSocket client, double rxGain, double? txLevelSetting)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(20);
+        while (DateTime.UtcNow < deadline)
+        {
+            var voice = await ReceiveUntilAsync(client, "voice");
+            if (voice.GetProperty("rxGain").GetDouble() == rxGain
+                && (txLevelSetting is null || voice.GetProperty("txLevelSetting").GetDouble() == txLevelSetting))
+                return;
+        }
+
+        throw new TimeoutException("voice");
     }
 
     private static async Task<JsonElement> ReceiveUntilAsync(ClientWebSocket client, string type)
@@ -1659,6 +1690,8 @@ public class RemoteLinkServiceTests
         public bool Keyed { get; private set; }
         public bool Halted { get; private set; }
         public bool AcceptedTx { get; private set; }
+        public double RxGain { get; private set; } = 1.0;
+        public double TxLevel { get; private set; } = 0.5;
         public bool IsKeyed => Keyed;
 
         public event Action<byte[]>? RxFrameReady;
@@ -1681,10 +1714,30 @@ public class RemoteLinkServiceTests
             Codec = "opus",
             SampleRateHz = 16000,
             FrameMs = 20,
+            RxGain = RxGain,
+            TxLevelSetting = TxLevel,
             InputReady = true,
             OutputReady = true,
             ControllerKeyed = Keyed
         };
+
+        public RemoteLinkResult SetVoiceRxGain(double gain)
+        {
+            if (!double.IsFinite(gain) || gain < 0.05 || gain > 2.0)
+                return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "Receive gain must be from 0.05 to 2.");
+            RxGain = gain;
+            StateChanged?.Invoke();
+            return RemoteLinkResult.Ok();
+        }
+
+        public RemoteLinkResult SetVoiceTxLevel(double level)
+        {
+            if (!double.IsFinite(level) || level < 0.05 || level > 1.0)
+                return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "Transmit level must be from 0.05 to 1.");
+            TxLevel = level;
+            StateChanged?.Invoke();
+            return RemoteLinkResult.Ok();
+        }
 
         public RemoteLinkResult StartListen()
         {

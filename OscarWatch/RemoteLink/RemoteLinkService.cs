@@ -872,6 +872,24 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
                     return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "Remote voice is not available.");
                 return FrequencyChanged(voice.SetVoicePtt(voiceKeyed));
             }
+            case RemoteLinkProtocol.Types.SetVoiceRxGain:
+            {
+                if (message.Gain is not double gain)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "gain is required.");
+                var voice = TryVoice();
+                if (voice is null)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "Remote voice is not available.");
+                return voice.SetVoiceRxGain(gain);
+            }
+            case RemoteLinkProtocol.Types.SetVoiceTxLevel:
+            {
+                if (message.Level is not double voiceLevel)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.InvalidArgument, "level is required.");
+                var voice = TryVoice();
+                if (voice is null)
+                    return RemoteLinkResult.Fail(RemoteLinkProtocol.Errors.Unavailable, "Remote voice is not available.");
+                return voice.SetVoiceTxLevel(voiceLevel);
+            }
             case RemoteLinkProtocol.Types.TerminalConnect:
             {
                 var terminal = TryTerminal();
@@ -2346,7 +2364,7 @@ public sealed class RemoteLinkService : IRemoteLinkService, IAsyncDisposable
         public string Name { get; set; } = "";
         public CancellationToken Token => _cts.Token;
         private readonly Queue<byte[]> _audio = new();
-        private const int AudioQueueLimit = 4;
+        private const int AudioQueueLimit = 15;
 
         public void StartWriter(CancellationToken token) =>
             _writer = Task.Run(() => WriteLoopAsync(token));

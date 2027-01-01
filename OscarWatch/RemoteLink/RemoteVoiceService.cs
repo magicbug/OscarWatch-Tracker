@@ -2,6 +2,7 @@ using OscarWatch.Core.Hardware;
 using OscarWatch.Core.Models;
 using OscarWatch.Core.RemoteLink;
 using OscarWatch.Core.Services;
+using OscarWatch.Core.Terminal.Modem;
 using OscarWatch.Hardware;
 using Serilog;
 
@@ -40,8 +41,11 @@ public sealed class RemoteVoiceService : IRemoteVoiceService, IRemoteVoiceConsol
     private int _rfPowerReading;
     private bool _rfPowerKnown;
     private float[] _captureScratch = new float[4096];
-    private float[] _opusScratch = new float[RemoteLinkProtocol.VoiceFrameSamples * 4];
-    private int _opusFill;
+    private readonly List<float> _opusPending = [];
+    private PolyphaseResampler? _captureToOpus;
+    private PolyphaseResampler? _captureToMonitor;
+    private PolyphaseResampler? _playFromOpus;
+    private PolyphaseResampler? _monitorFromOpus;
     private bool _disposed;
 
     public RemoteVoiceService(ISettingsService settings, IRigController rig, PttSessionMarker? marker = null)
@@ -239,6 +243,42 @@ public sealed class RemoteVoiceService : IRemoteVoiceService, IRemoteVoiceConsol
 
     RemoteLinkResult IRemoteVoiceConsole.SetVoicePtt(bool keyed) => ToLink(SetVoicePtt(keyed));
 
+    public RemoteVoiceCommandResult SetVoiceRxGain(double gain)
+    {
+        if (!double.IsFinite(gain) || gain < 0.05 || gain > 2.0)
+            return RemoteVoiceCommandResult.Fail("invalidArgument", "Receive gain must be from 0.05 to 2.");
+        if (!Settings.Enabled || !RemoteLinkEnabled)
+            return RemoteVoiceCommandResult.Fail("unavailable", "Remote voice is not available.");
+
+        var voice = _settings.Current.RemoteVoice ?? new RemoteVoiceSettings();
+        voice.RxGain = RemoteVoiceSettings.NormalizeRxGain(gain);
+        voice.Normalise();
+        _settings.Current.RemoteVoice = voice;
+        _settings.RequestSave();
+        Notify();
+        return RemoteVoiceCommandResult.Ok();
+    }
+
+    RemoteLinkResult IRemoteVoiceConsole.SetVoiceRxGain(double gain) => ToLink(SetVoiceRxGain(gain));
+
+    public RemoteVoiceCommandResult SetVoiceTxLevel(double level)
+    {
+        if (!double.IsFinite(level) || level < 0.05 || level > 1.0)
+            return RemoteVoiceCommandResult.Fail("invalidArgument", "Transmit level must be from 0.05 to 1.");
+        if (!Settings.Enabled || !RemoteLinkEnabled)
+            return RemoteVoiceCommandResult.Fail("unavailable", "Remote voice is not available.");
+
+        var voice = _settings.Current.RemoteVoice ?? new RemoteVoiceSettings();
+        voice.TxLevel = RemoteVoiceSettings.NormalizeTxLevel(level);
+        voice.Normalise();
+        _settings.Current.RemoteVoice = voice;
+        _settings.RequestSave();
+        Notify();
+        return RemoteVoiceCommandResult.Ok();
+    }
+
+    RemoteLinkResult IRemoteVoiceConsole.SetVoiceTxLevel(double level) => ToLink(SetVoiceTxLevel(level));
+
     RemoteVoiceState IRemoteVoiceConsole.ReadState(bool youAreController, bool listening) =>
         ReadState(youAreController, listening);
 
@@ -265,11 +305,15 @@ public sealed class RemoteVoiceService : IRemoteVoiceService, IRemoteVoiceConsol
             var level = RemoteVoiceSettings.NormalizeTxLevel(Settings.TxLevel);
             for (var i = 0; i < n; i++)
                 pcm[i] *= (float)level;
+            VoiceAudioLimit.SoftClip(pcm.AsSpan(0, n));
 
-            var play = Resample(pcm.AsSpan(0, n), _codec.SampleRateHz, _audio.PlaybackSampleRate);
-            _audio.WritePlayback(play);
+            EnsurePlaybackResamplers();
+            _audio.WritePlayback(Convert(_playFromOpus!, pcm.AsSpan(0, n)));
             if (Settings.MonitorTxOnPc)
-                _audio.WriteMonitor(Resample(pcm.AsSpan(0, n), _codec.SampleRateHz, MonitorRate()));
+            {
+                EnsureMonitorResamplerFromOpus();
+                _audio.WriteMonitor(Convert(_monitorFromOpus!, pcm.AsSpan(0, n)));
+            }
 
             lock (_gate)
                 _lastTxAudioUtc = DateTime.UtcNow;
@@ -334,7 +378,10 @@ public sealed class RemoteVoiceService : IRemoteVoiceService, IRemoteVoiceConsol
                 Unkey(tail: true);
             _testTransmit = false;
             if (!_keyed)
+            {
                 _audio.StopPlayback();
+                ResetPlaybackResamplers();
+            }
         }
     }
 
@@ -344,7 +391,10 @@ public sealed class RemoteVoiceService : IRemoteVoiceService, IRemoteVoiceConsol
         _testTransmit = false;
         MaybeStopCapture();
         if (!_keyed)
+        {
             _audio.StopPlayback();
+            ResetPlaybackResamplers();
+        }
     }
 
     public void RefreshWatchdog()
@@ -430,7 +480,8 @@ public sealed class RemoteVoiceService : IRemoteVoiceService, IRemoteVoiceConsol
         ResolveDevices(out var inputId, out var inputName, out _, out _);
         _audio.StartCapture(inputId, inputName);
         EnsureCodec();
-        _opusFill = 0;
+        _opusPending.Clear();
+        ResetCaptureResamplers();
         if (Settings.MonitorRxOnPc || Settings.MonitorTxOnPc)
         {
             var monitorId = Settings.MonitorDeviceId;
@@ -461,6 +512,7 @@ public sealed class RemoteVoiceService : IRemoteVoiceService, IRemoteVoiceConsol
                 return;
         }
         _audio.StopCapture();
+        ResetCaptureResamplers();
         if (!Settings.MonitorTxOnPc || !_keyed)
             _audio.StopMonitor();
     }
@@ -471,6 +523,7 @@ public sealed class RemoteVoiceService : IRemoteVoiceService, IRemoteVoiceConsol
             return;
         ResolveDevices(out _, out _, out var outputId, out var outputName);
         _audio.StartPlayback(outputId, outputName);
+        ResetPlaybackResamplers();
         if (Settings.MonitorTxOnPc)
             _audio.StartMonitor(Settings.MonitorDeviceId, Settings.MonitorDeviceDisplayName);
     }
@@ -503,20 +556,19 @@ public sealed class RemoteVoiceService : IRemoteVoiceService, IRemoteVoiceConsol
                 var gain = (float)RemoteVoiceSettings.NormalizeRxGain(Settings.RxGain);
                 for (var i = 0; i < read; i++)
                     _captureScratch[i] *= gain;
+                VoiceAudioLimit.SoftClip(_captureScratch.AsSpan(0, read));
 
+                EnsureCaptureResamplers();
                 if (Settings.MonitorRxOnPc)
-                    _audio.WriteMonitor(Resample(_captureScratch.AsSpan(0, read), _audio.CaptureSampleRate, MonitorRate()));
+                    _audio.WriteMonitor(Convert(_captureToMonitor!, _captureScratch.AsSpan(0, read)));
 
-                var resampled = Resample(_captureScratch.AsSpan(0, read), _audio.CaptureSampleRate, RemoteLinkProtocol.VoiceSampleRateHz);
-                foreach (var sample in resampled)
+                var resampled = Convert(_captureToOpus!, _captureScratch.AsSpan(0, read));
+                _opusPending.AddRange(resampled);
+                while (_opusPending.Count >= frame.Length)
                 {
-                    _opusScratch[_opusFill++] = sample;
-                    if (_opusFill < frame.Length)
-                        continue;
-
                     EnsureCodec();
-                    Array.Copy(_opusScratch, frame, frame.Length);
-                    _opusFill = 0;
+                    _opusPending.CopyTo(0, frame, 0, frame.Length);
+                    _opusPending.RemoveRange(0, frame.Length);
                     var packet = _codec!.Encode(frame);
                     if (packet.Length == 0)
                         continue;
@@ -614,7 +666,10 @@ public sealed class RemoteVoiceService : IRemoteVoiceService, IRemoteVoiceConsol
         _rig.ReleaseSameBandTransmitHold();
         _manualPtt = Settings.PttMethod == PttMethod.Manual && wasKeyed ? "none" : _manualPtt;
         if (!_testTransmit)
+        {
             _audio.StopPlayback();
+            ResetPlaybackResamplers();
+        }
         Notify();
     }
 
@@ -732,30 +787,61 @@ public sealed class RemoteVoiceService : IRemoteVoiceService, IRemoteVoiceConsol
         });
     }
 
-    private int MonitorRate() => 48000;
-
-    private static float[] Resample(ReadOnlySpan<float> input, int inRate, int outRate)
+    private int MonitorRate()
     {
-        if (inRate <= 0)
-            inRate = 48000;
-        if (outRate <= 0)
-            outRate = 48000;
-        if (inRate == outRate)
-            return input.ToArray();
+        var rate = _audio.MonitorSampleRate;
+        return rate > 0 ? rate : 48000;
+    }
 
-        var outLen = Math.Max(1, (int)((long)input.Length * outRate / inRate));
-        var output = new float[outLen];
-        for (var i = 0; i < outLen; i++)
-        {
-            var srcPos = i * (double)inRate / outRate;
-            var i0 = (int)srcPos;
-            var i1 = Math.Min(i0 + 1, input.Length - 1);
-            var frac = (float)(srcPos - i0);
-            var a = i0 < input.Length ? input[i0] : 0;
-            var b = i1 < input.Length ? input[i1] : a;
-            output[i] = a + (b - a) * frac;
-        }
-        return output;
+    private void EnsureCaptureResamplers()
+    {
+        var captureRate = _audio.CaptureSampleRate;
+        if (_captureToOpus is null || _captureToOpus.InputRate != captureRate)
+            _captureToOpus = VoiceResampler.Create(captureRate, RemoteLinkProtocol.VoiceSampleRateHz);
+        var monitorRate = MonitorRate();
+        if (_captureToMonitor is null
+            || _captureToMonitor.InputRate != captureRate
+            || _captureToMonitor.OutputRate != monitorRate)
+            _captureToMonitor = VoiceResampler.Create(captureRate, monitorRate);
+    }
+
+    private void EnsurePlaybackResamplers()
+    {
+        var playRate = _audio.PlaybackSampleRate;
+        var opusRate = _codec?.SampleRateHz ?? RemoteLinkProtocol.VoiceSampleRateHz;
+        if (_playFromOpus is null
+            || _playFromOpus.InputRate != opusRate
+            || _playFromOpus.OutputRate != playRate)
+            _playFromOpus = VoiceResampler.Create(opusRate, playRate);
+    }
+
+    private void EnsureMonitorResamplerFromOpus()
+    {
+        var opusRate = _codec?.SampleRateHz ?? RemoteLinkProtocol.VoiceSampleRateHz;
+        var monitorRate = MonitorRate();
+        if (_monitorFromOpus is null
+            || _monitorFromOpus.InputRate != opusRate
+            || _monitorFromOpus.OutputRate != monitorRate)
+            _monitorFromOpus = VoiceResampler.Create(opusRate, monitorRate);
+    }
+
+    private static float[] Convert(PolyphaseResampler resampler, ReadOnlySpan<float> input)
+    {
+        var output = new List<float>(Math.Max(8, input.Length * resampler.OutputRate / Math.Max(resampler.InputRate, 1) + 8));
+        resampler.Process(input, output);
+        return output.ToArray();
+    }
+
+    private void ResetCaptureResamplers()
+    {
+        _captureToOpus = null;
+        _captureToMonitor = null;
+    }
+
+    private void ResetPlaybackResamplers()
+    {
+        _playFromOpus = null;
+        _monitorFromOpus = null;
     }
 
     private static string PttMethodName(PttMethod method) => method switch
