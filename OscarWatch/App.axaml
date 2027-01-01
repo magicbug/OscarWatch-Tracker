@@ -86,5 +86,10 @@
         <SolidColorBrush x:Key="RotatorStopBorderBrush" Color="#DC2626" />
         <SolidColorBrush x:Key="PassProgressTrackBrush" Color="#C8E6C9" />
         <SolidColorBrush x:Key="PassProgressFillBrush" Color="#2B6E1F" />
+        <SolidColorBrush x:Key="SettingsRailBackgroundBrush" Color="#ECEFF4" />
+        <SolidColorBrush x:Key="SettingsCardBackgroundBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="SettingsCardBorderBrush" Color="#D5DCE5" />
+        <SolidColorBrush x:Key="SettingsNavSelectedBackgroundBrush" Color="#E0F2FE" />
+        <SolidColorBrush x:Key="SettingsNavSelectedBorderBrush" Color="#7DD3FC" />
     </Application.Resources>
 </Application>

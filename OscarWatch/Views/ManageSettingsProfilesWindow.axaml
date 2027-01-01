@@ -4,84 +4,118 @@
         xmlns:views="using:OscarWatch.Views"
         x:Class="OscarWatch.Views.ManageSettingsProfilesWindow"
         Title="{loc:Localize Key=Profiles.Manage.Title}"
-        Width="760"
-        Height="380"
+        Width="780"
+        Height="420"
         MinWidth="680"
-        MinHeight="320"
+        MinHeight="340"
         WindowStartupLocation="CenterOwner">
-  <DockPanel Margin="16">
-    <StackPanel DockPanel.Dock="Bottom"
-                Orientation="Horizontal"
-                HorizontalAlignment="Right"
-                Spacing="8"
-                Margin="0,12,0,0">
-      <Button Content="{loc:Localize Key=Common.Close}"
-              Classes="dialog-footer"
-              Click="OnCloseClick"
-              IsCancel="True" />
-    </StackPanel>
-    <DockPanel>
-      <StackPanel DockPanel.Dock="Bottom"
-                  Orientation="Horizontal"
-                  Spacing="8"
-                  Margin="0,12,0,0">
-        <Button Content="{loc:Localize Key=Common.New}" Click="OnNewClick" />
-        <Button Content="{loc:Localize Key=Common.Clone}" Click="OnCloneClick" />
-        <Button Content="{loc:Localize Key=Common.Rename}" Click="OnRenameClick" />
-        <Button Content="{loc:Localize Key=Common.Delete}" Click="OnDeleteClick" />
-        <Button Content="{loc:Localize Key=Profiles.Manage.Switch}" Click="OnSwitchClick" />
-        <Button Content="{loc:Localize Key=Profiles.Manage.OpenWindow}" Click="OnOpenWindowClick" />
-      </StackPanel>
+  <DockPanel Margin="0">
+    <Border DockPanel.Dock="Bottom"
+            Background="{DynamicResource SettingsRailBackgroundBrush}"
+            BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+            BorderThickness="0,1,0,0"
+            Padding="16,10">
+      <DockPanel LastChildFill="True">
+        <Button DockPanel.Dock="Right"
+                Content="{loc:Localize Key=Common.Close}"
+                Classes="dialog-footer accent"
+                Click="OnCloseClick"
+                IsCancel="True" />
+        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <Button Content="{loc:Localize Key=Common.New}" Click="OnNewClick" />
+          <Button Content="{loc:Localize Key=Common.Clone}" Click="OnCloneClick" />
+          <Button Content="{loc:Localize Key=Common.Rename}" Click="OnRenameClick" />
+          <Button Content="{loc:Localize Key=Common.Delete}" Click="OnDeleteClick" />
+          <Button Content="{loc:Localize Key=Profiles.Manage.Switch}" Click="OnSwitchClick" />
+          <Button Content="{loc:Localize Key=Profiles.Manage.OpenWindow}" Click="OnOpenWindowClick" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <DockPanel Margin="16">
       <TextBlock DockPanel.Dock="Bottom"
                  x:Name="ErrorText"
-                 Margin="0,8,0,0"
+                 Margin="0,10,0,0"
+                 FontSize="12"
+                 FontWeight="SemiBold"
                  TextWrapping="Wrap"
-                 Foreground="#FFC07070"
+                 Foreground="{DynamicResource GpsWarnBrush}"
                  IsVisible="False" />
-      <DockPanel>
-        <Grid DockPanel.Dock="Top"
-              ColumnDefinitions="2*,90,80,*"
-              Margin="8,0,8,6">
-          <TextBlock Grid.Column="0"
-                     FontWeight="SemiBold"
-                     Text="{loc:Localize Key=Profiles.Manage.Name}" />
-          <TextBlock Grid.Column="1"
-                     FontWeight="SemiBold"
-                     Text="{loc:Localize Key=Profiles.Manage.Callsign}" />
-          <TextBlock Grid.Column="2"
-                     FontWeight="SemiBold"
-                     Text="{loc:Localize Key=Profiles.Manage.Grid}" />
-          <TextBlock Grid.Column="3"
-                     FontWeight="SemiBold"
-                     Text="{loc:Localize Key=Profiles.Manage.Radio}" />
-        </Grid>
-        <ListBox x:Name="ProfileList">
-          <ListBox.Styles>
-            <Style Selector="ListBoxItem">
-              <Setter Property="Padding" Value="8,4" />
-              <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            </Style>
-          </ListBox.Styles>
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="views:ManageSettingsProfileRow">
-              <Grid ColumnDefinitions="2*,90,80,*">
-                <TextBlock Grid.Column="0"
-                           Text="{Binding Name}"
-                           TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="1"
-                           Text="{Binding Callsign}"
-                           TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="2"
-                           Text="{Binding GridSquare}"
-                           TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="3"
-                           Text="{Binding Radio}"
-                           TextTrimming="CharacterEllipsis" />
-              </Grid>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </DockPanel>
+
+      <Border Background="{DynamicResource SettingsCardBackgroundBrush}"
+              BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="8"
+              ClipToBounds="True">
+        <DockPanel>
+          <Border DockPanel.Dock="Top"
+                  Background="{DynamicResource SettingsRailBackgroundBrush}"
+                  BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                  BorderThickness="0,0,0,1"
+                  Padding="12,8">
+            <Grid ColumnDefinitions="2*,100,90,*">
+              <TextBlock Grid.Column="0"
+                         FontSize="12"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                         Text="{loc:Localize Key=Profiles.Manage.Name}" />
+              <TextBlock Grid.Column="1"
+                         FontSize="12"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                         Text="{loc:Localize Key=Profiles.Manage.Callsign}" />
+              <TextBlock Grid.Column="2"
+                         FontSize="12"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                         Text="{loc:Localize Key=Profiles.Manage.Grid}" />
+              <TextBlock Grid.Column="3"
+                         FontSize="12"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                         Text="{loc:Localize Key=Profiles.Manage.Radio}" />
+            </Grid>
+          </Border>
+          <ListBox x:Name="ProfileList"
+                   Background="Transparent"
+                   BorderThickness="0"
+                   Padding="4">
+            <ListBox.Styles>
+              <Style Selector="ListBoxItem">
+                <Setter Property="Padding" Value="8,7" />
+                <Setter Property="CornerRadius" Value="5" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+              </Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="views:ManageSettingsProfileRow">
+                <Grid ColumnDefinitions="2*,100,90,*">
+                  <TextBlock Grid.Column="0"
+                             FontSize="13"
+                             FontWeight="SemiBold"
+                             Text="{Binding Name}"
+                             TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1"
+                             FontSize="13"
+                             FontFamily="Consolas,Courier New,monospace"
+                             Text="{Binding Callsign}"
+                             TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="2"
+                             FontSize="13"
+                             FontFamily="Consolas,Courier New,monospace"
+                             Text="{Binding GridSquare}"
+                             TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="3"
+                             FontSize="13"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                             Text="{Binding Radio}"
+                             TextTrimming="CharacterEllipsis" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
     </DockPanel>
   </DockPanel>
 </Window>

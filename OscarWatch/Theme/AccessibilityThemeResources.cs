@@ -63,6 +63,11 @@ public static class AccessibilityThemeResources
     public const string RotatorStopBorderKey = "RotatorStopBorderBrush";
     public const string PassProgressTrackKey = "PassProgressTrackBrush";
     public const string PassProgressFillKey = "PassProgressFillBrush";
+    public const string SettingsRailBackgroundKey = "SettingsRailBackgroundBrush";
+    public const string SettingsCardBackgroundKey = "SettingsCardBackgroundBrush";
+    public const string SettingsCardBorderKey = "SettingsCardBorderBrush";
+    public const string SettingsNavSelectedBackgroundKey = "SettingsNavSelectedBackgroundBrush";
+    public const string SettingsNavSelectedBorderKey = "SettingsNavSelectedBorderBrush";
 
     public static void Install()
     {
@@ -181,5 +186,15 @@ public static class AccessibilityThemeResources
             isDark ? Color.Parse("#0F2417") : Color.Parse("#C8E6C9"));
         resources[PassProgressFillKey] = new SolidColorBrush(
             isDark ? Color.Parse("#4ADE80") : Color.Parse("#2B6E1F"));
+        resources[SettingsRailBackgroundKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#161920") : Color.Parse("#ECEFF4"));
+        resources[SettingsCardBackgroundKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#1A1E26") : Color.Parse("#FFFFFF"));
+        resources[SettingsCardBorderKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#2B303B") : Color.Parse("#D5DCE5"));
+        resources[SettingsNavSelectedBackgroundKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#192A3A") : Color.Parse("#E0F2FE"));
+        resources[SettingsNavSelectedBorderKey] = new SolidColorBrush(
+            isDark ? Color.Parse("#2E668F") : Color.Parse("#7DD3FC"));
     }
 }

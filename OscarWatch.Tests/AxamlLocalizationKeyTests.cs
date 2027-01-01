@@ -16,8 +16,9 @@ public sealed class AxamlLocalizationKeyTests
     {
         var view = XDocument.Load(Path.Combine(FindRepoRoot(), "OscarWatch", "Views", "SettingsWindow.axaml"));
         var ns = view.Root!.Name.Namespace;
-        var rotator = Assert.Single(view.Descendants(ns + "TabItem"),
-            t => (string?)t.Attribute("Header") == "{loc:Localize Key=Settings.Tab.Rotator}");
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var rotator = Assert.Single(view.Descendants(ns + "StackPanel"),
+            p => (string?)p.Attribute(x + "Name") == "SectionRotator");
         var editor = Assert.Single(rotator.Descendants(ns + "NumericUpDown"),
             n => ((string?)n.Attribute("Value"))?.Contains("RotatorAzimuthEndStopDeg", StringComparison.Ordinal) == true);
 

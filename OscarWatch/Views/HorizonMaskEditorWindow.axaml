@@ -4,24 +4,31 @@
         xmlns:ctrl="using:OscarWatch.Controls"
         x:Class="OscarWatch.Views.HorizonMaskEditorWindow"
         Title="{loc:Localize Key=Window.HorizonMaskEditor.Title}"
-        Width="520"
-        Height="640"
-        MinWidth="440"
+        Width="540"
+        Height="660"
+        MinWidth="460"
         MinHeight="520"
         WindowStartupLocation="CenterOwner">
-  <DockPanel Margin="14">
+  <DockPanel Margin="0">
     <Border DockPanel.Dock="Bottom"
-            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+            Background="{DynamicResource SettingsRailBackgroundBrush}"
+            BorderBrush="{DynamicResource SettingsCardBorderBrush}"
             BorderThickness="0,1,0,0"
-            Padding="0,12,0,0"
-            Margin="0,12,0,0">
+            Padding="16,10">
       <Button Content="{loc:Localize Key=Common.Close}"
+              Classes="dialog-footer accent"
               HorizontalAlignment="Right"
-              MinWidth="88"
-              Click="OnCloseClick" />
+              Click="OnCloseClick"
+              IsCancel="True" />
     </Border>
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <ctrl:HorizonMaskEditorControl Points="{ReflectionBinding HorizonMaskPoints}" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
+      <Border Background="{DynamicResource SettingsCardBackgroundBrush}"
+              BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="8"
+              Padding="14">
+        <ctrl:HorizonMaskEditorControl Points="{ReflectionBinding HorizonMaskPoints}" />
+      </Border>
     </ScrollViewer>
   </DockPanel>
 </Window>

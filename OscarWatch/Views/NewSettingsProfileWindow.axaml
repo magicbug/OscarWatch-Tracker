@@ -3,16 +3,16 @@
         xmlns:loc="using:OscarWatch.Localization"
         x:Class="OscarWatch.Views.NewSettingsProfileWindow"
         Title="{loc:Localize Key=Profiles.New.Title}"
-        Width="440"
+        Width="460"
         SizeToContent="Height"
-        MinWidth="400"
+        MinWidth="420"
         WindowStartupLocation="CenterOwner">
-  <DockPanel Margin="16">
-    <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,16,0,0">
-      <TextBlock x:Name="ErrorText"
-                 TextWrapping="Wrap"
-                 Foreground="#FFC07070"
-                 IsVisible="False" />
+  <DockPanel Margin="0">
+    <Border DockPanel.Dock="Bottom"
+            Background="{DynamicResource SettingsRailBackgroundBrush}"
+            BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+            BorderThickness="0,1,0,0"
+            Padding="16,10">
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
         <Button Content="{loc:Localize Key=Common.Cancel}"
                 Classes="dialog-footer"
@@ -26,23 +26,44 @@
                 Click="OnCreateAndSwitchClick"
                 IsDefault="True" />
       </StackPanel>
-    </StackPanel>
+    </Border>
 
-    <StackPanel Spacing="10">
-      <TextBlock Text="{loc:Localize Key=Profiles.New.Name}" />
-      <TextBox x:Name="NameBox" MaxLength="60" />
-      <TextBlock Text="{loc:Localize Key=Profiles.New.StartFrom}" FontWeight="SemiBold" />
-      <RadioButton x:Name="FreshRadio"
-                   GroupName="ProfileStart"
-                   Content="{loc:Localize Key=Profiles.New.Fresh}"
-                   IsCheckedChanged="OnStartFromChanged" />
-      <RadioButton x:Name="CloneRadio"
-                   GroupName="ProfileStart"
-                   Content="{loc:Localize Key=Profiles.New.Clone}"
-                   IsChecked="True"
-                   IsCheckedChanged="OnStartFromChanged" />
-      <ComboBox x:Name="CloneSourceBox"
-                HorizontalAlignment="Stretch" />
+    <StackPanel Margin="16" Spacing="12">
+      <Border Background="{DynamicResource SettingsCardBackgroundBrush}"
+              BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="8"
+              Padding="16,14">
+        <StackPanel Spacing="10">
+          <StackPanel Spacing="4">
+            <TextBlock Text="{loc:Localize Key=Profiles.New.Name}"
+                       FontSize="12"
+                       FontWeight="SemiBold" />
+            <TextBox x:Name="NameBox" MaxLength="60" />
+          </StackPanel>
+          <TextBlock Text="{loc:Localize Key=Profiles.New.StartFrom}"
+                     FontSize="12"
+                     FontWeight="SemiBold"
+                     Margin="0,4,0,0" />
+          <RadioButton x:Name="FreshRadio"
+                       GroupName="ProfileStart"
+                       Content="{loc:Localize Key=Profiles.New.Fresh}"
+                       IsCheckedChanged="OnStartFromChanged" />
+          <RadioButton x:Name="CloneRadio"
+                       GroupName="ProfileStart"
+                       Content="{loc:Localize Key=Profiles.New.Clone}"
+                       IsChecked="True"
+                       IsCheckedChanged="OnStartFromChanged" />
+          <ComboBox x:Name="CloneSourceBox"
+                    HorizontalAlignment="Stretch" />
+        </StackPanel>
+      </Border>
+      <TextBlock x:Name="ErrorText"
+                 FontSize="12"
+                 FontWeight="SemiBold"
+                 TextWrapping="Wrap"
+                 Foreground="{DynamicResource GpsWarnBrush}"
+                 IsVisible="False" />
     </StackPanel>
   </DockPanel>
 </Window>
