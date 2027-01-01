@@ -236,6 +236,21 @@
                 </Grid>
               </Button>
 
+              <!-- GROUP: APP -->
+              <TextBlock x:Name="NavGroupApp" Classes="settings-nav-group" Text="APP" />
+              <Button x:Name="NavBtnAppearance" Classes="settings-nav-item" Tag="Appearance" Click="OnNavItemClick">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                  <PathIcon Grid.Column="0" Classes="nav-icon" Data="M12,3 A9,9 0 0 0 3,12 A9,9 0 0 0 12,21 A1.5,1.5 0 0 0 13.5,19.5 C13.5,19.11 13.35,18.76 13.11,18.5 C12.88,18.23 12.73,17.88 12.73,17.5 A1.5,1.5 0 0 1 14.23,16 H16 A5,5 0 0 0 21,11 C21,6.58 16.97,3 12,3 Z M6.5,12 A1.5,1.5 0 1 1 6.5,9 A1.5,1.5 0 1 1 6.5,12 Z M9.5,8 A1.5,1.5 0 1 1 9.5,5 A1.5,1.5 0 1 1 9.5,8 Z M14.5,8 A1.5,1.5 0 1 1 14.5,5 A1.5,1.5 0 1 1 14.5,8 Z M17.5,12 A1.5,1.5 0 1 1 17.5,9 A1.5,1.5 0 1 1 17.5,12 Z" />
+                  <TextBlock Grid.Column="1" Text="Appearance &amp; Map" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </Grid>
+              </Button>
+              <Button x:Name="NavBtnProfiles" Classes="settings-nav-item" Tag="Profiles" Click="OnNavItemClick">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                  <PathIcon Grid.Column="0" Classes="nav-icon" Data="M19.14,12.94 C19.18,12.64 19.2,12.33 19.2,12 C19.2,11.68 19.18,11.36 19.13,11.06 L21.16,9.48 C21.34,9.34 21.39,9.07 21.28,8.87 L19.36,5.55 C19.24,5.33 18.99,5.26 18.77,5.33 L16.38,6.29 C15.88,5.91 15.35,5.59 14.76,5.35 L14.4,2.81 C14.36,2.57 14.16,2.4 13.92,2.4 H10.08 C9.84,2.4 9.65,2.57 9.61,2.81 L9.25,5.35 C8.66,5.59 8.12,5.92 7.63,6.29 L5.24,5.33 C5.02,5.25 4.77,5.33 4.65,5.55 L2.74,8.87 C2.62,9.08 2.66,9.34 2.86,9.48 L4.89,11.06 C4.84,11.36 4.8,11.69 4.8,12 C4.8,12.31 4.82,12.64 4.87,12.94 L2.84,14.52 C2.66,14.66 2.61,14.93 2.72,15.13 L4.64,18.45 C4.76,18.67 5.01,18.74 5.23,18.67 L7.62,17.71 C8.12,18.09 8.65,18.41 9.24,18.65 L9.6,21.19 C9.65,21.43 9.84,21.6 10.08,21.6 H13.92 C14.16,21.6 14.36,21.43 14.39,21.19 L14.75,18.65 C15.34,18.41 15.88,18.09 16.37,17.71 L18.76,18.67 C18.98,18.75 19.23,18.67 19.35,18.45 L21.27,15.13 C21.39,14.91 21.34,14.66 21.15,14.52 L19.14,12.94 Z M12,15.6 A3.6,3.6 0 1 1 12,8.4 A3.6,3.6 0 1 1 12,15.6 Z" />
+                  <TextBlock Grid.Column="1" Text="Updates &amp; Profiles" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </Grid>
+              </Button>
+
               <!-- GROUP: HARDWARE -->
               <TextBlock x:Name="NavGroupHardware" Classes="settings-nav-group" Text="HARDWARE" />
               <Button x:Name="NavBtnRadio" Classes="settings-nav-item" Tag="Radio" Click="OnNavItemClick">
@@ -346,21 +361,6 @@
                     </Border.IsVisible>
                     <TextBlock Text="On" />
                   </Border>
-                </Grid>
-              </Button>
-
-              <!-- GROUP: APP -->
-              <TextBlock x:Name="NavGroupApp" Classes="settings-nav-group" Text="APP" />
-              <Button x:Name="NavBtnAppearance" Classes="settings-nav-item" Tag="Appearance" Click="OnNavItemClick">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                  <PathIcon Grid.Column="0" Classes="nav-icon" Data="M12,3 A9,9 0 0 0 3,12 A9,9 0 0 0 12,21 A1.5,1.5 0 0 0 13.5,19.5 C13.5,19.11 13.35,18.76 13.11,18.5 C12.88,18.23 12.73,17.88 12.73,17.5 A1.5,1.5 0 0 1 14.23,16 H16 A5,5 0 0 0 21,11 C21,6.58 16.97,3 12,3 Z M6.5,12 A1.5,1.5 0 1 1 6.5,9 A1.5,1.5 0 1 1 6.5,12 Z M9.5,8 A1.5,1.5 0 1 1 9.5,5 A1.5,1.5 0 1 1 9.5,8 Z M14.5,8 A1.5,1.5 0 1 1 14.5,5 A1.5,1.5 0 1 1 14.5,8 Z M17.5,12 A1.5,1.5 0 1 1 17.5,9 A1.5,1.5 0 1 1 17.5,12 Z" />
-                  <TextBlock Grid.Column="1" Text="Appearance &amp; Map" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                </Grid>
-              </Button>
-              <Button x:Name="NavBtnProfiles" Classes="settings-nav-item" Tag="Profiles" Click="OnNavItemClick">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                  <PathIcon Grid.Column="0" Classes="nav-icon" Data="M19.14,12.94 C19.18,12.64 19.2,12.33 19.2,12 C19.2,11.68 19.18,11.36 19.13,11.06 L21.16,9.48 C21.34,9.34 21.39,9.07 21.28,8.87 L19.36,5.55 C19.24,5.33 18.99,5.26 18.77,5.33 L16.38,6.29 C15.88,5.91 15.35,5.59 14.76,5.35 L14.4,2.81 C14.36,2.57 14.16,2.4 13.92,2.4 H10.08 C9.84,2.4 9.65,2.57 9.61,2.81 L9.25,5.35 C8.66,5.59 8.12,5.92 7.63,6.29 L5.24,5.33 C5.02,5.25 4.77,5.33 4.65,5.55 L2.74,8.87 C2.62,9.08 2.66,9.34 2.86,9.48 L4.89,11.06 C4.84,11.36 4.8,11.69 4.8,12 C4.8,12.31 4.82,12.64 4.87,12.94 L2.84,14.52 C2.66,14.66 2.61,14.93 2.72,15.13 L4.64,18.45 C4.76,18.67 5.01,18.74 5.23,18.67 L7.62,17.71 C8.12,18.09 8.65,18.41 9.24,18.65 L9.6,21.19 C9.65,21.43 9.84,21.6 10.08,21.6 H13.92 C14.16,21.6 14.36,21.43 14.39,21.19 L14.75,18.65 C15.34,18.41 15.88,18.09 16.37,17.71 L18.76,18.67 C18.98,18.75 19.23,18.67 19.35,18.45 L21.27,15.13 C21.39,14.91 21.34,14.66 21.15,14.52 L19.14,12.94 Z M12,15.6 A3.6,3.6 0 1 1 12,8.4 A3.6,3.6 0 1 1 12,15.6 Z" />
-                  <TextBlock Grid.Column="1" Text="Updates &amp; Profiles" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 </Grid>
               </Button>
 

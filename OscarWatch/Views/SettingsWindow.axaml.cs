@@ -26,6 +26,12 @@ public partial class SettingsWindow : Window
         new("Gps", "Station", "GPS & Time",
             "gps gpsd nmea serial com port baud fix location altitude time tracking ft4 satellites",
             w => w.NavBtnGps, w => w.SectionGps),
+        new("Appearance", "App", "Appearance & Map",
+            "appearance theme dark light ui scale language clock 12h 24h utc local map style basemap footprint opacity outline greyline multitrack centre longitude",
+            w => w.NavBtnAppearance, w => w.SectionAppearance),
+        new("Profiles", "App", "Updates & Profiles",
+            "updates check version profile new clone rename delete manage switch",
+            w => w.NavBtnProfiles, w => w.SectionProfiles),
         new("Radio", "Hardware", "Radio (CAT)",
             "radio rig cat icom kenwood yaesu hamlib rigctld com port baud transverter doppler dual radio ptt",
             w => w.NavBtnRadio, w => w.SectionRadio),
@@ -56,12 +62,6 @@ public partial class SettingsWindow : Window
         new("Community", "Services", "Community & Links",
             "hams.at roves activations satellite status community report satellite link json feed port lan",
             w => w.NavBtnCommunity, w => w.SectionCommunity),
-        new("Appearance", "App", "Appearance & Map",
-            "appearance theme dark light ui scale language clock 12h 24h utc local map style basemap footprint opacity outline greyline multitrack centre longitude",
-            w => w.NavBtnAppearance, w => w.SectionAppearance),
-        new("Profiles", "App", "Updates & Profiles",
-            "updates check version profile new clone rename delete manage switch",
-            w => w.NavBtnProfiles, w => w.SectionProfiles),
     ];
 
     private string _activeSectionKey = "Station";
