@@ -19,6 +19,9 @@ internal sealed class VoiceAudioService : IDisposable
     private const int RingSeconds = 2;
 
     private readonly object _gate = new();
+    // Serialises stream start and stop. PortAudio Stop waits for the callback, and the
+    // callback takes _gate, so Stop must not run while _gate is held.
+    private readonly object _streamLock = new();
     private PaStream? _input;
     private PaStream? _output;
     private PaStream? _monitor;
@@ -57,63 +60,72 @@ internal sealed class VoiceAudioService : IDisposable
 
     public void StartCapture(string? deviceId, string? deviceDisplayName)
     {
-        lock (_gate)
+        lock (_streamLock)
         {
-            ThrowIfDisposed();
-            if (!PortAudioRuntime.EnsureInitialized())
-                throw new InvalidOperationException("PortAudio is not available.");
-            StopCaptureUnlocked();
-            OpenStreamUnlocked(deviceId, deviceDisplayName, input: true, monitor: false);
+            CloseStream(DetachCapture());
+            lock (_gate)
+            {
+                ThrowIfDisposed();
+                if (!PortAudioRuntime.EnsureInitialized())
+                    throw new InvalidOperationException("PortAudio is not available.");
+                OpenStreamUnlocked(deviceId, deviceDisplayName, input: true, monitor: false);
+            }
         }
     }
 
     public void StartPlayback(string? deviceId, string? deviceDisplayName)
     {
-        lock (_gate)
+        lock (_streamLock)
         {
-            ThrowIfDisposed();
-            if (!PortAudioRuntime.EnsureInitialized())
-                throw new InvalidOperationException("PortAudio is not available.");
-            StopPlaybackUnlocked();
-            OpenStreamUnlocked(deviceId, deviceDisplayName, input: false, monitor: false);
+            CloseStream(DetachPlayback());
+            lock (_gate)
+            {
+                ThrowIfDisposed();
+                if (!PortAudioRuntime.EnsureInitialized())
+                    throw new InvalidOperationException("PortAudio is not available.");
+                OpenStreamUnlocked(deviceId, deviceDisplayName, input: false, monitor: false);
+            }
         }
     }
 
     public void StartMonitor(string? deviceId, string? deviceDisplayName)
     {
-        lock (_gate)
+        lock (_streamLock)
         {
-            ThrowIfDisposed();
-            if (!PortAudioRuntime.EnsureInitialized())
-                return;
-            StopMonitorUnlocked();
-            try
+            CloseStream(DetachMonitor());
+            lock (_gate)
             {
-                OpenStreamUnlocked(deviceId, deviceDisplayName, input: false, monitor: true);
-            }
-            catch (Exception ex)
-            {
-                Log.Debug(ex, "Remote voice monitor output could not open");
+                ThrowIfDisposed();
+                if (!PortAudioRuntime.EnsureInitialized())
+                    return;
+                try
+                {
+                    OpenStreamUnlocked(deviceId, deviceDisplayName, input: false, monitor: true);
+                }
+                catch (Exception ex)
+                {
+                    Log.Debug(ex, "Remote voice monitor output could not open");
+                }
             }
         }
     }
 
     public void StopCapture()
     {
-        lock (_gate)
-            StopCaptureUnlocked();
+        lock (_streamLock)
+            CloseStream(DetachCapture());
     }
 
     public void StopPlayback()
     {
-        lock (_gate)
-            StopPlaybackUnlocked();
+        lock (_streamLock)
+            CloseStream(DetachPlayback());
     }
 
     public void StopMonitor()
     {
-        lock (_gate)
-            StopMonitorUnlocked();
+        lock (_streamLock)
+            CloseStream(DetachMonitor());
     }
 
     public int ReadCapture(Span<float> destination)
@@ -145,14 +157,18 @@ internal sealed class VoiceAudioService : IDisposable
 
     public void Dispose()
     {
-        lock (_gate)
+        lock (_streamLock)
         {
-            if (_disposed)
-                return;
-            _disposed = true;
-            StopCaptureUnlocked();
-            StopPlaybackUnlocked();
-            StopMonitorUnlocked();
+            lock (_gate)
+            {
+                if (_disposed)
+                    return;
+                _disposed = true;
+            }
+
+            CloseStream(DetachCapture());
+            CloseStream(DetachPlayback());
+            CloseStream(DetachMonitor());
         }
     }
 
@@ -335,31 +351,45 @@ internal sealed class VoiceAudioService : IDisposable
         return StreamCallbackResult.Continue;
     }
 
-    private void StopCaptureUnlocked()
+    private PaStream? DetachCapture()
     {
-        CloseStream(ref _input);
-        _captureCount = 0;
+        lock (_gate)
+        {
+            var stream = _input;
+            _input = null;
+            _captureCount = 0;
+            return stream;
+        }
     }
 
-    private void StopPlaybackUnlocked()
+    private PaStream? DetachPlayback()
     {
-        CloseStream(ref _output);
-        _playCount = 0;
+        lock (_gate)
+        {
+            var stream = _output;
+            _output = null;
+            _playCount = 0;
+            return stream;
+        }
     }
 
-    private void StopMonitorUnlocked()
+    private PaStream? DetachMonitor()
     {
-        CloseStream(ref _monitor);
-        _monitorCount = 0;
+        lock (_gate)
+        {
+            var stream = _monitor;
+            _monitor = null;
+            _monitorCount = 0;
+            return stream;
+        }
     }
 
-    private static void CloseStream(ref PaStream? stream)
+    private static void CloseStream(PaStream? stream)
     {
         if (stream is null)
             return;
         try { stream.Stop(); } catch { /* ignore */ }
         try { stream.Dispose(); } catch { /* ignore */ }
-        stream = null;
         PortAudioRuntime.NotifyStreamClosed();
     }
 
