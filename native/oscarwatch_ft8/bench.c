@@ -490,6 +490,37 @@ static void bench_threads(void)
 }
 #endif
 
+static void bench_noise(int slots, int deep)
+{
+    float* buf = malloc(SLOT_SAMPLES * sizeof(float));
+    ow_ft8_decode_t out[OW_FT8_MAX_DECODES];
+    int falses = 0;
+    double ms = 0.0;
+    for (int s = 1; s <= slots; ++s)
+    {
+        memset(buf, 0, SLOT_SAMPLES * sizeof(float));
+        rng_seed((uint64_t)(90000 + s));
+        add_noise(buf, SLOT_SAMPLES, 1.0f);
+        int n = run_decode(buf, SLOT_SAMPLES, deep, NULL, 0.f, out, &ms);
+        if (n < 0)
+        {
+            fprintf(stderr, "ERROR: decoder failed on noise slot %d (rc=%d)\n", s, n);
+            free(buf);
+            exit(1);
+        }
+        for (int i = 0; i < n; ++i)
+        {
+            ++falses;
+            printf("  FALSE noise slot %d: %.1f Hz %.2f s %.1f dB \"%s\"\n",
+                s, out[i].freq_hz, out[i].time_sec, out[i].snr, out[i].text);
+        }
+    }
+    printf("noise stress (%s, %d slots): %d false decodes, %.1f ms per slot\n",
+        deep ? "deep" : "fast", slots, falses, ms / slots);
+    print_profile(slots);
+    free(buf);
+}
+
 /* Transmit encode cost at the decoder rate and at a typical soundcard rate. */
 static void bench_tx(void)
 {
@@ -558,6 +589,8 @@ int main(int argc, char** argv)
         bench_ap(seeds / 2 > 0 ? seeds / 2 : 1);
     if (all || strcmp(which, "tx") == 0)
         bench_tx();
+    if (strcmp(which, "noise") == 0)
+        bench_noise(seeds > 0 ? seeds : 500, deep);
 #ifndef _WIN32
     if (all || strcmp(which, "threads") == 0)
         bench_threads();

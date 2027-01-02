@@ -158,9 +158,20 @@ static bool hashtable_lookup(ftx_callsign_hash_type_t hash_type, uint32_t hash, 
     return false;
 }
 
+static void hashtable_noop_save(const char* callsign, uint32_t hash)
+{
+    (void)callsign;
+    (void)hash;
+}
+
 static ftx_callsign_hash_interface_t hash_if = {
     .lookup_hash = hashtable_lookup,
     .save_hash = hashtable_add
+};
+
+static ftx_callsign_hash_interface_t hash_if_ro = {
+    .lookup_hash = hashtable_lookup,
+    .save_hash = hashtable_noop_save
 };
 
 static int hashtable_ready;
@@ -1173,6 +1184,7 @@ static int decode_slot(
     int max_candidates = deep_pass ? kMax_candidates_deep : kMax_candidates;
     int min_score = deep_pass ? kMin_score_deep : kMin_score;
     int ldpc_iterations = deep_pass ? kLDPC_iterations_deep : kLDPC_iterations;
+    int osd_depth = deep_pass ? 2 : 1;
 
     ftx_candidate_t candidate_list[kMax_candidates_deep];
     OW_PROF_BEGIN(t_cand);
@@ -1211,8 +1223,20 @@ static int decode_slot(
         /* Belief propagation stops as soon as the parity checks pass, so an easy
            candidate costs a few iterations without a separate short pass. */
         ftx_candidate_llr(&mon->wf, cand, cand_llr[idx]);
-        if (!ftx_decode_candidate_llr(&mon->wf, cand_llr[idx], ldpc_iterations, &message, &status))
+        if (!ftx_decode_candidate_llr_ex(&mon->wf, cand_llr[idx], ldpc_iterations, osd_depth, &message, &status))
             continue;
+
+        char text[FTX_MAX_MESSAGE_LENGTH];
+        ftx_message_offsets_t offsets;
+        ftx_message_rc_t unpack_status;
+        if (status.osd_used)
+        {
+            /* Validate OSD unpack with a read-only hash interface before marking the
+               candidate decoded, reserving a hashtable slot, or caching any callsign. */
+            unpack_status = ftx_message_decode(&message, &hash_if_ro, text, &offsets);
+            if (unpack_status != FTX_MESSAGE_RC_OK)
+                continue;
+        }
 
         candidate_decoded[idx] = 1;
 
@@ -1236,9 +1260,7 @@ static int decode_slot(
         memcpy(&decoded[idx_hash], &message, sizeof(message));
         decoded_hashtable[idx_hash] = &decoded[idx_hash];
 
-        char text[FTX_MAX_MESSAGE_LENGTH];
-        ftx_message_offsets_t offsets;
-        ftx_message_rc_t unpack_status = ftx_message_decode(&message, &hash_if, text, &offsets);
+        unpack_status = ftx_message_decode(&message, &hash_if, text, &offsets);
         if (unpack_status != FTX_MESSAGE_RC_OK)
             snprintf(text, sizeof(text), "ERR%d", (int)unpack_status);
 

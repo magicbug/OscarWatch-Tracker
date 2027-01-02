@@ -24,6 +24,7 @@ set(FT8_SOURCES
   ${FT8_ROOT}/ft8/decode.c
   ${FT8_ROOT}/ft8/encode.c
   ${FT8_ROOT}/ft8/ldpc.c
+  ${FT8_ROOT}/ft8/osd.c
   ${FT8_ROOT}/ft8/message.c
   ${FT8_ROOT}/ft8/text.c
   ${FT8_ROOT}/common/monitor.c
@@ -87,5 +88,27 @@ if(OW_FT8_BUILD_BENCH)
     target_compile_options(oscarwatch_ft8_bench PRIVATE /O2 /fp:contract)
   else()
     target_compile_options(oscarwatch_ft8_bench PRIVATE -O3 -ffp-contract=fast)
+  endif()
+endif()
+
+# Native unit & regression tests (OSD-0/1/2, nonstd unpack error path, deep pure-noise).
+option(OW_FT8_BUILD_TESTS "Build the oscarwatch_ft8 native unit tests" OFF)
+if(OW_FT8_BUILD_TESTS)
+  add_executable(oscarwatch_ft8_tests ${FT8_SOURCES} osd_test.c)
+  target_include_directories(oscarwatch_ft8_tests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${FT8_ROOT}
+    ${FT8_ROOT}/ft8
+    ${FT8_ROOT}/common
+    ${FT8_ROOT}/fft
+  )
+  target_compile_definitions(oscarwatch_ft8_tests PRIVATE OSCARWATCH_FT8_EXPORTS)
+  if(UNIX)
+    target_link_libraries(oscarwatch_ft8_tests PRIVATE m pthread)
+  endif()
+  if(MSVC)
+    target_compile_options(oscarwatch_ft8_tests PRIVATE /O2 /fp:contract)
+  else()
+    target_compile_options(oscarwatch_ft8_tests PRIVATE -O3 -ffp-contract=fast)
   endif()
 endif()

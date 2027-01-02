@@ -84,7 +84,7 @@ typedef struct
     int ldpc_errors;         ///< Number of LDPC errors during decoding
     uint16_t crc_extracted;  ///< CRC value recovered from the message
     uint16_t crc_calculated; ///< CRC value calculated over the payload
-    // int unpack_status;       ///< Return value of the unpack routine
+    bool osd_used;           ///< True when recovered via Ordered Statistics Decoding fallback
 } ftx_decode_status_t;
 
 /// Localize top N candidates in frequency and time according to their sync strength (looking at Costas symbols)
@@ -121,6 +121,10 @@ bool ftx_decode_candidate(const ftx_waterfall_t* power, const ftx_candidate_t* c
 /// As ftx_decode_candidate, from bit likelihoods already taken with ftx_candidate_llr.
 /// @param[in] wf Waterfall the likelihoods came from (for the protocol)
 bool ftx_decode_candidate_llr(const ftx_waterfall_t* wf, const float* log174, int max_iterations, ftx_message_t* message, ftx_decode_status_t* status);
+
+/// As ftx_decode_candidate_llr, with optional clean-room Ordered Statistics Decoding fallback
+/// (osd_depth: 0 = BP only, 1 = Order-1, 2 = Order-2) when BP does not converge.
+bool ftx_decode_candidate_llr_ex(const ftx_waterfall_t* wf, const float* log174, int max_iterations, int osd_depth, ftx_message_t* message, ftx_decode_status_t* status);
 
 /// Normalized log(p(1)/p(0)) for each of the 174 codeword bits, decoder order.
 void ftx_candidate_llr(const ftx_waterfall_t* wf, const ftx_candidate_t* cand, float* log174);

@@ -578,9 +578,12 @@ ftx_message_rc_t ftx_message_decode_nonstd(const ftx_message_t* msg, ftx_callsig
     uint8_t i3 = (msg->payload[9] >> 3) & 0x07u;
     LOG(LOG_DEBUG, "decode_nonstd() n12=%04x n58=%08llx iflip=%d nrpt=%d icq=%d i3=%d\n", n12, n58, iflip, nrpt, icq, i3);
 
+    call_to[0] = call_de[0] = extra[0] = '\0';
+
     // Decode one of the calls from 58 bit encoded string
     char call_decoded[14];
-    unpack58(n58, hash_if, call_decoded);
+    if (!unpack58(n58, hash_if, call_decoded))
+        return iflip ? FTX_MESSAGE_RC_ERROR_CALLSIGN1 : FTX_MESSAGE_RC_ERROR_CALLSIGN2;
 
     // Decode the other call from hash lookup table
     char call_3[14];

@@ -2,6 +2,7 @@
 #include "constants.h"
 #include "crc.h"
 #include "ldpc.h"
+#include "osd.h"
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -562,19 +563,62 @@ bool ftx_decode_candidate(const ftx_waterfall_t* wf, const ftx_candidate_t* cand
 
 bool ftx_decode_candidate_llr(const ftx_waterfall_t* wf, const float* log174, int max_iterations, ftx_message_t* message, ftx_decode_status_t* status)
 {
+    return ftx_decode_candidate_llr_ex(wf, log174, max_iterations, 0, message, status);
+}
+
+// Anti-false-decode gates for OSD fallback (calibrated against 2,000+ pure-noise slots):
+// - Skip OSD on garbage candidates whose BP minimum syndrome weight is too high.
+// - Rank MRIB columns by channel LLRs gently blended with clamped BP posteriors.
+// - Reject OSD winners whose hard-decision distance or normalized weighted discrepancy
+//   exceeds what genuine weak FT4/FT8 bursts produce.
+#define FTX_OSD_MAX_BP_ERRORS   20
+#define FTX_OSD_MAX_HARD_ERRORS 28
+#define FTX_OSD_MAX_D_RATIO     0.065f
+
+bool ftx_decode_candidate_llr_ex(const ftx_waterfall_t* wf, const float* log174, int max_iterations, int osd_depth, ftx_message_t* message, ftx_decode_status_t* status)
+{
     uint8_t plain174[FTX_LDPC_N]; // message bits (0/1)
+    float post_llr[FTX_LDPC_N];
+    status->osd_used = false;
     // Sum-product measured as sensitive as min-sum (scale 0.75) and faster on
     // the synthetic sweep; define OW_LDPC_MINSUM=<scale> to A/B again.
 #ifdef OW_LDPC_MINSUM
     bp_decode_minsum(log174, max_iterations, OW_LDPC_MINSUM, plain174, &status->ldpc_errors);
+    const float* rank_llr = log174;
 #else
-    bp_decode(log174, max_iterations, plain174, &status->ldpc_errors);
+    bp_decode_soft(log174, max_iterations, plain174, osd_depth > 0 ? post_llr : NULL, &status->ldpc_errors);
+    float blended_llr[FTX_LDPC_N];
+    const float* rank_llr = log174;
+    if (status->ldpc_errors > 0 && osd_depth > 0 && status->ldpc_errors <= FTX_OSD_MAX_BP_ERRORS)
+    {
+        for (int i = 0; i < FTX_LDPC_N; ++i)
+        {
+            float p = post_llr[i];
+            if (p > 20.0f)
+                p = 20.0f;
+            else if (p < -20.0f)
+                p = -20.0f;
+            blended_llr[i] = log174[i] + 0.25f * p;
+        }
+        rank_llr = blended_llr;
+    }
 #endif
-    // ldpc_decode(log174, max_iterations, plain174, &status->ldpc_errors);
 
     if (status->ldpc_errors > 0)
     {
-        return false;
+        if (osd_depth <= 0 || status->ldpc_errors > FTX_OSD_MAX_BP_ERRORS)
+            return false;
+
+        float d_ratio = 1.0f;
+        int nhard = FTX_LDPC_N;
+        if (!osd174_decode(log174, rank_llr, osd_depth, plain174, &d_ratio, NULL, &nhard))
+            return false;
+
+        if (nhard > FTX_OSD_MAX_HARD_ERRORS || d_ratio > FTX_OSD_MAX_D_RATIO)
+            return false;
+
+        status->ldpc_errors = 0;
+        status->osd_used = true;
     }
 
     // Extract payload + CRC (first FTX_LDPC_K bits) packed into a byte array
