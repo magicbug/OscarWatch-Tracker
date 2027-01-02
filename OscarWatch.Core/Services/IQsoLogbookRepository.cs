@@ -108,6 +108,23 @@ public interface IQsoLogbookRepository
         long logbookId,
         CancellationToken cancellationToken = default);
 
+    Task UpdateQsoDxKeeperForwardStateAsync(
+        long qsoId,
+        DxKeeperForwardStatus status,
+        int attempts,
+        string? lastError,
+        DateTime? sentUtc,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>QSOs still waiting to reach DXKeeper (pending or failed), oldest first.</summary>
+    Task<IReadOnlyList<QsoRecord>> ListQsosWaitingForDxKeeperAsync(
+        int limit = 25,
+        CancellationToken cancellationToken = default);
+
+    Task<int> CountQsosWaitingForDxKeeperAsync(CancellationToken cancellationToken = default);
+
+    Task ResetFailedDxKeeperForwardsAsync(CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Distinct worked callsigns and 4-character Maidenhead fields for FT4 / CW / Terminal
     /// "new call" and "new grid" shading. When <paramref name="logbookId"/> is set, only that

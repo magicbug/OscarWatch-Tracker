@@ -7869,6 +7869,96 @@ LOS: {2}
   <data name="Logbook.Settings.Wsjtx.LotwNamesHint">
     <value>Использовать имена, которые ожидает Logbook of the World, например ARISS вместо ISS. Оставьте выключенным, если программа журнала использует обычные имена. Сам журнал не меняется.</value>
   </data>
+  <data name="Logbook.Settings.DxKeeper.Tab">
+    <value>DXKeeper</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Section">
+    <value>DXKeeper</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Intro">
+    <value>Отправлять каждую новую связь журнала в DXLab DXKeeper. Оставьте выключенным, если DXKeeper не запущен. Связи всё равно сохраняются в OscarWatch, если DXKeeper закрыт.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Enable">
+    <value>Отправлять новые QSO в DXKeeper</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Host">
+    <value>Сервер</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Port">
+    <value>Порт</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Note">
+    <value>DXKeeper слушает базовый порт DXLab плюс 1. Обычный адрес: 127.0.0.1 порт 52001. Если вы изменили базовый порт в DXKeeper, используйте это число плюс 1. Не включайте, если JTAlert или GridTracker уже записывает те же связи в DXKeeper.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.HostRequired">
+    <value>Введите адрес сервера.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.PortInvalid">
+    <value>Введите порт от 1 до 65535.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.LotwNames">
+    <value>Переименовать спутники для LoTW</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.LotwNamesHint">
+    <value>Использовать имена, которые ожидает Logbook of the World, например ARISS вместо ISS. Оставьте выключенным, чтобы отправлять обычные имена. Сам журнал не меняется.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Test">
+    <value>Проверить</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Testing">
+    <value>Проверка соединения…</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Available">
+    <value>DXKeeper слушает на {0}:{1}.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Unavailable">
+    <value>DXKeeper не слушает на {0}:{1}.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.RetryWaiting">
+    <value>Повторить ожидающие QSO</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.WaitingNone">
+    <value>Нет QSO, ожидающих DXKeeper.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.WaitingOne">
+    <value>1 QSO ожидает DXKeeper.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.WaitingMany">
+    <value>{0} QSO ожидают DXKeeper.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.LastError">
+    <value>Последняя ошибка: {0}</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.RetryStarted">
+    <value>Повторная отправка ожидающих QSO в DXKeeper.</value>
+  </data>
+  <data name="Logbook.DxKeeper.Status.WaitingOne">
+    <value>DXKeeper: 1 ожидает</value>
+  </data>
+  <data name="Logbook.DxKeeper.Status.WaitingMany">
+    <value>DXKeeper: {0} ожидают</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Title">
+    <value>Очередь DXKeeper</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Empty">
+    <value>Нет QSO, ожидающих DXKeeper.</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Retry">
+    <value>Повторить сейчас</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Close">
+    <value>Закрыть</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Time">
+    <value>Время (UTC)</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Call">
+    <value>Позывной</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Error">
+    <value>Последняя ошибка</value>
+  </data>
   <data name="Logbook.Cw.Align">
     <value>Подстроить</value>
   </data>

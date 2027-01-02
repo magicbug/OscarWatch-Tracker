@@ -19,6 +19,7 @@ public partial class LogbookSettingsViewModel : ViewModelBase
     private readonly IQrzCallbookService _qrz;
     private readonly IHamQthCallbookService _hamQth;
     private readonly IWsjtxUdpBroadcastService _wsjtxUdp;
+    private readonly IDxKeeperForwardService _dxKeeper;
     private readonly IActiveLogbookService _activeLogbook;
     private long _logbookId;
 
@@ -31,6 +32,7 @@ public partial class LogbookSettingsViewModel : ViewModelBase
         IQrzCallbookService qrz,
         IHamQthCallbookService hamQth,
         IWsjtxUdpBroadcastService wsjtxUdp,
+        IDxKeeperForwardService dxKeeper,
         IActiveLogbookService activeLogbook)
     {
         _settings = settings;
@@ -41,6 +43,7 @@ public partial class LogbookSettingsViewModel : ViewModelBase
         _qrz = qrz;
         _hamQth = hamQth;
         _wsjtxUdp = wsjtxUdp;
+        _dxKeeper = dxKeeper;
         _activeLogbook = activeLogbook;
     }
 
@@ -124,6 +127,43 @@ public partial class LogbookSettingsViewModel : ViewModelBase
     private decimal? _wsjtxPort = WsjtxUdpSettings.DefaultPort;
 
     [ObservableProperty]
+    private bool _dxKeeperEnabled;
+
+    [ObservableProperty]
+    private bool _dxKeeperLotwSatelliteNames;
+
+    [ObservableProperty]
+    private string _dxKeeperHost = DxKeeperSettings.DefaultHost;
+
+    [ObservableProperty]
+    private decimal? _dxKeeperPort = DxKeeperSettings.DefaultPort;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDxKeeperTestStatus))]
+    private string _dxKeeperTestStatus = "";
+
+    public bool HasDxKeeperTestStatus => !string.IsNullOrWhiteSpace(DxKeeperTestStatus);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DxKeeperWaitingText))]
+    private int _dxKeeperWaitingCount;
+
+    public string DxKeeperWaitingText =>
+        DxKeeperWaitingCount == 0
+            ? _l.Get("Logbook.Settings.DxKeeper.WaitingNone")
+            : DxKeeperWaitingCount == 1
+                ? _l.Get("Logbook.Settings.DxKeeper.WaitingOne")
+                : _l.Get("Logbook.Settings.DxKeeper.WaitingMany", DxKeeperWaitingCount);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDxKeeperLastError))]
+    private string _dxKeeperLastError = "";
+
+    public bool HasDxKeeperLastError => !string.IsNullOrWhiteSpace(DxKeeperLastError);
+
+    public bool CanRetryDxKeeperWaiting => DxKeeperWaitingCount > 0;
+
+    [ObservableProperty]
     private bool _showPotaField;
 
     [ObservableProperty]
@@ -176,6 +216,14 @@ public partial class LogbookSettingsViewModel : ViewModelBase
         WsjtxLotwSatelliteNames = wsjtx.LotwSatelliteNames;
         WsjtxHost = string.IsNullOrWhiteSpace(wsjtx.Host) ? WsjtxUdpSettings.DefaultHost : wsjtx.Host.Trim();
         WsjtxPort = WsjtxUdpSettings.IsValidPort(wsjtx.Port) ? wsjtx.Port : WsjtxUdpSettings.DefaultPort;
+
+        var dxKeeper = _settings.Current.DxKeeper ?? new DxKeeperSettings();
+        DxKeeperEnabled = dxKeeper.Enabled;
+        DxKeeperLotwSatelliteNames = dxKeeper.LotwSatelliteNames;
+        DxKeeperHost = string.IsNullOrWhiteSpace(dxKeeper.Host) ? DxKeeperSettings.DefaultHost : dxKeeper.Host.Trim();
+        DxKeeperPort = DxKeeperSettings.IsValidPort(dxKeeper.Port) ? dxKeeper.Port : DxKeeperSettings.DefaultPort;
+        DxKeeperTestStatus = "";
+        RefreshDxKeeperWaiting();
 
         var awards = _settings.Current.QsoLogbook;
         ShowPotaField = awards.ShowPotaField;
@@ -375,6 +423,9 @@ public partial class LogbookSettingsViewModel : ViewModelBase
         if (!TryReadWsjtx(out var wsjtx))
             return false;
 
+        if (!TryReadDxKeeper(out var dxKeeper))
+            return false;
+
         request = new QsoLogbookCloudlogSettingsRequest
         {
             Id = _logbookId,
@@ -403,6 +454,8 @@ public partial class LogbookSettingsViewModel : ViewModelBase
         qso.WorkedLookupActiveLogbookOnly = WorkedLookupActiveLogbookOnly;
         _settings.Current.WsjtxUdp = wsjtx;
         _wsjtxUdp.ApplySettings(wsjtx);
+        _settings.Current.DxKeeper = dxKeeper;
+        _dxKeeper.ApplySettings(dxKeeper);
         _settings.RequestSave();
         if (workedScopeChanged)
             _activeLogbook.NotifyWorkedLookupScopeChanged();
@@ -436,6 +489,76 @@ public partial class LogbookSettingsViewModel : ViewModelBase
             Port = (int)portValue
         };
         return true;
+    }
+
+    private bool TryReadDxKeeper([NotNullWhen(true)] out DxKeeperSettings? settings)
+    {
+        settings = null;
+        var host = DxKeeperHost?.Trim() ?? "";
+        if (!DxKeeperSettings.IsValidHost(host))
+        {
+            ErrorText = _l.Get("Logbook.Settings.DxKeeper.HostRequired");
+            return false;
+        }
+
+        if (DxKeeperPort is not decimal portValue
+            || portValue != decimal.Truncate(portValue)
+            || portValue < DxKeeperSettings.MinPort
+            || portValue > DxKeeperSettings.MaxPort)
+        {
+            ErrorText = _l.Get("Logbook.Settings.DxKeeper.PortInvalid");
+            return false;
+        }
+
+        settings = new DxKeeperSettings
+        {
+            Enabled = DxKeeperEnabled,
+            LotwSatelliteNames = DxKeeperLotwSatelliteNames,
+            Host = host,
+            Port = (int)portValue
+        };
+        return true;
+    }
+
+    [RelayCommand]
+    private async Task TestDxKeeperAsync()
+    {
+        DxKeeperTestStatus = _l.Get("Logbook.Settings.DxKeeper.Testing");
+        if (!TryReadDxKeeper(out var settings))
+        {
+            DxKeeperTestStatus = ErrorText;
+            return;
+        }
+
+        try
+        {
+            var result = await _dxKeeper.TestConnectionAsync(settings.Host, settings.Port).ConfigureAwait(true);
+            DxKeeperTestStatus = result.Ok
+                ? _l.Get("Logbook.Settings.DxKeeper.Available", settings.Host, settings.Port)
+                : _l.Get("Logbook.Settings.DxKeeper.Unavailable", settings.Host, settings.Port);
+        }
+        catch (Exception ex)
+        {
+            DxKeeperTestStatus = ex.Message;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRetryDxKeeperWaiting))]
+    private async Task RetryDxKeeperWaitingAsync()
+    {
+        await _dxKeeper.RetryWaitingAsync().ConfigureAwait(true);
+        RefreshDxKeeperWaiting();
+        StatusText = _l.Get("Logbook.Settings.DxKeeper.RetryStarted");
+    }
+
+    public void RefreshDxKeeperWaiting()
+    {
+        DxKeeperWaitingCount = _dxKeeper.WaitingCount;
+        DxKeeperLastError = string.IsNullOrWhiteSpace(_dxKeeper.LastError)
+            ? ""
+            : _l.Get("Logbook.Settings.DxKeeper.LastError", _dxKeeper.LastError);
+        OnPropertyChanged(nameof(CanRetryDxKeeperWaiting));
+        RetryDxKeeperWaitingCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnCloudlogAutoUploadChanged(bool value) => OnPropertyChanged(nameof(CanSaveStationProfile));

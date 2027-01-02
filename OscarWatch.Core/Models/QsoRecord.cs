@@ -28,6 +28,10 @@ public sealed class QsoRecord
     public int CloudlogUploadAttempts { get; init; }
     public string CloudlogUploadLastError { get; init; } = "";
     public DateTime? CloudlogUploadSentUtc { get; init; }
+    public DxKeeperForwardStatus DxKeeperForwardStatus { get; init; }
+    public int DxKeeperForwardAttempts { get; init; }
+    public string DxKeeperForwardLastError { get; init; } = "";
+    public DateTime? DxKeeperForwardSentUtc { get; init; }
     /// <summary>Operator's POTA reference or list copied onto this QSO, empty when not set.</summary>
     public string PotaRef { get; init; } = "";
     /// <summary>Operator's SOTA reference copied onto this QSO, empty when not set.</summary>
@@ -57,6 +61,7 @@ public sealed class QsoRecordCreateRequest
     public int? Dxcc { get; init; }
     public string Country { get; init; } = "";
     public CloudlogUploadStatus CloudlogUploadStatus { get; init; } = CloudlogUploadStatus.None;
+    public DxKeeperForwardStatus DxKeeperForwardStatus { get; init; } = DxKeeperForwardStatus.None;
     public string PotaRef { get; init; } = "";
     public string SotaRef { get; init; } = "";
     public string WwffRef { get; init; } = "";

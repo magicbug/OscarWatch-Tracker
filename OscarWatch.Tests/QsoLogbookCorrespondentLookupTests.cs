@@ -386,6 +386,64 @@ public class QsoLogbookCorrespondentLookupTests
     }
 
     [Fact]
+    public async Task Manual_add_queues_dxkeeper_when_forwarding_is_on()
+    {
+        var repo = new FakeLogbookRepository();
+        var dxKeeper = new RecordingDxKeeper();
+        var settings = new FakeSettings();
+        settings.Current.DxKeeper.Enabled = true;
+        var tracker = new FakeTracker(new LiveTrackerSnapshot(
+            SatelliteName: "SO-50",
+            Mode: "FM",
+            ModeRx: "FM",
+            UplinkHz: 145_850_000,
+            DownlinkHz: 436_795_000,
+            Band: "2m",
+            BandRx: "70cm",
+            ModeType: "FM",
+            ElevationDeg: 25));
+
+        using var vm = CreateViewModel(repo, settings, tracker, dxKeeper: dxKeeper);
+        await SelectLogbookAsync(vm);
+        vm.StationAvailable = true;
+        vm.Call = "G0ABC";
+        await vm.CommitQsoCommand.ExecuteAsync(null);
+
+        Assert.NotNull(repo.LastAdd);
+        Assert.Equal(DxKeeperForwardStatus.Pending, repo.LastAdd!.DxKeeperForwardStatus);
+        Assert.Equal([100L], dxKeeper.Queued);
+    }
+
+    [Fact]
+    public async Task Manual_add_does_not_queue_dxkeeper_when_forwarding_is_off()
+    {
+        var repo = new FakeLogbookRepository();
+        var dxKeeper = new RecordingDxKeeper();
+        var settings = new FakeSettings();
+        settings.Current.DxKeeper.Enabled = false;
+        var tracker = new FakeTracker(new LiveTrackerSnapshot(
+            SatelliteName: "SO-50",
+            Mode: "FM",
+            ModeRx: "FM",
+            UplinkHz: 145_850_000,
+            DownlinkHz: 436_795_000,
+            Band: "2m",
+            BandRx: "70cm",
+            ModeType: "FM",
+            ElevationDeg: 25));
+
+        using var vm = CreateViewModel(repo, settings, tracker, dxKeeper: dxKeeper);
+        await SelectLogbookAsync(vm);
+        vm.StationAvailable = true;
+        vm.Call = "G0ABC";
+        await vm.CommitQsoCommand.ExecuteAsync(null);
+
+        Assert.NotNull(repo.LastAdd);
+        Assert.Equal(DxKeeperForwardStatus.None, repo.LastAdd!.DxKeeperForwardStatus);
+        Assert.Empty(dxKeeper.Queued);
+    }
+
+    [Fact]
     public async Task ResendSelectedQsosViaUdp_sends_single_and_multi_selected_rows_in_chronological_order()
     {
         using var _ = TestUiCulture.Apply(LocalizationCulture.DefaultLanguage);
@@ -454,7 +512,8 @@ public class QsoLogbookCorrespondentLookupTests
         ISettingsService? settingsService = null,
         ILiveTrackerSnapshotProvider? tracker = null,
         IWsjtxUdpBroadcastService? wsjtxUdp = null,
-        ISatelliteStatusReportService? satelliteStatus = null)
+        ISatelliteStatusReportService? satelliteStatus = null,
+        IDxKeeperForwardService? dxKeeper = null)
     {
         var repository = repo ?? new FakeLogbookRepository();
         var settings = settingsService ?? new FakeSettings();
@@ -466,6 +525,7 @@ public class QsoLogbookCorrespondentLookupTests
             new FakeCloudlogUpload(),
             new FakeSatelliteLink(),
             wsjtxUdp ?? new NoOpWsjtxUdp(),
+            dxKeeper ?? new NoOpDxKeeperForward(),
             satelliteStatus ?? new FakeSatelliteStatus(),
             new FakeDxcc(),
             new FakeQrz(),
@@ -602,6 +662,14 @@ public class QsoLogbookCorrespondentLookupTests
             Task.FromResult<IReadOnlyList<QsoRecord>>([]);
         public Task ResetFailedCloudlogUploadsAsync(long logbookId, CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
+        public Task UpdateQsoDxKeeperForwardStateAsync(long qsoId, DxKeeperForwardStatus status, int attempts, string? lastError, DateTime? sentUtc, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+        public Task<IReadOnlyList<QsoRecord>> ListQsosWaitingForDxKeeperAsync(int limit = 25, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<QsoRecord>>([]);
+        public Task<int> CountQsosWaitingForDxKeeperAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(0);
+        public Task ResetFailedDxKeeperForwardsAsync(CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
         public Task<(IReadOnlySet<string> Calls, IReadOnlySet<string> GridFields)> LoadWorkedCallAndGridFieldsAsync(
             long? logbookId = null,
             CancellationToken cancellationToken = default) =>
@@ -641,6 +709,27 @@ public class QsoLogbookCorrespondentLookupTests
     {
         public string? FocusedNoradId => null;
         public LiveTrackerSnapshot GetCurrent() => snapshot ?? LiveTrackerSnapshot.Empty;
+    }
+
+    private sealed class RecordingDxKeeper : IDxKeeperForwardService
+    {
+        public List<long> Queued { get; } = [];
+        public event Action? QueueChanged { add { } remove { } }
+        public int WaitingCount => 0;
+        public string LastError => "";
+        public void ApplySettings(DxKeeperSettings settings) { }
+        public Task QueueLoggedQsoAsync(long qsoId, CancellationToken cancellationToken = default)
+        {
+            Queued.Add(qsoId);
+            return Task.CompletedTask;
+        }
+        public Task ProcessRetryQueueAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task RetryWaitingAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task<IReadOnlyList<QsoRecord>> ListWaitingQsosAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<QsoRecord>>([]);
+        public Task<DxKeeperConnectionTestResult> TestConnectionAsync(string host, int port, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new DxKeeperConnectionTestResult(true, null));
+        public Task StopAsync() => Task.CompletedTask;
     }
 
     private sealed class RecordingWsjtxUdp : IWsjtxUdpBroadcastService

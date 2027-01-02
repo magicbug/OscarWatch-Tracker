@@ -315,6 +315,15 @@ public partial class QsoLogbookWindow : Window
         await vm.ApplyCloudlogSettingsAsync(result).ConfigureAwait(true);
     }
 
+    private async void OnDxKeeperWaitingClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not QsoLogbookViewModel vm)
+            return;
+
+        await DxKeeperQueueDialog.ShowAsync(this, vm).ConfigureAwait(true);
+        vm.RefreshDxKeeperWaiting();
+    }
+
     private async void OnDeleteLogbookClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not QsoLogbookViewModel vm || vm.SelectedLogbook is null)

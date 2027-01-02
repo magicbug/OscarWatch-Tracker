@@ -88,6 +88,43 @@ public sealed class SettingsServiceTests
     }
 
     [Fact]
+    public void TryParse_round_trips_dxkeeper_settings()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"oscarwatch-dxkeeper-{Guid.NewGuid():N}.json");
+        var service = new SettingsService(path);
+        service.Current.DxKeeper = new DxKeeperSettings
+        {
+            Enabled = true,
+            LotwSatelliteNames = true,
+            Host = "192.168.1.20",
+            Port = 52001
+        };
+
+        var json = service.SerializeCurrent();
+        Assert.True(SettingsService.TryParse(json, out var parsed, out var error));
+        Assert.Null(error);
+        Assert.True(parsed.DxKeeper.Enabled);
+        Assert.True(parsed.DxKeeper.LotwSatelliteNames);
+        Assert.Equal("192.168.1.20", parsed.DxKeeper.Host);
+        Assert.Equal(52001, parsed.DxKeeper.Port);
+    }
+
+    [Fact]
+    public void TryParse_leaves_dxkeeper_off_when_the_setting_is_absent()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"oscarwatch-dxkeeper-old-{Guid.NewGuid():N}.json");
+        var service = new SettingsService(path);
+        var json = service.SerializeCurrent().Replace("\"dxKeeper\"", "\"ignoredDxKeeper\"", StringComparison.Ordinal);
+
+        Assert.True(SettingsService.TryParse(json, out var parsed, out var error));
+        Assert.Null(error);
+        Assert.False(parsed.DxKeeper.Enabled);
+        Assert.False(parsed.DxKeeper.LotwSatelliteNames);
+        Assert.Equal(DxKeeperSettings.DefaultHost, parsed.DxKeeper.Host);
+        Assert.Equal(DxKeeperSettings.DefaultPort, parsed.DxKeeper.Port);
+    }
+
+    [Fact]
     public void TryParse_leaves_wsjtx_udp_off_when_the_setting_is_absent()
     {
         var path = Path.Combine(Path.GetTempPath(), $"oscarwatch-wsjtx-old-{Guid.NewGuid():N}.json");

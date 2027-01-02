@@ -7869,6 +7869,96 @@ Terbaru: {1} ({2})</value>
   <data name="Logbook.Settings.Wsjtx.LotwNamesHint">
     <value>Gunakan nama yang diharapkan Logbook of the World, misalnya ARISS untuk ISS. Biarkan tidak dicentang jika program log memakai nama yang umum. Buku log sendiri tidak berubah.</value>
   </data>
+  <data name="Logbook.Settings.DxKeeper.Tab">
+    <value>DXKeeper</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Section">
+    <value>DXKeeper</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Intro">
+    <value>Kirim setiap kontak baru di buku log ke DXLab DXKeeper. Biarkan mati jika DXKeeper tidak berjalan. Kontak tetap tersimpan di OscarWatch jika DXKeeper tertutup.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Enable">
+    <value>Kirim QSO baru ke DXKeeper</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Host">
+    <value>Server</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Port">
+    <value>Port</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Note">
+    <value>DXKeeper mendengarkan pada port dasar DXLab plus 1. Alamat biasa adalah 127.0.0.1 port 52001. Jika Anda mengubah port dasar di DXKeeper, gunakan angka itu plus 1. Jangan nyalakan jika JTAlert atau GridTracker sudah mencatat kontak yang sama ke DXKeeper.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.HostRequired">
+    <value>Masukkan alamat server.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.PortInvalid">
+    <value>Masukkan port dari 1 sampai 65535.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.LotwNames">
+    <value>Ubah nama satelit untuk LoTW</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.LotwNamesHint">
+    <value>Gunakan nama yang diharapkan Logbook of the World, misalnya ARISS untuk ISS. Biarkan mati untuk mengirim nama yang umum. Buku log sendiri tidak berubah.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Test">
+    <value>Uji</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Testing">
+    <value>Menguji koneksi…</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Available">
+    <value>DXKeeper mendengarkan di {0}:{1}.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Unavailable">
+    <value>DXKeeper tidak mendengarkan di {0}:{1}.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.RetryWaiting">
+    <value>Coba lagi QSO yang menunggu</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.WaitingNone">
+    <value>Tidak ada QSO yang menunggu DXKeeper.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.WaitingOne">
+    <value>1 QSO menunggu DXKeeper.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.WaitingMany">
+    <value>{0} QSO menunggu DXKeeper.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.LastError">
+    <value>Kesalahan terakhir: {0}</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.RetryStarted">
+    <value>Mencoba lagi QSO DXKeeper yang menunggu.</value>
+  </data>
+  <data name="Logbook.DxKeeper.Status.WaitingOne">
+    <value>DXKeeper: 1 menunggu</value>
+  </data>
+  <data name="Logbook.DxKeeper.Status.WaitingMany">
+    <value>DXKeeper: {0} menunggu</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Title">
+    <value>Antrean DXKeeper</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Empty">
+    <value>Tidak ada QSO yang menunggu DXKeeper.</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Retry">
+    <value>Coba lagi sekarang</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Close">
+    <value>Tutup</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Time">
+    <value>Waktu (UTC)</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Call">
+    <value>Tanda panggil</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Error">
+    <value>Kesalahan terakhir</value>
+  </data>
   <data name="Logbook.Cw.Align">
     <value>Selaraskan</value>
   </data>

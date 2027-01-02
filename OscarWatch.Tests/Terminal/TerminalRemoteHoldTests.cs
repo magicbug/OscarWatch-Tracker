@@ -7,6 +7,7 @@ using OscarWatch.Core.Terminal;
 using OscarWatch.Localization;
 using OscarWatch.Services;
 using OscarWatch.Terminal;
+using OscarWatch.Tests;
 using OscarWatch.ViewModels;
 
 namespace OscarWatch.Tests.Terminal;
@@ -87,6 +88,7 @@ public sealed class TerminalRemoteHoldTests : IDisposable
             new NoOpCloudlogUpload(),
             new NoOpSatelliteLink(),
             new NoOpWsjtxUdp(),
+            new NoOpDxKeeperForward(),
             new EmptySnapshotProvider(),
             tracking,
             frequencies,

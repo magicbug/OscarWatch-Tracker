@@ -990,6 +990,44 @@ public class QsoLogbookRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task DxKeeper_forward_status_round_trip()
+    {
+        await _repository.InitializeAsync();
+        var logbook = await _repository.CreateLogbookAsync(new QsoLogbookCreateRequest
+        {
+            Name = "DXKeeper status",
+            MyCallsign = "MM9SQL",
+            MyGridSquare = "IO87IP"
+        });
+
+        var qso = await _repository.AddQsoAsync(new QsoRecordCreateRequest
+        {
+            LogbookId = logbook.Id,
+            QsoUtc = DateTime.UtcNow,
+            Call = "G0ABC",
+            DxKeeperForwardStatus = DxKeeperForwardStatus.Pending
+        });
+
+        Assert.Equal(DxKeeperForwardStatus.Pending, qso.DxKeeperForwardStatus);
+        Assert.Equal(1, await _repository.CountQsosWaitingForDxKeeperAsync());
+
+        await _repository.UpdateQsoDxKeeperForwardStateAsync(
+            qso.Id,
+            DxKeeperForwardStatus.Failed,
+            1,
+            "DXKeeper is not listening.",
+            null);
+
+        var waiting = await _repository.ListQsosWaitingForDxKeeperAsync();
+        Assert.Contains(waiting, item => item.Id == qso.Id);
+
+        await _repository.ResetFailedDxKeeperForwardsAsync();
+        var reloaded = await _repository.GetQsoByIdAsync(qso.Id);
+        Assert.NotNull(reloaded);
+        Assert.Equal(DxKeeperForwardStatus.Pending, reloaded!.DxKeeperForwardStatus);
+    }
+
+    [Fact]
     public async Task Lists_only_qsos_not_yet_sent_to_cloudlog_for_one_logbook_oldest_first()
     {
         await _repository.InitializeAsync();

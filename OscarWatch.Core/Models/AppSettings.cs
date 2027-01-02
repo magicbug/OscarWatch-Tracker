@@ -160,6 +160,8 @@ public sealed class AppSettings
     public RemoteVoiceSettings RemoteVoice { get; set; } = new();
     /// <summary>Optional WSJT-X UDP feed of newly logged contacts. Edited from Logbook Settings.</summary>
     public WsjtxUdpSettings WsjtxUdp { get; set; } = new();
+    /// <summary>Optional DXKeeper TCP feed of newly logged contacts. Edited from Logbook Settings.</summary>
+    public DxKeeperSettings DxKeeper { get; set; } = new();
     public PassRecordingSettings PassRecording { get; set; } = new();
     public Ft4Settings Ft4 { get; set; } = new();
     public OscarWatch.Core.Sstv.SstvSettings Sstv { get; set; } = new();

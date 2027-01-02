@@ -169,6 +169,7 @@ public sealed class TerminalUhmHorizonTests : IDisposable
             new NoOpCloudlogUpload(),
             new NoOpSatelliteLink(),
             new NoOpWsjtxUdp(),
+            new NoOpDxKeeperForward(),
             new EmptySnapshotProvider(),
             tracking,
             frequencies,

@@ -22,6 +22,7 @@ using OscarWatch.Gps;
 using OscarWatch.Rig;
 using OscarWatch.Rotator;
 using OscarWatch.SatelliteLink;
+using OscarWatch.DxKeeper;
 using OscarWatch.Wsjtx;
 using OscarWatch.Services;
 using OscarWatch.Speech;
@@ -112,6 +113,8 @@ public partial class App : Application
         });
         services.AddSingleton<IWsjtxUdpSender, UdpWsjtxSender>();
         services.AddSingleton<IWsjtxUdpBroadcastService, WsjtxUdpBroadcastService>();
+        services.AddSingleton<IDxKeeperTcpClient, DxKeeperTcpClient>();
+        services.AddSingleton<IDxKeeperForwardService, DxKeeperForwardService>();
         services.AddSingleton<ICloudlogLookupService, CloudlogLookupService>();
         services.AddSingleton<IQrzCallbookService, QrzCallbookService>();
         services.AddSingleton<IHamQthCallbookService, HamQthCallbookService>();
@@ -390,6 +393,9 @@ public partial class App : Application
             WaitForShutdownTask(
                 Services.GetService<IWsjtxUdpBroadcastService>()?.StopAsync(),
                 "WSJT-X UDP");
+            WaitForShutdownTask(
+                Services.GetService<IDxKeeperForwardService>()?.StopAsync(),
+                "DXKeeper");
 
             // Flush pending settings save on shutdown
             var settings = Services.GetService<ISettingsService>();

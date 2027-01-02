@@ -384,7 +384,105 @@
         </ScrollViewer>
       </TabItem>
 
-      <!-- 5. CW Keyer -->
+      <!-- 5. DXKeeper -->
+      <TabItem>
+        <TabItem.Header>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBlock Grid.Column="0"
+                       Text="{loc:Localize Key=Logbook.Settings.DxKeeper.Tab}"
+                       VerticalAlignment="Center" />
+            <Ellipse Grid.Column="1" Width="7" Height="7" VerticalAlignment="Center"
+                     Classes.nav-dot-on="{Binding DxKeeperEnabled}"
+                     Classes.nav-dot-off="{Binding !DxKeeperEnabled}" />
+          </Grid>
+        </TabItem.Header>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,2,8,4">
+          <StackPanel Spacing="12">
+            <StackPanel Spacing="2">
+              <TextBlock Text="{loc:Localize Key=Logbook.Settings.DxKeeper.Section}"
+                         FontWeight="SemiBold"
+                         FontSize="15" />
+              <TextBlock Text="{loc:Localize Key=Logbook.Settings.DxKeeper.Intro}"
+                         TextWrapping="Wrap"
+                         FontSize="12"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+            </StackPanel>
+
+            <Border Classes="settings-card">
+              <StackPanel Spacing="12">
+                <CheckBox Content="{loc:Localize Key=Logbook.Settings.DxKeeper.Enable}"
+                          IsChecked="{Binding DxKeeperEnabled, Mode=TwoWay}"
+                          AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.DxKeeper.Enable}" />
+                <StackPanel Spacing="4">
+                  <CheckBox Content="{loc:Localize Key=Logbook.Settings.DxKeeper.LotwNames}"
+                            IsChecked="{Binding DxKeeperLotwSatelliteNames, Mode=TwoWay}"
+                            AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.DxKeeper.LotwNames}" />
+                  <TextBlock Text="{loc:Localize Key=Logbook.Settings.DxKeeper.LotwNamesHint}"
+                             TextWrapping="Wrap"
+                             FontSize="12"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,140" ColumnSpacing="10">
+                  <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Text="{loc:Localize Key=Logbook.Settings.DxKeeper.Host}" FontSize="12" />
+                    <TextBox Text="{Binding DxKeeperHost, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             FontFamily="Consolas,Courier New,monospace"
+                             AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.DxKeeper.Host}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Text="{loc:Localize Key=Logbook.Settings.DxKeeper.Port}" FontSize="12" />
+                    <NumericUpDown Value="{Binding DxKeeperPort, Mode=TwoWay}"
+                                   Minimum="1"
+                                   Maximum="65535"
+                                   Increment="1"
+                                   FormatString="0"
+                                   HorizontalAlignment="Stretch"
+                                   AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.DxKeeper.Port}" />
+                  </StackPanel>
+                </Grid>
+                <TextBlock Text="{loc:Localize Key=Logbook.Settings.DxKeeper.Note}"
+                           TextWrapping="Wrap"
+                           FontSize="12"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Content="{loc:Localize Key=Logbook.Settings.DxKeeper.Test}"
+                          Command="{Binding TestDxKeeperCommand}"
+                          HorizontalContentAlignment="Center"
+                          VerticalContentAlignment="Center"
+                          AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.DxKeeper.Test}" />
+                  <TextBlock Text="{Binding DxKeeperTestStatus}"
+                             VerticalAlignment="Center"
+                             TextWrapping="Wrap"
+                             FontSize="12"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                             IsVisible="{Binding HasDxKeeperTestStatus}" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="settings-card">
+              <StackPanel Spacing="10">
+                <TextBlock Text="{Binding DxKeeperWaitingText}"
+                           FontSize="12"
+                           TextWrapping="Wrap" />
+                <TextBlock Text="{Binding DxKeeperLastError}"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                           IsVisible="{Binding HasDxKeeperLastError}" />
+                <Button Content="{loc:Localize Key=Logbook.Settings.DxKeeper.RetryWaiting}"
+                        Command="{Binding RetryDxKeeperWaitingCommand}"
+                        HorizontalAlignment="Left"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center"
+                        AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.DxKeeper.RetryWaiting}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- 6. CW Keyer -->
       <TabItem x:Name="CwKeyerTab">
         <TabItem.Header>
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">

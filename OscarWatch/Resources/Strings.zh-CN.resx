@@ -7869,6 +7869,96 @@
   <data name="Logbook.Settings.Wsjtx.LotwNamesHint">
     <value>使用 Logbook of the World 要求的名称，例如将 ISS 写成 ARISS。若日志程序使用常用名称，请保持关闭。日志本身不变。</value>
   </data>
+  <data name="Logbook.Settings.DxKeeper.Tab">
+    <value>DXKeeper</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Section">
+    <value>DXKeeper</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Intro">
+    <value>将日志中的每条新联络发送到 DXLab DXKeeper。DXKeeper 未运行时请保持关闭。即使 DXKeeper 已关闭，联络仍会保存在 OscarWatch 中。</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Enable">
+    <value>将新的 QSO 发送到 DXKeeper</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Host">
+    <value>服务器</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Port">
+    <value>端口</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Note">
+    <value>DXKeeper 在 DXLab 基准端口加 1 上侦听。常用地址是 127.0.0.1 端口 52001。若已在 DXKeeper 中更改基准端口，请使用该数字加 1。若 JTAlert 或 GridTracker 已将相同联络记入 DXKeeper，请不要开启此项。</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.HostRequired">
+    <value>请输入服务器地址。</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.PortInvalid">
+    <value>请输入 1 到 65535 之间的端口。</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.LotwNames">
+    <value>为 LoTW 重映射卫星名称</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.LotwNamesHint">
+    <value>使用 Logbook of the World 要求的名称，例如将 ISS 写成 ARISS。若要发送常用名称，请保持关闭。日志本身不变。</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Test">
+    <value>测试</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Testing">
+    <value>正在测试连接…</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Available">
+    <value>DXKeeper 正在 {0}:{1} 上侦听。</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Unavailable">
+    <value>DXKeeper 未在 {0}:{1} 上侦听。</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.RetryWaiting">
+    <value>重试等待中的 QSO</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.WaitingNone">
+    <value>没有等待 DXKeeper 的 QSO。</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.WaitingOne">
+    <value>有 1 条 QSO 正在等待 DXKeeper。</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.WaitingMany">
+    <value>有 {0} 条 QSO 正在等待 DXKeeper。</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.LastError">
+    <value>上次错误：{0}</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.RetryStarted">
+    <value>正在重试等待中的 DXKeeper QSO。</value>
+  </data>
+  <data name="Logbook.DxKeeper.Status.WaitingOne">
+    <value>DXKeeper：1 条等待中</value>
+  </data>
+  <data name="Logbook.DxKeeper.Status.WaitingMany">
+    <value>DXKeeper：{0} 条等待中</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Title">
+    <value>DXKeeper 队列</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Empty">
+    <value>没有等待 DXKeeper 的 QSO。</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Retry">
+    <value>立即重试</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Close">
+    <value>关闭</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Time">
+    <value>时间 (UTC)</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Call">
+    <value>呼号</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Error">
+    <value>上次错误</value>
+  </data>
   <data name="Logbook.Cw.Align">
     <value>自动校准</value>
   </data>

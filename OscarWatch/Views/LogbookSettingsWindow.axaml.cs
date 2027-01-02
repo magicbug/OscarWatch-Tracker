@@ -38,7 +38,10 @@ public partial class LogbookSettingsWindow : Window
         // After the first layout pass, in case a bound default resettled the tab.
         Dispatcher.UIThread.Post(ApplyCwKeyerTab, DispatcherPriority.Loaded);
         if (DataContext is LogbookSettingsViewModel vm)
+        {
             await vm.LoadStationProfilesAsync().ConfigureAwait(true);
+            vm.RefreshDxKeeperWaiting();
+        }
         ApplyCwKeyerTab();
     }
 

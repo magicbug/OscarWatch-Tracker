@@ -7869,6 +7869,96 @@ LOS: {2} UTC
   <data name="Logbook.Settings.Wsjtx.LotwNamesHint">
     <value>Logbook of the World が期待する名称を使います（例: ISS は ARISS）。一般的な名称を使うログソフトではオフのままにしてください。ログブック自体は変わりません。</value>
   </data>
+  <data name="Logbook.Settings.DxKeeper.Tab">
+    <value>DXKeeper</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Section">
+    <value>DXKeeper</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Intro">
+    <value>ログブックの新しい交信を DXLab DXKeeper に送ります。DXKeeper が動いていないときはオフのままにしてください。DXKeeper が閉じていても交信は OscarWatch に保存されます。</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Enable">
+    <value>新しい QSO を DXKeeper に送る</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Host">
+    <value>サーバー</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Port">
+    <value>ポート</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Note">
+    <value>DXKeeper は DXLab のベースポートに 1 を足した番号で待ち受けます。通常は 127.0.0.1 のポート 52001 です。DXKeeper でベースポートを変えた場合は、その番号に 1 を足してください。JTAlert や GridTracker が同じ交信をすでに DXKeeper に記録している場合はオンにしないでください。</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.HostRequired">
+    <value>サーバーアドレスを入力してください。</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.PortInvalid">
+    <value>1 から 65535 までのポートを入力してください。</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.LotwNames">
+    <value>LoTW 用に衛星名を置き換える</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.LotwNamesHint">
+    <value>Logbook of the World が期待する名称を使います（例: ISS は ARISS）。一般的な名称を送る場合はオフのままにしてください。ログブック自体は変わりません。</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Test">
+    <value>テスト</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Testing">
+    <value>接続を確認しています…</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Available">
+    <value>DXKeeper は {0}:{1} で待ち受けています。</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Unavailable">
+    <value>DXKeeper は {0}:{1} で待ち受けていません。</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.RetryWaiting">
+    <value>待機中の QSO を再送</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.WaitingNone">
+    <value>DXKeeper を待っている QSO はありません。</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.WaitingOne">
+    <value>1 件の QSO が DXKeeper を待っています。</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.WaitingMany">
+    <value>{0} 件の QSO が DXKeeper を待っています。</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.LastError">
+    <value>最後のエラー: {0}</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.RetryStarted">
+    <value>待機中の DXKeeper QSO を再送しています。</value>
+  </data>
+  <data name="Logbook.DxKeeper.Status.WaitingOne">
+    <value>DXKeeper: 1 件待機</value>
+  </data>
+  <data name="Logbook.DxKeeper.Status.WaitingMany">
+    <value>DXKeeper: {0} 件待機</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Title">
+    <value>DXKeeper キュー</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Empty">
+    <value>DXKeeper を待っている QSO はありません。</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Retry">
+    <value>今すぐ再送</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Close">
+    <value>閉じる</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Time">
+    <value>時刻 (UTC)</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Call">
+    <value>コールサイン</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Error">
+    <value>最後のエラー</value>
+  </data>
   <data name="Logbook.Cw.Align">
     <value>自動調整</value>
   </data>

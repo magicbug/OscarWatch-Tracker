@@ -24,6 +24,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
     private readonly ICloudlogQsoUploadService _cloudlogUpload;
     private readonly ISatelliteLinkBroadcastService _satelliteLink;
     private readonly IWsjtxUdpBroadcastService _wsjtxUdp;
+    private readonly IDxKeeperForwardService _dxKeeper;
     private readonly ISatelliteStatusReportService _satelliteStatus;
     private readonly IDxccLookupService _dxccLookup;
     private readonly IQrzCallbookService _qrz;
@@ -59,6 +60,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         ICloudlogQsoUploadService cloudlogUpload,
         ISatelliteLinkBroadcastService satelliteLink,
         IWsjtxUdpBroadcastService wsjtxUdp,
+        IDxKeeperForwardService dxKeeper,
         ISatelliteStatusReportService satelliteStatus,
         IDxccLookupService dxccLookup,
         IQrzCallbookService qrz,
@@ -80,6 +82,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         _cloudlogUpload = cloudlogUpload;
         _satelliteLink = satelliteLink;
         _wsjtxUdp = wsjtxUdp;
+        _dxKeeper = dxKeeper;
         _satelliteStatus = satelliteStatus;
         _dxccLookup = dxccLookup;
         _qrz = qrz;
@@ -93,6 +96,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         _liveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         _liveTimer.Tick += (_, _) => RefreshStationPanel();
         _cloudlogUpload.UploadStateChanged += OnCloudlogUploadStateChanged;
+        _dxKeeper.QueueChanged += OnDxKeeperQueueChanged;
         _repository.QsosChanged += OnRepositoryQsosChanged;
         InitializeCwKeyer(cwKeyer);
         ReloadAwardFields();
@@ -210,6 +214,18 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
             return _l.Get("Logbook.Summary.Manual");
         }
     }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DxKeeperWaitingText))]
+    private int _dxKeeperWaitingCount;
+
+    public bool ShowDxKeeperWaiting =>
+        _settings.Current.DxKeeper?.Enabled == true && DxKeeperWaitingCount > 0;
+
+    public string DxKeeperWaitingText =>
+        DxKeeperWaitingCount == 1
+            ? _l.Get("Logbook.DxKeeper.Status.WaitingOne")
+            : _l.Get("Logbook.DxKeeper.Status.WaitingMany", DxKeeperWaitingCount);
 
     public string StationStateBadgeText =>
         StationAvailable ? _l.Get("Logbook.Station.SyncedBadge") : _l.Get("Logbook.Station.IdleBadge");
@@ -624,6 +640,8 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         _dxccLookup.EnsureLoaded();
         _ = LoadActivationDirectoriesAsync();
         _ = _cloudlogUpload.ProcessRetryQueueAsync();
+        _ = _dxKeeper.ProcessRetryQueueAsync();
+        RefreshDxKeeperWaiting();
         _ = BackfillMissingDxccAsync();
         _entryBridge?.Attach(this);
     }
@@ -710,6 +728,8 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         SelectedLogbook = Logbooks.FirstOrDefault(l => l.Id == updated.Id);
         StatusText = _l.Get("Logbook.Settings.Saved");
         _ = _cloudlogUpload.ProcessRetryQueueAsync();
+        _ = _dxKeeper.ProcessRetryQueueAsync();
+        RefreshDxKeeperWaiting();
     }
 
     public async Task CreateLogbookAsync(LogbookDetailsDialogResult result)
@@ -861,6 +881,9 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         var cloudlogUpload = SelectedLogbook.CloudlogAutoUpload && SelectedLogbook.CloudlogStationProfileId.HasValue
             ? CloudlogUploadStatus.Pending
             : CloudlogUploadStatus.None;
+        var dxKeeperForward = _settings.Current.DxKeeper?.Enabled == true
+            ? DxKeeperForwardStatus.Pending
+            : DxKeeperForwardStatus.None;
         ResolveDxccFields(Call, out var dxcc, out var country);
         var record = await _repository.AddQsoAsync(new QsoRecordCreateRequest
         {
@@ -884,7 +907,8 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
             PotaRef = potaRef,
             SotaRef = sotaRef,
             WwffRef = wwffRef,
-            CloudlogUploadStatus = cloudlogUpload
+            CloudlogUploadStatus = cloudlogUpload,
+            DxKeeperForwardStatus = dxKeeperForward
         }).ConfigureAwait(true);
 
         if (cloudlogUpload == CloudlogUploadStatus.Pending)
@@ -893,6 +917,8 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         PublishQsoEvent(record, SatelliteLinkQsoEventKind.Logged);
         if (SelectedLogbook is { } loggedBook)
             _wsjtxUdp.PublishLoggedQso(record, loggedBook);
+        if (dxKeeperForward == DxKeeperForwardStatus.Pending)
+            await _dxKeeper.QueueLoggedQsoAsync(record.Id).ConfigureAwait(true);
         if (!UseManualQsoTime)
             _ = TryAutoReportSatelliteStatusAsync(record, snapshot);
 
@@ -1200,7 +1226,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
     }
 
     /// <summary>
-    /// Writes imported QSOs in one batch. Does not queue Cloudlog, Satellite Link, or WSJT-X UDP.
+    /// Writes imported QSOs in one batch. Does not queue Cloudlog, Satellite Link, WSJT-X UDP, or DXKeeper.
     /// </summary>
     public async Task<int> ImportAdifQsosAsync(IReadOnlyList<AdifImportedQso> qsos)
     {
@@ -1965,6 +1991,23 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         ApplyHistoryFilter();
     }
 
+    public void RefreshDxKeeperWaiting()
+    {
+        var waiting = _dxKeeper.WaitingCount;
+        if (DxKeeperWaitingCount != waiting)
+            DxKeeperWaitingCount = waiting;
+        OnPropertyChanged(nameof(ShowDxKeeperWaiting));
+        OnPropertyChanged(nameof(DxKeeperWaitingText));
+    }
+
+    public Task<IReadOnlyList<QsoRecord>> ListDxKeeperWaitingAsync() =>
+        _dxKeeper.ListWaitingQsosAsync();
+
+    public Task RetryDxKeeperWaitingAsync() => _dxKeeper.RetryWaitingAsync();
+
+    private void OnDxKeeperQueueChanged() =>
+        Dispatcher.UIThread.Post(RefreshDxKeeperWaiting);
+
     private void OnCloudlogUploadStateChanged(long qsoId) =>
         Dispatcher.UIThread.Post(() => _ = RefreshQsoRowAsync(qsoId));
 
@@ -2018,6 +2061,9 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
             EditClockIdentifier = clockIdentifier;
 
         IsUdpEnabled = _settings.Current.WsjtxUdp.Enabled;
+        if (ShowDxKeeperWaiting != (_settings.Current.DxKeeper?.Enabled == true && _dxKeeper.WaitingCount > 0)
+            || DxKeeperWaitingCount != _dxKeeper.WaitingCount)
+            RefreshDxKeeperWaiting();
 
         UtcClock = QsoLogbookTime.FormatLiveUtcClock(
             DateTime.UtcNow,
@@ -2142,6 +2188,7 @@ public partial class QsoLogbookViewModel : ViewModelBase, OscarWatch.Services.IC
         _entryBridge?.Detach(this);
         CancelQrzLookup();
         _cloudlogUpload.UploadStateChanged -= OnCloudlogUploadStateChanged;
+        _dxKeeper.QueueChanged -= OnDxKeeperQueueChanged;
         _repository.QsosChanged -= OnRepositoryQsosChanged;
         _liveTimer.Stop();
         DisposeCwKeyer();

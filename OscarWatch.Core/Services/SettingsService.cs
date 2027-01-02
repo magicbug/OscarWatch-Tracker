@@ -430,6 +430,8 @@ public sealed class SettingsService : ISettingsService, IDisposable
         settings.Rotator ??= new RotatorSettings();
         settings.Gps ??= new GpsSettings();
         settings.Rig ??= new RigSettings();
+        settings.WsjtxUdp ??= new WsjtxUdpSettings();
+        settings.DxKeeper ??= new DxKeeperSettings();
         settings.Rig.MigrateFt817818ToDualOnly();
         settings.Rig.DownlinkTransverters = TransverterSettings.CloneList(settings.Rig.DownlinkTransverters);
         settings.Rig.UplinkTransverters = TransverterSettings.CloneList(settings.Rig.UplinkTransverters);

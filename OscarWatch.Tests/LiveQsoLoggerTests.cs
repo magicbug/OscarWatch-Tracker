@@ -160,6 +160,7 @@ public class LiveQsoLoggerTests : IDisposable
             new NoOpCloudlogUpload(),
             new NoOpSatelliteLink(),
             new NoOpWsjtxUdp(),
+            new NoOpDxKeeperForward(),
             new EmptySnapshotProvider(),
             new StubLiveTracking(),
             frequencies,

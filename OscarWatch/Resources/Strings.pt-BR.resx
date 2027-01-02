@@ -7869,6 +7869,96 @@ Mais recente: {1} ({2})</value>
   <data name="Logbook.Settings.Wsjtx.LotwNamesHint">
     <value>Usar os nomes que o Logbook of the World espera, por exemplo ARISS para ISS. Deixe desmarcado se o programa de log usa os nomes comuns. O livro de registro em si não muda.</value>
   </data>
+  <data name="Logbook.Settings.DxKeeper.Tab">
+    <value>DXKeeper</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Section">
+    <value>DXKeeper</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Intro">
+    <value>Enviar cada contato novo do livro de registro para o DXLab DXKeeper. Deixe desligado se o DXKeeper não estiver em execução. Os contatos continuam salvos no OscarWatch se o DXKeeper estiver fechado.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Enable">
+    <value>Enviar QSOs novos para o DXKeeper</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Host">
+    <value>Servidor</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Port">
+    <value>Porta</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Note">
+    <value>O DXKeeper escuta na porta base do DXLab mais 1. O endereço usual é 127.0.0.1 porta 52001. Se você alterou a porta base no DXKeeper, use esse número mais 1. Não ligue isto se o JTAlert ou o GridTracker já registram os mesmos contatos no DXKeeper.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.HostRequired">
+    <value>Informe um endereço de servidor.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.PortInvalid">
+    <value>Informe uma porta de 1 a 65535.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.LotwNames">
+    <value>Renomear satélites para o LoTW</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.LotwNamesHint">
+    <value>Usar os nomes que o Logbook of the World espera, por exemplo ARISS para ISS. Deixe desligado para enviar os nomes comuns. O livro de registro em si não muda.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Test">
+    <value>Testar</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Testing">
+    <value>Testando a conexão…</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Available">
+    <value>O DXKeeper está escutando em {0}:{1}.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Unavailable">
+    <value>O DXKeeper não está escutando em {0}:{1}.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.RetryWaiting">
+    <value>Tentar de novo os QSOs em espera</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.WaitingNone">
+    <value>Nenhum QSO está esperando o DXKeeper.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.WaitingOne">
+    <value>1 QSO esperando o DXKeeper.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.WaitingMany">
+    <value>{0} QSOs esperando o DXKeeper.</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.LastError">
+    <value>Último erro: {0}</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.RetryStarted">
+    <value>Tentando de novo os QSOs em espera do DXKeeper.</value>
+  </data>
+  <data name="Logbook.DxKeeper.Status.WaitingOne">
+    <value>DXKeeper: 1 em espera</value>
+  </data>
+  <data name="Logbook.DxKeeper.Status.WaitingMany">
+    <value>DXKeeper: {0} em espera</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Title">
+    <value>Fila do DXKeeper</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Empty">
+    <value>Nenhum QSO está esperando o DXKeeper.</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Retry">
+    <value>Tentar agora</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Close">
+    <value>Fechar</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Time">
+    <value>Hora (UTC)</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Call">
+    <value>Indicativo</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Error">
+    <value>Último erro</value>
+  </data>
   <data name="Logbook.Cw.Align">
     <value>Alinhar</value>
   </data>

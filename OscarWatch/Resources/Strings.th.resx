@@ -7869,6 +7869,96 @@ LOS: {2}
   <data name="Logbook.Settings.Wsjtx.LotwNamesHint">
     <value>ใช้ชื่อที่ Logbook of the World ต้องการ เช่น ARISS สำหรับ ISS ปล่อยไว้หากโปรแกรมบันทึกใช้ชื่อทั่วไป สมุดบันทึกเองไม่เปลี่ยน</value>
   </data>
+  <data name="Logbook.Settings.DxKeeper.Tab">
+    <value>DXKeeper</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Section">
+    <value>DXKeeper</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Intro">
+    <value>ส่งการติดต่อใหม่แต่ละรายการในสมุดบันทึกไปยัง DXLab DXKeeper ปิดไว้หาก DXKeeper ไม่ได้ทำงาน การติดต่อยังถูกบันทึกใน OscarWatch หาก DXKeeper ปิดอยู่</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Enable">
+    <value>ส่ง QSO ใหม่ไปยัง DXKeeper</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Host">
+    <value>เซิร์ฟเวอร์</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Port">
+    <value>พอร์ต</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Note">
+    <value>DXKeeper รับที่พอร์ตฐานของ DXLab บวก 1 ที่อยู่ปกติคือ 127.0.0.1 พอร์ต 52001 หากเปลี่ยนพอร์ตฐานใน DXKeeper ให้ใช้เลขนั้นบวก 1 อย่าเปิดหาก JTAlert หรือ GridTracker บันทึกการติดต่อชุดเดียวกันลง DXKeeper อยู่แล้ว</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.HostRequired">
+    <value>ใส่ที่อยู่เซิร์ฟเวอร์</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.PortInvalid">
+    <value>ใส่พอร์ตตั้งแต่ 1 ถึง 65535</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.LotwNames">
+    <value>เปลี่ยนชื่อดาวเทียมสำหรับ LoTW</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.LotwNamesHint">
+    <value>ใช้ชื่อที่ Logbook of the World ต้องการ เช่น ARISS สำหรับ ISS ปิดไว้เพื่อส่งชื่อทั่วไป สมุดบันทึกเองไม่เปลี่ยน</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Test">
+    <value>ทดสอบ</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Testing">
+    <value>กำลังทดสอบการเชื่อมต่อ…</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Available">
+    <value>DXKeeper รับฟังที่ {0}:{1}</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.Unavailable">
+    <value>DXKeeper ไม่ได้รับฟังที่ {0}:{1}</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.RetryWaiting">
+    <value>ลองส่ง QSO ที่รออยู่อีกครั้ง</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.WaitingNone">
+    <value>ไม่มี QSO ที่รอ DXKeeper</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.WaitingOne">
+    <value>มี 1 QSO ที่รอ DXKeeper</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.WaitingMany">
+    <value>มี {0} QSO ที่รอ DXKeeper</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.LastError">
+    <value>ข้อผิดพลาดล่าสุด: {0}</value>
+  </data>
+  <data name="Logbook.Settings.DxKeeper.RetryStarted">
+    <value>กำลังลองส่ง QSO ของ DXKeeper ที่รออยู่อีกครั้ง</value>
+  </data>
+  <data name="Logbook.DxKeeper.Status.WaitingOne">
+    <value>DXKeeper: รอ 1 รายการ</value>
+  </data>
+  <data name="Logbook.DxKeeper.Status.WaitingMany">
+    <value>DXKeeper: รอ {0} รายการ</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Title">
+    <value>คิว DXKeeper</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Empty">
+    <value>ไม่มี QSO ที่รอ DXKeeper</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Retry">
+    <value>ลองใหม่ตอนนี้</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Close">
+    <value>ปิด</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Time">
+    <value>เวลา (UTC)</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Call">
+    <value>นามเรียกขาน</value>
+  </data>
+  <data name="Logbook.DxKeeper.Queue.Error">
+    <value>ข้อผิดพลาดล่าสุด</value>
+  </data>
   <data name="Logbook.Cw.Align">
     <value>ปรับเทียบ</value>
   </data>
