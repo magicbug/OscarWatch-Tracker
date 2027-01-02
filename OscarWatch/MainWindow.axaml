@@ -1101,27 +1101,35 @@
                            IsVisible="{Binding IsRotatorEndStopReversing}" TextWrapping="Wrap" FontSize="12"
                            AutomationProperties.LiveSetting="Polite" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                  <Border Grid.Column="0" Classes="sidebar-subcard" Padding="8,4">
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                      <StackPanel Grid.Column="0" Spacing="1">
+                  <Border Grid.Column="0" Classes="sidebar-subcard" Padding="10,5" VerticalAlignment="Center">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                      <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <TextBlock Text="{loc:Localize Key=Main.Rotator.Az}"
-                                   FontSize="11"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center"
                                    Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
                         <TextBlock Text="{Binding RotatorAzimuthText}"
-                                   FontSize="17"
+                                   FontSize="15"
                                    FontWeight="SemiBold"
                                    FontFamily="Consolas,Courier New,monospace"
+                                   VerticalAlignment="Center"
+                                   Margin="0,2,0,0"
                                    TextTrimming="CharacterEllipsis" />
                       </StackPanel>
-                      <StackPanel Grid.Column="1" Spacing="1"
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
                                   IsVisible="{Binding ShowRotatorElevation}">
                         <TextBlock Text="{loc:Localize Key=Main.Rotator.El}"
-                                   FontSize="11"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center"
                                    Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
                         <TextBlock Text="{Binding RotatorElevationText}"
-                                   FontSize="17"
+                                   FontSize="15"
                                    FontWeight="SemiBold"
                                    FontFamily="Consolas,Courier New,monospace"
+                                   VerticalAlignment="Center"
+                                   Margin="0,2,0,0"
                                    TextTrimming="CharacterEllipsis" />
                       </StackPanel>
                     </Grid>
@@ -1238,31 +1246,43 @@
                   </Button>
                 </Grid>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
-                  <Border Grid.Column="0" Classes="sidebar-subcard" Padding="7,5">
-                    <StackPanel Spacing="1">
-                      <TextBlock Text="{loc:Localize Key=Main.Radio.Rx}"
+                  <Border Grid.Column="0" Classes="sidebar-subcard" Padding="8,5">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                      <TextBlock Grid.Column="0"
+                                 Text="{loc:Localize Key=Main.Radio.Rx}"
                                  FontSize="12"
                                  FontWeight="SemiBold"
+                                 VerticalAlignment="Center"
                                  Foreground="{DynamicResource SidebarRxLabelBrush}" />
-                      <TextBlock Text="{Binding RigReceiveText}"
+                      <TextBlock Grid.Column="1"
+                                 Text="{Binding RigReceiveText}"
                                  FontSize="13"
                                  FontWeight="SemiBold"
                                  FontFamily="Consolas,Courier New,monospace"
+                                 HorizontalAlignment="Right"
+                                 VerticalAlignment="Center"
+                                 Margin="0,2,0,0"
                                  TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
+                    </Grid>
                   </Border>
-                  <Border Grid.Column="1" Classes="sidebar-subcard" Padding="7,5">
-                    <StackPanel Spacing="1">
-                      <TextBlock Text="{loc:Localize Key=Main.Radio.Tx}"
+                  <Border Grid.Column="1" Classes="sidebar-subcard" Padding="8,5">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                      <TextBlock Grid.Column="0"
+                                 Text="{loc:Localize Key=Main.Radio.Tx}"
                                  FontSize="12"
                                  FontWeight="SemiBold"
+                                 VerticalAlignment="Center"
                                  Foreground="{DynamicResource SidebarTxLabelBrush}" />
-                      <TextBlock Text="{Binding RigTransmitText}"
+                      <TextBlock Grid.Column="1"
+                                 Text="{Binding RigTransmitText}"
                                  FontSize="13"
                                  FontWeight="SemiBold"
                                  FontFamily="Consolas,Courier New,monospace"
+                                 HorizontalAlignment="Right"
+                                 VerticalAlignment="Center"
+                                 Margin="0,2,0,0"
                                  TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
+                    </Grid>
                   </Border>
                 </Grid>
               </StackPanel>

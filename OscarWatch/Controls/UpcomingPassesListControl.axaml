@@ -44,7 +44,7 @@
   <ListBox x:Name="PassesListBox"
            ItemsSource="{Binding Passes}"
            TabIndex="3"
-           Padding="0"
+           Padding="6,4,6,6"
            MinWidth="0"
            MinHeight="0"
            HorizontalAlignment="Stretch"
@@ -66,22 +66,22 @@
     <ListBox.Styles>
       <Style Selector="ListBoxItem">
         <Setter Property="Padding" Value="0" />
-        <Setter Property="Margin" Value="0,0,4,4" />
+        <Setter Property="Margin" Value="0,0,2,7" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       </Style>
       <Style Selector="ListBoxItem:not(.pass-day-header)">
-        <Setter Property="MinHeight" Value="56" />
+        <Setter Property="MinHeight" Value="66" />
       </Style>
       <Style Selector="ListBoxItem:selected Border.pass-card">
         <Setter Property="BorderBrush" Value="{DynamicResource SidebarAccentBrush}" />
         <Setter Property="BorderThickness" Value="3,1,1,1" />
       </Style>
       <Style Selector="ListBoxItem.pass-day-header">
-        <Setter Property="Margin" Value="0,6,4,2" />
+        <Setter Property="Margin" Value="0,10,2,5" />
       </Style>
       <Style Selector="ListBoxItem.pass-day-header:disabled">
         <Setter Property="Padding" Value="0" />
-        <Setter Property="Margin" Value="0,6,4,2" />
+        <Setter Property="Margin" Value="0,10,2,5" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Opacity" Value="1" />
       </Style>
@@ -92,10 +92,10 @@
     </ListBox.Styles>
     <ListBox.DataTemplates>
       <DataTemplate DataType="vm:PassDayHeaderViewModel">
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="2,4,0,2">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="2,2,0,2">
           <TextBlock Grid.Column="0"
                      Text="{Binding DateLabel}"
-                     FontSize="13"
+                     FontSize="12"
                      FontWeight="SemiBold"
                      TextTrimming="CharacterEllipsis"
                      Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
@@ -107,14 +107,14 @@
       </DataTemplate>
       <DataTemplate DataType="vm:PassRowViewModel">
         <Border Classes="pass-card"
-                CornerRadius="6"
+                CornerRadius="8"
                 HorizontalAlignment="Stretch"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="1"
                 ClipToBounds="True"
                 Background="{Binding Highlight, Converter={x:Static theme:PassRowBackgroundConverter.Instance}}">
           <StackPanel>
-            <StackPanel Spacing="3" Margin="9,6">
+            <StackPanel Spacing="6" Margin="12,10">
               <DockPanel LastChildFill="True">
                 <Border DockPanel.Dock="Right"
                         Padding="8,2"
@@ -124,22 +124,23 @@
                         IsVisible="{Binding ShowBadge}"
                         Background="{Binding Highlight, Converter={x:Static theme:PassRowBadgeBackgroundConverter.Instance}}">
                   <TextBlock Text="{Binding BadgeText}"
-                             FontSize="13"
+                             FontSize="12"
                              FontWeight="SemiBold"
                              FontFamily="Consolas,Courier New,monospace"
                              Foreground="{Binding Highlight, Converter={x:Static theme:PassRowBadgeForegroundConverter.Instance}}" />
                 </Border>
                 <Button DockPanel.Dock="Right"
-                        Padding="4,1"
+                        Padding="5,2"
                         Margin="6,0,0,0"
                         MinWidth="26"
                         MinHeight="24"
+                        CornerRadius="6"
                         VerticalAlignment="Center"
                         IsVisible="{Binding ShowScheduleButton}"
                         Click="OnPassScheduleToggleClick"
                         ToolTip.Tip="{Binding ScheduleToolTip}"
                         AutomationProperties.Name="{Binding ScheduleAutomationName}">
-                  <TextBlock FontSize="13"
+                  <TextBlock FontSize="12"
                              FontWeight="SemiBold"
                              Text="{Binding ScheduleGlyph}"
                              Foreground="{DynamicResource ThemeForegroundBrush}" />
@@ -201,17 +202,19 @@
                            TextTrimming="CharacterEllipsis"
                            Foreground="{DynamicResource ThemeForegroundBrush}" />
               </DockPanel>
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                 <TextBlock Grid.Column="0"
-                           FontSize="13"
+                           FontSize="12"
                            FontFamily="Consolas,Courier New,monospace"
                            Text="{Binding CompactTimeAndDurationText}"
                            TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center"
                            Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
                 <TextBlock Grid.Column="1"
-                           FontSize="13"
+                           FontSize="12"
                            FontWeight="SemiBold"
                            Text="{Binding CompactMaxElevationText}"
+                           VerticalAlignment="Center"
                            Foreground="{DynamicResource ThemeForegroundBrush}" />
               </Grid>
             </StackPanel>
