@@ -16,10 +16,37 @@
 #include <math.h>
 #include <stdlib.h>
 #include <stdbool.h>
+#include <string.h>
 
 static int ldpc_check(uint8_t codeword[]);
 static float fast_tanh(float x);
 static float fast_atanh(float x);
+
+// Reverse edge index: for check m and edge k (0..Num_rows[m]-1), gives the slot j in 0..2
+// where kFTX_LDPC_Mn[n][j] - 1 == m (with n = kFTX_LDPC_Nm[m][k] - 1).
+static const uint8_t kNmToMnIdx[FTX_LDPC_M][7] = {
+    {0,0,0,0,0,0,0}, {0,0,0,0,0,0,0}, {0,0,0,0,0,0,0}, {0,0,0,0,1,0,0},
+    {0,0,0,0,1,2,0}, {1,1,0,0,0,0,0}, {1,0,0,0,0,0,0}, {0,0,0,0,0,1,0},
+    {0,0,0,0,1,1,0}, {0,0,1,0,0,1,0}, {0,0,0,0,0,0,0}, {0,0,0,0,0,0,0},
+    {1,0,0,0,0,0,0}, {0,0,0,0,1,0,0}, {0,0,1,0,1,0,0}, {0,1,0,1,2,0,0},
+    {0,0,0,0,0,0,0}, {0,1,0,0,0,0,1}, {1,0,0,0,0,0,0}, {0,0,1,0,0,0,0},
+    {2,0,1,0,0,1,0}, {0,1,0,0,0,1,1}, {0,1,0,1,0,0,0}, {0,0,1,1,1,0,0},
+    {0,0,1,1,0,1,0}, {0,1,1,1,0,1,1}, {0,1,0,0,0,0,0}, {1,1,1,1,0,1,0},
+    {0,1,0,0,1,1,0}, {1,1,2,1,1,0,1}, {1,2,1,1,0,2,0}, {1,1,1,1,0,1,0},
+    {0,1,0,0,1,0,0}, {2,1,1,1,0,0,0}, {1,0,1,0,1,1,0}, {1,0,1,1,1,0,0},
+    {1,0,2,2,2,1,0}, {1,0,1,0,1,1,0}, {1,0,1,1,1,1,1}, {2,2,1,1,1,0,0},
+    {1,0,1,2,1,0,0}, {2,1,0,0,1,0,0}, {2,0,2,2,1,1,0}, {1,0,1,2,1,1,0},
+    {1,2,1,0,0,1,0}, {0,1,0,1,1,0,1}, {2,0,2,1,2,2,0}, {2,1,2,1,1,2,0},
+    {1,1,2,1,0,1,0}, {1,1,2,1,1,2,0}, {1,0,2,2,2,2,1}, {1,1,1,1,2,2,0},
+    {1,1,2,2,2,1,0}, {2,2,0,1,1,2,0}, {0,1,2,1,2,1,2}, {1,1,2,2,0,1,0},
+    {1,1,2,2,2,2,0}, {1,2,2,2,2,2,0}, {2,2,2,0,2,1,0}, {2,2,1,1,1,1,1},
+    {2,2,1,2,2,2,0}, {2,2,1,2,2,2,0}, {1,2,1,2,2,2,0}, {1,2,2,2,1,1,2},
+    {2,1,2,2,2,1,0}, {2,2,1,2,1,2,0}, {1,2,2,2,1,1,0}, {1,2,1,2,1,2,2},
+    {2,2,2,1,2,1,1}, {2,1,2,2,2,2,0}, {1,2,1,1,2,2,0}, {2,2,2,2,2,2,1},
+    {2,2,2,2,2,2,0}, {1,2,2,2,2,2,0}, {2,2,2,1,2,1,0}, {2,2,2,2,1,2,0},
+    {2,2,2,2,2,2,0}, {2,2,2,2,2,2,0}, {2,2,2,2,2,2,0}, {2,2,2,2,2,2,2},
+    {2,1,2,2,2,2,0}, {2,2,2,2,2,2,0}, {2,2,2,2,2,2,0},
+};
 
 // codeword is 174 log-likelihoods.
 // plain is a return value, 174 ints, to be 0 or 1.
@@ -129,84 +156,103 @@ static int ldpc_check(uint8_t codeword[])
 
 void bp_decode(const float codeword[], int max_iters, uint8_t plain[], int* ok)
 {
+    bp_decode_soft(codeword, max_iters, plain, NULL, ok);
+}
+
+void bp_decode_soft(const float codeword[], int max_iters, uint8_t plain[], float post_llr[], int* ok)
+{
     float tov[FTX_LDPC_N][3];
-    float toc[FTX_LDPC_M][7];
+    float total[FTX_LDPC_N];
+    float sum_llr[FTX_LDPC_N];
+    int iters_accum = 0;
 
     int min_errors = FTX_LDPC_M;
 
-    // initialize message data
-    for (int n = 0; n < FTX_LDPC_N; ++n)
+    // Initialize edge messages and running variable totals
+    memset(tov, 0, sizeof(tov));
+    memcpy(total, codeword, sizeof(total));
+    if (post_llr)
     {
-        tov[n][0] = tov[n][1] = tov[n][2] = 0;
+        memset(sum_llr, 0, sizeof(sum_llr));
+        memcpy(post_llr, codeword, sizeof(total));
     }
 
     for (int iter = 0; iter < max_iters; ++iter)
     {
-        // Do a hard decision guess (tov=0 in iter 0)
+        // Hard decision from current variable-node posterior LLRs
         int plain_sum = 0;
         for (int n = 0; n < FTX_LDPC_N; ++n)
         {
-            plain[n] = ((codeword[n] + tov[n][0] + tov[n][1] + tov[n][2]) > 0) ? 1 : 0;
-            plain_sum += plain[n];
+            uint8_t b = (total[n] > 0.0f) ? 1 : 0;
+            plain[n] = b;
+            plain_sum += b;
         }
 
         if (plain_sum == 0)
         {
-            // message converged to all-zeros, which is prohibited
+            // Message converged to all-zeros, which is prohibited
             break;
         }
 
-        // Check to see if we have a codeword (check before we do any iter)
         int errors = ldpc_check(plain);
-
         if (errors < min_errors)
         {
-            // we have a better guess - update the result
             min_errors = errors;
-
             if (errors == 0)
             {
-                break; // Found a perfect answer
+                if (post_llr)
+                    memcpy(post_llr, total, sizeof(total));
+                break;
             }
         }
 
-        // Send messages from bits to check nodes
+        // Accumulate posterior LLRs across BP iterations for OSD reliability ranking
+        if (post_llr)
+        {
+            for (int n = 0; n < FTX_LDPC_N; ++n)
+                sum_llr[n] += total[n];
+            ++iters_accum;
+        }
+
+        // Prefix/suffix check-node update: one pass per check row instead of O(d^2)
         for (int m = 0; m < FTX_LDPC_M; ++m)
         {
-            for (int n_idx = 0; n_idx < kFTX_LDPC_Num_rows[m]; ++n_idx)
+            int rows = kFTX_LDPC_Num_rows[m];
+            const uint8_t* nm_row = kFTX_LDPC_Nm[m];
+            const uint8_t* slot_row = kNmToMnIdx[m];
+            float x[7];
+            float pref[7];
+
+            for (int k = 0; k < rows; ++k)
             {
-                int n = kFTX_LDPC_Nm[m][n_idx] - 1;
-                // for each (n, m)
-                float Tnm = codeword[n];
-                for (int m_idx = 0; m_idx < 3; ++m_idx)
-                {
-                    if ((kFTX_LDPC_Mn[n][m_idx] - 1) != m)
-                    {
-                        Tnm += tov[n][m_idx];
-                    }
-                }
-                toc[m][n_idx] = fast_tanh(-Tnm / 2);
+                int n = nm_row[k] - 1;
+                float tnm = total[n] - tov[n][slot_row[k]];
+                x[k] = fast_tanh(-0.5f * tnm);
+            }
+
+            pref[0] = 1.0f;
+            for (int k = 1; k < rows; ++k)
+                pref[k] = pref[k - 1] * x[k - 1];
+
+            float suf = 1.0f;
+            for (int k = rows - 1; k >= 0; --k)
+            {
+                int n = nm_row[k] - 1;
+                tov[n][slot_row[k]] = -2.0f * fast_atanh(pref[k] * suf);
+                suf *= x[k];
             }
         }
 
-        // send messages from check nodes to variable nodes
+        // Refresh variable-node posterior totals for next iteration
         for (int n = 0; n < FTX_LDPC_N; ++n)
-        {
-            for (int m_idx = 0; m_idx < 3; ++m_idx)
-            {
-                int m = kFTX_LDPC_Mn[n][m_idx] - 1;
-                // for each (n, m)
-                float Tmn = 1.0f;
-                for (int n_idx = 0; n_idx < kFTX_LDPC_Num_rows[m]; ++n_idx)
-                {
-                    if ((kFTX_LDPC_Nm[m][n_idx] - 1) != n)
-                    {
-                        Tmn *= toc[m][n_idx];
-                    }
-                }
-                tov[n][m_idx] = -2 * fast_atanh(Tmn);
-            }
-        }
+            total[n] = codeword[n] + tov[n][0] + tov[n][1] + tov[n][2];
+    }
+
+    if (post_llr && min_errors > 0 && iters_accum > 0)
+    {
+        float inv = 1.0f / (float)iters_accum;
+        for (int n = 0; n < FTX_LDPC_N; ++n)
+            post_llr[n] = sum_llr[n] * inv;
     }
 
     *ok = min_errors;

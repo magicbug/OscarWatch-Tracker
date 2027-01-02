@@ -24,6 +24,7 @@ set(FT8_SOURCES
   ${FT8_ROOT}/ft8/decode.c
   ${FT8_ROOT}/ft8/encode.c
   ${FT8_ROOT}/ft8/ldpc.c
+  ${FT8_ROOT}/ft8/osd.c
   ${FT8_ROOT}/ft8/message.c
   ${FT8_ROOT}/ft8/text.c
   ${FT8_ROOT}/common/monitor.c

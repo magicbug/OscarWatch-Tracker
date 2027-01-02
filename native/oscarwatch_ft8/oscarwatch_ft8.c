@@ -1173,6 +1173,7 @@ static int decode_slot(
     int max_candidates = deep_pass ? kMax_candidates_deep : kMax_candidates;
     int min_score = deep_pass ? kMin_score_deep : kMin_score;
     int ldpc_iterations = deep_pass ? kLDPC_iterations_deep : kLDPC_iterations;
+    int osd_depth = deep_pass ? 2 : 1;
 
     ftx_candidate_t candidate_list[kMax_candidates_deep];
     OW_PROF_BEGIN(t_cand);
@@ -1211,7 +1212,7 @@ static int decode_slot(
         /* Belief propagation stops as soon as the parity checks pass, so an easy
            candidate costs a few iterations without a separate short pass. */
         ftx_candidate_llr(&mon->wf, cand, cand_llr[idx]);
-        if (!ftx_decode_candidate_llr(&mon->wf, cand_llr[idx], ldpc_iterations, &message, &status))
+        if (!ftx_decode_candidate_llr_ex(&mon->wf, cand_llr[idx], ldpc_iterations, osd_depth, &message, &status))
             continue;
 
         candidate_decoded[idx] = 1;
@@ -1240,7 +1241,11 @@ static int decode_slot(
         ftx_message_offsets_t offsets;
         ftx_message_rc_t unpack_status = ftx_message_decode(&message, &hash_if, text, &offsets);
         if (unpack_status != FTX_MESSAGE_RC_OK)
+        {
+            if (status.osd_used)
+                continue;
             snprintf(text, sizeof(text), "ERR%d", (int)unpack_status);
+        }
 
         uint8_t tones[FT4_NN];
         int nsym;
