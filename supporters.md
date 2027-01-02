@@ -55,6 +55,7 @@ Thank you to everyone who has donated to support OscarWatch development.
 | Glyn                     | MM9KTW         |
 | Scott                    | VE7KI          |
 | Johan                    | ZS1A           |
+| Ram                      | VU2GRM         |
 
 
 If you donate and would like to be listed here, let Peter know your name and callsign.
