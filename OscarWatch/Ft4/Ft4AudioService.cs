@@ -28,10 +28,7 @@ public sealed class Ft4AudioService : IDisposable
     private readonly object _gate = new();
     private Ft4SampleRing _captureRing = new(48000 * 20);
     public const int MonitorSamples = 8192;
-    private readonly float[] _monitorRing = new float[MonitorSamples];
-    private int _monitorWrite;
-    private int _monitorCount;
-    private readonly object _monitorGate = new();
+    private readonly Ft4MonitorRing _monitorRing = new(MonitorSamples);
     private PaStream? _input;
     private PaStream? _output;
     private int _outputDeviceIndex = -1;
@@ -255,6 +252,7 @@ public sealed class Ft4AudioService : IDisposable
             _captureRing = new Ft4SampleRing(ringCapacity);
         else
             _captureRing.Clear();
+        _monitorRing.Clear();
 
         var param = new StreamParameters
         {
@@ -303,20 +301,7 @@ public sealed class Ft4AudioService : IDisposable
     public int ReadCaptureSamples(Span<float> destination) => _captureRing.Read(destination);
 
     /// <summary>Copy the most recent monitor samples without consuming the decode queue.</summary>
-    public int CopyMonitorSamples(Span<float> destination)
-    {
-        lock (_monitorGate)
-        {
-            var n = Math.Min(destination.Length, _monitorCount);
-            if (n == 0)
-                return 0;
-
-            var start = (_monitorWrite - n + _monitorRing.Length) % _monitorRing.Length;
-            for (var i = 0; i < n; i++)
-                destination[i] = _monitorRing[(start + i) % _monitorRing.Length];
-            return n;
-        }
-    }
+    public int CopyMonitorSamples(Span<float> destination) => _monitorRing.CopyLatest(destination);
 
     /// <summary>
     /// Open the TX output and leave it running with silence. Called when the modem starts
@@ -556,27 +541,7 @@ public sealed class Ft4AudioService : IDisposable
         {
             var samples = new ReadOnlySpan<float>(input.ToPointer(), (int)frameCount);
             _captureRing.Write(samples);
-
-            lock (_monitorGate)
-            {
-                var ring = _monitorRing;
-                var n = samples.Length;
-                if (n >= ring.Length)
-                {
-                    samples.Slice(n - ring.Length).CopyTo(ring);
-                    _monitorWrite = 0;
-                    _monitorCount = ring.Length;
-                }
-                else
-                {
-                    var first = Math.Min(n, ring.Length - _monitorWrite);
-                    samples.Slice(0, first).CopyTo(ring.AsSpan(_monitorWrite, first));
-                    if (n > first)
-                        samples.Slice(first, n - first).CopyTo(ring.AsSpan(0, n - first));
-                    _monitorWrite = (_monitorWrite + n) % ring.Length;
-                    _monitorCount = Math.Min(_monitorCount + n, ring.Length);
-                }
-            }
+            _monitorRing.Write(samples);
         }
 
         return StreamCallbackResult.Continue;

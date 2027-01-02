@@ -107,4 +107,50 @@ public sealed class Ft4AudioDopplerTests
         Assert.NotEqual(0, slope);
         Assert.True(Math.Abs(s0.DownlinkHz) > Math.Abs(s1.DownlinkHz));
     }
+
+    [Theory]
+    [InlineData(200.0, 6.0)]
+    [InlineData(500.0, -8.0)]
+    [InlineData(2800.0, 12.0)]
+    public void RemoveLinearDrift_is_accurate_across_ft4_passband_edges(double f0, double slope)
+    {
+        const int rate = 12000;
+        const int n = 90000;
+        var chirp = new float[n];
+        for (var i = 0; i < n; i++)
+        {
+            var t = i / (double)rate;
+            chirp[i] = (float)Math.Cos(2 * Math.PI * f0 * t + Math.PI * slope * t * t);
+        }
+
+        var steady = Ft4AudioDoppler.RemoveLinearDrift(chirp, rate, slope);
+
+        var worst = 0.0;
+        for (var i = 200; i < n - 200; i++)
+        {
+            var expected = Math.Cos(2 * Math.PI * f0 * i / rate);
+            worst = Math.Max(worst, Math.Abs(steady[i] - expected));
+        }
+
+        Assert.True(worst < 0.01, $"f0={f0} Hz slope={slope} Hz/s largest error {worst:0.0000}");
+    }
+
+    [Fact]
+    public void RemoveLinearDrift_does_not_allocate_intermediate_loh_fft_buffers()
+    {
+        var pcm = new float[90000];
+        for (var i = 0; i < pcm.Length; i++)
+            pcm[i] = (float)Math.Sin(2 * Math.PI * 1500 * i / 12000.0);
+
+        // Warm up static tap table and JIT.
+        _ = Ft4AudioDoppler.RemoveLinearDrift(pcm, 12000, 4.0);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var result = Ft4AudioDoppler.RemoveLinearDrift(pcm, 12000, 4.0);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.Equal(pcm.Length, result.Length);
+        // Only the 360 KB output float[90000] array should be allocated (no 2.1 MB FFT double[] buffers).
+        Assert.InRange(allocated, 90000 * sizeof(float), 400_000);
+    }
 }

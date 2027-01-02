@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace OscarWatch.Core.Ft4;
 
 /// <summary>
@@ -6,18 +8,42 @@ namespace OscarWatch.Core.Ft4;
 /// </summary>
 public static class Ft4AudioDoppler
 {
+    private const int ChunkSize = 1024;
+    private const int HilbertHalfOrder = 95; // 191-tap odd Type-III half-band FIR (48 non-zero odd pairs)
+    private const double KaiserBeta = 7.5;
+
+    // Positive odd lags k = 1, 3, ..., 95: h[k] = (2 / (pi * k)) * I0(beta * sqrt(1 - (k/M)^2)) / I0(beta).
+    // Even lags are exact zero; negative lags satisfy h[-k] = -h[k].
+    private static readonly float[] HilbertOddTaps = BuildHilbertOddTaps();
+
     /// <summary>
     /// Remove (or apply, when <paramref name="slopeHzPerSec"/> is negated) a linear
     /// frequency drift from a real mono buffer. Drift at t=0 is treated as zero so
-    /// tones keep their slot-start audio positions. Uses an FFT Hilbert analytic
-    /// signal and SSB-mixes with <c>exp(-j π slope t²)</c>.
+    /// tones keep their slot-start audio positions. Uses a SIMD half-band Kaiser Hilbert
+    /// analytic signal and SSB-mixes with <c>exp(-j π slope t²)</c> without intermediate
+    /// LOH allocations.
     /// </summary>
     public static float[] RemoveLinearDrift(float[] samples, double sampleRate, double slopeHzPerSec)
     {
         if (!IsUsableSlope(samples, sampleRate, slopeHzPerSec))
             return samples;
 
-        return BuildAnalytic(samples, sampleRate).RemoveLinearDrift(slopeHzPerSec);
+        var n = samples.Length;
+        var output = new float[n];
+        var alpha = Math.PI * slopeHzPerSec / (sampleRate * sampleRate);
+        var turnRe = Math.Cos(2 * alpha);
+        var turnIm = Math.Sin(2 * alpha);
+        Span<float> imChunk = stackalloc float[ChunkSize];
+
+        for (var start = 0; start < n; start += ChunkSize)
+        {
+            var len = Math.Min(ChunkSize, n - start);
+            var imSlice = imChunk[..len];
+            ComputeHilbertChunk(samples, start, imSlice);
+            MixChunk(samples.AsSpan(start, len), imSlice, output.AsSpan(start, len), start, alpha, turnRe, turnIm);
+        }
+
+        return output;
     }
 
     private static bool IsUsableSlope(float[] samples, double sampleRate, double slopeHzPerSec) =>
@@ -28,20 +54,17 @@ public static class Ft4AudioDoppler
 
     /// <summary>
     /// Analytic (one-sided) form of a slot, built once so several drift slopes can be
-    /// removed from the same capture without repeating the FFT pair.
+    /// removed from the same capture without repeating the Hilbert transform.
     /// </summary>
     public sealed class AnalyticSignal
     {
-        private const int ReseedInterval = 1024;
         private readonly float[] _source;
-        private readonly double[] _re;
-        private readonly double[] _im;
+        private readonly float[] _im;
 
-        internal AnalyticSignal(float[] source, double sampleRate, double[] re, double[] im)
+        internal AnalyticSignal(float[] source, double sampleRate, float[] im)
         {
             _source = source;
             SampleRate = sampleRate;
-            _re = re;
             _im = im;
         }
 
@@ -53,81 +76,41 @@ public static class Ft4AudioDoppler
             if (!IsUsableSlope(_source, SampleRate, slopeHzPerSec))
                 return _source;
 
-            // Mix with exp(-jθn), θn = α n². The step exp(jα(2n+1)) itself turns by
-            // exp(j2α) each sample, so two complex products replace Cos/Sin per sample.
-            // Reseeding from the exact angle keeps rounding from building up.
             var n = _source.Length;
+            var output = new float[n];
             var alpha = Math.PI * slopeHzPerSec / (SampleRate * SampleRate);
             var turnRe = Math.Cos(2 * alpha);
             var turnIm = Math.Sin(2 * alpha);
-            double zRe = 1, zIm = 0, stepRe = 1, stepIm = 0;
-            var output = new float[n];
-            for (var i = 0; i < n; i++)
+
+            for (var start = 0; start < n; start += ChunkSize)
             {
-                if (i % ReseedInterval == 0)
-                {
-                    var theta = alpha * i * (double)i;
-                    zRe = Math.Cos(theta);
-                    zIm = Math.Sin(theta);
-                    var stepAngle = alpha * (2.0 * i + 1);
-                    stepRe = Math.Cos(stepAngle);
-                    stepIm = Math.Sin(stepAngle);
-                }
-
-                // Re{ a · e^{-jθ} } = ar·cosθ + ai·sinθ
-                output[i] = (float)(_re[i] * zRe + _im[i] * zIm);
-
-                var nextZRe = zRe * stepRe - zIm * stepIm;
-                zIm = zRe * stepIm + zIm * stepRe;
-                zRe = nextZRe;
-                var nextStepRe = stepRe * turnRe - stepIm * turnIm;
-                stepIm = stepRe * turnIm + stepIm * turnRe;
-                stepRe = nextStepRe;
+                var len = Math.Min(ChunkSize, n - start);
+                MixChunk(
+                    _source.AsSpan(start, len),
+                    _im.AsSpan(start, len),
+                    output.AsSpan(start, len),
+                    start,
+                    alpha,
+                    turnRe,
+                    turnIm);
             }
 
             return output;
         }
     }
 
-    /// <summary>One-sided spectrum of <paramref name="samples"/>, already scaled by 1/N.</summary>
+    /// <summary>Analytic signal of <paramref name="samples"/> (real part = source, imag = Hilbert transform).</summary>
     public static AnalyticSignal BuildAnalytic(float[] samples, double sampleRate)
     {
-        var nIn = samples.Length;
-        var nfft = 1;
-        while (nfft < nIn)
-            nfft <<= 1;
-
-        var re = new double[nfft];
-        var im = new double[nfft];
-        for (var i = 0; i < nIn; i++)
-            re[i] = samples[i];
-
-        FftInPlace(re, im, inverse: false);
-
-        // Analytic signal: double positive freqs, zero negative; leave DC/Nyquist.
-        var half = nfft / 2;
-        for (var k = 1; k < half; k++)
+        var n = samples.Length;
+        var im = new float[n];
+        for (var start = 0; start < n; start += ChunkSize)
         {
-            re[k] *= 2;
-            im[k] *= 2;
+            var len = Math.Min(ChunkSize, n - start);
+            ComputeHilbertChunk(samples, start, im.AsSpan(start, len));
         }
 
-        for (var k = half + 1; k < nfft; k++)
-        {
-            re[k] = 0;
-            im[k] = 0;
-        }
-
-        FftInPlace(re, im, inverse: true);
-
-        var inv = 1.0 / nfft;
-        for (var i = 0; i < nIn; i++)
-        {
-            re[i] *= inv;
-            im[i] *= inv;
-        }
-
-        return new AnalyticSignal(samples, sampleRate, re, im);
+        return new AnalyticSignal(samples, sampleRate, im);
     }
 
     /// <summary>
@@ -165,55 +148,148 @@ public static class Ft4AudioDoppler
     /// <summary>
     /// Audio frequency slope (Hz/s from the slot start) that keeps the emitted RF fixed:
     /// sign · uplink slope. The native encoder applies it directly while synthesising, which
-    /// matches <see cref="ApplyTxPrecompensation"/> without the FFT pair.
+    /// matches <see cref="ApplyTxPrecompensation"/> without the Hilbert pass.
     /// </summary>
     public static double TxPrecompAudioSlope(double uplinkDopplerSlopeHzPerSec, string? uplinkMode) =>
         double.IsFinite(uplinkDopplerSlopeHzPerSec)
             ? TxPrecompSign(uplinkMode) * uplinkDopplerSlopeHzPerSec
             : 0.0;
 
-    private static void FftInPlace(double[] re, double[] im, bool inverse)
+    // Mix chunk with exp(-jθn), θn = α n². Reseeded at every ChunkSize boundary from the
+    // exact angle so recurrence rounding never accumulates across a slot.
+    private static void MixChunk(
+        ReadOnlySpan<float> re,
+        ReadOnlySpan<float> im,
+        Span<float> output,
+        int startIndex,
+        double alpha,
+        double turnRe,
+        double turnIm)
     {
-        var n = re.Length;
-        var j = 0;
-        for (var i = 1; i < n; i++)
-        {
-            var bit = n >> 1;
-            for (; (j & bit) != 0; bit >>= 1)
-                j ^= bit;
-            j ^= bit;
-            if (i >= j)
-                continue;
-            (re[i], re[j]) = (re[j], re[i]);
-            (im[i], im[j]) = (im[j], im[i]);
-        }
+        var theta = alpha * startIndex * (double)startIndex;
+        var zRe = Math.Cos(theta);
+        var zIm = Math.Sin(theta);
+        var stepAngle = alpha * (2.0 * startIndex + 1);
+        var stepRe = Math.Cos(stepAngle);
+        var stepIm = Math.Sin(stepAngle);
 
-        var angSign = inverse ? 1.0 : -1.0;
-        for (var len = 2; len <= n; len <<= 1)
+        for (var i = 0; i < re.Length; i++)
         {
-            var ang = angSign * 2.0 * Math.PI / len;
-            var wlenRe = Math.Cos(ang);
-            var wlenIm = Math.Sin(ang);
-            for (var i = 0; i < n; i += len)
+            // Re{ a · e^{-jθ} } = ar·cosθ + ai·sinθ
+            output[i] = (float)(re[i] * zRe + im[i] * zIm);
+
+            var nextZRe = zRe * stepRe - zIm * stepIm;
+            zIm = zRe * stepIm + zIm * stepRe;
+            zRe = nextZRe;
+            var nextStepRe = stepRe * turnRe - stepIm * turnIm;
+            stepIm = stepRe * turnIm + stepIm * turnRe;
+            stepRe = nextStepRe;
+        }
+    }
+
+    private static void ComputeHilbertChunk(ReadOnlySpan<float> source, int start, Span<float> imDest)
+    {
+        var n = source.Length;
+        var end = start + imDest.Length;
+        var taps = HilbertOddTaps;
+        var tapCount = taps.Length;
+        var maxLag = HilbertHalfOrder;
+
+        var interiorStart = Math.Max(start, maxLag);
+        var interiorEnd = Math.Min(end, n - maxLag);
+
+        // Left boundary (zero-padded out-of-range samples)
+        for (var i = start; i < interiorStart && i < end; i++)
+            imDest[i - start] = ComputeHilbertSampleBoundary(source, i, taps);
+
+        // Interior samples: 100% contiguous SIMD loads across output lanes
+        if (interiorStart < interiorEnd)
+        {
+            var i = interiorStart;
+            var width = Vector<float>.Count;
+            if (Vector.IsHardwareAccelerated)
             {
-                var wRe = 1.0;
-                var wIm = 0.0;
-                var half = len >> 1;
-                for (var k = 0; k < half; k++)
+                var vecLimit = interiorEnd - width;
+                for (; i <= vecLimit; i += width)
                 {
-                    var uRe = re[i + k];
-                    var uIm = im[i + k];
-                    var vRe = re[i + k + half] * wRe - im[i + k + half] * wIm;
-                    var vIm = re[i + k + half] * wIm + im[i + k + half] * wRe;
-                    re[i + k] = uRe + vRe;
-                    im[i + k] = uIm + vIm;
-                    re[i + k + half] = uRe - vRe;
-                    im[i + k + half] = uIm - vIm;
-                    var nextWRe = wRe * wlenRe - wIm * wlenIm;
-                    wIm = wRe * wlenIm + wIm * wlenRe;
-                    wRe = nextWRe;
+                    var acc = Vector<float>.Zero;
+                    for (var t = 0; t < tapCount; t++)
+                    {
+                        var lag = (t << 1) + 1;
+                        var left = new Vector<float>(source.Slice(i - lag, width));
+                        var right = new Vector<float>(source.Slice(i + lag, width));
+                        acc += new Vector<float>(taps[t]) * (left - right);
+                    }
+
+                    acc.CopyTo(imDest.Slice(i - start, width));
                 }
             }
+
+            for (; i < interiorEnd; i++)
+            {
+                var acc = 0f;
+                for (var t = 0; t < tapCount; t++)
+                {
+                    var lag = (t << 1) + 1;
+                    acc += taps[t] * (source[i - lag] - source[i + lag]);
+                }
+
+                imDest[i - start] = acc;
+            }
         }
+
+        // Right boundary (zero-padded out-of-range samples)
+        var rightStart = Math.Max(start, interiorEnd);
+        for (var i = rightStart; i < end; i++)
+            imDest[i - start] = ComputeHilbertSampleBoundary(source, i, taps);
+    }
+
+    private static float ComputeHilbertSampleBoundary(ReadOnlySpan<float> source, int i, float[] taps)
+    {
+        var n = source.Length;
+        var acc = 0f;
+        for (var t = 0; t < taps.Length; t++)
+        {
+            var lag = (t << 1) + 1;
+            var l = i - lag >= 0 ? source[i - lag] : 0f;
+            var r = i + lag < n ? source[i + lag] : 0f;
+            acc += taps[t] * (l - r);
+        }
+
+        return acc;
+    }
+
+    private static float[] BuildHilbertOddTaps()
+    {
+        var count = (HilbertHalfOrder + 1) / 2; // lags 1, 3, ..., 95 -> 48 taps
+        var taps = new float[count];
+        var denom = BesselI0(KaiserBeta);
+        for (var t = 0; t < count; t++)
+        {
+            var k = (t << 1) + 1;
+            var ratio = k / (double)HilbertHalfOrder;
+            var arg = KaiserBeta * Math.Sqrt(Math.Max(0.0, 1.0 - ratio * ratio));
+            var window = BesselI0(arg) / denom;
+            taps[t] = (float)((2.0 / (Math.PI * k)) * window);
+        }
+
+        return taps;
+    }
+
+    private static double BesselI0(double x)
+    {
+        var sum = 1.0;
+        var term = 1.0;
+        var halfX = 0.5 * x;
+        var halfX2 = halfX * halfX;
+        for (var k = 1; k <= 30; k++)
+        {
+            term *= halfX2 / (k * (double)k);
+            sum += term;
+            if (term < sum * 1e-15)
+                break;
+        }
+
+        return sum;
     }
 }

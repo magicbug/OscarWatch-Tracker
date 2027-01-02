@@ -176,6 +176,11 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
         IsInputLevelGood = pct >= 15 && pct < 90;
     }
 
+    private readonly float[] _waterfallScratch = new float[Controls.Ft4WaterfallControl.SpectrumColumns];
+    private readonly float[] _waterfallBufA = new float[Controls.Ft4WaterfallControl.SpectrumColumns];
+    private readonly float[] _waterfallBufB = new float[Controls.Ft4WaterfallControl.SpectrumColumns];
+    private bool _useWaterfallBufA;
+
     private void RefreshWaterfall()
     {
         try
@@ -196,10 +201,12 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
                 return;
             }
 
-            var bins = new float[Controls.Ft4WaterfallControl.SpectrumColumns];
-            if (modem.TryBuildSpectrum(bins, WaterfallMinHz, WaterfallMaxHz))
+            if (modem.TryBuildSpectrum(_waterfallScratch, WaterfallMinHz, WaterfallMaxHz))
             {
-                PacketSpectrum = SmoothSpectrum(bins);
+                var dest = _useWaterfallBufA ? _waterfallBufA : _waterfallBufB;
+                SmoothSpectrumInto(_waterfallScratch, dest);
+                _useWaterfallBufA = !_useWaterfallBufA;
+                PacketSpectrum = dest;
                 _waterfallHasPicture = true;
             }
         }
@@ -224,6 +231,24 @@ public sealed partial class TerminalViewModel : ViewModelBase, IDisposable
         for (var i = 0; i < bins.Length; i++)
             _smoothedSpectrum[i] += (bins[i] - _smoothedSpectrum[i]) * WaterfallSmoothing;
         return (float[])_smoothedSpectrum.Clone();
+    }
+
+    private void SmoothSpectrumInto(ReadOnlySpan<float> bins, float[] dest)
+    {
+        if (_smoothedSpectrum is null || _smoothedSpectrum.Length != bins.Length)
+        {
+            _smoothedSpectrum = new float[bins.Length];
+            bins.CopyTo(_smoothedSpectrum);
+            bins.CopyTo(dest);
+            return;
+        }
+
+        for (var i = 0; i < bins.Length; i++)
+        {
+            var smoothed = _smoothedSpectrum[i] + (bins[i] - _smoothedSpectrum[i]) * WaterfallSmoothing;
+            _smoothedSpectrum[i] = smoothed;
+            dest[i] = smoothed;
+        }
     }
 
     public ObservableCollection<TerminalMessageRowViewModel> Rows { get; } = [];

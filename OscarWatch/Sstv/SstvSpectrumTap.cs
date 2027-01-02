@@ -18,7 +18,6 @@ public sealed class SstvSpectrumTap
     private readonly int _windowLength;
     private readonly int _hop;
     private readonly float[] _window;
-    private readonly float[] _bins;
     private readonly double[] _power;
     private readonly int _rate;
     private readonly int _interval;
@@ -57,7 +56,6 @@ public sealed class SstvSpectrumTap
         _minHz = minHz;
         _maxHz = maxHz;
         _columns = columns;
-        _bins = new float[columns];
         _power = new double[columns];
     }
 
@@ -75,10 +73,9 @@ public sealed class SstvSpectrumTap
             if (_sinceHop == _hop)
             {
                 _sinceHop = 0;
-                if (_filled == _windowLength && Ft4SpectrumAnalyzer.TryComputePassband(_window, _rate, _bins, _minHz, _maxHz))
+                if (_filled == _windowLength
+                    && Ft4SpectrumAnalyzer.TryAccumulatePassbandPower(_window, _rate, _power, _minHz, _maxHz))
                 {
-                    for (var i = 0; i < _columns; i++)
-                        _power[i] += Math.Pow(10, _bins[i] / 10.0);
                     _segments++;
                 }
             }
