@@ -7,177 +7,428 @@
         x:Class="OscarWatch.Views.SunlightPredictionWindow"
         x:DataType="vm:SunlightPredictionViewModel"
         Title="{loc:Localize Key=Window.Sunlight.Title}"
-        Width="860" Height="620"
-        MinWidth="640" MinHeight="480"
+        Width="1060" Height="690"
+        MinWidth="840" MinHeight="540"
         WindowStartupLocation="CenterOwner">
-  <DockPanel Margin="12">
-    <DockPanel.Styles>
-      <Style Selector="Expander">
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-      </Style>
-    </DockPanel.Styles>
+  <Window.Styles>
+    <Style Selector="Border.sun-card">
+      <Setter Property="Background" Value="{DynamicResource SettingsCardBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="TextBlock.sun-section-title">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+    </Style>
+    <Style Selector="TextBlock.sun-field-label">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+    </Style>
+    <Style Selector="Button.sun-chip">
+      <Setter Property="Padding" Value="8,4" />
+      <Setter Property="MinHeight" Value="24" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="{DynamicResource SidebarSubCardBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.sun-chip.active">
+      <Setter Property="Background" Value="{DynamicResource SettingsNavSelectedBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsNavSelectedBorderBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource SidebarAccentBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.sun-chip.active /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SettingsNavSelectedBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsNavSelectedBorderBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource SidebarAccentBrush}" />
+    </Style>
+    <Style Selector="TextBlock.month-pct">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontFamily" Value="Consolas,Courier New,monospace" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+    </Style>
+    <Style Selector="TextBlock.month-pct.full-sun">
+      <Setter Property="Foreground" Value="{DynamicResource SunlightStatusBrush}" />
+    </Style>
+    <Style Selector="Border.dur-pill">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="99" />
+      <Setter Property="Padding" Value="8,2" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.dur-pill TextBlock">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontFamily" Value="Consolas,Courier New,monospace" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+    </Style>
+    <Style Selector="Border.dur-pill.multiday">
+      <Setter Property="Background" Value="{DynamicResource StandbyBannerBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StandbyBannerBorderBrush}" />
+    </Style>
+    <Style Selector="Border.dur-pill.multiday TextBlock">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource StandbyBannerForegroundBrush}" />
+    </Style>
+  </Window.Styles>
 
-    <Border DockPanel.Dock="Bottom"
-            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-            BorderThickness="0,1,0,0"
-            Padding="0,10,0,0"
-            Margin="0,10,0,0">
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Grid.Column="0" Spacing="4">
-          <TextBlock Text="{Binding StatusText}"
-                     VerticalAlignment="Center"
-                     Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-          <TextBlock Text="{Binding SummaryText}"
-                     FontSize="11"
-                     TextWrapping="Wrap"
-                     IsVisible="{Binding HasResults}"
-                     Foreground="{DynamicResource ThemeForegroundBrush}" />
+  <DockPanel Margin="0">
+    <!-- Top Compact Header Bar -->
+    <Border DockPanel.Dock="Top"
+            Background="{DynamicResource SettingsRailBackgroundBrush}"
+            BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="16,10">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <TextBlock Text="{loc:Localize Key=Window.Sunlight.Title}"
+                     FontSize="15"
+                     FontWeight="SemiBold"
+                     VerticalAlignment="Center" />
+          <Border Background="{DynamicResource SettingsCardBackgroundBrush}"
+                  BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="99"
+                  Padding="10,2"
+                  VerticalAlignment="Center">
+            <TextBlock Text="{Binding HeaderBadgeText}"
+                       FontSize="11"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+          </Border>
         </StackPanel>
-        <Button Grid.Column="1"
-                Content="{loc:Localize Key=Common.Close}"
-                Click="OnCloseClick"
-                MinWidth="80"
-                VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Border Width="16" Height="11" CornerRadius="2" Background="{DynamicResource SunlightStatusBrush}" VerticalAlignment="Center" />
+            <TextBlock Text="{loc:Localize Key=Sunlight.Legend.Sunlight}" FontSize="12" VerticalAlignment="Center" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Border Width="16" Height="11" CornerRadius="2" Background="{DynamicResource EclipseStatusBrush}" VerticalAlignment="Center" />
+            <TextBlock Text="{loc:Localize Key=Sunlight.Legend.Eclipse}" FontSize="12" VerticalAlignment="Center" />
+          </StackPanel>
+        </StackPanel>
       </Grid>
     </Border>
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto"
-          HorizontalAlignment="Stretch">
-      <Expander Grid.Row="0"
-                Header="{loc:Localize Key=Sunlight.Section.SatelliteRange}"
-                IsExpanded="True"
-                Padding="0,0,0,8">
-        <Grid ColumnDefinitions="2*,*,*,Auto"
-              ColumnSpacing="8"
-              HorizontalAlignment="Stretch">
-          <StackPanel Grid.Column="0" Spacing="2" MinWidth="0">
-            <TextBlock Text="{loc:Localize Key=Sunlight.Satellite}"
-                       FontSize="12"
-                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-            <ComboBox HorizontalAlignment="Stretch"
-                      MinWidth="0"
-                      ItemsSource="{Binding Satellites}"
-                      SelectedItem="{Binding SelectedSatellite, Mode=TwoWay}">
-              <ComboBox.ItemTemplate>
-                <DataTemplate x:DataType="models:SatelliteCatalogEntry">
-                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                </DataTemplate>
-              </ComboBox.ItemTemplate>
-            </ComboBox>
+    <!-- Sticky Bottom Footer -->
+    <Border DockPanel.Dock="Bottom"
+            Background="{DynamicResource SettingsRailBackgroundBrush}"
+            BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+            BorderThickness="0,1,0,0"
+            Padding="16,10">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <TextBlock Grid.Column="0"
+                   Text="{Binding StatusText}"
+                   FontSize="12"
+                   VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis"
+                   Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+        <Button Grid.Column="1"
+                Content="{loc:Localize Key=Common.Close}"
+                Classes="dialog-footer"
+                Click="OnCloseClick"
+                IsCancel="True" />
+      </Grid>
+    </Border>
+
+    <!-- Main 2-Pane Split -->
+    <Grid ColumnDefinitions="284,*">
+
+      <!-- LEFT RAIL: Satellite & Range + Illumination Summary KPIs -->
+      <Border Grid.Column="0"
+              Background="{DynamicResource SettingsRailBackgroundBrush}"
+              BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+              BorderThickness="0,0,1,0">
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      Padding="12">
+          <StackPanel Spacing="12">
+
+            <!-- Satellite & Range Card -->
+            <Border Classes="sun-card" Padding="12,10">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="sun-section-title" Text="SATELLITE &amp; RANGE" />
+
+                <StackPanel Spacing="3">
+                  <TextBlock Classes="sun-field-label" Text="{loc:Localize Key=Sunlight.Satellite}" />
+                  <ComboBox HorizontalAlignment="Stretch"
+                            ItemsSource="{Binding Satellites}"
+                            SelectedItem="{Binding SelectedSatellite, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="models:SatelliteCatalogEntry">
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                </StackPanel>
+
+                <StackPanel Spacing="3">
+                  <TextBlock Classes="sun-field-label" Text="{loc:Localize Key=Sunlight.StartDateUtc}" />
+                  <DatePicker HorizontalAlignment="Stretch"
+                              SelectedDate="{Binding StartDate, Mode=TwoWay}" />
+                </StackPanel>
+
+                <StackPanel Spacing="5">
+                  <TextBlock Classes="sun-field-label" Text="{loc:Localize Key=Sunlight.DaysAhead}" />
+                  <UniformGrid Columns="4">
+                    <Button Classes="sun-chip" Classes.active="{Binding IsDays30}" Content="30d"
+                            Command="{Binding SetPredictionDaysCommand}" CommandParameter="30" Margin="0,0,2,0" />
+                    <Button Classes="sun-chip" Classes.active="{Binding IsDays90}" Content="90d"
+                            Command="{Binding SetPredictionDaysCommand}" CommandParameter="90" Margin="2,0,2,0" />
+                    <Button Classes="sun-chip" Classes.active="{Binding IsDays180}" Content="180d"
+                            Command="{Binding SetPredictionDaysCommand}" CommandParameter="180" Margin="2,0,2,0" />
+                    <Button Classes="sun-chip" Classes.active="{Binding IsDays365}" Content="365d"
+                            Command="{Binding SetPredictionDaysCommand}" CommandParameter="365" Margin="2,0,0,0" />
+                  </UniformGrid>
+                  <NumericUpDown HorizontalAlignment="Stretch"
+                                 Value="{Binding PredictionDays, Mode=TwoWay}"
+                                 Minimum="1"
+                                 Maximum="366"
+                                 FormatString="0"
+                                 FontFamily="Consolas,Courier New,monospace" />
+                </StackPanel>
+
+                <Button Content="{loc:Localize Key=Sunlight.Predict}"
+                        Command="{Binding PredictCommand}"
+                        Classes="accent"
+                        HorizontalAlignment="Stretch"
+                        MinHeight="34"
+                        FontSize="13"
+                        FontWeight="SemiBold"
+                        IsDefault="True" />
+              </StackPanel>
+            </Border>
+
+            <!-- Illumination Summary KPI Card -->
+            <Border Classes="sun-card" Padding="12,10" IsVisible="{Binding HasResults}">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="sun-section-title" Text="ILLUMINATION SUMMARY" />
+
+                <StackPanel Spacing="5">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="Overall sunlight" FontSize="12"
+                               Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding OverallSunlitPercentText}" FontSize="16" FontWeight="Bold"
+                               FontFamily="Consolas,Courier New,monospace" Foreground="{DynamicResource SunlightStatusBrush}" />
+                  </Grid>
+                  <ProgressBar Value="{Binding OverallSunlitPercent}"
+                               Minimum="0" Maximum="100"
+                               Height="6" MinHeight="6"
+                               CornerRadius="3"
+                               Foreground="{DynamicResource SunlightStatusBrush}"
+                               Background="{DynamicResource EclipseStatusBrush}" />
+                </StackPanel>
+
+                <Border Background="{DynamicResource SidebarSubCardBackgroundBrush}"
+                        BorderBrush="{DynamicResource SidebarSubCardBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="10,8">
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="Longest continuous sunlight" FontSize="11"
+                               Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                    <TextBlock Text="{Binding LongestSunDurationText}" FontSize="15" FontWeight="Bold"
+                               FontFamily="Consolas,Courier New,monospace" />
+                    <TextBlock Text="{Binding LongestSunDatesText}" FontSize="11"
+                               FontFamily="Consolas,Courier New,monospace"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                  </StackPanel>
+                </Border>
+
+                <Border Background="{DynamicResource SidebarSubCardBackgroundBrush}"
+                        BorderBrush="{DynamicResource SidebarSubCardBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="10,8">
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="Longest eclipse" FontSize="11"
+                               Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                    <TextBlock Text="{Binding LongestEclipseDurationText}" FontSize="15" FontWeight="Bold"
+                               FontFamily="Consolas,Courier New,monospace" />
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </Border>
+
           </StackPanel>
-          <StackPanel Grid.Column="1" Spacing="2" MinWidth="0">
-            <TextBlock Text="{loc:Localize Key=Sunlight.StartDateUtc}"
+        </ScrollViewer>
+      </Border>
+
+      <!-- RIGHT MAIN PANE: Monthly Timeline Card + Continuous Sunlight Table Card -->
+      <Panel Grid.Column="1" Margin="16">
+        <!-- Empty State -->
+        <Border IsVisible="{Binding ShowEmptyState}"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                MaxWidth="400"
+                Classes="sun-card"
+                Padding="20,16">
+          <StackPanel Spacing="6" HorizontalAlignment="Center">
+            <TextBlock Text="Predict satellite sunlight &amp; eclipses"
+                       FontSize="14"
+                       FontWeight="SemiBold"
+                       HorizontalAlignment="Center" />
+            <TextBlock Text="Select a satellite and date range on the left, then click Predict to view monthly illumination timelines and continuous sunlight seasons."
                        FontSize="12"
-                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-            <DatePicker HorizontalAlignment="Stretch"
-                        SelectedDate="{Binding StartDate, Mode=TwoWay}" />
+                       TextWrapping="Wrap"
+                       TextAlignment="Center"
+                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
           </StackPanel>
-          <StackPanel Grid.Column="2" Spacing="2" MinWidth="0">
-            <TextBlock Text="{loc:Localize Key=Sunlight.DaysAhead}"
-                       FontSize="12"
-                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-            <NumericUpDown HorizontalAlignment="Stretch"
-                           Value="{Binding PredictionDays, Mode=TwoWay}"
-                           Minimum="1"
-                           Maximum="366"
-                           FormatString="0" />
-          </StackPanel>
-          <Button Grid.Column="3"
-                  Content="{loc:Localize Key=Sunlight.Predict}"
-                  Command="{Binding PredictCommand}"
-                  VerticalAlignment="Bottom"
-                  MinWidth="90"
-                  Classes="accent" />
+        </Border>
+
+        <!-- Results Split (Properly bounded * / * rows so neither pane can crush the other!) -->
+        <Grid RowDefinitions="*,*"
+              RowSpacing="12"
+              MinHeight="0"
+              IsVisible="{Binding HasResults}">
+
+          <!-- TOP CARD: Monthly Illumination Timeline -->
+          <Border Grid.Row="0" Classes="sun-card" ClipToBounds="True" MinHeight="0">
+            <DockPanel LastChildFill="True">
+              <Border DockPanel.Dock="Top"
+                      Background="{DynamicResource SettingsRailBackgroundBrush}"
+                      BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                      BorderThickness="0,0,0,1"
+                      Padding="14,8">
+                <TextBlock Text="Monthly illumination timeline"
+                           FontSize="13"
+                           FontWeight="SemiBold" />
+              </Border>
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                            VerticalScrollBarVisibility="Auto"
+                            Padding="14,10">
+                <ItemsControl ItemsSource="{Binding MonthTimelines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SunlightMonthTimelineRow">
+                      <Grid ColumnDefinitions="116,*,46"
+                            ColumnSpacing="10"
+                            Margin="0,0,0,7">
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding MonthLabel}"
+                                   FontSize="12"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                        <Border Grid.Column="1"
+                                CornerRadius="3"
+                                ClipToBounds="True"
+                                VerticalAlignment="Center"
+                                BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                                BorderThickness="1">
+                          <ctrl:SunlightTimelineControl Height="16"
+                                                        Segments="{Binding Segments}"
+                                                        RangeStartUtc="{Binding RangeStartUtc}"
+                                                        RangeEndUtc="{Binding RangeEndUtc}" />
+                        </Border>
+                        <TextBlock Grid.Column="2"
+                                   Text="{Binding SunlitPercentText}"
+                                   Classes="month-pct"
+                                   Classes.full-sun="{Binding IsFullSunlight}"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </DockPanel>
+          </Border>
+
+          <!-- BOTTOM CARD: Continuous Sunlight Periods -->
+          <Border Grid.Row="1" Classes="sun-card" ClipToBounds="True" MinHeight="0">
+            <DockPanel LastChildFill="True">
+              <Border DockPanel.Dock="Top"
+                      Background="{DynamicResource SettingsRailBackgroundBrush}"
+                      BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                      BorderThickness="0,0,0,1"
+                      Padding="14,8">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                  <TextBlock Grid.Column="0"
+                             Text="{loc:Localize Key=Sunlight.ContinuousPeriods}"
+                             FontSize="13"
+                             FontWeight="SemiBold"
+                             VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1"
+                              Orientation="Horizontal"
+                              Spacing="6"
+                              VerticalAlignment="Center">
+                    <Button Classes="sun-chip" Classes.active="{Binding IsMinAll}" Content="All"
+                            Command="{Binding SetMinSunlightMinutesCommand}" CommandParameter="0" />
+                    <Button Classes="sun-chip" Classes.active="{Binding IsMin2h}" Content="≥ 2h"
+                            Command="{Binding SetMinSunlightMinutesCommand}" CommandParameter="120" />
+                    <Button Classes="sun-chip" Classes.active="{Binding IsMin24h}" Content="≥ 24h"
+                            Command="{Binding SetMinSunlightMinutesCommand}" CommandParameter="1440" />
+                    <Button Classes="sun-chip" Classes.active="{Binding IsMin7d}" Content="≥ 7d"
+                            Command="{Binding SetMinSunlightMinutesCommand}" CommandParameter="10080" />
+                    <TextBlock Text="{loc:Localize Key=Sunlight.MinDuration}"
+                               FontSize="11"
+                               VerticalAlignment="Center"
+                               Margin="6,0,0,0"
+                               Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                    <NumericUpDown Width="92"
+                                   Value="{Binding MinSunlightMinutes, Mode=TwoWay}"
+                                   Minimum="0"
+                                   Maximum="10080"
+                                   FormatString="0"
+                                   FontFamily="Consolas,Courier New,monospace"
+                                   FontSize="12" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+
+              <DataGrid ItemsSource="{Binding SunlightPeriods}"
+                        CanUserResizeColumns="False"
+                        CanUserReorderColumns="False"
+                        CanUserSortColumns="False"
+                        GridLinesVisibility="Horizontal"
+                        HeadersVisibility="Column"
+                        BorderThickness="0">
+                <DataGrid.Styles>
+                  <Style Selector="DataGridColumnHeader">
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                    <Setter Property="FontSize" Value="12" />
+                    <Setter Property="Padding" Value="12,7" />
+                  </Style>
+                  <Style Selector="DataGridCell">
+                    <Setter Property="Padding" Value="12,5" />
+                    <Setter Property="VerticalContentAlignment" Value="Center" />
+                  </Style>
+                </DataGrid.Styles>
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="{loc:Localize Key=Sunlight.Col.StartLocal}"
+                                      Binding="{Binding StartLocal, DataType={x:Type vm:SunlightPeriodRow}}"
+                                      Width="*" MinWidth="160"
+                                      FontFamily="Consolas,Courier New,monospace" />
+                  <DataGridTextColumn Header="{loc:Localize Key=Sunlight.Col.EndLocal}"
+                                      Binding="{Binding EndLocal, DataType={x:Type vm:SunlightPeriodRow}}"
+                                      Width="*" MinWidth="160"
+                                      FontFamily="Consolas,Courier New,monospace" />
+                  <DataGridTemplateColumn Header="{loc:Localize Key=Sunlight.Col.Duration}"
+                                          Width="148">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate x:DataType="vm:SunlightPeriodRow">
+                        <Border Classes="dur-pill" Classes.multiday="{Binding IsMultiDay}">
+                          <TextBlock Text="{Binding Duration}" />
+                        </Border>
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                </DataGrid.Columns>
+              </DataGrid>
+            </DockPanel>
+          </Border>
         </Grid>
-      </Expander>
-
-      <StackPanel Grid.Row="1"
-                  Orientation="Horizontal"
-                  Spacing="16"
-                  Margin="0,0,0,8"
-                  IsVisible="{Binding HasResults}">
-        <StackPanel Orientation="Horizontal" Spacing="6">
-          <Border Width="18" Height="12" CornerRadius="2" Background="{DynamicResource SunlightStatusBrush}" />
-          <TextBlock Text="{loc:Localize Key=Sunlight.Legend.Sunlight}" FontSize="11" VerticalAlignment="Center" />
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" Spacing="6">
-          <Border Width="18" Height="12" CornerRadius="2" Background="{DynamicResource EclipseStatusBrush}" />
-          <TextBlock Text="{loc:Localize Key=Sunlight.Legend.Eclipse}" FontSize="11" VerticalAlignment="Center" />
-        </StackPanel>
-      </StackPanel>
-
-      <ScrollViewer Grid.Row="2"
-                    HorizontalScrollBarVisibility="Disabled"
-                    VerticalScrollBarVisibility="Auto"
-                    IsVisible="{Binding HasResults}">
-        <ItemsControl ItemsSource="{Binding MonthTimelines}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:SunlightMonthTimelineRow">
-              <Grid ColumnDefinitions="120,*"
-                    Margin="0,0,0,6">
-                <TextBlock Grid.Column="0"
-                           Text="{Binding MonthLabel}"
-                           FontSize="12"
-                           VerticalAlignment="Center"
-                           Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-                <ctrl:SunlightTimelineControl Grid.Column="1"
-                                              Height="16"
-                                              Segments="{Binding Segments}"
-                                              RangeStartUtc="{Binding RangeStartUtc}"
-                                              RangeEndUtc="{Binding RangeEndUtc}" />
-              </Grid>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </ScrollViewer>
-
-      <DockPanel Grid.Row="3"
-                 Margin="0,12,0,0"
-                 MinHeight="140"
-                 IsVisible="{Binding HasResults}">
-        <Grid DockPanel.Dock="Top"
-              ColumnDefinitions="*,Auto"
-              Margin="0,0,0,4">
-          <TextBlock Grid.Column="0"
-                     Text="{loc:Localize Key=Sunlight.ContinuousPeriods}"
-                     FontWeight="SemiBold"
-                     VerticalAlignment="Center" />
-          <StackPanel Grid.Column="1"
-                      Orientation="Horizontal"
-                      Spacing="6"
-                      VerticalAlignment="Center">
-            <TextBlock Text="{loc:Localize Key=Sunlight.MinDuration}"
-                       FontSize="11"
-                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-            <NumericUpDown Width="72"
-                             Value="{Binding MinSunlightMinutes, Mode=TwoWay}"
-                             Minimum="0"
-                             Maximum="10080"
-                             FormatString="0" />
-          </StackPanel>
-        </Grid>
-        <DataGrid ItemsSource="{Binding SunlightPeriods}"
-                  CanUserResizeColumns="False"
-                  CanUserReorderColumns="False"
-                  CanUserSortColumns="False"
-                  GridLinesVisibility="Horizontal"
-                  HeadersVisibility="Column"
-                  BorderThickness="0">
-          <DataGrid.Columns>
-            <DataGridTextColumn Header="{loc:Localize Key=Sunlight.Col.StartLocal}"
-                                Binding="{Binding StartLocal, DataType={x:Type vm:SunlightPeriodRow}}"
-                                Width="*" MinWidth="160" />
-            <DataGridTextColumn Header="{loc:Localize Key=Sunlight.Col.EndLocal}"
-                                Binding="{Binding EndLocal, DataType={x:Type vm:SunlightPeriodRow}}"
-                                Width="*" MinWidth="160" />
-            <DataGridTextColumn Header="{loc:Localize Key=Sunlight.Col.Duration}"
-                                Binding="{Binding Duration, DataType={x:Type vm:SunlightPeriodRow}}"
-                                Width="120"
-                                FontFamily="Consolas,Courier New,monospace" />
-          </DataGrid.Columns>
-        </DataGrid>
-      </DockPanel>
+      </Panel>
     </Grid>
   </DockPanel>
 </Window>
