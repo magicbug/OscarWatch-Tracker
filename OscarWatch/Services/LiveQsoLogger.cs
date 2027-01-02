@@ -21,7 +21,7 @@ public sealed record LiveQsoEntry(
 /// Saves a live contact to the active logbook with the focused satellite and frequencies,
 /// queues the Cloudlog upload when enabled, publishes it on Satellite Link,
 /// sends it on the WSJT-X UDP feed when that option is on, and queues it for
-/// DXKeeper when that option is on.
+/// DXKeeper when that option is on, and queues it for N3FJP when that option is on.
 /// </summary>
 public sealed class LiveQsoLogger
 {
@@ -32,6 +32,7 @@ public sealed class LiveQsoLogger
     private readonly ISatelliteLinkBroadcastService _satelliteLink;
     private readonly IWsjtxUdpBroadcastService _wsjtxUdp;
     private readonly IDxKeeperForwardService _dxKeeper;
+    private readonly IN3fjpForwardService _n3fjp;
     private readonly ILiveTrackerSnapshotProvider _snapshot;
     private readonly ILiveTrackingService _tracking;
     private readonly FrequencyOverlayViewModel _frequencies;
@@ -46,6 +47,7 @@ public sealed class LiveQsoLogger
         ISatelliteLinkBroadcastService satelliteLink,
         IWsjtxUdpBroadcastService wsjtxUdp,
         IDxKeeperForwardService dxKeeper,
+        IN3fjpForwardService n3fjp,
         ILiveTrackerSnapshotProvider snapshot,
         ILiveTrackingService tracking,
         FrequencyOverlayViewModel frequencies,
@@ -59,6 +61,7 @@ public sealed class LiveQsoLogger
         _satelliteLink = satelliteLink;
         _wsjtxUdp = wsjtxUdp;
         _dxKeeper = dxKeeper;
+        _n3fjp = n3fjp;
         _snapshot = snapshot;
         _tracking = tracking;
         _frequencies = frequencies;
@@ -82,6 +85,9 @@ public sealed class LiveQsoLogger
         var dxKeeperForward = _settings.Current.DxKeeper?.Enabled == true
             ? DxKeeperForwardStatus.Pending
             : DxKeeperForwardStatus.None;
+        var n3fjpForward = _settings.Current.N3fjp?.Enabled == true
+            ? N3fjpForwardStatus.Pending
+            : N3fjpForwardStatus.None;
         ResolveDxccFields(entry.Call, out var dxcc, out var country);
         var record = await _logbook.AddQsoAsync(new QsoRecordCreateRequest
         {
@@ -106,7 +112,8 @@ public sealed class LiveQsoLogger
             SotaRef = book.SotaRef,
             WwffRef = book.WwffRef,
             CloudlogUploadStatus = cloudlogUpload,
-            DxKeeperForwardStatus = dxKeeperForward
+            DxKeeperForwardStatus = dxKeeperForward,
+            N3fjpForwardStatus = n3fjpForward
         }).ConfigureAwait(false);
 
         if (cloudlogUpload == CloudlogUploadStatus.Pending)
@@ -116,6 +123,8 @@ public sealed class LiveQsoLogger
         _wsjtxUdp.PublishLoggedQso(record, book);
         if (dxKeeperForward == DxKeeperForwardStatus.Pending)
             await _dxKeeper.QueueLoggedQsoAsync(record.Id).ConfigureAwait(false);
+        if (n3fjpForward == N3fjpForwardStatus.Pending)
+            await _n3fjp.QueueLoggedQsoAsync(record.Id).ConfigureAwait(false);
         return record;
     }
 

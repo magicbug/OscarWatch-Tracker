@@ -125,6 +125,43 @@ public sealed class SettingsServiceTests
     }
 
     [Fact]
+    public void TryParse_round_trips_n3fjp_settings()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"oscarwatch-n3fjp-{Guid.NewGuid():N}.json");
+        var service = new SettingsService(path);
+        service.Current.N3fjp = new N3fjpSettings
+        {
+            Enabled = true,
+            LotwSatelliteNames = true,
+            Host = "192.168.1.20",
+            Port = 1100
+        };
+
+        var json = service.SerializeCurrent();
+        Assert.True(SettingsService.TryParse(json, out var parsed, out var error));
+        Assert.Null(error);
+        Assert.True(parsed.N3fjp.Enabled);
+        Assert.True(parsed.N3fjp.LotwSatelliteNames);
+        Assert.Equal("192.168.1.20", parsed.N3fjp.Host);
+        Assert.Equal(1100, parsed.N3fjp.Port);
+    }
+
+    [Fact]
+    public void TryParse_leaves_n3fjp_off_when_the_setting_is_absent()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"oscarwatch-n3fjp-old-{Guid.NewGuid():N}.json");
+        var service = new SettingsService(path);
+        var json = service.SerializeCurrent().Replace("\"n3fjp\"", "\"ignoredN3fjp\"", StringComparison.Ordinal);
+
+        Assert.True(SettingsService.TryParse(json, out var parsed, out var error));
+        Assert.Null(error);
+        Assert.False(parsed.N3fjp.Enabled);
+        Assert.False(parsed.N3fjp.LotwSatelliteNames);
+        Assert.Equal(N3fjpSettings.DefaultHost, parsed.N3fjp.Host);
+        Assert.Equal(N3fjpSettings.DefaultPort, parsed.N3fjp.Port);
+    }
+
+    [Fact]
     public void TryParse_leaves_wsjtx_udp_off_when_the_setting_is_absent()
     {
         var path = Path.Combine(Path.GetTempPath(), $"oscarwatch-wsjtx-old-{Guid.NewGuid():N}.json");

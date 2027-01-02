@@ -1028,6 +1028,44 @@ public class QsoLogbookRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task N3fjp_forward_status_round_trip()
+    {
+        await _repository.InitializeAsync();
+        var logbook = await _repository.CreateLogbookAsync(new QsoLogbookCreateRequest
+        {
+            Name = "N3FJP status",
+            MyCallsign = "MM9SQL",
+            MyGridSquare = "IO87IP"
+        });
+
+        var qso = await _repository.AddQsoAsync(new QsoRecordCreateRequest
+        {
+            LogbookId = logbook.Id,
+            QsoUtc = DateTime.UtcNow,
+            Call = "G0ABC",
+            N3fjpForwardStatus = N3fjpForwardStatus.Pending
+        });
+
+        Assert.Equal(N3fjpForwardStatus.Pending, qso.N3fjpForwardStatus);
+        Assert.Equal(1, await _repository.CountQsosWaitingForN3fjpAsync());
+
+        await _repository.UpdateQsoN3fjpForwardStateAsync(
+            qso.Id,
+            N3fjpForwardStatus.Failed,
+            1,
+            "N3FJP is not listening.",
+            null);
+
+        var waiting = await _repository.ListQsosWaitingForN3fjpAsync();
+        Assert.Contains(waiting, item => item.Id == qso.Id);
+
+        await _repository.ResetFailedN3fjpForwardsAsync();
+        var reloaded = await _repository.GetQsoByIdAsync(qso.Id);
+        Assert.NotNull(reloaded);
+        Assert.Equal(N3fjpForwardStatus.Pending, reloaded!.N3fjpForwardStatus);
+    }
+
+    [Fact]
     public async Task Lists_only_qsos_not_yet_sent_to_cloudlog_for_one_logbook_oldest_first()
     {
         await _repository.InitializeAsync();

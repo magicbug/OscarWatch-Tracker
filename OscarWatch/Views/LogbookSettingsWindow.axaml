@@ -482,7 +482,105 @@
         </ScrollViewer>
       </TabItem>
 
-      <!-- 6. CW Keyer -->
+      <!-- 6. N3FJP -->
+      <TabItem>
+        <TabItem.Header>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBlock Grid.Column="0"
+                       Text="{loc:Localize Key=Logbook.Settings.N3fjp.Tab}"
+                       VerticalAlignment="Center" />
+            <Ellipse Grid.Column="1" Width="7" Height="7" VerticalAlignment="Center"
+                     Classes.nav-dot-on="{Binding N3fjpEnabled}"
+                     Classes.nav-dot-off="{Binding !N3fjpEnabled}" />
+          </Grid>
+        </TabItem.Header>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,2,8,4">
+          <StackPanel Spacing="12">
+            <StackPanel Spacing="2">
+              <TextBlock Text="{loc:Localize Key=Logbook.Settings.N3fjp.Section}"
+                         FontWeight="SemiBold"
+                         FontSize="15" />
+              <TextBlock Text="{loc:Localize Key=Logbook.Settings.N3fjp.Intro}"
+                         TextWrapping="Wrap"
+                         FontSize="12"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+            </StackPanel>
+
+            <Border Classes="settings-card">
+              <StackPanel Spacing="12">
+                <CheckBox Content="{loc:Localize Key=Logbook.Settings.N3fjp.Enable}"
+                          IsChecked="{Binding N3fjpEnabled, Mode=TwoWay}"
+                          AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.N3fjp.Enable}" />
+                <StackPanel Spacing="4">
+                  <CheckBox Content="{loc:Localize Key=Logbook.Settings.N3fjp.LotwNames}"
+                            IsChecked="{Binding N3fjpLotwSatelliteNames, Mode=TwoWay}"
+                            AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.N3fjp.LotwNames}" />
+                  <TextBlock Text="{loc:Localize Key=Logbook.Settings.N3fjp.LotwNamesHint}"
+                             TextWrapping="Wrap"
+                             FontSize="12"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,140" ColumnSpacing="10">
+                  <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Text="{loc:Localize Key=Logbook.Settings.N3fjp.Host}" FontSize="12" />
+                    <TextBox Text="{Binding N3fjpHost, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             FontFamily="Consolas,Courier New,monospace"
+                             AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.N3fjp.Host}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Text="{loc:Localize Key=Logbook.Settings.N3fjp.Port}" FontSize="12" />
+                    <NumericUpDown Value="{Binding N3fjpPort, Mode=TwoWay}"
+                                   Minimum="1"
+                                   Maximum="65535"
+                                   Increment="1"
+                                   FormatString="0"
+                                   HorizontalAlignment="Stretch"
+                                   AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.N3fjp.Port}" />
+                  </StackPanel>
+                </Grid>
+                <TextBlock Text="{loc:Localize Key=Logbook.Settings.N3fjp.Note}"
+                           TextWrapping="Wrap"
+                           FontSize="12"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Content="{loc:Localize Key=Logbook.Settings.N3fjp.Test}"
+                          Command="{Binding TestN3fjpCommand}"
+                          HorizontalContentAlignment="Center"
+                          VerticalContentAlignment="Center"
+                          AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.N3fjp.Test}" />
+                  <TextBlock Text="{Binding N3fjpTestStatus}"
+                             VerticalAlignment="Center"
+                             TextWrapping="Wrap"
+                             FontSize="12"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                             IsVisible="{Binding HasN3fjpTestStatus}" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="settings-card">
+              <StackPanel Spacing="10">
+                <TextBlock Text="{Binding N3fjpWaitingText}"
+                           FontSize="12"
+                           TextWrapping="Wrap" />
+                <TextBlock Text="{Binding N3fjpLastError}"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                           IsVisible="{Binding HasN3fjpLastError}" />
+                <Button Content="{loc:Localize Key=Logbook.Settings.N3fjp.RetryWaiting}"
+                        Command="{Binding RetryN3fjpWaitingCommand}"
+                        HorizontalAlignment="Left"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center"
+                        AutomationProperties.Name="{loc:Localize Key=Logbook.Settings.N3fjp.RetryWaiting}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- 7. CW Keyer -->
       <TabItem x:Name="CwKeyerTab">
         <TabItem.Header>
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">

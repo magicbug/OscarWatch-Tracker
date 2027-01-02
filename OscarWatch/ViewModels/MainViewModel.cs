@@ -66,6 +66,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     private readonly IRemoteVoiceService? _remoteVoice;
     private readonly IWsjtxUdpBroadcastService _wsjtxUdp;
     private readonly IDxKeeperForwardService _dxKeeper;
+    private readonly IN3fjpForwardService _n3fjp;
     private readonly ISatelliteDatabaseSyncService _transponderDatabaseSync;
     private readonly IGitHubReleaseService _githubRelease;
     private readonly IHamsAtRovesService _hamsAtRoves;
@@ -652,6 +653,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         ISatelliteLinkBroadcastService satelliteLink,
         IWsjtxUdpBroadcastService wsjtxUdp,
         IDxKeeperForwardService dxKeeper,
+        IN3fjpForwardService n3fjp,
         ISatelliteDatabaseSyncService transponderDatabaseSync,
         IGitHubReleaseService githubRelease,
         IHamsAtRovesService hamsAtRoves,
@@ -699,6 +701,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         _satelliteLink = satelliteLink;
         _wsjtxUdp = wsjtxUdp;
         _dxKeeper = dxKeeper;
+        _n3fjp = n3fjp;
         _cloudlog.StateChanged += OnCloudlogStateChanged;
         _satelliteLink.StateChanged += OnSatelliteLinkStateChanged;
         if (_remoteLink is not null)
@@ -1339,6 +1342,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         ApplyRemoteLinkSettings();
         ApplyWsjtxUdpSettings();
         ApplyDxKeeperSettings();
+        ApplyN3fjpSettings();
         _liveTracking.Start();
         _liveTracking.RequestReload();
         Tick();
@@ -2312,6 +2316,11 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
     private void ApplyDxKeeperSettings()
     {
         _dxKeeper.ApplySettings(_settings.Current.DxKeeper ?? new DxKeeperSettings());
+    }
+
+    private void ApplyN3fjpSettings()
+    {
+        _n3fjp.ApplySettings(_settings.Current.N3fjp ?? new N3fjpSettings());
     }
 
     private void OnSatelliteLinkStateChanged()
@@ -5582,6 +5591,7 @@ public partial class MainViewModel : ViewModelBase, OscarWatch.Core.RemoteLink.I
         ApplyRemoteLinkSettings();
         ApplyWsjtxUdpSettings();
         ApplyDxKeeperSettings();
+        ApplyN3fjpSettings();
         _cloudlog.ResetThrottle();
         if (_recording.IsRecording && !AudioRecordingSessions.IsManualTest(_recording))
         {

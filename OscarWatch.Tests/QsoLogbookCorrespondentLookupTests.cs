@@ -444,6 +444,64 @@ public class QsoLogbookCorrespondentLookupTests
     }
 
     [Fact]
+    public async Task Manual_add_queues_n3fjp_when_forwarding_is_on()
+    {
+        var repo = new FakeLogbookRepository();
+        var n3fjp = new RecordingN3fjp();
+        var settings = new FakeSettings();
+        settings.Current.N3fjp.Enabled = true;
+        var tracker = new FakeTracker(new LiveTrackerSnapshot(
+            SatelliteName: "SO-50",
+            Mode: "FM",
+            ModeRx: "FM",
+            UplinkHz: 145_850_000,
+            DownlinkHz: 436_795_000,
+            Band: "2m",
+            BandRx: "70cm",
+            ModeType: "FM",
+            ElevationDeg: 25));
+
+        using var vm = CreateViewModel(repo, settings, tracker, n3fjp: n3fjp);
+        await SelectLogbookAsync(vm);
+        vm.StationAvailable = true;
+        vm.Call = "G0ABC";
+        await vm.CommitQsoCommand.ExecuteAsync(null);
+
+        Assert.NotNull(repo.LastAdd);
+        Assert.Equal(N3fjpForwardStatus.Pending, repo.LastAdd!.N3fjpForwardStatus);
+        Assert.Equal([100L], n3fjp.Queued);
+    }
+
+    [Fact]
+    public async Task Manual_add_does_not_queue_n3fjp_when_forwarding_is_off()
+    {
+        var repo = new FakeLogbookRepository();
+        var n3fjp = new RecordingN3fjp();
+        var settings = new FakeSettings();
+        settings.Current.N3fjp.Enabled = false;
+        var tracker = new FakeTracker(new LiveTrackerSnapshot(
+            SatelliteName: "SO-50",
+            Mode: "FM",
+            ModeRx: "FM",
+            UplinkHz: 145_850_000,
+            DownlinkHz: 436_795_000,
+            Band: "2m",
+            BandRx: "70cm",
+            ModeType: "FM",
+            ElevationDeg: 25));
+
+        using var vm = CreateViewModel(repo, settings, tracker, n3fjp: n3fjp);
+        await SelectLogbookAsync(vm);
+        vm.StationAvailable = true;
+        vm.Call = "G0ABC";
+        await vm.CommitQsoCommand.ExecuteAsync(null);
+
+        Assert.NotNull(repo.LastAdd);
+        Assert.Equal(N3fjpForwardStatus.None, repo.LastAdd!.N3fjpForwardStatus);
+        Assert.Empty(n3fjp.Queued);
+    }
+
+    [Fact]
     public async Task ResendSelectedQsosViaUdp_sends_single_and_multi_selected_rows_in_chronological_order()
     {
         using var _ = TestUiCulture.Apply(LocalizationCulture.DefaultLanguage);
@@ -513,7 +571,8 @@ public class QsoLogbookCorrespondentLookupTests
         ILiveTrackerSnapshotProvider? tracker = null,
         IWsjtxUdpBroadcastService? wsjtxUdp = null,
         ISatelliteStatusReportService? satelliteStatus = null,
-        IDxKeeperForwardService? dxKeeper = null)
+        IDxKeeperForwardService? dxKeeper = null,
+        IN3fjpForwardService? n3fjp = null)
     {
         var repository = repo ?? new FakeLogbookRepository();
         var settings = settingsService ?? new FakeSettings();
@@ -526,6 +585,7 @@ public class QsoLogbookCorrespondentLookupTests
             new FakeSatelliteLink(),
             wsjtxUdp ?? new NoOpWsjtxUdp(),
             dxKeeper ?? new NoOpDxKeeperForward(),
+            n3fjp ?? new NoOpN3fjpForward(),
             satelliteStatus ?? new FakeSatelliteStatus(),
             new FakeDxcc(),
             new FakeQrz(),
@@ -670,6 +730,14 @@ public class QsoLogbookCorrespondentLookupTests
             Task.FromResult(0);
         public Task ResetFailedDxKeeperForwardsAsync(CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
+        public Task UpdateQsoN3fjpForwardStateAsync(long qsoId, N3fjpForwardStatus status, int attempts, string? lastError, DateTime? sentUtc, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+        public Task<IReadOnlyList<QsoRecord>> ListQsosWaitingForN3fjpAsync(int limit = 25, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<QsoRecord>>([]);
+        public Task<int> CountQsosWaitingForN3fjpAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(0);
+        public Task ResetFailedN3fjpForwardsAsync(CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
         public Task<(IReadOnlySet<string> Calls, IReadOnlySet<string> GridFields)> LoadWorkedCallAndGridFieldsAsync(
             long? logbookId = null,
             CancellationToken cancellationToken = default) =>
@@ -729,6 +797,27 @@ public class QsoLogbookCorrespondentLookupTests
             Task.FromResult<IReadOnlyList<QsoRecord>>([]);
         public Task<DxKeeperConnectionTestResult> TestConnectionAsync(string host, int port, CancellationToken cancellationToken = default) =>
             Task.FromResult(new DxKeeperConnectionTestResult(true, null));
+        public Task StopAsync() => Task.CompletedTask;
+    }
+
+    private sealed class RecordingN3fjp : IN3fjpForwardService
+    {
+        public List<long> Queued { get; } = [];
+        public event Action? QueueChanged { add { } remove { } }
+        public int WaitingCount => 0;
+        public string LastError => "";
+        public void ApplySettings(N3fjpSettings settings) { }
+        public Task QueueLoggedQsoAsync(long qsoId, CancellationToken cancellationToken = default)
+        {
+            Queued.Add(qsoId);
+            return Task.CompletedTask;
+        }
+        public Task ProcessRetryQueueAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task RetryWaitingAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task<IReadOnlyList<QsoRecord>> ListWaitingQsosAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<QsoRecord>>([]);
+        public Task<N3fjpConnectionTestResult> TestConnectionAsync(string host, int port, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new N3fjpConnectionTestResult(true, null, null));
         public Task StopAsync() => Task.CompletedTask;
     }
 

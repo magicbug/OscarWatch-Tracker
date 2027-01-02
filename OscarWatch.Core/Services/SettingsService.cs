@@ -432,6 +432,7 @@ public sealed class SettingsService : ISettingsService, IDisposable
         settings.Rig ??= new RigSettings();
         settings.WsjtxUdp ??= new WsjtxUdpSettings();
         settings.DxKeeper ??= new DxKeeperSettings();
+        settings.N3fjp ??= new N3fjpSettings();
         settings.Rig.MigrateFt817818ToDualOnly();
         settings.Rig.DownlinkTransverters = TransverterSettings.CloneList(settings.Rig.DownlinkTransverters);
         settings.Rig.UplinkTransverters = TransverterSettings.CloneList(settings.Rig.UplinkTransverters);

@@ -7959,6 +7959,90 @@
   <data name="Logbook.DxKeeper.Queue.Error">
     <value>上次错误</value>
   </data>
+  <data name="Logbook.Settings.N3fjp.Tab">
+    <value>N3FJP</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Section">
+    <value>N3FJP</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Intro">
+    <value>将日志中的每条新联络发送到 N3FJP Amateur Contact Log。除非 AC Log 正在运行且已启用 TCP API，否则请保持关闭。即使 AC Log 已关闭，联络仍会保存在 OscarWatch 中。</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Enable">
+    <value>将新的 QSO 发送到 N3FJP</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Host">
+    <value>服务器</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Port">
+    <value>端口</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Note">
+    <value>在 AC Log 中打开 Settings、Application Program Interface，并勾选 TCP API Enabled。常用地址是 127.0.0.1 端口 1100。端口 1000 是单独的 Network 功能，在此无效。请在 AC Log 中显示 SAT_NAME 和 PROP_MODE，以便卫星联络保留这些字段。OscarWatch 以导入方式写入 QSO，因此 AC Log 不会自动上传到 LoTW、QRZ、Club Log 和 eQSL。请稍后从 AC Log 上传。不要再通过 WSJT-X UDP 馈送把相同联络发到 AC Log。</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.HostRequired">
+    <value>请输入服务器地址。</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.PortInvalid">
+    <value>请输入 1 到 65535 之间的端口。</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.LotwNames">
+    <value>为 LoTW 重映射卫星名称</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.LotwNamesHint">
+    <value>使用 Logbook of the World 期望的名称，例如将 ISS 映射为 ARISS。若要发送常用名称，请保持关闭。日志本身不会改变。</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Test">
+    <value>测试</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Testing">
+    <value>正在测试连接…</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Available">
+    <value>N3FJP 正在 {0}:{1} 上侦听。</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.AvailableProgram">
+    <value>{0} 正在 {1}:{2} 上侦听。</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Unavailable">
+    <value>N3FJP 未在 {0}:{1} 上侦听。</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.RetryWaiting">
+    <value>重试等待中的 QSO</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.WaitingNone">
+    <value>没有等待 N3FJP 的 QSO。</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.WaitingOne">
+    <value>有 1 条 QSO 正在等待 N3FJP。</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.WaitingMany">
+    <value>有 {0} 条 QSO 正在等待 N3FJP。</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.LastError">
+    <value>上次错误：{0}</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.RetryStarted">
+    <value>正在重试等待中的 N3FJP QSO。</value>
+  </data>
+  <data name="Logbook.N3fjp.Status.WaitingOne">
+    <value>N3FJP：1 条等待中</value>
+  </data>
+  <data name="Logbook.N3fjp.Status.WaitingMany">
+    <value>N3FJP：{0} 条等待中</value>
+  </data>
+  <data name="Logbook.N3fjp.Queue.Title">
+    <value>N3FJP 队列</value>
+  </data>
+  <data name="Logbook.N3fjp.Queue.Empty">
+    <value>没有等待 N3FJP 的 QSO。</value>
+  </data>
+  <data name="Logbook.N3fjp.Queue.Retry">
+    <value>立即重试</value>
+  </data>
+  <data name="Logbook.N3fjp.Queue.Close">
+    <value>关闭</value>
+  </data>
   <data name="Logbook.Cw.Align">
     <value>自动校准</value>
   </data>

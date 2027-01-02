@@ -7959,6 +7959,90 @@ Terbaru: {1} ({2})</value>
   <data name="Logbook.DxKeeper.Queue.Error">
     <value>Kesalahan terakhir</value>
   </data>
+  <data name="Logbook.Settings.N3fjp.Tab">
+    <value>N3FJP</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Section">
+    <value>N3FJP</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Intro">
+    <value>Kirim setiap kontak logbook baru ke N3FJP Amateur Contact Log. Biarkan mati kecuali AC Log sedang berjalan dengan TCP API aktif. Kontak tetap tersimpan di OscarWatch jika AC Log ditutup.</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Enable">
+    <value>Kirim QSO baru ke N3FJP</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Host">
+    <value>Server</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Port">
+    <value>Port</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Note">
+    <value>Di AC Log, buka Settings, Application Program Interface, lalu centang TCP API Enabled. Alamat yang biasa dipakai adalah 127.0.0.1 port 1100. Port 1000 adalah fitur Network yang terpisah dan tidak akan berfungsi. Tampilkan SAT_NAME dan PROP_MODE di AC Log agar kontak satelit menyimpan bidang itu. OscarWatch mengimpor QSO, jadi unggahan otomatis AC Log ke LoTW, QRZ, Club Log, dan eQSL tidak berjalan. Unggah dari AC Log setelahnya. Jangan juga mengirim kontak yang sama melalui umpan UDP WSJT-X ke AC Log.</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.HostRequired">
+    <value>Masukkan alamat server.</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.PortInvalid">
+    <value>Masukkan port dari 1 sampai 65535.</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.LotwNames">
+    <value>Ubah nama satelit untuk LoTW</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.LotwNamesHint">
+    <value>Gunakan nama yang diharapkan Logbook of the World, seperti ARISS untuk ISS. Biarkan mati untuk mengirim nama yang umum. Logbook sendiri tidak berubah.</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Test">
+    <value>Uji</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Testing">
+    <value>Menguji koneksi…</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Available">
+    <value>N3FJP mendengarkan di {0}:{1}.</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.AvailableProgram">
+    <value>{0} mendengarkan di {1}:{2}.</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Unavailable">
+    <value>N3FJP tidak mendengarkan di {0}:{1}.</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.RetryWaiting">
+    <value>Coba lagi QSO yang menunggu</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.WaitingNone">
+    <value>Tidak ada QSO yang menunggu N3FJP.</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.WaitingOne">
+    <value>1 QSO menunggu N3FJP.</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.WaitingMany">
+    <value>{0} QSO menunggu N3FJP.</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.LastError">
+    <value>Kesalahan terakhir: {0}</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.RetryStarted">
+    <value>Mencoba lagi QSO N3FJP yang menunggu.</value>
+  </data>
+  <data name="Logbook.N3fjp.Status.WaitingOne">
+    <value>N3FJP: 1 menunggu</value>
+  </data>
+  <data name="Logbook.N3fjp.Status.WaitingMany">
+    <value>N3FJP: {0} menunggu</value>
+  </data>
+  <data name="Logbook.N3fjp.Queue.Title">
+    <value>Antrean N3FJP</value>
+  </data>
+  <data name="Logbook.N3fjp.Queue.Empty">
+    <value>Tidak ada QSO yang menunggu N3FJP.</value>
+  </data>
+  <data name="Logbook.N3fjp.Queue.Retry">
+    <value>Coba lagi sekarang</value>
+  </data>
+  <data name="Logbook.N3fjp.Queue.Close">
+    <value>Tutup</value>
+  </data>
   <data name="Logbook.Cw.Align">
     <value>Selaraskan</value>
   </data>

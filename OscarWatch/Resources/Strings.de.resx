@@ -7959,6 +7959,90 @@ Aktuell: {1} ({2})</value>
   <data name="Logbook.DxKeeper.Queue.Error">
     <value>Letzter Fehler</value>
   </data>
+  <data name="Logbook.Settings.N3fjp.Tab">
+    <value>N3FJP</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Section">
+    <value>N3FJP</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Intro">
+    <value>Jedes neue Logbuch-QSO an N3FJP Amateur Contact Log senden. Ausgeschaltet lassen, wenn AC Log nicht läuft oder die TCP-API nicht aktiv ist. Kontakte bleiben in OscarWatch gespeichert, wenn AC Log geschlossen ist.</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Enable">
+    <value>Neue QSOs an N3FJP senden</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Host">
+    <value>Server</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Port">
+    <value>Port</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Note">
+    <value>In AC Log unter Settings, Application Program Interface die Option TCP API Enabled aktivieren. Die übliche Adresse ist 127.0.0.1 Port 1100. Port 1000 ist die separate Network-Funktion und funktioniert hier nicht. SAT_NAME und PROP_MODE in AC Log einblenden, damit Satellitenkontakte diese Felder behalten. OscarWatch importiert das QSO, daher laufen automatische AC-Log-Uploads zu LoTW, QRZ, Club Log und eQSL nicht. Danach aus AC Log hochladen. Dieselben Kontakte nicht zusätzlich über den WSJT-X-UDP-Feed an AC Log senden.</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.HostRequired">
+    <value>Geben Sie eine Serveradresse ein.</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.PortInvalid">
+    <value>Geben Sie einen Port von 1 bis 65535 ein.</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.LotwNames">
+    <value>Satellitennamen für LoTW umsetzen</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.LotwNamesHint">
+    <value>Die Namen verwenden, die Logbook of the World erwartet, zum Beispiel ARISS für ISS. Ausgeschaltet lassen, wenn das Logprogramm die üblichen Namen nutzt. Das Logbuch selbst bleibt unverändert.</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Test">
+    <value>Test</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Testing">
+    <value>Verbindung wird geprüft…</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Available">
+    <value>N3FJP lauscht auf {0}:{1}.</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.AvailableProgram">
+    <value>{0} lauscht auf {1}:{2}.</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Unavailable">
+    <value>N3FJP lauscht nicht auf {0}:{1}.</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.RetryWaiting">
+    <value>Wartende QSOs erneut senden</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.WaitingNone">
+    <value>Keine QSOs warten auf N3FJP.</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.WaitingOne">
+    <value>1 QSO wartet auf N3FJP.</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.WaitingMany">
+    <value>{0} QSOs warten auf N3FJP.</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.LastError">
+    <value>Letzter Fehler: {0}</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.RetryStarted">
+    <value>Wartende N3FJP-QSOs werden erneut gesendet.</value>
+  </data>
+  <data name="Logbook.N3fjp.Status.WaitingOne">
+    <value>N3FJP: 1 wartend</value>
+  </data>
+  <data name="Logbook.N3fjp.Status.WaitingMany">
+    <value>N3FJP: {0} wartend</value>
+  </data>
+  <data name="Logbook.N3fjp.Queue.Title">
+    <value>N3FJP-Warteschlange</value>
+  </data>
+  <data name="Logbook.N3fjp.Queue.Empty">
+    <value>Keine QSOs warten auf N3FJP.</value>
+  </data>
+  <data name="Logbook.N3fjp.Queue.Retry">
+    <value>Jetzt erneut senden</value>
+  </data>
+  <data name="Logbook.N3fjp.Queue.Close">
+    <value>Schließen</value>
+  </data>
   <data name="Logbook.Cw.Align">
     <value>Abgleichen</value>
   </data>

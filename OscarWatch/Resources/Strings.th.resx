@@ -7959,6 +7959,90 @@ LOS: {2}
   <data name="Logbook.DxKeeper.Queue.Error">
     <value>ข้อผิดพลาดล่าสุด</value>
   </data>
+  <data name="Logbook.Settings.N3fjp.Tab">
+    <value>N3FJP</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Section">
+    <value>N3FJP</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Intro">
+    <value>ส่งการติดต่อใหม่แต่ละรายการในสมุดบันทึกไปยัง N3FJP Amateur Contact Log ปิดไว้ เว้นแต่ AC Log กำลังทำงานและเปิด TCP API แล้ว หากปิด AC Log การติดต่อยังถูกบันทึกใน OscarWatch</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Enable">
+    <value>ส่ง QSO ใหม่ไปยัง N3FJP</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Host">
+    <value>เซิร์ฟเวอร์</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Port">
+    <value>พอร์ต</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Note">
+    <value>ใน AC Log ให้เปิด Settings, Application Program Interface แล้วเลือก TCP API Enabled ที่อยู่ปกติคือ 127.0.0.1 พอร์ต 1100 พอร์ต 1000 เป็นคุณสมบัติ Network แยกต่างหากและใช้ที่นี่ไม่ได้ แสดง SAT_NAME และ PROP_MODE ใน AC Log เพื่อให้การติดต่อผ่านดาวเทียมเก็บฟิลด์เหล่านั้น OscarWatch นำเข้า QSO ดังนั้นการอัปโหลดอัตโนมัติของ AC Log ไปยัง LoTW, QRZ, Club Log และ eQSL จะไม่ทำงาน ให้อัปโหลดจาก AC Log ภายหลัง อย่าส่งการติดต่อชุดเดียวกันผ่านฟีด UDP ของ WSJT-X ไปยัง AC Log ด้วย</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.HostRequired">
+    <value>ใส่ที่อยู่เซิร์ฟเวอร์</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.PortInvalid">
+    <value>ใส่พอร์ตตั้งแต่ 1 ถึง 65535</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.LotwNames">
+    <value>เปลี่ยนชื่อดาวเทียมสำหรับ LoTW</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.LotwNamesHint">
+    <value>ใช้ชื่อที่ Logbook of the World ต้องการ เช่น ARISS สำหรับ ISS ปิดไว้หากต้องการส่งชื่อทั่วไป สมุดบันทึกเองไม่เปลี่ยน</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Test">
+    <value>ทดสอบ</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Testing">
+    <value>กำลังทดสอบการเชื่อมต่อ…</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Available">
+    <value>N3FJP กำลังรอรับที่ {0}:{1}</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.AvailableProgram">
+    <value>{0} กำลังรอรับที่ {1}:{2}</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Unavailable">
+    <value>N3FJP ไม่ได้รอรับที่ {0}:{1}</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.RetryWaiting">
+    <value>ลองส่ง QSO ที่รออยู่อีกครั้ง</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.WaitingNone">
+    <value>ไม่มี QSO ที่รอ N3FJP</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.WaitingOne">
+    <value>มี 1 QSO ที่รอ N3FJP</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.WaitingMany">
+    <value>มี {0} QSO ที่รอ N3FJP</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.LastError">
+    <value>ข้อผิดพลาดล่าสุด: {0}</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.RetryStarted">
+    <value>กำลังลองส่ง QSO ของ N3FJP ที่รออยู่อีกครั้ง</value>
+  </data>
+  <data name="Logbook.N3fjp.Status.WaitingOne">
+    <value>N3FJP: รอ 1 รายการ</value>
+  </data>
+  <data name="Logbook.N3fjp.Status.WaitingMany">
+    <value>N3FJP: รอ {0} รายการ</value>
+  </data>
+  <data name="Logbook.N3fjp.Queue.Title">
+    <value>คิว N3FJP</value>
+  </data>
+  <data name="Logbook.N3fjp.Queue.Empty">
+    <value>ไม่มี QSO ที่รอ N3FJP</value>
+  </data>
+  <data name="Logbook.N3fjp.Queue.Retry">
+    <value>ลองใหม่ตอนนี้</value>
+  </data>
+  <data name="Logbook.N3fjp.Queue.Close">
+    <value>ปิด</value>
+  </data>
   <data name="Logbook.Cw.Align">
     <value>ปรับเทียบ</value>
   </data>

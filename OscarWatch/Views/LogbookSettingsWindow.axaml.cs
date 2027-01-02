@@ -41,6 +41,7 @@ public partial class LogbookSettingsWindow : Window
         {
             await vm.LoadStationProfilesAsync().ConfigureAwait(true);
             vm.RefreshDxKeeperWaiting();
+            vm.RefreshN3fjpWaiting();
         }
         ApplyCwKeyerTab();
     }

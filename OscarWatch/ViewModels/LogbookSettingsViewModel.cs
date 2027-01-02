@@ -20,6 +20,7 @@ public partial class LogbookSettingsViewModel : ViewModelBase
     private readonly IHamQthCallbookService _hamQth;
     private readonly IWsjtxUdpBroadcastService _wsjtxUdp;
     private readonly IDxKeeperForwardService _dxKeeper;
+    private readonly IN3fjpForwardService _n3fjp;
     private readonly IActiveLogbookService _activeLogbook;
     private long _logbookId;
 
@@ -33,6 +34,7 @@ public partial class LogbookSettingsViewModel : ViewModelBase
         IHamQthCallbookService hamQth,
         IWsjtxUdpBroadcastService wsjtxUdp,
         IDxKeeperForwardService dxKeeper,
+        IN3fjpForwardService n3fjp,
         IActiveLogbookService activeLogbook)
     {
         _settings = settings;
@@ -44,6 +46,7 @@ public partial class LogbookSettingsViewModel : ViewModelBase
         _hamQth = hamQth;
         _wsjtxUdp = wsjtxUdp;
         _dxKeeper = dxKeeper;
+        _n3fjp = n3fjp;
         _activeLogbook = activeLogbook;
     }
 
@@ -164,6 +167,43 @@ public partial class LogbookSettingsViewModel : ViewModelBase
     public bool CanRetryDxKeeperWaiting => DxKeeperWaitingCount > 0;
 
     [ObservableProperty]
+    private bool _n3fjpEnabled;
+
+    [ObservableProperty]
+    private bool _n3fjpLotwSatelliteNames;
+
+    [ObservableProperty]
+    private string _n3fjpHost = N3fjpSettings.DefaultHost;
+
+    [ObservableProperty]
+    private decimal? _n3fjpPort = N3fjpSettings.DefaultPort;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasN3fjpTestStatus))]
+    private string _n3fjpTestStatus = "";
+
+    public bool HasN3fjpTestStatus => !string.IsNullOrWhiteSpace(N3fjpTestStatus);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(N3fjpWaitingText))]
+    private int _n3fjpWaitingCount;
+
+    public string N3fjpWaitingText =>
+        N3fjpWaitingCount == 0
+            ? _l.Get("Logbook.Settings.N3fjp.WaitingNone")
+            : N3fjpWaitingCount == 1
+                ? _l.Get("Logbook.Settings.N3fjp.WaitingOne")
+                : _l.Get("Logbook.Settings.N3fjp.WaitingMany", N3fjpWaitingCount);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasN3fjpLastError))]
+    private string _n3fjpLastError = "";
+
+    public bool HasN3fjpLastError => !string.IsNullOrWhiteSpace(N3fjpLastError);
+
+    public bool CanRetryN3fjpWaiting => N3fjpWaitingCount > 0;
+
+    [ObservableProperty]
     private bool _showPotaField;
 
     [ObservableProperty]
@@ -224,6 +264,14 @@ public partial class LogbookSettingsViewModel : ViewModelBase
         DxKeeperPort = DxKeeperSettings.IsValidPort(dxKeeper.Port) ? dxKeeper.Port : DxKeeperSettings.DefaultPort;
         DxKeeperTestStatus = "";
         RefreshDxKeeperWaiting();
+
+        var n3fjp = _settings.Current.N3fjp ?? new N3fjpSettings();
+        N3fjpEnabled = n3fjp.Enabled;
+        N3fjpLotwSatelliteNames = n3fjp.LotwSatelliteNames;
+        N3fjpHost = string.IsNullOrWhiteSpace(n3fjp.Host) ? N3fjpSettings.DefaultHost : n3fjp.Host.Trim();
+        N3fjpPort = N3fjpSettings.IsValidPort(n3fjp.Port) ? n3fjp.Port : N3fjpSettings.DefaultPort;
+        N3fjpTestStatus = "";
+        RefreshN3fjpWaiting();
 
         var awards = _settings.Current.QsoLogbook;
         ShowPotaField = awards.ShowPotaField;
@@ -426,6 +474,9 @@ public partial class LogbookSettingsViewModel : ViewModelBase
         if (!TryReadDxKeeper(out var dxKeeper))
             return false;
 
+        if (!TryReadN3fjp(out var n3fjp))
+            return false;
+
         request = new QsoLogbookCloudlogSettingsRequest
         {
             Id = _logbookId,
@@ -456,6 +507,8 @@ public partial class LogbookSettingsViewModel : ViewModelBase
         _wsjtxUdp.ApplySettings(wsjtx);
         _settings.Current.DxKeeper = dxKeeper;
         _dxKeeper.ApplySettings(dxKeeper);
+        _settings.Current.N3fjp = n3fjp;
+        _n3fjp.ApplySettings(n3fjp);
         _settings.RequestSave();
         if (workedScopeChanged)
             _activeLogbook.NotifyWorkedLookupScopeChanged();
@@ -559,6 +612,86 @@ public partial class LogbookSettingsViewModel : ViewModelBase
             : _l.Get("Logbook.Settings.DxKeeper.LastError", _dxKeeper.LastError);
         OnPropertyChanged(nameof(CanRetryDxKeeperWaiting));
         RetryDxKeeperWaitingCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool TryReadN3fjp([NotNullWhen(true)] out N3fjpSettings? settings)
+    {
+        settings = null;
+        var host = N3fjpHost?.Trim() ?? "";
+        if (!N3fjpSettings.IsValidHost(host))
+        {
+            ErrorText = _l.Get("Logbook.Settings.N3fjp.HostRequired");
+            return false;
+        }
+
+        if (N3fjpPort is not decimal portValue
+            || portValue != decimal.Truncate(portValue)
+            || portValue < N3fjpSettings.MinPort
+            || portValue > N3fjpSettings.MaxPort)
+        {
+            ErrorText = _l.Get("Logbook.Settings.N3fjp.PortInvalid");
+            return false;
+        }
+
+        settings = new N3fjpSettings
+        {
+            Enabled = N3fjpEnabled,
+            LotwSatelliteNames = N3fjpLotwSatelliteNames,
+            Host = host,
+            Port = (int)portValue
+        };
+        return true;
+    }
+
+    [RelayCommand]
+    private async Task TestN3fjpAsync()
+    {
+        N3fjpTestStatus = _l.Get("Logbook.Settings.N3fjp.Testing");
+        if (!TryReadN3fjp(out var settings))
+        {
+            N3fjpTestStatus = ErrorText;
+            return;
+        }
+
+        try
+        {
+            var result = await _n3fjp.TestConnectionAsync(settings.Host, settings.Port).ConfigureAwait(true);
+            if (result.Ok)
+            {
+                var program = result.Program?.Describe();
+                N3fjpTestStatus = string.IsNullOrWhiteSpace(program)
+                    ? _l.Get("Logbook.Settings.N3fjp.Available", settings.Host, settings.Port)
+                    : _l.Get("Logbook.Settings.N3fjp.AvailableProgram", program, settings.Host, settings.Port);
+            }
+            else
+            {
+                N3fjpTestStatus = string.IsNullOrWhiteSpace(result.ErrorMessage)
+                    ? _l.Get("Logbook.Settings.N3fjp.Unavailable", settings.Host, settings.Port)
+                    : result.ErrorMessage;
+            }
+        }
+        catch (Exception ex)
+        {
+            N3fjpTestStatus = ex.Message;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRetryN3fjpWaiting))]
+    private async Task RetryN3fjpWaitingAsync()
+    {
+        await _n3fjp.RetryWaitingAsync().ConfigureAwait(true);
+        RefreshN3fjpWaiting();
+        StatusText = _l.Get("Logbook.Settings.N3fjp.RetryStarted");
+    }
+
+    public void RefreshN3fjpWaiting()
+    {
+        N3fjpWaitingCount = _n3fjp.WaitingCount;
+        N3fjpLastError = string.IsNullOrWhiteSpace(_n3fjp.LastError)
+            ? ""
+            : _l.Get("Logbook.Settings.N3fjp.LastError", _n3fjp.LastError);
+        OnPropertyChanged(nameof(CanRetryN3fjpWaiting));
+        RetryN3fjpWaitingCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnCloudlogAutoUploadChanged(bool value) => OnPropertyChanged(nameof(CanSaveStationProfile));

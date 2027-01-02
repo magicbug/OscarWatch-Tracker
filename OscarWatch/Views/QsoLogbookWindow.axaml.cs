@@ -324,6 +324,15 @@ public partial class QsoLogbookWindow : Window
         vm.RefreshDxKeeperWaiting();
     }
 
+    private async void OnN3fjpWaitingClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not QsoLogbookViewModel vm)
+            return;
+
+        await N3fjpQueueDialog.ShowAsync(this, vm).ConfigureAwait(true);
+        vm.RefreshN3fjpWaiting();
+    }
+
     private async void OnDeleteLogbookClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not QsoLogbookViewModel vm || vm.SelectedLogbook is null)

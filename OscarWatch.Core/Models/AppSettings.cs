@@ -162,6 +162,8 @@ public sealed class AppSettings
     public WsjtxUdpSettings WsjtxUdp { get; set; } = new();
     /// <summary>Optional DXKeeper TCP feed of newly logged contacts. Edited from Logbook Settings.</summary>
     public DxKeeperSettings DxKeeper { get; set; } = new();
+    /// <summary>Optional N3FJP TCP feed of newly logged contacts. Edited from Logbook Settings.</summary>
+    public N3fjpSettings N3fjp { get; set; } = new();
     public PassRecordingSettings PassRecording { get; set; } = new();
     public Ft4Settings Ft4 { get; set; } = new();
     public OscarWatch.Core.Sstv.SstvSettings Sstv { get; set; } = new();

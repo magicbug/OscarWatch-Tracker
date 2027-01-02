@@ -7959,6 +7959,90 @@ LOS: {2} UTC
   <data name="Logbook.DxKeeper.Queue.Error">
     <value>最後のエラー</value>
   </data>
+  <data name="Logbook.Settings.N3fjp.Tab">
+    <value>N3FJP</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Section">
+    <value>N3FJP</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Intro">
+    <value>ログブックの新しい交信を N3FJP Amateur Contact Log に送ります。AC Log が起動し TCP API が有効なとき以外はオフのままにしてください。AC Log が閉じていても交信は OscarWatch に保存されます。</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Enable">
+    <value>新しい QSO を N3FJP に送る</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Host">
+    <value>サーバー</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Port">
+    <value>ポート</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Note">
+    <value>AC Log で Settings、Application Program Interface を開き、TCP API Enabled をオンにします。通常のアドレスは 127.0.0.1 ポート 1100 です。ポート 1000 は別の Network 機能で、ここでは使えません。衛星交信の項目を残すため、AC Log で SAT_NAME と PROP_MODE を表示してください。OscarWatch は QSO をインポートするため、AC Log から LoTW、QRZ、Club Log、eQSL への自動アップロードは行われません。あとで AC Log からアップロードしてください。同じ交信を WSJT-X UDP フィードでも AC Log に送らないでください。</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.HostRequired">
+    <value>サーバーアドレスを入力してください。</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.PortInvalid">
+    <value>1 から 65535 までのポートを入力してください。</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.LotwNames">
+    <value>LoTW 用に衛星名を置き換える</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.LotwNamesHint">
+    <value>Logbook of the World が求める名前を使います。たとえば ISS は ARISS です。通常の名前を送る場合はオフのままにしてください。ログブック自体は変わりません。</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Test">
+    <value>テスト</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Testing">
+    <value>接続を確認しています…</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Available">
+    <value>N3FJP は {0}:{1} で待ち受けています。</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.AvailableProgram">
+    <value>{0} は {1}:{2} で待ち受けています。</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.Unavailable">
+    <value>N3FJP は {0}:{1} で待ち受けていません。</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.RetryWaiting">
+    <value>待機中の QSO を再送</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.WaitingNone">
+    <value>N3FJP を待っている QSO はありません。</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.WaitingOne">
+    <value>1 件の QSO が N3FJP を待っています。</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.WaitingMany">
+    <value>{0} 件の QSO が N3FJP を待っています。</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.LastError">
+    <value>最後のエラー: {0}</value>
+  </data>
+  <data name="Logbook.Settings.N3fjp.RetryStarted">
+    <value>待機中の N3FJP QSO を再送しています。</value>
+  </data>
+  <data name="Logbook.N3fjp.Status.WaitingOne">
+    <value>N3FJP: 1 件待機</value>
+  </data>
+  <data name="Logbook.N3fjp.Status.WaitingMany">
+    <value>N3FJP: {0} 件待機</value>
+  </data>
+  <data name="Logbook.N3fjp.Queue.Title">
+    <value>N3FJP キュー</value>
+  </data>
+  <data name="Logbook.N3fjp.Queue.Empty">
+    <value>N3FJP を待っている QSO はありません。</value>
+  </data>
+  <data name="Logbook.N3fjp.Queue.Retry">
+    <value>今すぐ再送</value>
+  </data>
+  <data name="Logbook.N3fjp.Queue.Close">
+    <value>閉じる</value>
+  </data>
   <data name="Logbook.Cw.Align">
     <value>自動調整</value>
   </data>

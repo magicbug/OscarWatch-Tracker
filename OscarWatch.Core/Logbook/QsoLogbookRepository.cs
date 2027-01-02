@@ -20,7 +20,8 @@ public sealed class QsoLogbookRepository : IQsoLogbookRepository, IDisposable
         sat_name, mode, mode_rx, freq_hz, freq_rx_hz, band, band_rx, prop_mode, created_utc,
         cloudlog_upload_status, cloudlog_upload_attempts, cloudlog_upload_last_error, cloudlog_upload_sent_utc,
         dxcc, country, pota_ref, sota_ref, wwff_ref,
-        dxkeeper_status, dxkeeper_attempts, dxkeeper_last_error, dxkeeper_sent_utc
+        dxkeeper_status, dxkeeper_attempts, dxkeeper_last_error, dxkeeper_sent_utc,
+        n3fjp_status, n3fjp_attempts, n3fjp_last_error, n3fjp_sent_utc
         """;
 
     private const string QsoSelectColumnsFromAlias = """
@@ -28,7 +29,8 @@ public sealed class QsoLogbookRepository : IQsoLogbookRepository, IDisposable
         q.sat_name, q.mode, q.mode_rx, q.freq_hz, q.freq_rx_hz, q.band, q.band_rx, q.prop_mode, q.created_utc,
         q.cloudlog_upload_status, q.cloudlog_upload_attempts, q.cloudlog_upload_last_error, q.cloudlog_upload_sent_utc,
         q.dxcc, q.country, q.pota_ref, q.sota_ref, q.wwff_ref,
-        q.dxkeeper_status, q.dxkeeper_attempts, q.dxkeeper_last_error, q.dxkeeper_sent_utc
+        q.dxkeeper_status, q.dxkeeper_attempts, q.dxkeeper_last_error, q.dxkeeper_sent_utc,
+        q.n3fjp_status, q.n3fjp_attempts, q.n3fjp_last_error, q.n3fjp_sent_utc
         """;
 
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -544,11 +546,11 @@ public sealed class QsoLogbookRepository : IQsoLogbookRepository, IDisposable
             INSERT INTO qsos (
               logbook_id, qso_utc, call, rst_sent, rst_rcvd, grid_square, name, comment,
               sat_name, mode, mode_rx, freq_hz, freq_rx_hz, band, band_rx, prop_mode, created_utc,
-              cloudlog_upload_status, dxcc, country, pota_ref, sota_ref, wwff_ref, dxkeeper_status)
+              cloudlog_upload_status, dxcc, country, pota_ref, sota_ref, wwff_ref, dxkeeper_status, n3fjp_status)
             VALUES (
               $logbookId, $qsoUtc, $call, $rstSent, $rstRcvd, $gridSquare, $name, $comment,
               $satName, $mode, $modeRx, $freqHz, $freqRxHz, $band, $bandRx, $propMode, $createdUtc,
-              $cloudlogUploadStatus, $dxcc, $country, $potaRef, $sotaRef, $wwffRef, $dxKeeperStatus);
+              $cloudlogUploadStatus, $dxcc, $country, $potaRef, $sotaRef, $wwffRef, $dxKeeperStatus, $n3fjpStatus);
             SELECT last_insert_rowid();
             """;
         var (pota, sota, wwff) = StoredActivationRefs(request.PotaRef, request.SotaRef, request.WwffRef);
@@ -577,6 +579,7 @@ public sealed class QsoLogbookRepository : IQsoLogbookRepository, IDisposable
         command.Parameters.AddWithValue("$createdUtc", FormatUtc(createdUtc));
         command.Parameters.AddWithValue("$cloudlogUploadStatus", CloudlogUploadStatusCodec.ToStorage(request.CloudlogUploadStatus));
         command.Parameters.AddWithValue("$dxKeeperStatus", DxKeeperForwardStatusCodec.ToStorage(request.DxKeeperForwardStatus));
+        command.Parameters.AddWithValue("$n3fjpStatus", N3fjpForwardStatusCodec.ToStorage(request.N3fjpForwardStatus));
         AddNullableIntParameter(command, "$dxcc", request.Dxcc);
         command.Parameters.AddWithValue("$country", Clean(request.Country));
 
@@ -607,7 +610,8 @@ public sealed class QsoLogbookRepository : IQsoLogbookRepository, IDisposable
             WwffRef = wwff,
             CreatedUtc = createdUtc,
             CloudlogUploadStatus = request.CloudlogUploadStatus,
-            DxKeeperForwardStatus = request.DxKeeperForwardStatus
+            DxKeeperForwardStatus = request.DxKeeperForwardStatus,
+            N3fjpForwardStatus = request.N3fjpForwardStatus
         };
     }
 
@@ -903,6 +907,78 @@ public sealed class QsoLogbookRepository : IQsoLogbookRepository, IDisposable
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task UpdateQsoN3fjpForwardStateAsync(
+        long qsoId,
+        N3fjpForwardStatus status,
+        int attempts,
+        string? lastError,
+        DateTime? sentUtc,
+        CancellationToken cancellationToken = default)
+    {
+        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
+        await using var connection = OpenConnection();
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE qsos
+            SET n3fjp_status = $status,
+                n3fjp_attempts = $attempts,
+                n3fjp_last_error = $lastError,
+                n3fjp_sent_utc = $sentUtc
+            WHERE id = $id
+            """;
+        command.Parameters.AddWithValue("$id", qsoId);
+        command.Parameters.AddWithValue("$status", N3fjpForwardStatusCodec.ToStorage(status));
+        command.Parameters.AddWithValue("$attempts", attempts);
+        command.Parameters.AddWithValue("$lastError", lastError?.Trim() ?? "");
+        command.Parameters.AddWithValue("$sentUtc", (object?)FormatNullableUtc(sentUtc) ?? DBNull.Value);
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<QsoRecord>> ListQsosWaitingForN3fjpAsync(
+        int limit = 25,
+        CancellationToken cancellationToken = default)
+    {
+        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
+        await using var connection = OpenConnection();
+        await using var command = connection.CreateCommand();
+        command.CommandText = $"""
+            SELECT {QsoSelectColumns}
+            FROM qsos
+            WHERE n3fjp_status IN ('pending', 'failed')
+            ORDER BY datetime(qso_utc) ASC, id ASC
+            LIMIT $limit
+            """;
+        command.Parameters.AddWithValue("$limit", Math.Clamp(limit, 1, 200));
+        return await ReadQsosAsync(command, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<int> CountQsosWaitingForN3fjpAsync(CancellationToken cancellationToken = default)
+    {
+        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
+        await using var connection = OpenConnection();
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT COUNT(*)
+            FROM qsos
+            WHERE n3fjp_status IN ('pending', 'failed')
+            """;
+        var count = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        return Convert.ToInt32(count, System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    public async Task ResetFailedN3fjpForwardsAsync(CancellationToken cancellationToken = default)
+    {
+        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
+        await using var connection = OpenConnection();
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE qsos
+            SET n3fjp_status = 'pending'
+            WHERE n3fjp_status = 'failed'
+            """;
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<(IReadOnlySet<string> Calls, IReadOnlySet<string> GridFields)> LoadWorkedCallAndGridFieldsAsync(
         long? logbookId = null,
         CancellationToken cancellationToken = default)
@@ -1131,7 +1207,13 @@ public sealed class QsoLogbookRepository : IQsoLogbookRepository, IDisposable
                 DxKeeperForwardAttempts = reader.FieldCount > 28 && !reader.IsDBNull(28) ? reader.GetInt32(28) : 0,
                 DxKeeperForwardLastError = reader.FieldCount > 29 && !reader.IsDBNull(29) ? reader.GetString(29) : "",
                 DxKeeperForwardSentUtc = ParseNullableUtc(
-                    reader.FieldCount > 30 && !reader.IsDBNull(30) ? reader.GetString(30) : null)
+                    reader.FieldCount > 30 && !reader.IsDBNull(30) ? reader.GetString(30) : null),
+                N3fjpForwardStatus = N3fjpForwardStatusCodec.FromStorage(
+                    reader.FieldCount > 31 && !reader.IsDBNull(31) ? reader.GetString(31) : null),
+                N3fjpForwardAttempts = reader.FieldCount > 32 && !reader.IsDBNull(32) ? reader.GetInt32(32) : 0,
+                N3fjpForwardLastError = reader.FieldCount > 33 && !reader.IsDBNull(33) ? reader.GetString(33) : "",
+                N3fjpForwardSentUtc = ParseNullableUtc(
+                    reader.FieldCount > 34 && !reader.IsDBNull(34) ? reader.GetString(34) : null)
             });
         }
 
@@ -1197,6 +1279,10 @@ public sealed class QsoLogbookRepository : IQsoLogbookRepository, IDisposable
         await TryAddColumnAsync(connection, "qsos", "dxkeeper_attempts", "INTEGER NOT NULL DEFAULT 0", cancellationToken).ConfigureAwait(false);
         await TryAddColumnAsync(connection, "qsos", "dxkeeper_last_error", "TEXT NOT NULL DEFAULT ''", cancellationToken).ConfigureAwait(false);
         await TryAddColumnAsync(connection, "qsos", "dxkeeper_sent_utc", "TEXT", cancellationToken).ConfigureAwait(false);
+        await TryAddColumnAsync(connection, "qsos", "n3fjp_status", "TEXT NOT NULL DEFAULT 'none'", cancellationToken).ConfigureAwait(false);
+        await TryAddColumnAsync(connection, "qsos", "n3fjp_attempts", "INTEGER NOT NULL DEFAULT 0", cancellationToken).ConfigureAwait(false);
+        await TryAddColumnAsync(connection, "qsos", "n3fjp_last_error", "TEXT NOT NULL DEFAULT ''", cancellationToken).ConfigureAwait(false);
+        await TryAddColumnAsync(connection, "qsos", "n3fjp_sent_utc", "TEXT", cancellationToken).ConfigureAwait(false);
         await TryCreateIndexAsync(
             connection,
             "idx_qsos_logbook_dxcc",
