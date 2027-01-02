@@ -876,6 +876,61 @@ public sealed class QsoLogbookRepository : IQsoLogbookRepository, IDisposable
         return (calls, grids);
     }
 
+    public async Task<IReadOnlySet<string>> LoadWorkedCallsForSatelliteModeAsync(
+        string satelliteName,
+        string mode,
+        long? logbookId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var calls = new HashSet<string>(StringComparer.Ordinal);
+        if (LotwSatelliteNameMapper.CanonicalName(satelliteName).Length == 0
+            || string.IsNullOrWhiteSpace(mode))
+        {
+            return calls;
+        }
+
+        var wantedMode = mode.Trim();
+        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
+        await using var connection = OpenConnection();
+        await using var command = connection.CreateCommand();
+        if (logbookId is long id)
+        {
+            command.CommandText = """
+                SELECT call, sat_name, mode
+                FROM qsos
+                WHERE logbook_id = $logbookId
+                  AND length(trim(call)) > 0
+                """;
+            command.Parameters.AddWithValue("$logbookId", id);
+        }
+        else
+        {
+            command.CommandText = """
+                SELECT call, sat_name, mode
+                FROM qsos
+                WHERE length(trim(call)) > 0
+                """;
+        }
+
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            var sat = reader.IsDBNull(1) ? "" : reader.GetString(1);
+            if (!LotwSatelliteNameMapper.Matches(sat, satelliteName))
+                continue;
+
+            var loggedMode = reader.IsDBNull(2) ? "" : reader.GetString(2);
+            if (!loggedMode.Trim().Equals(wantedMode, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var call = MaidenheadLocator.NormalizeCallsign(reader.GetString(0));
+            if (call.Length > 0)
+                calls.Add(call);
+        }
+
+        return calls;
+    }
+
     public async Task<IReadOnlyList<string>> ListRecentNonStandardCallsAsync(
         int limit,
         CancellationToken cancellationToken = default)

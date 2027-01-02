@@ -727,9 +727,9 @@ The full recent decode list, newest first. Replace the phone's list with this ar
 | `isApriori` | boolean | A priori decode |
 | `isRejected` | boolean | Rejected a priori decode |
 | `addressedToMe` | boolean | `callTo` is the operating callsign |
-| `highlight` | string | The same highlight the desktop FT4 window uses: `none`, `callingMe`, `replying`, `cq`, `newCall`, `newGrid`, or `pounceTarget` |
+| `highlight` | string | The same highlight the desktop FT4 window uses: `none`, `callingMe`, `replying`, `cq`, `newCall`, `newOnSatellite`, `newGrid`, or `pounceTarget` |
 
-Calls to me are decodes with `addressedToMe` true. `highlight` is the desktop decode colouring. `newCall` is a callsign not yet worked. `newGrid` is a grid field not yet worked. `replying` is the station being worked.
+Calls to me are decodes with `addressedToMe` true. `highlight` is the desktop decode colouring. `newCall` is a callsign not yet worked. `newOnSatellite` is a callsign already logged, but not yet worked on the focused satellite in the current FT4 or FT8 mode. `newGrid` is a grid field not yet worked. `replying` is the station being worked.
 
 ### waterfall
 

@@ -5734,10 +5734,13 @@
     <value>默认关闭：统计全部日志本。为特殊活动或第二呼号日志本开启后，在主呼号下已通联的台站仍会显示为新台。相同选项位于日志本 → 设置 → Awards。</value>
   </data>
   <data name="Ft4.Decode.ColourNote">
-    <value>解码行背景色：发给你的、当前QSO对方、CQ、日志中尚无的呼号、尚未记录的4字符网格。用颜色选择器设置；透明度越低颜色越深。文字颜色在你选择之前跟随主题。回波行保持原有颜色。你可以设置自己发射文字的颜色。</value>
+    <value>解码行背景色：发给你的、当前QSO对方、CQ、日志中尚无的呼号、已记录但尚未在本卫星当前FT4或FT8模式通联的呼号、尚未记录的4字符网格。用颜色选择器设置；透明度越低颜色越深。文字颜色在你选择之前跟随主题。回波行保持原有颜色。你可以设置自己发射文字的颜色。</value>
   </data>
   <data name="Ft4.Decode.NewCall">
     <value>新呼号</value>
+  </data>
+  <data name="Ft4.Decode.NewOnSatellite">
+    <value>本卫星未通联</value>
   </data>
   <data name="Ft4.Decode.NewGrid">
     <value>新网格</value>

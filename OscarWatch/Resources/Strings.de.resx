@@ -5734,10 +5734,13 @@ Aktuell: {1} ({2})</value>
     <value>Standardmäßig aus: jedes Logbuch zählt. Einschalten für ein Sonderereignis- oder Zweitcall-Logbuch, damit unter dem Heimcall gearbeitete Stationen weiterhin als neu erscheinen. Dieselbe Option steht unter Logbuch → Einstellungen → Awards.</value>
   </data>
   <data name="Ft4.Decode.ColourNote">
-    <value>Hintergrundfarben für Decode-Zeilen: an dich gerichtet, aktuelle QSO-Station, CQ-Rufe, Rufzeichen noch nicht im Logbuch, oder 4-Zeichen-Grid noch nicht geloggt. Farbwähler nutzen; weniger Transparenz ergibt einen stärkeren Ton. Die Textfarbe folgt dem Design, bis du eine wählst. Echozeilen behalten ihre Farbe. Die Farbe des gesendeten Textes kannst du einstellen.</value>
+    <value>Hintergrundfarben für Decode-Zeilen: an dich gerichtet, aktuelle QSO-Station, CQ-Rufe, Rufzeichen noch nicht im Logbuch, Rufzeichen im Logbuch aber noch nicht auf diesem Satelliten im aktuellen FT4- oder FT8-Modus gearbeitet, oder 4-Zeichen-Grid noch nicht geloggt. Farbwähler nutzen; weniger Transparenz ergibt einen stärkeren Ton. Die Textfarbe folgt dem Design, bis du eine wählst. Echozeilen behalten ihre Farbe. Die Farbe des gesendeten Textes kannst du einstellen.</value>
   </data>
   <data name="Ft4.Decode.NewCall">
     <value>Neues Rufzeichen</value>
+  </data>
+  <data name="Ft4.Decode.NewOnSatellite">
+    <value>Neu auf diesem Satelliten</value>
   </data>
   <data name="Ft4.Decode.NewGrid">
     <value>Neues Grid</value>

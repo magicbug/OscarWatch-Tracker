@@ -275,6 +275,15 @@ public class AdifExporterTests
     public void LotwSatelliteNameMapper_leaves_name_unchanged_when_not_for_lotw() =>
         Assert.Equal("ISS", LotwSatelliteNameMapper.MapForExport("ISS", forLotw: false));
 
+    [Fact]
+    public void LotwSatelliteNameMapper_matches_lotw_aliases()
+    {
+        Assert.True(LotwSatelliteNameMapper.Matches("AO-7", "AO-07"));
+        Assert.True(LotwSatelliteNameMapper.Matches("ARISS", "ISS"));
+        Assert.False(LotwSatelliteNameMapper.Matches("RS-44", "JO-97"));
+        Assert.Equal("AO-07", LotwSatelliteNameMapper.CanonicalName("AO-7"));
+    }
+
     [Theory]
     [InlineData(@"back\slash", @"back\\slash")]
     [InlineData("line\nbreak", "line\\nbreak")]
@@ -474,6 +483,67 @@ public class QsoLogbookRepositoryTests : IDisposable
         Assert.Contains("DF1LON", eventCalls);
         Assert.DoesNotContain("IO91", eventGrids);
         Assert.Contains("JO31", eventGrids);
+    }
+
+    [Fact]
+    public async Task LoadWorkedCallsForSatelliteMode_filters_satellite_and_mode()
+    {
+        await _repository.InitializeAsync();
+        var logbook = await _repository.CreateLogbookAsync(new QsoLogbookCreateRequest
+        {
+            Name = "Satellite modes",
+            MyCallsign = "MM9SQL",
+            MyGridSquare = "IO87IP"
+        });
+
+        await _repository.AddQsoAsync(new QsoRecordCreateRequest
+        {
+            LogbookId = logbook.Id,
+            QsoUtc = new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc),
+            Call = "G0ABC",
+            SatName = "RS-44",
+            Mode = "FT4"
+        });
+        await _repository.AddQsoAsync(new QsoRecordCreateRequest
+        {
+            LogbookId = logbook.Id,
+            QsoUtc = new DateTime(2026, 3, 1, 12, 5, 0, DateTimeKind.Utc),
+            Call = "DF1LON",
+            SatName = "JO-97",
+            Mode = "FT4"
+        });
+        await _repository.AddQsoAsync(new QsoRecordCreateRequest
+        {
+            LogbookId = logbook.Id,
+            QsoUtc = new DateTime(2026, 3, 1, 12, 10, 0, DateTimeKind.Utc),
+            Call = "M0XYZ",
+            SatName = "RS-44",
+            Mode = "FT8"
+        });
+        await _repository.AddQsoAsync(new QsoRecordCreateRequest
+        {
+            LogbookId = logbook.Id,
+            QsoUtc = new DateTime(2026, 3, 1, 12, 15, 0, DateTimeKind.Utc),
+            Call = "G4ABC",
+            SatName = "AO-7",
+            Mode = "FT4"
+        });
+
+        var rs44Ft4 = await _repository.LoadWorkedCallsForSatelliteModeAsync("RS-44", "FT4");
+        Assert.Contains("G0ABC", rs44Ft4);
+        Assert.DoesNotContain("DF1LON", rs44Ft4);
+        Assert.DoesNotContain("M0XYZ", rs44Ft4);
+
+        var jo97Ft4 = await _repository.LoadWorkedCallsForSatelliteModeAsync("JO-97", "ft4");
+        Assert.Contains("DF1LON", jo97Ft4);
+        Assert.DoesNotContain("G0ABC", jo97Ft4);
+
+        var ao07 = await _repository.LoadWorkedCallsForSatelliteModeAsync("AO-07", "FT4");
+        Assert.Contains("G4ABC", ao07);
+
+        var scoped = await _repository.LoadWorkedCallsForSatelliteModeAsync("RS-44", "FT4", logbook.Id);
+        Assert.Contains("G0ABC", scoped);
+        Assert.DoesNotContain("DF1LON", scoped);
     }
 
     [Fact]

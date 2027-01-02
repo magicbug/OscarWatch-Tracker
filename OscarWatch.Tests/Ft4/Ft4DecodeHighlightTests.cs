@@ -113,6 +113,83 @@ public sealed class Ft4DecodeHighlightTests
     }
 
     [Fact]
+    public void Logged_call_not_worked_on_this_satellite_is_new_on_satellite()
+    {
+        var msg = Line("M0XYZ G4ABC JO01", "M0XYZ", "G4ABC", "JO01");
+        Assert.Equal(
+            Ft4DecodeHighlightKind.NewOnSatellite,
+            Ft4DecodeHighlight.Classify(
+                msg,
+                "MM9SQL",
+                null,
+                Calls("G4ABC"),
+                Grids("JO01"),
+                workedOnThisSatellite: Calls()));
+        Assert.Equal(
+            Ft4DecodeHighlightKind.None,
+            Ft4DecodeHighlight.Classify(
+                msg,
+                "MM9SQL",
+                null,
+                Calls("G4ABC"),
+                Grids("JO01"),
+                workedOnThisSatellite: Calls("G4ABC")));
+        Assert.Equal(
+            Ft4DecodeHighlightKind.None,
+            Ft4DecodeHighlight.Classify(msg, "MM9SQL", null, Calls("G4ABC"), Grids("JO01")));
+    }
+
+    [Fact]
+    public void New_on_this_satellite_outranks_cq_and_new_call_outranks_it()
+    {
+        var cq = Line("CQ G4ABC JO01", "CQ", "G4ABC", "JO01");
+        Assert.Equal(
+            Ft4DecodeHighlightKind.NewOnSatellite,
+            Ft4DecodeHighlight.Classify(
+                cq,
+                "MM9SQL",
+                null,
+                Calls("G4ABC"),
+                Grids("JO01"),
+                workedOnThisSatellite: Calls()));
+        Assert.Equal(
+            Ft4DecodeHighlightKind.NewCall,
+            Ft4DecodeHighlight.Classify(
+                cq,
+                "MM9SQL",
+                null,
+                Calls(),
+                Grids(),
+                workedOnThisSatellite: Calls()));
+        Assert.Equal(
+            Ft4DecodeHighlightKind.Cq,
+            Ft4DecodeHighlight.Classify(
+                cq,
+                "MM9SQL",
+                null,
+                Calls("G4ABC"),
+                Grids("JO01"),
+                workedOnThisSatellite: Calls("G4ABC")));
+    }
+
+    [Fact]
+    public void Pounce_target_outranks_new_on_this_satellite()
+    {
+        Assert.True(Ft4PounceTarget.TryParse("G4ABC", out var target));
+        var cq = Line("CQ G4ABC IO91", "CQ", "G4ABC", "IO91");
+        Assert.Equal(
+            Ft4DecodeHighlightKind.PounceTarget,
+            Ft4DecodeHighlight.Classify(
+                cq,
+                "MM9SQL",
+                null,
+                Calls("G4ABC"),
+                Grids("IO91"),
+                pounceTarget: target,
+                workedOnThisSatellite: Calls()));
+    }
+
+    [Fact]
     public void Cq_from_an_unlogged_call_is_a_new_call()
     {
         var msg = Line("CQ KC1WAY FN42", "CQ", "KC1WAY", "FN42");

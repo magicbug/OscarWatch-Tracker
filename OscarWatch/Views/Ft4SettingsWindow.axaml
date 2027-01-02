@@ -624,7 +624,7 @@
                 <TextBlock Classes="ft4-note"
                            Text="{loc:Localize Key=Ft4.Decode.ColourNote}" />
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="14"
-                      RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+                      RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
                   <TextBlock Grid.Row="0" Grid.Column="1"
                              Classes="ft4-note"
                              Text="{loc:Localize Key=Ft4.Decode.Background}" />
@@ -680,22 +680,34 @@
                                IsAlphaEnabled="False"
                                Color="{Binding NewCallTextColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4TextColorConverter.Instance}}" />
                   <TextBlock Grid.Row="5" Grid.Column="0"
-                             Text="{loc:Localize Key=Ft4.Decode.NewGrid}"
+                             Text="{loc:Localize Key=Ft4.Decode.NewOnSatellite}"
                              FontSize="12"
                              VerticalAlignment="Center" />
                   <ColorPicker Grid.Row="5" Grid.Column="1"
                                HorizontalAlignment="Left"
                                IsAlphaEnabled="True"
-                               Color="{Binding NewGridColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4HexColorConverter.Instance}}" />
+                               Color="{Binding NewOnSatelliteColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4HexColorConverter.Instance}}" />
                   <ColorPicker Grid.Row="5" Grid.Column="2"
                                HorizontalAlignment="Left"
                                IsAlphaEnabled="False"
-                               Color="{Binding NewGridTextColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4TextColorConverter.Instance}}" />
+                               Color="{Binding NewOnSatelliteTextColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4TextColorConverter.Instance}}" />
                   <TextBlock Grid.Row="6" Grid.Column="0"
+                             Text="{loc:Localize Key=Ft4.Decode.NewGrid}"
+                             FontSize="12"
+                             VerticalAlignment="Center" />
+                  <ColorPicker Grid.Row="6" Grid.Column="1"
+                               HorizontalAlignment="Left"
+                               IsAlphaEnabled="True"
+                               Color="{Binding NewGridColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4HexColorConverter.Instance}}" />
+                  <ColorPicker Grid.Row="6" Grid.Column="2"
+                               HorizontalAlignment="Left"
+                               IsAlphaEnabled="False"
+                               Color="{Binding NewGridTextColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4TextColorConverter.Instance}}" />
+                  <TextBlock Grid.Row="7" Grid.Column="0"
                              Text="{loc:Localize Key=Ft4.Decodes.Tx}"
                              FontSize="12"
                              VerticalAlignment="Center" />
-                  <ColorPicker Grid.Row="6" Grid.Column="2"
+                  <ColorPicker Grid.Row="7" Grid.Column="2"
                                HorizontalAlignment="Left"
                                IsAlphaEnabled="False"
                                Color="{Binding TxTextColour, Mode=TwoWay, Converter={x:Static ft4ui:Ft4HexColorConverter.Instance}}" />

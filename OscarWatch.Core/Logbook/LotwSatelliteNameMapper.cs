@@ -53,4 +53,25 @@ public static class LotwSatelliteNameMapper
         var trimmed = satelliteName.Trim();
         return SourceToLotw.TryGetValue(trimmed, out var lotwName) ? lotwName : trimmed;
     }
+
+    /// <summary>
+    /// Name used when comparing a logged satellite with the focused satellite.
+    /// A LoTW alias such as AO-7 becomes the OscarWatch name AO-07.
+    /// </summary>
+    public static string CanonicalName(string? satelliteName)
+    {
+        if (string.IsNullOrWhiteSpace(satelliteName))
+            return "";
+
+        var trimmed = satelliteName.Trim();
+        return LotwToSource.TryGetValue(trimmed, out var source) ? source : trimmed;
+    }
+
+    /// <summary>True when both names are the same satellite after alias mapping.</summary>
+    public static bool Matches(string? left, string? right)
+    {
+        var a = CanonicalName(left);
+        var b = CanonicalName(right);
+        return a.Length > 0 && a.Equals(b, StringComparison.OrdinalIgnoreCase);
+    }
 }

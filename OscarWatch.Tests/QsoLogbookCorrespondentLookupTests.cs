@@ -607,6 +607,12 @@ public class QsoLogbookCorrespondentLookupTests
             CancellationToken cancellationToken = default) =>
             Task.FromResult<(IReadOnlySet<string>, IReadOnlySet<string>)>(
                 (new HashSet<string>(), new HashSet<string>()));
+        public Task<IReadOnlySet<string>> LoadWorkedCallsForSatelliteModeAsync(
+            string satelliteName,
+            string mode,
+            long? logbookId = null,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlySet<string>>(new HashSet<string>());
         public Task<IReadOnlyList<string>> ListRecentNonStandardCallsAsync(int limit, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<string>>([]);
     }

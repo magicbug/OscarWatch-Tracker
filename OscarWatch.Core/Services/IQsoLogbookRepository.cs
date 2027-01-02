@@ -118,6 +118,17 @@ public interface IQsoLogbookRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Distinct worked callsigns on <paramref name="satelliteName"/> in <paramref name="mode"/>
+    /// (FT4 or FT8). Satellite names are compared after LoTW alias mapping.
+    /// When <paramref name="logbookId"/> is set, only that logbook is read; otherwise every logbook counts.
+    /// </summary>
+    Task<IReadOnlySet<string>> LoadWorkedCallsForSatelliteModeAsync(
+        string satelliteName,
+        string mode,
+        long? logbookId = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Worked callsigns FT4 sends as a hash (prefixed, a suffix other than /P or /R,
     /// or longer than six characters), most recent first.
     /// FT4 sends these as a hash, so the decoder needs them before it can name the station.

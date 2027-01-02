@@ -5734,10 +5734,13 @@ Terbaru: {1} ({2})</value>
     <value>Nonaktif secara default: semua logbook dihitung. Aktifkan untuk logbook acara khusus atau callsign kedua agar stasiun yang di-work dengan callsign utama tetap tampil baru. Opsi yang sama ada di Logbook → Pengaturan → Awards.</value>
   </data>
   <data name="Ft4.Decode.ColourNote">
-    <value>Latar baris decode: ditujukan kepada Anda, stasiun QSO saat ini, panggilan CQ, callsign yang belum ada di logbook, atau grid 4 karakter yang belum Anda catat. Gunakan pemilih warna; transparansi lebih rendah memberi warna lebih kuat. Warna teks mengikuti tema sampai Anda memilihnya. Baris gema mempertahankan warnanya. Anda dapat mengatur warna teks yang dipancarkan.</value>
+    <value>Latar baris decode: ditujukan kepada Anda, stasiun QSO saat ini, panggilan CQ, callsign yang belum ada di logbook, callsign yang sudah dicatat tetapi belum dikerjakan di satelit ini pada mode FT4 atau FT8 saat ini, atau grid 4 karakter yang belum Anda catat. Gunakan pemilih warna; transparansi lebih rendah memberi warna lebih kuat. Warna teks mengikuti tema sampai Anda memilihnya. Baris gema mempertahankan warnanya. Anda dapat mengatur warna teks yang dipancarkan.</value>
   </data>
   <data name="Ft4.Decode.NewCall">
     <value>Callsign baru</value>
+  </data>
+  <data name="Ft4.Decode.NewOnSatellite">
+    <value>Baru di satelit ini</value>
   </data>
   <data name="Ft4.Decode.NewGrid">
     <value>Grid baru</value>

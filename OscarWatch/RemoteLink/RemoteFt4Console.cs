@@ -59,6 +59,7 @@ public sealed class RemoteFt4Console : IRemoteFt4Console
         Ft4DecodeHighlightKind.Replying => "replying",
         Ft4DecodeHighlightKind.Cq => "cq",
         Ft4DecodeHighlightKind.NewCall => "newCall",
+        Ft4DecodeHighlightKind.NewOnSatellite => "newOnSatellite",
         Ft4DecodeHighlightKind.NewGrid => "newGrid",
         Ft4DecodeHighlightKind.PounceTarget => "pounceTarget",
         _ => "none"

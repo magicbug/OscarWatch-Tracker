@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.Threading;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -35,6 +36,9 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
     private bool _windowOpen;
     private IReadOnlySet<string> _workedCalls = new HashSet<string>(StringComparer.Ordinal);
     private IReadOnlySet<string> _workedGridFields = new HashSet<string>(StringComparer.Ordinal);
+    private IReadOnlySet<string>? _workedOnThisSatellite;
+    private int _workedSetsGeneration;
+    private string _workedSetsScope = "";
     private readonly HashSet<string> _finishedPartners = new(StringComparer.Ordinal);
     private readonly IAlertSoundService _alertSound;
     private readonly Ft4CallAlert _callAlert = new();
@@ -160,6 +164,8 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
             ?? Ft4DecodeHighlight.DefaultReplyingColour;
         _newCallColour = Ft4DecodeHighlight.NormalizeColour(ft4.NewCallColour)
             ?? Ft4DecodeHighlight.DefaultNewCallColour;
+        _newOnSatelliteColour = Ft4DecodeHighlight.NormalizeColour(ft4.NewOnSatelliteColour)
+            ?? Ft4DecodeHighlight.DefaultNewOnSatelliteColour;
         _newGridColour = Ft4DecodeHighlight.NormalizeColour(ft4.NewGridColour)
             ?? Ft4DecodeHighlight.DefaultNewGridColour;
         _cqColour = Ft4DecodeHighlight.NormalizeColour(ft4.CqColour)
@@ -167,6 +173,7 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
         _callingMeTextColour = Ft4DecodeHighlight.NormalizeColour(ft4.CallingMeTextColour) ?? "";
         _replyingTextColour = Ft4DecodeHighlight.NormalizeColour(ft4.ReplyingTextColour) ?? "";
         _newCallTextColour = Ft4DecodeHighlight.NormalizeColour(ft4.NewCallTextColour) ?? "";
+        _newOnSatelliteTextColour = Ft4DecodeHighlight.NormalizeColour(ft4.NewOnSatelliteTextColour) ?? "";
         _newGridTextColour = Ft4DecodeHighlight.NormalizeColour(ft4.NewGridTextColour) ?? "";
         _cqTextColour = Ft4DecodeHighlight.NormalizeColour(ft4.CqTextColour) ?? "";
         _txTextColour = Ft4DecodeHighlight.NormalizeColour(ft4.TxTextColour)
@@ -501,11 +508,13 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private string _callingMeColour = Ft4DecodeHighlight.DefaultCallingMeColour;
     [ObservableProperty] private string _replyingColour = Ft4DecodeHighlight.DefaultReplyingColour;
     [ObservableProperty] private string _newCallColour = Ft4DecodeHighlight.DefaultNewCallColour;
+    [ObservableProperty] private string _newOnSatelliteColour = Ft4DecodeHighlight.DefaultNewOnSatelliteColour;
     [ObservableProperty] private string _newGridColour = Ft4DecodeHighlight.DefaultNewGridColour;
     [ObservableProperty] private string _cqColour = Ft4DecodeHighlight.DefaultCqColour;
     [ObservableProperty] private string _callingMeTextColour = "";
     [ObservableProperty] private string _replyingTextColour = "";
     [ObservableProperty] private string _newCallTextColour = "";
+    [ObservableProperty] private string _newOnSatelliteTextColour = "";
     [ObservableProperty] private string _newGridTextColour = "";
     [ObservableProperty] private string _cqTextColour = "";
     [ObservableProperty] private string _txTextColour = Ft4DecodeHighlight.DefaultTxTextColour;
@@ -866,6 +875,14 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
             hex => NewCallColour = hex,
             hex => _settings.Current.Ft4.NewCallColour = hex);
 
+    partial void OnNewOnSatelliteColourChanged(string value) =>
+        CommitDecodeColour(
+            value,
+            Ft4DecodeHighlight.DefaultNewOnSatelliteColour,
+            () => NewOnSatelliteColour,
+            hex => NewOnSatelliteColour = hex,
+            hex => _settings.Current.Ft4.NewOnSatelliteColour = hex);
+
     partial void OnNewGridColourChanged(string value) =>
         CommitDecodeColour(
             value,
@@ -907,6 +924,15 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
             () => NewCallTextColour,
             hex => NewCallTextColour = hex,
             hex => _settings.Current.Ft4.NewCallTextColour = hex,
+            followTheme: true);
+
+    partial void OnNewOnSatelliteTextColourChanged(string value) =>
+        CommitDecodeColour(
+            value,
+            "",
+            () => NewOnSatelliteTextColour,
+            hex => NewOnSatelliteTextColour = hex,
+            hex => _settings.Current.Ft4.NewOnSatelliteTextColour = hex,
             followTheme: true);
 
     partial void OnNewGridTextColourChanged(string value) =>
@@ -1378,7 +1404,8 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
             _workedCalls,
             _workedGridFields,
             _finishedPartners,
-            _highlightPounce);
+            _highlightPounce,
+            _workedOnThisSatellite);
 
     internal bool RemoteDecodeAgain() => _modem.DecodeLastSlotAgain();
 
@@ -2283,7 +2310,10 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
             NewGridTextColour,
             CqTextColour,
             TxTextColour,
-            _highlightPounce);
+            _highlightPounce,
+            NewOnSatelliteColour,
+            NewOnSatelliteTextColour,
+            _workedOnThisSatellite);
 
     private void OnLogbookQsosChanged(long logbookId) => _ = RefreshWorkedSetsAsync();
 
@@ -2304,15 +2334,58 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
         TryStartWhenStationReady();
     }
 
+    private void RefreshWorkedSetsIfScopeChanged()
+    {
+        if (!string.Equals(_workedSetsScope, CurrentWorkedSetsScope(), StringComparison.Ordinal))
+            _ = RefreshWorkedSetsAsync();
+    }
+
+    private string CurrentWorkedSetsScope()
+    {
+        var sat = ResolveFocusedSatelliteName() ?? "";
+        var mode = _modem.Profile.Mode ?? "";
+        var book = !_settings.Current.QsoLogbook.WorkedLookupActiveLogbookOnly
+            ? "all"
+            : _activeLogbook.ActiveLogbookId?.ToString() ?? "none";
+        return book + "\u001f" + sat + "\u001f" + mode;
+    }
+
     private async Task RefreshWorkedSetsAsync()
     {
+        var generation = Interlocked.Increment(ref _workedSetsGeneration);
         try
         {
+            var lookupActiveOnly = _settings.Current.QsoLogbook.WorkedLookupActiveLogbookOnly;
+            var (satellite, mode, logbookId) = await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                _workedSetsScope = CurrentWorkedSetsScope();
+                return (
+                    ResolveFocusedSatelliteName(),
+                    _modem.Profile.Mode ?? "",
+                    lookupActiveOnly ? _activeLogbook.ActiveLogbookId : null);
+            });
+
             var (calls, grids) = await LoadWorkedCallAndGridFieldsAsync().ConfigureAwait(false);
+            IReadOnlySet<string>? satelliteCalls = null;
+            if (!string.IsNullOrWhiteSpace(satellite) && !string.IsNullOrWhiteSpace(mode))
+            {
+                if (lookupActiveOnly && logbookId is null)
+                    satelliteCalls = new HashSet<string>(StringComparer.Ordinal);
+                else
+                    satelliteCalls = await _logbook.LoadWorkedCallsForSatelliteModeAsync(
+                        satellite,
+                        mode,
+                        lookupActiveOnly ? logbookId : null).ConfigureAwait(false);
+            }
+
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
+                if (generation != _workedSetsGeneration)
+                    return;
+
                 _workedCalls = calls;
                 _workedGridFields = grids;
+                _workedOnThisSatellite = satelliteCalls;
                 RefreshDecodeHighlights();
             });
         }
@@ -2417,6 +2490,7 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
             : _frequencyOverlay.RadioReceiveText;
         OnPropertyChanged(nameof(HasDoppler));
         RefreshEchoTrimReadout();
+        RefreshWorkedSetsIfScopeChanged();
 
         if (_modem.IsRunning)
         {

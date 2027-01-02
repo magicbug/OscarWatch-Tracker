@@ -5734,10 +5734,13 @@ Mais recente: {1} ({2})</value>
     <value>Desligado por padrão: todos os logbooks contam. Ligue para um logbook de evento especial ou segundo indicativo para que estações trabalhadas com o indicativo habitual continuem a aparecer como novas. A mesma opção está em Logbook → Definições → Awards.</value>
   </data>
   <data name="Ft4.Decode.ColourNote">
-    <value>Fundos das linhas de decodificação: dirigidas a você, a estação do QSO atual, chamadas CQ, um indicativo ainda não no logbook, ou um grid de 4 caracteres que você ainda não registrou. Use o seletor de cor; menos transparência deixa o tom mais forte. A cor do texto segue o tema até você escolher uma. As linhas de eco mantêm a própria cor. Você pode definir a cor do texto que transmite.</value>
+    <value>Fundos das linhas de decodificação: dirigidas a você, a estação do QSO atual, chamadas CQ, um indicativo ainda não no logbook, um indicativo já registrado mas ainda não trabalhado neste satélite no modo FT4 ou FT8 atual, ou um grid de 4 caracteres que você ainda não registrou. Use o seletor de cor; menos transparência deixa o tom mais forte. A cor do texto segue o tema até você escolher uma. As linhas de eco mantêm a própria cor. Você pode definir a cor do texto que transmite.</value>
   </data>
   <data name="Ft4.Decode.NewCall">
     <value>Indicativo novo</value>
+  </data>
+  <data name="Ft4.Decode.NewOnSatellite">
+    <value>Novo neste satélite</value>
   </data>
   <data name="Ft4.Decode.NewGrid">
     <value>Grid novo</value>

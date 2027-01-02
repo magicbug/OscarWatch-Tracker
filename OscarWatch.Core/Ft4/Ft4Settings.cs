@@ -284,6 +284,12 @@ public sealed class Ft4Settings
     /// <summary>Row background for a receive decode whose callsign is not in the logbook.</summary>
     public string NewCallColour { get; set; } = Ft4DecodeHighlight.DefaultNewCallColour;
 
+    /// <summary>
+    /// Row background when the callsign is in the logbook but not yet worked
+    /// on the focused satellite in the current FT4 or FT8 mode.
+    /// </summary>
+    public string NewOnSatelliteColour { get; set; } = Ft4DecodeHighlight.DefaultNewOnSatelliteColour;
+
     /// <summary>Row background when the callsign was worked but the 4-character grid is new.</summary>
     public string NewGridColour { get; set; } = Ft4DecodeHighlight.DefaultNewGridColour;
 
@@ -298,6 +304,12 @@ public sealed class Ft4Settings
 
     /// <summary>Text colour for a receive decode whose callsign is not in the logbook. Empty follows the theme.</summary>
     public string NewCallTextColour { get; set; } = "";
+
+    /// <summary>
+    /// Text colour when the callsign is in the logbook but not yet worked
+    /// on the focused satellite in the current FT4 or FT8 mode. Empty follows the theme.
+    /// </summary>
+    public string NewOnSatelliteTextColour { get; set; } = "";
 
     /// <summary>Text colour when the callsign was worked but the 4-character grid is new. Empty follows the theme.</summary>
     public string NewGridTextColour { get; set; } = "";

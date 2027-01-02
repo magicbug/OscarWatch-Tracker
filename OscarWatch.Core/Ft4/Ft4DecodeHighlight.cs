@@ -8,7 +8,8 @@ public enum Ft4DecodeHighlightKind
     Cq,
     NewCall,
     NewGrid,
-    PounceTarget
+    PounceTarget,
+    NewOnSatellite
 }
 
 /// <summary>
@@ -17,15 +18,20 @@ public enum Ft4DecodeHighlightKind
 /// and they stay that way after the contact. They are not painted as "calling me"
 /// when the partner is cleared.
 /// A callsign not yet in the logbook is "new call", including when they are calling CQ,
-/// so a first CQ is not lost among the others. A CQ from a logged station uses the CQ shade.
+/// so a first CQ is not lost among the others.
+/// When a satellite is focused, a callsign already in the logbook but not yet worked
+/// on that satellite in the current FT4 or FT8 mode is "new on this satellite".
+/// That shade ranks above CQ, so a CQ from such a station still stands out.
+/// A CQ from a station already worked on this satellite uses the CQ shade.
 /// A grid not yet in the logbook is "new grid".
-/// Lines from an armed wait-and-pounce target rank above new call and new grid.
+/// Lines from an armed wait-and-pounce target rank above new call, new on this satellite, and new grid.
 /// </summary>
 public static class Ft4DecodeHighlight
 {
     public const string DefaultCallingMeColour = "#66E6B15A";
     public const string DefaultReplyingColour = "#665CB88A";
     public const string DefaultNewCallColour = "#664D9DE8";
+    public const string DefaultNewOnSatelliteColour = "#66D9783A";
     public const string DefaultNewGridColour = "#66C07AD0";
     public const string DefaultCqColour = "#6678C8E0";
     public const string DefaultPounceColour = "#66E06A8C";
@@ -40,7 +46,8 @@ public static class Ft4DecodeHighlight
         IReadOnlySet<string>? workedCalls = null,
         IReadOnlySet<string>? workedGridFields = null,
         IReadOnlySet<string>? finishedPartners = null,
-        Ft4PounceTarget? pounceTarget = null)
+        Ft4PounceTarget? pounceTarget = null,
+        IReadOnlySet<string>? workedOnThisSatellite = null)
     {
         if (!message.IsReceiveActivity || message.IsRejected)
             return Ft4DecodeHighlightKind.None;
@@ -85,6 +92,9 @@ public static class Ft4DecodeHighlight
 
         if (workedCalls is not null && !workedCalls.Contains(de))
             return Ft4DecodeHighlightKind.NewCall;
+
+        if (workedOnThisSatellite is not null && !workedOnThisSatellite.Contains(de))
+            return Ft4DecodeHighlightKind.NewOnSatellite;
 
         if (Ft4MessageCodec.IsCq(message.CallTo))
             return Ft4DecodeHighlightKind.Cq;

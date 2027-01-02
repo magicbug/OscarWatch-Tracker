@@ -5734,10 +5734,13 @@ Ultima versione: {1} ({2})</value>
     <value>Disattivato di default: contano tutti i logbook. Attivalo per un logbook di evento speciale o secondo nominativo così le stazioni lavorate con il nominativo principale restano nuove. La stessa opzione è in Logbook → Impostazioni → Awards.</value>
   </data>
   <data name="Ft4.Decode.ColourNote">
-    <value>Sfumature di sfondo per le righe decodificate: messaggi diretti a te, al partner del QSO in corso, chiamate CQ, nominativi non ancora presenti nel logbook o locator di 4 caratteri non ancora registrati. Usa i selettori dei colori; minore è la trasparenza, più intensa è la tonalità. Il testo segue il tema finché non scegli un colore. Le righe dell'eco mantengono il proprio colore. Puoi impostare il colore del testo trasmesso.</value>
+    <value>Sfumature di sfondo per le righe decodificate: messaggi diretti a te, al partner del QSO in corso, chiamate CQ, nominativi non ancora presenti nel logbook, nominativi già registrati ma non ancora collegati su questo satellite nel modo FT4 o FT8 attuale, o locator di 4 caratteri non ancora registrati. Usa i selettori dei colori; minore è la trasparenza, più intensa è la tonalità. Il testo segue il tema finché non scegli un colore. Le righe dell'eco mantengono il proprio colore. Puoi impostare il colore del testo trasmesso.</value>
   </data>
   <data name="Ft4.Decode.NewCall">
     <value>Nuovo nominativo</value>
+  </data>
+  <data name="Ft4.Decode.NewOnSatellite">
+    <value>Nuovo su questo satellite</value>
   </data>
   <data name="Ft4.Decode.NewGrid">
     <value>Nuovo locator</value>

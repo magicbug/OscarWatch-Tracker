@@ -58,11 +58,13 @@ public sealed class Ft4SettingsTests
         Assert.Equal(Ft4DecodeHighlight.DefaultCallingMeColour, settings.CallingMeColour);
         Assert.Equal(Ft4DecodeHighlight.DefaultReplyingColour, settings.ReplyingColour);
         Assert.Equal(Ft4DecodeHighlight.DefaultNewCallColour, settings.NewCallColour);
+        Assert.Equal(Ft4DecodeHighlight.DefaultNewOnSatelliteColour, settings.NewOnSatelliteColour);
         Assert.Equal(Ft4DecodeHighlight.DefaultNewGridColour, settings.NewGridColour);
         Assert.Equal(Ft4DecodeHighlight.DefaultCqColour, settings.CqColour);
         Assert.Equal("", settings.CallingMeTextColour);
         Assert.Equal("", settings.ReplyingTextColour);
         Assert.Equal("", settings.NewCallTextColour);
+        Assert.Equal("", settings.NewOnSatelliteTextColour);
         Assert.Equal("", settings.NewGridTextColour);
         Assert.Equal("", settings.CqTextColour);
         Assert.Equal(Ft4DecodeHighlight.DefaultTxTextColour, settings.TxTextColour);

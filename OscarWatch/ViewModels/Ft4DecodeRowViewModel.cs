@@ -88,7 +88,10 @@ public sealed partial class Ft4DecodeRowViewModel : ObservableObject
         string? newGridText = null,
         string? cqText = null,
         string? txText = null,
-        Ft4PounceTarget? pounceTarget = null)
+        Ft4PounceTarget? pounceTarget = null,
+        string? newOnSatelliteColour = null,
+        string? newOnSatelliteText = null,
+        IReadOnlySet<string>? workedOnThisSatellite = null)
     {
         var kind = Ft4DecodeHighlight.Classify(
             Message,
@@ -97,7 +100,8 @@ public sealed partial class Ft4DecodeRowViewModel : ObservableObject
             workedCalls,
             workedGridFields,
             finishedPartners,
-            pounceTarget);
+            pounceTarget,
+            workedOnThisSatellite);
         IsPounceTarget = kind == Ft4DecodeHighlightKind.PounceTarget && !Message.IsApriori;
         var hex = kind switch
         {
@@ -105,6 +109,8 @@ public sealed partial class Ft4DecodeRowViewModel : ObservableObject
             Ft4DecodeHighlightKind.Replying => replyingColour,
             Ft4DecodeHighlightKind.CallingMe => callingMeColour,
             Ft4DecodeHighlightKind.NewCall => newCallColour,
+            Ft4DecodeHighlightKind.NewOnSatellite => newOnSatelliteColour
+                ?? Ft4DecodeHighlight.DefaultNewOnSatelliteColour,
             Ft4DecodeHighlightKind.NewGrid => newGridColour,
             Ft4DecodeHighlightKind.Cq => cqColour,
             _ => null
@@ -114,6 +120,7 @@ public sealed partial class Ft4DecodeRowViewModel : ObservableObject
             Ft4DecodeHighlightKind.Replying => Ft4DecodeHighlight.NormalizeColour(replyingText),
             Ft4DecodeHighlightKind.CallingMe => Ft4DecodeHighlight.NormalizeColour(callingMeText),
             Ft4DecodeHighlightKind.NewCall => Ft4DecodeHighlight.NormalizeColour(newCallText),
+            Ft4DecodeHighlightKind.NewOnSatellite => Ft4DecodeHighlight.NormalizeColour(newOnSatelliteText),
             Ft4DecodeHighlightKind.NewGrid => Ft4DecodeHighlight.NormalizeColour(newGridText),
             Ft4DecodeHighlightKind.Cq => Ft4DecodeHighlight.NormalizeColour(cqText),
             _ => null

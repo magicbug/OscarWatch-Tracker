@@ -5734,10 +5734,13 @@ Está utilizando la versión {0}.
     <value>Desactivado por defecto: cuentan todos los libros. Actívelo para un libro de evento especial o segundo indicativo para que las estaciones trabajadas con su indicativo habitual sigan mostrando como nuevas. La misma opción está en Libro de guardia → Ajustes → Premios.</value>
   </data>
   <data name="Ft4.Decode.ColourNote">
-    <value>Fondos de las líneas de decodificación: dirigidas a ti, la estación del QSO actual, llamadas CQ, un indicativo aún no en el libro de guardia, o un grid de 4 caracteres que no has registrado. Use el selector de color; menos transparencia da un tono más fuerte. El color del texto sigue el tema hasta que elija uno. Las líneas de eco conservan su color. Puede elegir el color del texto que transmite.</value>
+    <value>Fondos de las líneas de decodificación: dirigidas a ti, la estación del QSO actual, llamadas CQ, un indicativo aún no en el libro de guardia, un indicativo ya registrado pero aún no trabajado en este satélite en el modo FT4 o FT8 actual, o un grid de 4 caracteres que no has registrado. Use el selector de color; menos transparencia da un tono más fuerte. El color del texto sigue el tema hasta que elija uno. Las líneas de eco conservan su color. Puede elegir el color del texto que transmite.</value>
   </data>
   <data name="Ft4.Decode.NewCall">
     <value>Indicativo nuevo</value>
+  </data>
+  <data name="Ft4.Decode.NewOnSatellite">
+    <value>Nuevo en este satélite</value>
   </data>
   <data name="Ft4.Decode.NewGrid">
     <value>Grid nuevo</value>

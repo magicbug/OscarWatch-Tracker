@@ -5797,10 +5797,13 @@ Latest: {1} ({2})</value>
     <value>Off by default: every logbook counts. Turn it on for a special-event or second-call logbook so stations worked under your home call still show as new. The same option is under Logbook → Settings → Awards.</value>
   </data>
   <data name="Ft4.Decode.ColourNote">
-    <value>Background shades for decode lines: directed to you, the current QSO partner, CQ calls, a callsign not yet in the logbook, or a 4-character grid you have not logged. Use the colour selectors; the lower the transparency, the stronger the shade. Text follows the theme until you choose a colour. Echo lines keep their colour. You can set the colour of the text you transmit.</value>
+    <value>Background shades for decode lines: directed to you, the current QSO partner, CQ calls, a callsign not yet in the logbook, a callsign logged but not yet worked on this satellite in the current FT4 or FT8 mode, or a 4-character grid you have not logged. Use the colour selectors; the lower the transparency, the stronger the shade. Text follows the theme until you choose a colour. Echo lines keep their colour. You can set the colour of the text you transmit.</value>
   </data>
   <data name="Ft4.Decode.NewCall">
     <value>New call</value>
+  </data>
+  <data name="Ft4.Decode.NewOnSatellite">
+    <value>New on this satellite</value>
   </data>
   <data name="Ft4.Decode.NewGrid">
     <value>New grid</value>
