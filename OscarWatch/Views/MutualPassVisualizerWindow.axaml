@@ -6,117 +6,255 @@
         x:Class="OscarWatch.Views.MutualPassVisualizerWindow"
         x:DataType="vm:MutualPassVisualizerViewModel"
         Title="{loc:Localize Key=Window.MutualPassVisualizer.Title}"
-        Width="920"
-        Height="560"
-        MinWidth="760"
-        MinHeight="480"
+        Width="980"
+        Height="640"
+        MinWidth="780"
+        MinHeight="500"
         WindowStartupLocation="CenterOwner">
-  <Grid Margin="14"
-        RowDefinitions="Auto,*,Auto"
-        RowSpacing="12"
-        x:Name="ScreenshotRoot">
-    <StackPanel Grid.Row="0" Spacing="8">
-      <TextBlock Text="{Binding HeadingText}"
-                 FontSize="18"
-                 FontWeight="SemiBold"
-                 TextWrapping="Wrap" />
-      <TextBlock Text="{Binding SubtitleText}"
-                 FontSize="12"
-                 TextWrapping="Wrap"
-                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-      <StackPanel Orientation="Horizontal" Spacing="20">
-        <CheckBox IsChecked="{Binding ShowFullWestPass, Mode=TwoWay}"
-                  Content="{Binding WestFullPassLabel}"
-                  Foreground="#7EB8FF" />
-        <CheckBox IsChecked="{Binding ShowFullEastPass, Mode=TwoWay}"
-                  Content="{Binding EastFullPassLabel}"
-                  Foreground="#C59BFF" />
-      </StackPanel>
-    </StackPanel>
-
-    <Grid Grid.Row="1"
-          ColumnDefinitions="*,*"
-          ColumnSpacing="16"
-          MinHeight="220">
-      <Grid Grid.Column="0"
-            RowDefinitions="Auto,*"
-            RowSpacing="6">
-        <TextBlock Grid.Row="0"
-                   Text="{Binding WestPlotHeader}"
-                   FontWeight="SemiBold"
-                   FontSize="12"
-                   TextWrapping="Wrap" />
-        <ctrl:PassPolarPlotControl Grid.Row="1"
-                                   PlotData="{Binding WestPlotData}"
-                                   MinimumElevationDeg="{Binding MinimumElevationDeg}"
-                                   HorizonMask="{Binding WestHorizonMask}"
-                                   UseUtcTime="{Binding UseUtcTime}"
-                                   Use24HourClock="{Binding Use24HourClock}"
-                                   HorizontalAlignment="Stretch"
-                                   VerticalAlignment="Stretch" />
+  <DockPanel Margin="0" x:Name="ScreenshotRoot">
+    <!-- Top Themed Header -->
+    <Border DockPanel.Dock="Top"
+            Background="{DynamicResource SettingsRailBackgroundBrush}"
+            BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="16,12">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <StackPanel Grid.Column="0" Spacing="3">
+          <TextBlock Text="{Binding HeadingText}"
+                     FontSize="16"
+                     FontWeight="Bold"
+                     TextWrapping="Wrap" />
+          <TextBlock Text="{Binding SubtitleText}"
+                     FontSize="12"
+                     TextWrapping="Wrap"
+                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+        </StackPanel>
+        <Border Grid.Column="1"
+                Background="{DynamicResource LiveModeBackgroundBrush}"
+                BorderBrush="{DynamicResource LiveModeBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="99"
+                Padding="12,4"
+                VerticalAlignment="Center">
+          <TextBlock Text="{Binding OverlapBadgeText}"
+                     FontSize="12"
+                     FontWeight="SemiBold"
+                     FontFamily="Consolas,Courier New,monospace"
+                     Foreground="{DynamicResource LiveModeForegroundBrush}" />
+        </Border>
       </Grid>
-      <Grid Grid.Column="1"
-            RowDefinitions="Auto,*"
-            RowSpacing="6">
-        <TextBlock Grid.Row="0"
-                   Text="{Binding EastPlotHeader}"
-                   FontWeight="SemiBold"
-                   FontSize="12"
-                   TextWrapping="Wrap" />
-        <ctrl:PassPolarPlotControl Grid.Row="1"
-                                   PlotData="{Binding EastPlotData}"
-                                   MinimumElevationDeg="{Binding MinimumElevationDeg}"
-                                   HorizonMask="{Binding EastHorizonMask}"
-                                   UseUtcTime="{Binding UseUtcTime}"
-                                   Use24HourClock="{Binding Use24HourClock}"
-                                   HorizontalAlignment="Stretch"
-                                   VerticalAlignment="Stretch" />
-      </Grid>
-    </Grid>
+    </Border>
 
-    <Border Grid.Row="2"
-            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+    <!-- Sticky Bottom Legend & Actions -->
+    <Border DockPanel.Dock="Bottom"
+            Background="{DynamicResource SettingsRailBackgroundBrush}"
+            BorderBrush="{DynamicResource SettingsCardBorderBrush}"
             BorderThickness="0,1,0,0"
-            Padding="0,12,0,0">
+            Padding="16,10">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
         <StackPanel Grid.Column="0"
                     Orientation="Horizontal"
                     Spacing="16"
                     VerticalAlignment="Center">
           <StackPanel Orientation="Horizontal" Spacing="6">
-            <Border Width="14" Height="14" Background="#3DBB6D" CornerRadius="2" />
+            <Border Width="13" Height="13" Background="#3DBB6D" CornerRadius="2" VerticalAlignment="Center" />
             <TextBlock Text="{loc:Localize Key=Mutual.Visualizer.Legend.Aos}"
-                       FontSize="11"
+                       FontSize="12"
                        VerticalAlignment="Center" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="6">
-            <Border Width="14" Height="14" Background="#E69F00" CornerRadius="7" />
+            <Border Width="13" Height="13" Background="#E69F00" CornerRadius="7" VerticalAlignment="Center" />
             <TextBlock Text="{loc:Localize Key=Mutual.Visualizer.Legend.Los}"
-                       FontSize="11"
+                       FontSize="12"
                        VerticalAlignment="Center" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="6">
-            <Border Width="22" Height="3" Background="#D4A017" VerticalAlignment="Center" />
+            <Border Width="20" Height="3" CornerRadius="2" Background="#D4A017" VerticalAlignment="Center" />
             <TextBlock Text="{loc:Localize Key=Mutual.Visualizer.Legend.Sunlit}"
-                       FontSize="11"
+                       FontSize="12"
                        VerticalAlignment="Center" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="6">
-            <Border Width="22" Height="3" Background="#E05252" VerticalAlignment="Center" />
+            <Border Width="20" Height="3" CornerRadius="2" Background="#E05252" VerticalAlignment="Center" />
             <TextBlock Text="{loc:Localize Key=Mutual.Visualizer.Legend.Eclipse}"
-                       FontSize="11"
+                       FontSize="12"
                        VerticalAlignment="Center" />
           </StackPanel>
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
           <Button Content="{loc:Localize Key=Mutual.Visualizer.Screenshot}"
+                  Classes="dialog-footer"
                   Click="OnScreenshotClick"
                   MinWidth="100" />
           <Button Content="{loc:Localize Key=Common.Close}"
+                  Classes="dialog-footer accent"
                   Click="OnCloseClick"
-                  MinWidth="80" />
+                  IsCancel="True" />
         </StackPanel>
       </Grid>
     </Border>
-  </Grid>
+
+    <!-- Dual Station Polar Plot Cards -->
+    <Grid Margin="16"
+          ColumnDefinitions="*,*"
+          ColumnSpacing="16"
+          MinHeight="260">
+
+      <!-- WEST STATION CARD -->
+      <Border Grid.Column="0"
+              Background="{DynamicResource SettingsCardBackgroundBrush}"
+              BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="8"
+              ClipToBounds="True">
+        <DockPanel LastChildFill="True">
+          <Border DockPanel.Dock="Top"
+                  Background="{DynamicResource SettingsRailBackgroundBrush}"
+                  BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                  BorderThickness="0,0,0,1"
+                  Padding="12,8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBlock Grid.Column="0"
+                         Text="{Binding WestStationTitle}"
+                         FontSize="13"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource SidebarRxLabelBrush}"
+                         VerticalAlignment="Center"
+                         TextTrimming="CharacterEllipsis" />
+              <CheckBox Grid.Column="1"
+                        IsChecked="{Binding ShowFullWestPass, Mode=TwoWay}"
+                        Content="{Binding WestFullPassLabel}"
+                        FontSize="12"
+                        VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+
+          <Grid Margin="12" RowDefinitions="Auto,*" RowSpacing="10">
+            <Grid Grid.Row="0" ColumnDefinitions="*,*,*" ColumnSpacing="8">
+              <Border Grid.Column="0"
+                      Background="{DynamicResource SidebarSubCardBackgroundBrush}"
+                      BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                      BorderThickness="1"
+                      CornerRadius="6"
+                      Padding="8,5">
+                <StackPanel Spacing="1" HorizontalAlignment="Center">
+                  <TextBlock Text="AOS Az" FontSize="11" HorizontalAlignment="Center" Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                  <TextBlock Text="{Binding WestAosAzText}" FontSize="13" FontWeight="SemiBold" FontFamily="Consolas,Courier New,monospace" HorizontalAlignment="Center" />
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="1"
+                      Background="{DynamicResource SidebarSubCardBackgroundBrush}"
+                      BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                      BorderThickness="1"
+                      CornerRadius="6"
+                      Padding="8,5">
+                <StackPanel Spacing="1" HorizontalAlignment="Center">
+                  <TextBlock Text="Max El" FontSize="11" HorizontalAlignment="Center" Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                  <TextBlock Text="{Binding WestMaxElText}" FontSize="13" FontWeight="SemiBold" FontFamily="Consolas,Courier New,monospace" HorizontalAlignment="Center" Foreground="{DynamicResource SidebarRxLabelBrush}" />
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="2"
+                      Background="{DynamicResource SidebarSubCardBackgroundBrush}"
+                      BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                      BorderThickness="1"
+                      CornerRadius="6"
+                      Padding="8,5">
+                <StackPanel Spacing="1" HorizontalAlignment="Center">
+                  <TextBlock Text="LOS Az" FontSize="11" HorizontalAlignment="Center" Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                  <TextBlock Text="{Binding WestLosAzText}" FontSize="13" FontWeight="SemiBold" FontFamily="Consolas,Courier New,monospace" HorizontalAlignment="Center" />
+                </StackPanel>
+              </Border>
+            </Grid>
+
+            <ctrl:PassPolarPlotControl Grid.Row="1"
+                                       PlotData="{Binding WestPlotData}"
+                                       MinimumElevationDeg="{Binding MinimumElevationDeg}"
+                                       HorizonMask="{Binding WestHorizonMask}"
+                                       UseUtcTime="{Binding UseUtcTime}"
+                                       Use24HourClock="{Binding Use24HourClock}"
+                                       HorizontalAlignment="Stretch"
+                                       VerticalAlignment="Stretch" />
+          </Grid>
+        </DockPanel>
+      </Border>
+
+      <!-- EAST STATION CARD -->
+      <Border Grid.Column="1"
+              Background="{DynamicResource SettingsCardBackgroundBrush}"
+              BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="8"
+              ClipToBounds="True">
+        <DockPanel LastChildFill="True">
+          <Border DockPanel.Dock="Top"
+                  Background="{DynamicResource SettingsRailBackgroundBrush}"
+                  BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                  BorderThickness="0,0,0,1"
+                  Padding="12,8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBlock Grid.Column="0"
+                         Text="{Binding EastStationTitle}"
+                         FontSize="13"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource SidebarTxLabelBrush}"
+                         VerticalAlignment="Center"
+                         TextTrimming="CharacterEllipsis" />
+              <CheckBox Grid.Column="1"
+                        IsChecked="{Binding ShowFullEastPass, Mode=TwoWay}"
+                        Content="{Binding EastFullPassLabel}"
+                        FontSize="12"
+                        VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+
+          <Grid Margin="12" RowDefinitions="Auto,*" RowSpacing="10">
+            <Grid Grid.Row="0" ColumnDefinitions="*,*,*" ColumnSpacing="8">
+              <Border Grid.Column="0"
+                      Background="{DynamicResource SidebarSubCardBackgroundBrush}"
+                      BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                      BorderThickness="1"
+                      CornerRadius="6"
+                      Padding="8,5">
+                <StackPanel Spacing="1" HorizontalAlignment="Center">
+                  <TextBlock Text="AOS Az" FontSize="11" HorizontalAlignment="Center" Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                  <TextBlock Text="{Binding EastAosAzText}" FontSize="13" FontWeight="SemiBold" FontFamily="Consolas,Courier New,monospace" HorizontalAlignment="Center" />
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="1"
+                      Background="{DynamicResource SidebarSubCardBackgroundBrush}"
+                      BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                      BorderThickness="1"
+                      CornerRadius="6"
+                      Padding="8,5">
+                <StackPanel Spacing="1" HorizontalAlignment="Center">
+                  <TextBlock Text="Max El" FontSize="11" HorizontalAlignment="Center" Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                  <TextBlock Text="{Binding EastMaxElText}" FontSize="13" FontWeight="SemiBold" FontFamily="Consolas,Courier New,monospace" HorizontalAlignment="Center" Foreground="{DynamicResource SidebarTxLabelBrush}" />
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="2"
+                      Background="{DynamicResource SidebarSubCardBackgroundBrush}"
+                      BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                      BorderThickness="1"
+                      CornerRadius="6"
+                      Padding="8,5">
+                <StackPanel Spacing="1" HorizontalAlignment="Center">
+                  <TextBlock Text="LOS Az" FontSize="11" HorizontalAlignment="Center" Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                  <TextBlock Text="{Binding EastLosAzText}" FontSize="13" FontWeight="SemiBold" FontFamily="Consolas,Courier New,monospace" HorizontalAlignment="Center" />
+                </StackPanel>
+              </Border>
+            </Grid>
+
+            <ctrl:PassPolarPlotControl Grid.Row="1"
+                                       PlotData="{Binding EastPlotData}"
+                                       MinimumElevationDeg="{Binding MinimumElevationDeg}"
+                                       HorizonMask="{Binding EastHorizonMask}"
+                                       UseUtcTime="{Binding UseUtcTime}"
+                                       Use24HourClock="{Binding Use24HourClock}"
+                                       HorizontalAlignment="Stretch"
+                                       VerticalAlignment="Stretch" />
+          </Grid>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
 </Window>

@@ -5,345 +5,493 @@
         x:Class="OscarWatch.Views.MutualPassWindow"
         x:DataType="vm:MutualPassViewModel"
         Title="{loc:Localize Key=Window.MutualPass.Title}"
-        Width="480" Height="360"
-        MinWidth="440" MinHeight="300"
+        Width="1120" Height="680"
+        MinWidth="860" MinHeight="520"
         WindowStartupLocation="CenterOwner">
-  <DockPanel Margin="16">
-    <DockPanel.Styles>
-      <Style Selector="TextBlock.wizard-label">
-        <Setter Property="FontSize" Value="11" />
-        <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
-        <Setter Property="Margin" Value="0,0,0,4" />
-      </Style>
-      <Style Selector="TextBlock.wizard-heading">
-        <Setter Property="FontSize" Value="14" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Margin" Value="0,0,0,6" />
-      </Style>
-      <Style Selector="NumericUpDown.wizard-field">
-        <Setter Property="MinWidth" Value="112" />
-        <Setter Property="MinHeight" Value="32" />
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-      </Style>
-      <Style Selector="NumericUpDown.time-digit">
-        <Setter Property="MinWidth" Value="76" />
-        <Setter Property="MinHeight" Value="32" />
-        <Setter Property="HorizontalAlignment" Value="Left" />
-      </Style>
-      <Style Selector="ComboBox.wizard-field">
-        <Setter Property="MinHeight" Value="32" />
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-      </Style>
-      <Style Selector="TextBox.wizard-field">
-        <Setter Property="MinHeight" Value="32" />
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-      </Style>
-      <Style Selector="Border.wizard-card">
-        <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="6" />
-        <Setter Property="Padding" Value="16" />
-        <Setter Property="MaxWidth" Value="440" />
-        <Setter Property="HorizontalAlignment" Value="Center" />
-      </Style>
-    </DockPanel.Styles>
+  <Window.Styles>
+    <Style Selector="Border.mutual-card">
+      <Setter Property="Background" Value="{DynamicResource SettingsCardBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="12,10" />
+    </Style>
+    <Style Selector="TextBlock.mutual-section-title">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+    </Style>
+    <Style Selector="TextBlock.mutual-field-label">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+    </Style>
+    <Style Selector="Button.mutual-chip">
+      <Setter Property="Padding" Value="8,4" />
+      <Setter Property="MinHeight" Value="24" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="{DynamicResource SidebarSubCardBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.mutual-chip.active">
+      <Setter Property="Background" Value="{DynamicResource SettingsNavSelectedBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsNavSelectedBorderBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource SidebarAccentBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.mutual-chip.active /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SettingsNavSelectedBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsNavSelectedBorderBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource SidebarAccentBrush}" />
+    </Style>
+    <Style Selector="Border.overlap-pill">
+      <Setter Property="Background" Value="{DynamicResource SidebarSubCardBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="99" />
+      <Setter Property="Padding" Value="8,2" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.overlap-pill TextBlock">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontFamily" Value="Consolas,Courier New,monospace" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+    </Style>
+    <Style Selector="Border.overlap-pill.mid">
+      <Setter Property="Background" Value="{DynamicResource SettingsNavSelectedBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsNavSelectedBorderBrush}" />
+    </Style>
+    <Style Selector="Border.overlap-pill.mid TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource SidebarAccentBrush}" />
+    </Style>
+    <Style Selector="Border.overlap-pill.strong">
+      <Setter Property="Background" Value="{DynamicResource LiveModeBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource LiveModeBorderBrush}" />
+    </Style>
+    <Style Selector="Border.overlap-pill.strong TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource LiveModeForegroundBrush}" />
+    </Style>
+  </Window.Styles>
 
-    <!-- Footer navigation -->
-    <Border DockPanel.Dock="Bottom"
-            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-            BorderThickness="0,1,0,0"
-            Padding="0,10,0,0"
-            Margin="0,12,0,0">
-      <Grid ColumnDefinitions="Auto,*,Auto,Auto"
-            ColumnSpacing="8">
-        <Button Grid.Column="0"
-                Content="{loc:Localize Key=Common.Back}"
-                Command="{Binding WizardBackCommand}"
-                IsVisible="{Binding !IsResultsStep}"
-                MinWidth="72" />
-        <Button Grid.Column="0"
-                Content="{loc:Localize Key=Mutual.Wizard.EditSearch}"
-                Command="{Binding EditSearchCommand}"
-                IsVisible="{Binding IsResultsStep}"
-                MinWidth="96" />
-        <TextBlock Grid.Column="1"
-                   Text="{Binding StatusText}"
-                   VerticalAlignment="Center"
-                   TextWrapping="Wrap"
-                   MaxHeight="72"
-                   Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-        <Button Grid.Column="2"
-                Content="{loc:Localize Key=Common.Next}"
-                Command="{Binding WizardNextCommand}"
-                IsVisible="{Binding IsWizardSetupStep}"
-                Classes="accent"
-                MinWidth="72" />
-        <Button Grid.Column="2"
-                Content="{loc:Localize Key=Mutual.FindPasses}"
-                Command="{Binding FindPassesCommand}"
-                IsVisible="{Binding ShowFindButton}"
-                Classes="accent"
-                MinWidth="120" />
-        <Button Grid.Column="2"
-                Content="{loc:Localize Key=Common.Cancel}"
-                Command="{Binding CancelSearchCommand}"
-                IsVisible="{Binding IsSearching}"
-                MinWidth="96" />
-        <Button Grid.Column="3"
-                Content="{loc:Localize Key=Common.Close}"
-                Click="OnCloseClick"
-                MinWidth="72" />
+  <DockPanel Margin="0">
+    <!-- Top Compact Header Bar -->
+    <Border DockPanel.Dock="Top"
+            Background="{DynamicResource SettingsRailBackgroundBrush}"
+            BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="16,10">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <TextBlock Text="{loc:Localize Key=Window.MutualPass.Title}"
+                     FontSize="15"
+                     FontWeight="SemiBold"
+                     VerticalAlignment="Center" />
+          <Border Background="{DynamicResource SettingsCardBackgroundBrush}"
+                  BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="99"
+                  Padding="10,2"
+                  VerticalAlignment="Center">
+            <TextBlock Text="{Binding PairSummaryBadgeText}"
+                       FontSize="11"
+                       FontWeight="SemiBold"
+                       FontFamily="Consolas,Courier New,monospace"
+                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+          </Border>
+        </StackPanel>
+        <Border Grid.Column="1"
+                IsVisible="{Binding HasAnyPasses}"
+                Background="{DynamicResource LiveModeBackgroundBrush}"
+                BorderBrush="{DynamicResource LiveModeBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="99"
+                Padding="10,2"
+                VerticalAlignment="Center">
+          <TextBlock Text="{Binding ResultCountBadgeText}"
+                     FontSize="11"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource LiveModeForegroundBrush}" />
+        </Border>
       </Grid>
     </Border>
 
-    <!-- Step indicator -->
-    <TextBlock DockPanel.Dock="Top"
-               Text="{Binding WizardProgressText}"
-               HorizontalAlignment="Center"
-               FontSize="11"
-               Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
-               Margin="0,0,0,10" />
+    <!-- Sticky Bottom Footer -->
+    <Border DockPanel.Dock="Bottom"
+            Background="{DynamicResource SettingsRailBackgroundBrush}"
+            BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+            BorderThickness="0,1,0,0"
+            Padding="16,10">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <TextBlock Grid.Column="0"
+                   Text="{Binding StatusText}"
+                   FontSize="12"
+                   VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis"
+                   Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+        <Button Grid.Column="1"
+                Content="{loc:Localize Key=Common.Close}"
+                Classes="dialog-footer"
+                Click="OnCloseClick"
+                IsCancel="True" />
+      </Grid>
+    </Border>
 
-    <Grid>
-      <!-- Wizard steps -->
-      <Border Classes="wizard-card"
-              IsVisible="{Binding !IsResultsStep}">
-        <StackPanel Spacing="12">
-          <!-- Step 1: Stations -->
-          <StackPanel IsVisible="{Binding IsStationsStep}" Spacing="12">
-            <TextBlock Classes="wizard-heading"
-                       Text="{loc:Localize Key=Mutual.Wizard.Step.Stations}" />
-            <TextBlock Text="{loc:Localize Key=Mutual.Wizard.StationsIntro}"
-                       TextWrapping="Wrap"
-                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
-                       FontSize="11" />
-            <StackPanel Spacing="0">
-              <TextBlock Classes="wizard-label" Text="{loc:Localize Key=Mutual.YourStation}" />
-              <TextBlock Text="{Binding LocalStationSummary}"
-                         FontWeight="SemiBold"
-                         TextWrapping="Wrap" />
-            </StackPanel>
-            <Grid ColumnDefinitions="*,100" ColumnSpacing="10">
-              <StackPanel Grid.Column="0" Spacing="0">
-                <TextBlock Classes="wizard-label" Text="{loc:Localize Key=Mutual.RemoteOperator}" />
-                <TextBox Classes="wizard-field"
-                         Watermark="{loc:Localize Key=Mutual.RemoteOperatorWatermark}"
-                         Text="{Binding RemoteOperatorLabel, Mode=TwoWay}" />
-              </StackPanel>
-              <StackPanel Grid.Column="1" Spacing="0">
-                <TextBlock Classes="wizard-label" Text="{loc:Localize Key=Mutual.RemoteGrid}" />
-                <TextBox Classes="wizard-field"
-                         Text="{Binding RemoteGridSquare, Mode=TwoWay}"
-                         MaxLength="8" />
-              </StackPanel>
-            </Grid>
-          </StackPanel>
+    <!-- Main 2-Pane Workspace -->
+    <Grid ColumnDefinitions="300,*">
 
-          <!-- Step 2: Pass criteria -->
-          <StackPanel IsVisible="{Binding IsCriteriaStep}" Spacing="12">
-            <TextBlock Classes="wizard-heading"
-                       Text="{loc:Localize Key=Mutual.Wizard.Step.Criteria}" />
-            <TextBlock Text="{loc:Localize Key=Mutual.Wizard.CriteriaIntro}"
-                       TextWrapping="Wrap"
-                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
-                       FontSize="11" />
-            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
-              <StackPanel Grid.Column="0" Spacing="0">
-                <TextBlock Classes="wizard-label" Text="{loc:Localize Key=Pass.MinElevation}" />
-                <NumericUpDown Classes="wizard-field"
-                               Value="{Binding FilterMinElevationDeg, Mode=TwoWay}"
-                               Minimum="0" Maximum="90" FormatString="F1" />
-              </StackPanel>
-              <StackPanel Grid.Column="1" Spacing="0">
-                <TextBlock Classes="wizard-label" Text="{loc:Localize Key=Mutual.MinPassDuration}" />
-                <NumericUpDown Classes="wizard-field"
-                               Value="{Binding FilterMinPassDurationMinutes, Mode=TwoWay}"
-                               Minimum="0" Maximum="60" FormatString="0" />
-              </StackPanel>
-              <StackPanel Grid.Column="2" Spacing="0">
-                <TextBlock Classes="wizard-label" Text="{loc:Localize Key=Mutual.MinOverlap}" />
-                <NumericUpDown Classes="wizard-field"
-                               Value="{Binding FilterMinMutualDurationMinutes, Mode=TwoWay}"
-                               Minimum="0" Maximum="60" FormatString="0" />
-              </StackPanel>
-            </Grid>
-          </StackPanel>
+      <!-- LEFT RAIL: Station Pair + Criteria + Search Period + Find Button -->
+      <Border Grid.Column="0"
+              Background="{DynamicResource SettingsRailBackgroundBrush}"
+              BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+              BorderThickness="0,0,1,0">
+        <DockPanel LastChildFill="True">
 
-          <!-- Step 3: Search period -->
-          <StackPanel IsVisible="{Binding IsWhenStep}" Spacing="12">
-            <TextBlock Classes="wizard-heading"
-                       Text="{loc:Localize Key=Mutual.Wizard.Step.When}" />
-            <StackPanel Spacing="0">
-              <TextBlock Classes="wizard-label" Text="{loc:Localize Key=Pass.TimesShownIn}" />
-              <ComboBox Classes="wizard-field"
-                        ItemsSource="{Binding TimeDisplayLabels}"
-                        SelectedIndex="{Binding TimeDisplayIndex, Mode=TwoWay}">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate>
-                    <TextBlock Text="{Binding}" />
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
-            </StackPanel>
-            <StackPanel Spacing="0">
-              <TextBlock Classes="wizard-label" Text="{loc:Localize Key=Mutual.TimeWindow.Label}" />
-              <ComboBox Classes="wizard-field"
-                        ItemsSource="{Binding TimeWindowModeLabels}"
-                        SelectedIndex="{Binding TimeWindowModeIndex, Mode=TwoWay}">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate>
-                    <TextBlock Text="{Binding}" />
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
-            </StackPanel>
-            <StackPanel Spacing="0"
-                        Margin="0,0,0,8"
-                        IsVisible="{Binding UseHoursAhead}">
-              <TextBlock Classes="wizard-label" Text="{loc:Localize Key=Pass.HoursAhead}" />
-              <NumericUpDown Classes="wizard-field"
-                             MaxWidth="140"
-                             HorizontalAlignment="Left"
-                             Value="{Binding FilterPredictionHours, Mode=TwoWay}"
-                             Minimum="6" Maximum="168" FormatString="0" />
-            </StackPanel>
-            <StackPanel Spacing="12"
-                        IsVisible="{Binding UseDateRange}">
-              <StackPanel Spacing="6">
-                <TextBlock Text="{loc:Localize Key=Mutual.RangeStart}"
-                           FontWeight="SemiBold"
-                           FontSize="12" />
-                <DatePicker HorizontalAlignment="Stretch"
-                            SelectedDate="{Binding RangeStartDate, Mode=TwoWay}" />
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                  <NumericUpDown Classes="time-digit"
-                                 Value="{Binding RangeStartHour, Mode=TwoWay}"
-                                 Minimum="0" Maximum="23"
-                                 FormatString="00"
-                                 Increment="1" />
-                  <TextBlock Text=":"
-                             VerticalAlignment="Center"
-                             FontFamily="Consolas,Courier New,monospace" />
-                  <NumericUpDown Classes="time-digit"
-                                 Value="{Binding RangeStartMinute, Mode=TwoWay}"
-                                 Minimum="0" Maximum="59"
-                                 FormatString="00"
-                                 Increment="1" />
+          <!-- Pinned Find / Cancel Action -->
+          <Border DockPanel.Dock="Bottom"
+                  BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                  BorderThickness="0,1,0,0"
+                  Padding="12,10">
+            <Panel>
+              <Button Content="{loc:Localize Key=Mutual.FindPasses}"
+                      Command="{Binding FindPassesCommand}"
+                      IsVisible="{Binding ShowFindButton}"
+                      Classes="accent"
+                      HorizontalAlignment="Stretch"
+                      MinHeight="34"
+                      FontSize="13"
+                      FontWeight="SemiBold"
+                      IsDefault="True" />
+              <Button Content="{loc:Localize Key=Common.Cancel}"
+                      Command="{Binding CancelSearchCommand}"
+                      IsVisible="{Binding IsSearching}"
+                      HorizontalAlignment="Stretch"
+                      MinHeight="34"
+                      FontSize="13" />
+            </Panel>
+          </Border>
+
+          <ScrollViewer VerticalScrollBarVisibility="Auto"
+                        HorizontalScrollBarVisibility="Disabled"
+                        Padding="12">
+            <StackPanel Spacing="12">
+
+              <!-- Station Pair Card -->
+              <Border Classes="mutual-card">
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="mutual-section-title" Text="STATION PAIR" />
+                  <Border Background="{DynamicResource SidebarSubCardBackgroundBrush}"
+                          BorderBrush="{DynamicResource SidebarSubCardBorderBrush}"
+                          BorderThickness="1"
+                          CornerRadius="6"
+                          Padding="10,7">
+                    <StackPanel Spacing="2">
+                      <TextBlock Classes="mutual-field-label" Text="{loc:Localize Key=Mutual.YourStation}" />
+                      <TextBlock Text="{Binding LocalStationSummary}"
+                                 FontSize="13"
+                                 FontWeight="SemiBold"
+                                 TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Border>
+                  <StackPanel Spacing="3">
+                    <TextBlock Classes="mutual-field-label" Text="{loc:Localize Key=Mutual.RemoteOperator}" />
+                    <TextBox Watermark="{loc:Localize Key=Mutual.RemoteOperatorWatermark}"
+                             Text="{Binding RemoteOperatorLabel, Mode=TwoWay}"
+                             FontSize="12" />
+                  </StackPanel>
+                  <StackPanel Spacing="3">
+                    <TextBlock Classes="mutual-field-label" Text="{loc:Localize Key=Mutual.RemoteGrid}" />
+                    <TextBox Text="{Binding RemoteGridSquare, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             MaxLength="8"
+                             FontFamily="Consolas,Courier New,monospace"
+                             FontWeight="SemiBold"
+                             FontSize="12" />
+                  </StackPanel>
+                  <TextBlock Text="{loc:Localize Key=Mutual.Wizard.StationsIntro}"
+                             FontSize="11"
+                             TextWrapping="Wrap"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
                 </StackPanel>
-              </StackPanel>
-              <StackPanel Spacing="6">
-                <TextBlock Text="{loc:Localize Key=Mutual.RangeEnd}"
-                           FontWeight="SemiBold"
-                           FontSize="12" />
-                <DatePicker HorizontalAlignment="Stretch"
-                            SelectedDate="{Binding RangeEndDate, Mode=TwoWay}" />
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                  <NumericUpDown Classes="time-digit"
-                                 Value="{Binding RangeEndHour, Mode=TwoWay}"
-                                 Minimum="0" Maximum="23"
-                                 FormatString="00"
-                                 Increment="1" />
-                  <TextBlock Text=":"
-                             VerticalAlignment="Center"
-                             FontFamily="Consolas,Courier New,monospace" />
-                  <NumericUpDown Classes="time-digit"
-                                 Value="{Binding RangeEndMinute, Mode=TwoWay}"
-                                 Minimum="0" Maximum="59"
-                                 FormatString="00"
-                                 Increment="1" />
+              </Border>
+
+              <!-- Pass Criteria Card -->
+              <Border Classes="mutual-card">
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="mutual-section-title" Text="PASS CRITERIA" />
+                  <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+                    <StackPanel Grid.Column="0" Spacing="3">
+                      <TextBlock Classes="mutual-field-label" Text="{loc:Localize Key=Pass.MinElevation}" TextTrimming="CharacterEllipsis" />
+                      <NumericUpDown Value="{Binding FilterMinElevationDeg, Mode=TwoWay}"
+                                     Minimum="0" Maximum="90" FormatString="F1"
+                                     ShowButtonSpinner="False"
+                                     FontFamily="Consolas,Courier New,monospace"
+                                     FontSize="12" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="3">
+                      <TextBlock Classes="mutual-field-label" Text="{loc:Localize Key=Mutual.MinPassDuration}" TextTrimming="CharacterEllipsis" />
+                      <NumericUpDown Value="{Binding FilterMinPassDurationMinutes, Mode=TwoWay}"
+                                     Minimum="0" Maximum="60" FormatString="0"
+                                     ShowButtonSpinner="False"
+                                     FontFamily="Consolas,Courier New,monospace"
+                                     FontSize="12" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="3">
+                      <TextBlock Classes="mutual-field-label" Text="{loc:Localize Key=Mutual.MinOverlap}" TextTrimming="CharacterEllipsis" />
+                      <NumericUpDown Value="{Binding FilterMinMutualDurationMinutes, Mode=TwoWay}"
+                                     Minimum="0" Maximum="60" FormatString="0"
+                                     ShowButtonSpinner="False"
+                                     FontFamily="Consolas,Courier New,monospace"
+                                     FontSize="12" />
+                    </StackPanel>
+                  </Grid>
                 </StackPanel>
-              </StackPanel>
+              </Border>
+
+              <!-- Search Period Card -->
+              <Border Classes="mutual-card">
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="mutual-section-title" Text="SEARCH PERIOD" />
+
+                  <UniformGrid Columns="2">
+                    <Button Classes="mutual-chip"
+                            Classes.active="{Binding UseHoursAhead}"
+                            Content="{loc:Localize Key=Mutual.TimeWindow.HoursAhead}"
+                            Command="{Binding SetTimeWindowModeCommand}"
+                            CommandParameter="0"
+                            Margin="0,0,3,0" />
+                    <Button Classes="mutual-chip"
+                            Classes.active="{Binding UseDateRange}"
+                            Content="{loc:Localize Key=Mutual.TimeWindow.DateRange}"
+                            Command="{Binding SetTimeWindowModeCommand}"
+                            CommandParameter="1"
+                            Margin="3,0,0,0" />
+                  </UniformGrid>
+
+                  <!-- Next Hours -->
+                  <StackPanel Spacing="6" IsVisible="{Binding UseHoursAhead}">
+                    <UniformGrid Columns="4">
+                      <Button Classes="mutual-chip" Classes.active="{Binding IsHours24}" Content="24h"
+                              Command="{Binding SetPredictionHoursCommand}" CommandParameter="24" Margin="0,0,2,0" />
+                      <Button Classes="mutual-chip" Classes.active="{Binding IsHours48}" Content="48h"
+                              Command="{Binding SetPredictionHoursCommand}" CommandParameter="48" Margin="2,0,2,0" />
+                      <Button Classes="mutual-chip" Classes.active="{Binding IsHours72}" Content="72h"
+                              Command="{Binding SetPredictionHoursCommand}" CommandParameter="72" Margin="2,0,2,0" />
+                      <Button Classes="mutual-chip" Classes.active="{Binding IsHours168}" Content="7d"
+                              Command="{Binding SetPredictionHoursCommand}" CommandParameter="168" Margin="2,0,0,0" />
+                    </UniformGrid>
+                    <NumericUpDown Value="{Binding FilterPredictionHours, Mode=TwoWay}"
+                                   Minimum="6" Maximum="168" FormatString="0"
+                                   FontSize="12" />
+                  </StackPanel>
+
+                  <!-- Date Range -->
+                  <StackPanel Spacing="8" IsVisible="{Binding UseDateRange}">
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="mutual-field-label" FontWeight="SemiBold" Text="{loc:Localize Key=Mutual.RangeStart}" />
+                      <DatePicker HorizontalAlignment="Stretch"
+                                  SelectedDate="{Binding RangeStartDate, Mode=TwoWay}" />
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <NumericUpDown Value="{Binding RangeStartHour, Mode=TwoWay}"
+                                       Minimum="0" Maximum="23" FormatString="00" Increment="1" Width="76" />
+                        <TextBlock Text=":" VerticalAlignment="Center" FontFamily="Consolas,Courier New,monospace" />
+                        <NumericUpDown Value="{Binding RangeStartMinute, Mode=TwoWay}"
+                                       Minimum="0" Maximum="59" FormatString="00" Increment="1" Width="76" />
+                      </StackPanel>
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="mutual-field-label" FontWeight="SemiBold" Text="{loc:Localize Key=Mutual.RangeEnd}" />
+                      <DatePicker HorizontalAlignment="Stretch"
+                                  SelectedDate="{Binding RangeEndDate, Mode=TwoWay}" />
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <NumericUpDown Value="{Binding RangeEndHour, Mode=TwoWay}"
+                                       Minimum="0" Maximum="23" FormatString="00" Increment="1" Width="76" />
+                        <TextBlock Text=":" VerticalAlignment="Center" FontFamily="Consolas,Courier New,monospace" />
+                        <NumericUpDown Value="{Binding RangeEndMinute, Mode=TwoWay}"
+                                       Minimum="0" Maximum="59" FormatString="00" Increment="1" Width="76" />
+                      </StackPanel>
+                    </StackPanel>
+                  </StackPanel>
+
+                  <StackPanel Spacing="3">
+                    <TextBlock Classes="mutual-field-label" Text="{loc:Localize Key=Pass.TimesShownIn}" />
+                    <ComboBox HorizontalAlignment="Stretch"
+                              ItemsSource="{Binding TimeDisplayLabels}"
+                              SelectedIndex="{Binding TimeDisplayIndex, Mode=TwoWay}">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                          <TextBlock Text="{Binding}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
             </StackPanel>
-          </StackPanel>
-        </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
       </Border>
 
-      <!-- Results -->
-      <DockPanel IsVisible="{Binding IsResultsStep}"
-                 LastChildFill="True">
-        <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="0,0,0,8">
-          <Grid ColumnDefinitions="Auto,*"
-                ColumnSpacing="8">
-            <TextBlock Text="{loc:Localize Key=Mutual.PassesHeader}"
+      <!-- RIGHT MAIN PANE: Results Toolbar + DataGrid / Empty State -->
+      <DockPanel Grid.Column="1" LastChildFill="True" MinWidth="0">
+        <!-- Results Toolbar -->
+        <Border DockPanel.Dock="Top"
+                BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="14,10">
+          <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="10">
+            <TextBlock Grid.Column="0"
+                       Text="{loc:Localize Key=Mutual.PassesHeader}"
+                       FontSize="13"
                        FontWeight="SemiBold"
                        VerticalAlignment="Center" />
-            <TextBlock Grid.Column="1"
-                       Text="{Binding ResultsContextLine}"
+            <ComboBox Grid.Column="1"
+                      MinWidth="150"
+                      MaxWidth="240"
+                      ItemsSource="{Binding SatelliteFilters}"
+                      SelectedItem="{Binding SelectedSatelliteFilter, Mode=TwoWay}"
+                      VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2"
+                       Text="{loc:Localize Key=Mutual.Visualizer.DoubleClickHint}"
                        FontSize="11"
+                       HorizontalAlignment="Right"
                        VerticalAlignment="Center"
-                       IsVisible="{Binding HasResultsContext}"
+                       TextTrimming="CharacterEllipsis"
                        Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
           </Grid>
-          <TextBlock Text="{loc:Localize Key=Mutual.Visualizer.DoubleClickHint}"
-                     FontSize="11"
-                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-        </StackPanel>
+        </Border>
 
-        <DataGrid x:Name="PassesGrid"
-                  ItemsSource="{Binding Passes}"
-                  DoubleTapped="OnPassesDoubleTapped"
-                  PointerPressed="OnPassesPointerPressed"
-                  HorizontalAlignment="Stretch"
-                  VerticalAlignment="Stretch"
-                  HorizontalScrollBarVisibility="Auto"
-                  CanUserResizeColumns="True"
-                  CanUserReorderColumns="False"
-                  CanUserSortColumns="False"
-                  GridLinesVisibility="Horizontal"
-                  HeadersVisibility="Column"
-                  BorderThickness="0">
-          <DataGrid.ContextMenu>
-            <ContextMenu>
-              <MenuItem Header="{loc:Localize Key=Mutual.OpenVisualizer}"
-                        Click="OnOpenVisualizerClick" />
-              <MenuItem Header="{loc:Localize Key=Common.Copy}"
-                        Click="OnCopyPassClick" />
-            </ContextMenu>
-          </DataGrid.ContextMenu>
-          <DataGrid.Styles>
-            <Style Selector="DataGridColumnHeader">
-              <Setter Property="FontWeight" Value="SemiBold" />
-              <Setter Property="FontSize" Value="11" />
-              <Setter Property="Padding" Value="8,6" />
-              <Setter Property="VerticalContentAlignment" Value="Center" />
-            </Style>
-            <Style Selector="DataGridCell">
-              <Setter Property="Padding" Value="8,4" />
-              <Setter Property="VerticalContentAlignment" Value="Center" />
-            </Style>
-          </DataGrid.Styles>
-          <DataGrid.Columns>
-            <DataGridTextColumn Header="{loc:Localize Key=Mutual.Col.Satellite}"
-                                Binding="{Binding SatelliteName, DataType={x:Type vm:MutualPassRow}}"
-                                Width="90"
-                                MinWidth="80" />
-            <DataGridTextColumn Header="{loc:Localize Key=Mutual.Col.MutualWindow}"
-                                Binding="{Binding MutualWindowLine, DataType={x:Type vm:MutualPassRow}}"
-                                Width="120"
-                                MinWidth="100"
-                                FontFamily="Consolas,Courier New,monospace" />
-            <DataGridTextColumn Header="{loc:Localize Key=Mutual.Col.Overlap}"
-                                Binding="{Binding OverlapDuration, DataType={x:Type vm:MutualPassRow}}"
-                                Width="80"
-                                MinWidth="68"
-                                FontFamily="Consolas,Courier New,monospace" />
-            <DataGridTextColumn Header="{loc:Localize Key=Mutual.Col.MaxElPair}"
-                                Binding="{Binding MaxElPair, DataType={x:Type vm:MutualPassRow}}"
-                                Width="96"
-                                MinWidth="84"
-                                FontFamily="Consolas,Courier New,monospace" />
-            <DataGridTextColumn Header="{loc:Localize Key=Mutual.Col.YourAosLos}"
-                                Binding="{Binding LocalPassLine, DataType={x:Type vm:MutualPassRow}}"
-                                Width="*"
-                                MinWidth="150"
-                                FontFamily="Consolas,Courier New,monospace" />
-            <DataGridTextColumn Header="{loc:Localize Key=Mutual.Col.RemoteAosLos}"
-                                Binding="{Binding RemotePassLine, DataType={x:Type vm:MutualPassRow}}"
-                                Width="*"
-                                MinWidth="150"
-                                FontFamily="Consolas,Courier New,monospace" />
-          </DataGrid.Columns>
-        </DataGrid>
+        <Panel>
+          <!-- Empty / Ready State -->
+          <Border IsVisible="{Binding ShowEmptyResultsHint}"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center"
+                  MaxWidth="420"
+                  Background="{DynamicResource SettingsCardBackgroundBrush}"
+                  BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="8"
+                  Padding="20,16">
+            <StackPanel Spacing="6" HorizontalAlignment="Center">
+              <TextBlock Text="Find overlapping satellite windows"
+                         FontSize="14"
+                         FontWeight="SemiBold"
+                         HorizontalAlignment="Center" />
+              <TextBlock Text="Enter a remote Maidenhead grid square on the left, adjust elevation or overlap criteria, and click Find passes."
+                         FontSize="12"
+                         TextWrapping="Wrap"
+                         TextAlignment="Center"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+            </StackPanel>
+          </Border>
+
+          <!-- Results DataGrid -->
+          <DataGrid x:Name="PassesGrid"
+                    ItemsSource="{Binding FilteredPasses}"
+                    IsVisible="{Binding HasAnyPasses}"
+                    DoubleTapped="OnPassesDoubleTapped"
+                    PointerPressed="OnPassesPointerPressed"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Stretch"
+                    HorizontalScrollBarVisibility="Auto"
+                    CanUserResizeColumns="True"
+                    CanUserReorderColumns="False"
+                    CanUserSortColumns="False"
+                    GridLinesVisibility="Horizontal"
+                    HeadersVisibility="Column"
+                    BorderThickness="0">
+            <DataGrid.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="{loc:Localize Key=Mutual.OpenVisualizer}"
+                          Click="OnOpenVisualizerClick" />
+                <MenuItem Header="{loc:Localize Key=Common.Copy}"
+                          Click="OnCopyPassClick" />
+              </ContextMenu>
+            </DataGrid.ContextMenu>
+            <DataGrid.Styles>
+              <Style Selector="DataGridColumnHeader">
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="Padding" Value="10,8" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+              </Style>
+              <Style Selector="DataGridCell">
+                <Setter Property="Padding" Value="8,5" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+              </Style>
+            </DataGrid.Styles>
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="{loc:Localize Key=Mutual.Col.Satellite}"
+                                  Binding="{Binding SatelliteName, DataType={x:Type vm:MutualPassRow}}"
+                                  Width="92"
+                                  MinWidth="80"
+                                  FontWeight="SemiBold" />
+              <DataGridTextColumn Header="{loc:Localize Key=Mutual.Col.MutualWindow}"
+                                  Binding="{Binding MutualWindowLine, DataType={x:Type vm:MutualPassRow}}"
+                                  Width="136"
+                                  MinWidth="118"
+                                  FontFamily="Consolas,Courier New,monospace" />
+              <DataGridTemplateColumn Header="{loc:Localize Key=Mutual.Col.Overlap}"
+                                      Width="84"
+                                      MinWidth="76">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="vm:MutualPassRow">
+                    <Border Classes="overlap-pill"
+                            Classes.strong="{Binding IsStrongOverlap}"
+                            Classes.mid="{Binding IsMediumOverlap}">
+                      <TextBlock Text="{Binding OverlapDuration}" />
+                    </Border>
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTextColumn Header="{loc:Localize Key=Mutual.Col.MaxElPair}"
+                                  Binding="{Binding MaxElPair, DataType={x:Type vm:MutualPassRow}}"
+                                  Width="96"
+                                  MinWidth="84"
+                                  FontFamily="Consolas,Courier New,monospace" />
+              <DataGridTextColumn Header="{loc:Localize Key=Mutual.Col.YourAosLos}"
+                                  Binding="{Binding LocalPassLine, DataType={x:Type vm:MutualPassRow}}"
+                                  Width="*"
+                                  MinWidth="136"
+                                  FontFamily="Consolas,Courier New,monospace" />
+              <DataGridTextColumn Header="{loc:Localize Key=Mutual.Col.RemoteAosLos}"
+                                  Binding="{Binding RemotePassLine, DataType={x:Type vm:MutualPassRow}}"
+                                  Width="*"
+                                  MinWidth="136"
+                                  FontFamily="Consolas,Courier New,monospace" />
+              <DataGridTemplateColumn Header="Actions"
+                                      Width="122"
+                                      MinWidth="116">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="vm:MutualPassRow">
+                    <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                      <Button Content="Plot"
+                              FontSize="11"
+                              Padding="8,3"
+                              MinHeight="24"
+                              CornerRadius="5"
+                              Tag="{Binding}"
+                              Click="OnOpenPlotButtonClick"
+                              ToolTip.Tip="{loc:Localize Key=Mutual.OpenVisualizer}" />
+                      <Button Content="{loc:Localize Key=Common.Copy}"
+                              FontSize="11"
+                              Padding="8,3"
+                              MinHeight="24"
+                              CornerRadius="5"
+                              Tag="{Binding}"
+                              Click="OnCopyPassButtonClick" />
+                    </StackPanel>
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+            </DataGrid.Columns>
+          </DataGrid>
+        </Panel>
       </DockPanel>
     </Grid>
   </DockPanel>

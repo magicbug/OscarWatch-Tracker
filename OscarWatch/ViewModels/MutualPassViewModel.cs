@@ -27,14 +27,21 @@ public partial class MutualPassViewModel : ViewModelBase
     public IReadOnlyList<string> TimeWindowModeLabels { get; }
 
     public ObservableCollection<MutualPassRow> Passes { get; } = [];
+    public ObservableCollection<MutualPassRow> FilteredPasses { get; } = [];
+    public ObservableCollection<string> SatelliteFilters { get; } = [];
 
     [ObservableProperty]
+    private string _selectedSatelliteFilter = "All";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PairSummaryBadgeText))]
     private string _localStationSummary = "";
 
     [ObservableProperty]
     private string _remoteOperatorLabel = "";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PairSummaryBadgeText))]
     private string _remoteGridSquare = "";
 
     [ObservableProperty]
@@ -47,6 +54,10 @@ public partial class MutualPassViewModel : ViewModelBase
     private int _filterMinMutualDurationMinutes = 1;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsHours24))]
+    [NotifyPropertyChangedFor(nameof(IsHours48))]
+    [NotifyPropertyChangedFor(nameof(IsHours72))]
+    [NotifyPropertyChangedFor(nameof(IsHours168))]
     private int _filterPredictionHours = 48;
 
     [ObservableProperty]
@@ -95,12 +106,35 @@ public partial class MutualPassViewModel : ViewModelBase
 
     public bool UseHoursAhead => TimeWindowModeIndex == 0;
     public bool UseDateRange => TimeWindowModeIndex == 1;
+    public bool IsHours24 => FilterPredictionHours == 24;
+    public bool IsHours48 => FilterPredictionHours == 48;
+    public bool IsHours72 => FilterPredictionHours == 72;
+    public bool IsHours168 => FilterPredictionHours == 168;
     public bool IsStationsStep => WizardStep == 0;
     public bool IsCriteriaStep => WizardStep == 1;
     public bool IsWhenStep => WizardStep == 2;
     public bool IsResultsStep => WizardStep == 3;
     public bool IsWizardSetupStep => WizardStep is 0 or 1;
-    public bool ShowFindButton => IsWhenStep && !IsSearching;
+    public bool ShowFindButton => !IsSearching;
+    public bool HasAnyPasses => FilteredPasses.Count > 0;
+    public bool ShowEmptyResultsHint => !IsSearching && FilteredPasses.Count == 0;
+
+    public string PairSummaryBadgeText
+    {
+        get
+        {
+            var localGrid = _settings.Current.GroundStation.GridSquare?.Trim().ToUpperInvariant();
+            if (string.IsNullOrEmpty(localGrid)) localGrid = "Local";
+            var remoteGrid = RemoteGridSquare.Trim().ToUpperInvariant();
+            return string.IsNullOrEmpty(remoteGrid)
+                ? $"{localGrid} ↔ Remote"
+                : $"{localGrid} ↔ {remoteGrid}";
+        }
+    }
+
+    public string ResultCountBadgeText => FilteredPasses.Count == 1
+        ? "1 mutual window"
+        : $"{FilteredPasses.Count} mutual windows";
 
     public string WizardProgressText => WizardStep switch
     {
@@ -146,6 +180,56 @@ public partial class MutualPassViewModel : ViewModelBase
         UseUtcTime = _settings.Current.PassPlannerUseUtcTime;
         InitializeDateRangeDefaults();
         WizardStep = 0;
+        RebuildSatelliteFilters();
+        RebuildFilteredPasses();
+    }
+
+    partial void OnSelectedSatelliteFilterChanged(string value) => RebuildFilteredPasses();
+
+    private void RebuildSatelliteFilters()
+    {
+        var allLabel = _l.Get("Planner.SatelliteFilter.All");
+        var previous = SelectedSatelliteFilter;
+        SatelliteFilters.Clear();
+        SatelliteFilters.Add(allLabel);
+        foreach (var sat in Passes.Select(p => p.SatelliteName).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(s => s, StringComparer.OrdinalIgnoreCase))
+            SatelliteFilters.Add(sat);
+
+        SelectedSatelliteFilter = SatelliteFilters.Contains(previous) ? previous : allLabel;
+    }
+
+    private void RebuildFilteredPasses()
+    {
+        var allLabel = _l.Get("Planner.SatelliteFilter.All");
+        FilteredPasses.Clear();
+        foreach (var row in Passes)
+        {
+            if (!string.IsNullOrEmpty(SelectedSatelliteFilter)
+                && !string.Equals(SelectedSatelliteFilter, allLabel, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(row.SatelliteName, SelectedSatelliteFilter, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            FilteredPasses.Add(row);
+        }
+
+        OnPropertyChanged(nameof(HasAnyPasses));
+        OnPropertyChanged(nameof(ShowEmptyResultsHint));
+        OnPropertyChanged(nameof(ResultCountBadgeText));
+    }
+
+    [RelayCommand]
+    private void SetPredictionHours(string? hoursText)
+    {
+        if (int.TryParse(hoursText, out var hours) && hours is >= 6 and <= 168)
+            FilterPredictionHours = hours;
+    }
+
+    [RelayCommand]
+    private void SetTimeWindowMode(string? indexText)
+    {
+        if (int.TryParse(indexText, out var idx) && idx is 0 or 1)
+            TimeWindowModeIndex = idx;
     }
 
     partial void OnWizardStepChanged(int value)
@@ -166,6 +250,7 @@ public partial class MutualPassViewModel : ViewModelBase
     partial void OnIsSearchingChanged(bool value)
     {
         OnPropertyChanged(nameof(ShowFindButton));
+        OnPropertyChanged(nameof(ShowEmptyResultsHint));
         WizardBackCommand.NotifyCanExecuteChanged();
         WizardNextCommand.NotifyCanExecuteChanged();
         FindPassesCommand.NotifyCanExecuteChanged();
@@ -183,7 +268,7 @@ public partial class MutualPassViewModel : ViewModelBase
 
     private bool CanWizardNext() => !IsSearching && WizardStep is 0 or 1 && ValidateStationsStep();
 
-    private bool CanFindPasses() => !IsSearching && WizardStep == 2 && ValidateStationsStep();
+    private bool CanFindPasses() => !IsSearching && ValidateStationsStep();
 
     private bool CanEditSearch() => !IsSearching && WizardStep == 3;
 
@@ -285,6 +370,8 @@ public partial class MutualPassViewModel : ViewModelBase
                 _lastRemoteLabel,
                 UseUtcTime,
                 _settings.Current.Use24HourClock));
+
+        RebuildFilteredPasses();
     }
 
     [RelayCommand]
@@ -359,6 +446,9 @@ public partial class MutualPassViewModel : ViewModelBase
                     _lastRemoteLabel,
                     UseUtcTime,
                     _settings.Current.Use24HourClock));
+
+            RebuildSatelliteFilters();
+            RebuildFilteredPasses();
 
             var clockFormat = PassDisplayFormat.FromSettings(_settings.Current.Use24HourClock);
             if (passes.Count == 0)
@@ -518,6 +608,8 @@ public sealed class MutualPassRow
     public string MaxElPair { get; init; } = "";
     public string LocalPassLine { get; init; } = "";
     public string RemotePassLine { get; init; } = "";
+    public bool IsStrongOverlap => Source is { Duration.TotalMinutes: >= 6.0 };
+    public bool IsMediumOverlap => Source is { Duration.TotalMinutes: >= 3.0 and < 6.0 };
 
     public static MutualPassRow From(
         MutualPassInfo pass,

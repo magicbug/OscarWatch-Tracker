@@ -50,6 +50,33 @@ public partial class MutualPassVisualizerViewModel : ViewModelBase
     private string _eastPlotHeader = "";
 
     [ObservableProperty]
+    private string _overlapBadgeText = "";
+
+    [ObservableProperty]
+    private string _westStationTitle = "";
+
+    [ObservableProperty]
+    private string _eastStationTitle = "";
+
+    [ObservableProperty]
+    private string _westAosAzText = "—";
+
+    [ObservableProperty]
+    private string _westMaxElText = "—";
+
+    [ObservableProperty]
+    private string _westLosAzText = "—";
+
+    [ObservableProperty]
+    private string _eastAosAzText = "—";
+
+    [ObservableProperty]
+    private string _eastMaxElText = "—";
+
+    [ObservableProperty]
+    private string _eastLosAzText = "—";
+
+    [ObservableProperty]
     private PassPolarPlotData? _westPlotData;
 
     [ObservableProperty]
@@ -114,6 +141,9 @@ public partial class MutualPassVisualizerViewModel : ViewModelBase
 
         WestFullPassLabel = _l.Get("Mutual.Visualizer.FullPassLocal", westLabel);
         EastFullPassLabel = _l.Get("Mutual.Visualizer.FullPassRemote", eastLabel);
+        OverlapBadgeText = PassDisplayFormat.FormatOverlapDurationPrecise(pass.Duration);
+        WestStationTitle = $"West · {westLabel}";
+        EastStationTitle = $"East · {eastLabel}";
 
         RebuildPlots();
     }
@@ -155,6 +185,12 @@ public partial class MutualPassVisualizerViewModel : ViewModelBase
 
         WestPlotHeader = FormatStationHeader(WestPlotData);
         EastPlotHeader = FormatStationHeader(EastPlotData);
+        WestAosAzText = WestPlotData is not null ? $"{WestPlotData.AosAzimuthDeg:F0}°" : "—";
+        WestMaxElText = WestPlotData is not null ? $"{WestPlotData.MaxElevationDeg:F0}°" : "—";
+        WestLosAzText = WestPlotData is not null ? $"{WestPlotData.LosAzimuthDeg:F0}°" : "—";
+        EastAosAzText = EastPlotData is not null ? $"{EastPlotData.AosAzimuthDeg:F0}°" : "—";
+        EastMaxElText = EastPlotData is not null ? $"{EastPlotData.MaxElevationDeg:F0}°" : "—";
+        EastLosAzText = EastPlotData is not null ? $"{EastPlotData.LosAzimuthDeg:F0}°" : "—";
     }
 
     private static (GroundStation West, GroundStation East, PassInfo WestPass, PassInfo EastPass) OrderWestEast(
