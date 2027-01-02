@@ -61,7 +61,7 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      - name: Build oscarwatch_ft8 (Linux)
+      - name: Build and test oscarwatch_ft8 (Linux)
         if: runner.os == 'Linux'
         shell: bash
         run: |
@@ -69,13 +69,14 @@ jobs:
           build_dir="native/oscarwatch_ft8/build-linux-x64"
           out_dir="OscarWatch/runtimes/linux-x64/native"
           mkdir -p "$out_dir"
-          cmake -S native/oscarwatch_ft8 -B "$build_dir"
+          cmake -S native/oscarwatch_ft8 -B "$build_dir" -DOW_FT8_BUILD_TESTS=ON
           cmake --build "$build_dir" --config Release
+          "$build_dir/oscarwatch_ft8_tests"
           so="$(find "$build_dir" -name 'oscarwatch_ft8.so' | head -n 1)"
           test -n "$so"
           cp "$so" "$out_dir/oscarwatch_ft8.so"
 
-      - name: Build oscarwatch_ft8 (Windows)
+      - name: Build and test oscarwatch_ft8 (Windows)
         if: runner.os == 'Windows'
         shell: bash
         run: |
@@ -83,8 +84,9 @@ jobs:
           build_dir="native/oscarwatch_ft8/build-win-x64"
           out_dir="OscarWatch/runtimes/win-x64/native"
           mkdir -p "$out_dir"
-          cmake -S native/oscarwatch_ft8 -B "$build_dir" -A x64
+          cmake -S native/oscarwatch_ft8 -B "$build_dir" -A x64 -DOW_FT8_BUILD_TESTS=ON
           cmake --build "$build_dir" --config Release
+          "$build_dir/Release/oscarwatch_ft8_tests.exe"
           dll="$(find "$build_dir" -name 'oscarwatch_ft8.dll' | head -n 1)"
           test -n "$dll"
           cp "$dll" "$out_dir/oscarwatch_ft8.dll"
