@@ -3927,6 +3927,18 @@ LOS: {2}
   <data name="Settings.Rotator.TypeNote.RotCtlTcp">
     <value>อ่านตำแหน่ง หมุน และหยุดผ่านโปรโตคอล TCP rotctld (พอร์ตเริ่มต้น 4533 เช่น rotctld หรืออะแดปเตอร์เครือข่ายที่เข้ากันได้) ไม่รวมการรองรับ Hamlib ทั่วไป การตั้งค่าแบ็กเอนด์ หรือการควบคุมวิทยุผ่าน Hamlib</value>
   </data>
+  <data name="Settings.Rotator.TypeNote.Prosistel">
+    <value>พอร์ต COM หนึ่งพอร์ต 9600 บอด Combo ใช้ทศนิยมหนึ่งตำแหน่ง CBOX/D ใช้องศาเต็ม</value>
+  </data>
+  <data name="Settings.Rotator.ProsistelProtocol">
+    <value>โปรโตคอลตัวควบคุม</value>
+  </data>
+  <data name="Settings.Rotator.ProsistelProtocol.Combo">
+    <value>Combo มุมแอซิมัท+มุมเงย (A/B, ทศนิยม)</value>
+  </data>
+  <data name="Settings.Rotator.ProsistelProtocol.Cbox">
+    <value>CBOX / D มุมแอซิมัท+มุมเงย (A/E, องศาเต็ม)</value>
+  </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>อะซิมัทเท่านั้น</value>
   </data>

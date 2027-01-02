@@ -610,6 +610,18 @@
                   </StackPanel>
                 </Grid>
                 <TextBlock Classes="settings-note" Text="{Binding RotatorTypeNote}" />
+                <StackPanel Spacing="4" IsVisible="{Binding ShowProsistelProtocolOption}">
+                  <TextBlock Classes="settings-field-label" Text="{loc:Localize Key=Settings.Rotator.ProsistelProtocol}" />
+                  <ComboBox ItemsSource="{Binding ProsistelProtocolChoices}"
+                            SelectedItem="{Binding SelectedProsistelProtocolChoice, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:ProsistelProtocolOption">
+                        <TextBlock Text="{Binding Label}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                </StackPanel>
                 <CheckBox Content="{loc:Localize Key=Settings.Rotator.AzimuthOnly}"
                           IsChecked="{Binding RotatorAzimuthOnly, Mode=TwoWay}"
                           IsVisible="{Binding ShowRotatorAzimuthOnlyOption}" />

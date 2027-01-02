@@ -3927,6 +3927,18 @@ Frekuensi yang ditampilkan adalah perintah, bukan hasil pembacaan. Pelacakan dap
   <data name="Settings.Rotator.TypeNote.RotCtlTcp">
     <value>Membaca posisi, menggerakkan, dan menghentikan melalui protokol TCP rotctld (port default 4533, mis. rotctld atau adaptor jaringan kompatibel). Tidak mencakup dukungan umum Hamlib, pengaturan backend perangkat, atau kontrol radio Hamlib.</value>
   </data>
+  <data name="Settings.Rotator.TypeNote.Prosistel">
+    <value>Satu port COM, 9600 baud. Combo memakai persepuluhan derajat; CBOX/D memakai derajat utuh.</value>
+  </data>
+  <data name="Settings.Rotator.ProsistelProtocol">
+    <value>Protokol pengendali</value>
+  </data>
+  <data name="Settings.Rotator.ProsistelProtocol.Combo">
+    <value>Combo az+el (A/B, persepuluhan)</value>
+  </data>
+  <data name="Settings.Rotator.ProsistelProtocol.Cbox">
+    <value>CBOX / D az+el (A/E, derajat utuh)</value>
+  </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>Hanya azimut</value>
   </data>

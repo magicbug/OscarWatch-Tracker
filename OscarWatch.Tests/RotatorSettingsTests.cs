@@ -309,6 +309,55 @@ public sealed class RotatorSettingsTests
     }
 
     [Fact]
+    public void Missing_prosistel_protocol_defaults_to_combo()
+    {
+        Assert.Equal(ProsistelProtocol.ComboAzEl, new RotatorSettings().ProsistelProtocol);
+        Assert.True(SettingsService.TryParse("""{"rotator":{"type":"prosistel"}}""", out var parsed, out var error), error);
+        Assert.Equal(RotatorType.Prosistel, parsed.Rotator.Type);
+        Assert.Equal(ProsistelProtocol.ComboAzEl, parsed.Rotator.ProsistelProtocol);
+    }
+
+    [Fact]
+    public void Selecting_prosistel_sets_9600_baud_and_shows_protocol()
+    {
+        using var vm = SettingsRecordingDevicesTests.CreateViewModel(new FakeAudioRecordingService());
+        vm.SelectedRotatorTypeChoice = vm.RotatorTypeChoices.Single(c => c.Value == RotatorType.Prosistel);
+        Assert.Equal(9600, vm.RotatorBaudRate);
+        Assert.True(vm.ShowProsistelProtocolOption);
+        Assert.False(vm.ShowRotatorAzimuthOnlyOption);
+        vm.SelectedRotatorTypeChoice = vm.RotatorTypeChoices.Single(c => c.Value == RotatorType.YaesuGs232);
+        Assert.False(vm.ShowProsistelProtocolOption);
+    }
+
+    [Fact]
+    public async Task Settings_editor_saves_prosistel_protocol()
+    {
+        using var culture = TestUiCulture.Apply();
+        var folder = Directory.CreateTempSubdirectory("oscarwatch-prosistel-");
+        try
+        {
+            var path = Path.Combine(folder.FullName, "settings.json");
+            using var settings = new SettingsService(path);
+            using var vm = SettingsRecordingDevicesTests.CreateViewModel(new FakeAudioRecordingService(), settings);
+
+            vm.SelectedRotatorTypeChoice = vm.RotatorTypeChoices.Single(c => c.Value == RotatorType.Prosistel);
+            vm.SelectedProsistelProtocolChoice = vm.ProsistelProtocolChoices.Single(c => c.Value == ProsistelProtocol.CboxAzEl);
+            await vm.SaveAsync();
+
+            using var reloaded = new SettingsService(path);
+            reloaded.Load();
+            Assert.Null(reloaded.LoadError);
+            Assert.Equal(RotatorType.Prosistel, reloaded.Current.Rotator.Type);
+            Assert.Equal(ProsistelProtocol.CboxAzEl, reloaded.Current.Rotator.ProsistelProtocol);
+            Assert.Equal(9600, reloaded.Current.Rotator.BaudRate);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public void GreenHeron_ignores_tcp_transport_kind()
     {
         var settings = new RotatorSettings

@@ -2211,6 +2211,18 @@ LOS: {2} UTC
   <data name="Settings.Rotator.TypeNote.RotCtlTcp">
     <value>rotctld TCPプロトコル（既定ポート 4533、rotctld や互換ネットワークアダプタ）で位置読み取り・移動・停止を行います。一般的なHamlibサポート、バックエンド設定、Hamlib無線機制御は含みません。</value>
   </data>
+  <data name="Settings.Rotator.TypeNote.Prosistel">
+    <value>COMポート1つ、9600ボー。Comboは1/10度、CBOX/Dは整数度です。</value>
+  </data>
+  <data name="Settings.Rotator.ProsistelProtocol">
+    <value>コントローラープロトコル</value>
+  </data>
+  <data name="Settings.Rotator.ProsistelProtocol.Combo">
+    <value>Combo 方位+仰角（A/B、1/10度）</value>
+  </data>
+  <data name="Settings.Rotator.ProsistelProtocol.Cbox">
+    <value>CBOX / D 方位+仰角（A/E、整数度）</value>
+  </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>アジマスのみ</value>
   </data>

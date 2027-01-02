@@ -41,6 +41,10 @@ public static class RotatorDriverFactory
             RotatorType.AntRunner => new GrblRotator(
                 CreateTransport(settings, 500, 500, "\n"),
                 stopOnDispose: !probeOnly),
+            RotatorType.Prosistel => new ProsistelRotator(
+                CreateTransport(settings, 3000, 3000, "\r"),
+                settings.ProsistelProtocol,
+                stopOnDispose: !probeOnly),
             _ => new Gs232Rotator(
                 CreateTransport(settings, 1000, 1000, "\r"),
                 settings.IsAzimuthOnly,

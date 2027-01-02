@@ -3990,6 +3990,18 @@ Displayed frequencies are commands, not readings. Tracking can overwrite manual 
   <data name="Settings.Rotator.TypeNote.RotCtlTcp">
     <value>Reads position, moves, and stops over the rotctld TCP protocol (default port 4533, e.g. rotctld or compatible network adaptors). Does not include general Hamlib setup, device back-end support, or Hamlib radio control.</value>
   </data>
+  <data name="Settings.Rotator.TypeNote.Prosistel">
+    <value>One COM port, 9600 baud. Combo uses tenths of a degree; CBOX/D uses whole degrees.</value>
+  </data>
+  <data name="Settings.Rotator.ProsistelProtocol">
+    <value>Controller protocol</value>
+  </data>
+  <data name="Settings.Rotator.ProsistelProtocol.Combo">
+    <value>Combo az+el (A/B, tenths)</value>
+  </data>
+  <data name="Settings.Rotator.ProsistelProtocol.Cbox">
+    <value>CBOX / D az+el (A/E, whole degrees)</value>
+  </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>Azimuth only</value>
   </data>

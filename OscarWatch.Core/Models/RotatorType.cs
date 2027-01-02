@@ -25,5 +25,9 @@ public enum RotatorType
     /// Hamlib rotctld over TCP (default port 4533), including compatible network adaptors
     /// such as the G-5500 Hamlib Adaptor.
     /// </summary>
-    RotCtlTcp
+    RotCtlTcp,
+    /// <summary>
+    /// PRO.SIS.TEL (Prosistel) az/el on one serial link: Combo (A/B, tenths) or CBOX/D (A/E, whole degrees).
+    /// </summary>
+    Prosistel
 }

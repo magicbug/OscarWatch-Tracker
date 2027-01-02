@@ -3927,6 +3927,18 @@ Die Anzeige zeigt Sollwerte, keine ausgelesenen Frequenzen. Die Nachführung kan
   <data name="Settings.Rotator.TypeNote.RotCtlTcp">
     <value>Liest Position, bewegt und stoppt über das rotctld-TCP-Protokoll (Standardport 4533, z. B. rotctld oder kompatible Netzwerkadapter). Beinhaltet keinen allgemeinen Hamlib-Support, keine Backend-Einrichtung und keine Hamlib-Funkgerätesteuerung.</value>
   </data>
+  <data name="Settings.Rotator.TypeNote.Prosistel">
+    <value>Ein COM-Port, 9600 Baud. Combo nutzt Zehntelgrad; CBOX/D ganze Grad.</value>
+  </data>
+  <data name="Settings.Rotator.ProsistelProtocol">
+    <value>Steuerungsprotokoll</value>
+  </data>
+  <data name="Settings.Rotator.ProsistelProtocol.Combo">
+    <value>Combo Az+El (A/B, Zehntel)</value>
+  </data>
+  <data name="Settings.Rotator.ProsistelProtocol.Cbox">
+    <value>CBOX / D Az+El (A/E, ganze Grad)</value>
+  </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>Nur Azimut</value>
   </data>

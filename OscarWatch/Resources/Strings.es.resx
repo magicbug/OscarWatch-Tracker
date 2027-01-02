@@ -3927,6 +3927,18 @@ Las frecuencias mostradas son órdenes, no lecturas. El seguimiento puede sobres
   <data name="Settings.Rotator.TypeNote.RotCtlTcp">
     <value>Lee posición, mueve y detiene mediante el protocolo TCP rotctld (puerto predeterminado 4533, p. ej., rotctld o adaptadores de red compatibles). No incluye soporte general de Hamlib, configuración de backends ni control de radio por Hamlib.</value>
   </data>
+  <data name="Settings.Rotator.TypeNote.Prosistel">
+    <value>Un puerto COM, 9600 baudios. Combo usa décimas de grado; CBOX/D usa grados enteros.</value>
+  </data>
+  <data name="Settings.Rotator.ProsistelProtocol">
+    <value>Protocolo del controlador</value>
+  </data>
+  <data name="Settings.Rotator.ProsistelProtocol.Combo">
+    <value>Combo az+el (A/B, décimas)</value>
+  </data>
+  <data name="Settings.Rotator.ProsistelProtocol.Cbox">
+    <value>CBOX / D az+el (A/E, grados enteros)</value>
+  </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>Solo acimut</value>
   </data>

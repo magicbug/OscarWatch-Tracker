@@ -3927,6 +3927,18 @@ LOS: {2}
   <data name="Settings.Rotator.TypeNote.RotCtlTcp">
     <value>Считывает положение, перемещает и останавливает по протоколу TCP rotctld (порт по умолчанию 4533, например rotctld или совместимые сетевые адаптеры). Не включает общую поддержку Hamlib, настройку бэкендов или управление трансивером через Hamlib.</value>
   </data>
+  <data name="Settings.Rotator.TypeNote.Prosistel">
+    <value>Один COM-порт, 9600 бод. Combo использует десятые доли градуса; CBOX/D — целые градусы.</value>
+  </data>
+  <data name="Settings.Rotator.ProsistelProtocol">
+    <value>Протокол контроллера</value>
+  </data>
+  <data name="Settings.Rotator.ProsistelProtocol.Combo">
+    <value>Combo аз+ум (A/B, десятые)</value>
+  </data>
+  <data name="Settings.Rotator.ProsistelProtocol.Cbox">
+    <value>CBOX / D аз+ум (A/E, целые градусы)</value>
+  </data>
   <data name="Settings.Rotator.AzimuthOnly">
     <value>Только азимут</value>
   </data>

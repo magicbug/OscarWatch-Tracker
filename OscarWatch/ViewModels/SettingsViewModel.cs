@@ -378,6 +378,11 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private RotatorTypeOption? _selectedRotatorTypeChoice;
 
+    public IReadOnlyList<ProsistelProtocolOption> ProsistelProtocolChoices { get; }
+
+    [ObservableProperty]
+    private ProsistelProtocolOption? _selectedProsistelProtocolChoice;
+
     public IReadOnlyList<RotatorTransportOption> RotatorTransportChoices { get; }
 
     [ObservableProperty]
@@ -433,6 +438,9 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     public bool ShowRotatorAzimuthOnlyOption =>
         SelectedRotatorTypeChoice?.Value == RotatorType.YaesuGs232;
 
+    public bool ShowProsistelProtocolOption =>
+        SelectedRotatorTypeChoice?.Value == RotatorType.Prosistel;
+
     public string RotatorTypeNote => SelectedRotatorTypeChoice?.Value switch
     {
         RotatorType.Spid => _l.Get("Settings.Rotator.TypeNote.Spid"),
@@ -443,6 +451,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         RotatorType.GreenHeronRt21 => _l.Get("Settings.Rotator.TypeNote.GreenHeron"),
         RotatorType.AntRunner => _l.Get("Settings.Rotator.TypeNote.AntRunner"),
         RotatorType.RotCtlTcp => _l.Get("Settings.Rotator.TypeNote.RotCtlTcp"),
+        RotatorType.Prosistel => _l.Get("Settings.Rotator.TypeNote.Prosistel"),
         _ => _l.Get("Settings.Rotator.TypeNote.Gs232")
     };
 
@@ -1256,8 +1265,15 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             new(RotatorType.UrcTcp, "OZ9AAR URC (TCP)"),
             new(RotatorType.RotCtlTcp, "Network rotator (rotctld TCP)"),
             new(RotatorType.GreenHeronRt21, "Green Heron RT-21 Az-El"),
-            new(RotatorType.AntRunner, "AntRunner (GRBL)")
+            new(RotatorType.AntRunner, "AntRunner (GRBL)"),
+            new(RotatorType.Prosistel, "PRO.SIS.TEL (Prosistel)")
         ];
+        ProsistelProtocolChoices =
+        [
+            new(ProsistelProtocol.ComboAzEl, _l.Get("Settings.Rotator.ProsistelProtocol.Combo")),
+            new(ProsistelProtocol.CboxAzEl, _l.Get("Settings.Rotator.ProsistelProtocol.Cbox"))
+        ];
+        SelectedProsistelProtocolChoice = ProsistelProtocolChoices[0];
         RotatorTransportChoices =
         [
             new(RotatorTransportKind.Serial, _l.Get("Settings.Rotator.Transport.Serial")),
@@ -1662,6 +1678,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         {
             Enabled = RotatorEnabled,
             Type = SelectedRotatorTypeChoice?.Value ?? RotatorType.YaesuGs232,
+            ProsistelProtocol = SelectedProsistelProtocolChoice?.Value ?? ProsistelProtocol.ComboAzEl,
             TransportKind = SelectedRotatorTypeChoice?.Value is
                 RotatorType.UrcTcp or RotatorType.SpidMd01 or RotatorType.RotCtlTcp or RotatorType.GreenHeronRt21
                 ? RotatorTransportKind.Serial
@@ -2187,6 +2204,8 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             RotatorEnabled = rotator.Enabled;
             SelectedRotatorTypeChoice = RotatorTypeChoices.FirstOrDefault(o => o.Value == rotator.Type)
                 ?? RotatorTypeChoices[0];
+            SelectedProsistelProtocolChoice = ProsistelProtocolChoices.FirstOrDefault(o => o.Value == rotator.ProsistelProtocol)
+                ?? ProsistelProtocolChoices[0];
             SelectedRotatorTransportChoice = RotatorTransportChoices.FirstOrDefault(o => o.Value == rotator.TransportKind)
                 ?? RotatorTransportChoices[0];
             SelectedComPort = string.IsNullOrWhiteSpace(rotator.Port) ? null : rotator.Port;
@@ -2619,6 +2638,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             NetworkPort = port,
             AzimuthOnly = RotatorAzimuthOnly,
             CommandGapMs = RotatorCommandGapMs,
+            ProsistelProtocol = SelectedProsistelProtocolChoice?.Value ?? ProsistelProtocol.ComboAzEl,
             AzimuthRange = SelectedAzimuthRangeChoice?.Value ?? RotatorAzimuthRange.Deg450,
             ElevationRange = SelectedElevationRangeChoice?.Value ?? RotatorElevationRange.Deg180
         };
@@ -3083,7 +3103,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
         if (value.Value == RotatorType.Spid)
             RotatorBaudRate = 600;
-        else if (value.Value is RotatorType.EasyComm or RotatorType.Saebrt)
+        else if (value.Value is RotatorType.EasyComm or RotatorType.Saebrt or RotatorType.Prosistel)
             RotatorBaudRate = 9600;
         else if (value.Value == RotatorType.GreenHeronRt21)
         {
@@ -3151,6 +3171,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(ShowRotatorRotCtlNetworkNote));
         OnPropertyChanged(nameof(ShowRotatorTcpSerialNetworkNote));
         OnPropertyChanged(nameof(RotatorTypeNote));
+        OnPropertyChanged(nameof(ShowProsistelProtocolOption));
         OnPropertyChanged(nameof(RotatorParkElevationMinimum));
         NotifyRotatorAzimuthOnlyVisibility();
     }
@@ -4073,6 +4094,8 @@ public sealed record TleSourceOption(TleSourceMode Mode, string Label);
 public sealed record TleAutoUpdateOption(TleAutoUpdateMode Mode, string Label);
 
 public sealed record RotatorTypeOption(RotatorType Value, string Label);
+
+public sealed record ProsistelProtocolOption(ProsistelProtocol Value, string Label);
 
 public sealed record RotatorTransportOption(RotatorTransportKind Value, string Label);
 

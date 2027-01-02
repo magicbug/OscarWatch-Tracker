@@ -32,7 +32,13 @@ public sealed class RotatorSettings
     public RotatorType Type { get; set; } = RotatorType.YaesuGs232;
 
     /// <summary>
-    /// Serial vs raw TCP for GS-232 / EasyComm / SPID / SAEBRTrack.
+    /// Combo vs CBOX/D serial dialect. Ignored unless <see cref="Type"/> is
+    /// <see cref="RotatorType.Prosistel"/>.
+    /// </summary>
+    public ProsistelProtocol ProsistelProtocol { get; set; } = ProsistelProtocol.ComboAzEl;
+
+    /// <summary>
+    /// Serial vs raw TCP for GS-232 / EasyComm / SPID / SAEBRTrack / Prosistel.
     /// Ignored when <see cref="Type"/> is <see cref="RotatorType.UrcTcp"/> (always TCP/JSON),
     /// <see cref="RotatorType.SpidMd01"/> (always TCP Rot2Prog),
     /// <see cref="RotatorType.RotCtlTcp"/> (always TCP Hamlib rotctld),

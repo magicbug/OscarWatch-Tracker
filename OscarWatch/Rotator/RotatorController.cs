@@ -1232,8 +1232,11 @@ public sealed class RotatorController : IRotatorController, IDisposable
 
     private void RememberSlewTarget(double az, double el, RotatorSettings settings)
     {
-        // The RT-21 accepts tenths. Keep the existing whole-degree retry targets for other drivers.
-        var decimals = settings.Type == RotatorType.GreenHeronRt21 ? 1 : 0;
+        // The RT-21 and Prosistel Combo accept tenths. Keep whole-degree retry targets for other drivers.
+        var decimals = settings.Type == RotatorType.GreenHeronRt21
+            || (settings.Type == RotatorType.Prosistel && settings.ProsistelProtocol == ProsistelProtocol.ComboAzEl)
+            ? 1
+            : 0;
         _lastAzimuth = Math.Round(az, decimals);
         _lastElevation = Math.Round(el, decimals);
         _retryUntilArrived = true;

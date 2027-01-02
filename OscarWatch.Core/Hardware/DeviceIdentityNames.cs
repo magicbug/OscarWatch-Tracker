@@ -50,6 +50,7 @@ public static class DeviceIdentityNames
         RotatorType.RotCtlTcp => "Network rotator (rotctld TCP)",
         RotatorType.GreenHeronRt21 => "RT-21 rotator",
         RotatorType.AntRunner => "AntRunner rotator",
+        RotatorType.Prosistel => "PRO.SIS.TEL rotator",
         _ => type.ToString()
     };
 }
