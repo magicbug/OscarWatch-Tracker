@@ -2,175 +2,640 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:OscarWatch.ViewModels"
         xmlns:loc="using:OscarWatch.Localization"
-        xmlns:ctrl="using:OscarWatch.Controls"
+        xmlns:controls="using:OscarWatch.Controls"
         x:Class="OscarWatch.Views.DopplerPassInsightsWindow"
         x:DataType="vm:DopplerPassInsightsViewModel"
-        Title="{loc:Localize Key=Window.DopplerInsights.Title}"
-        Width="1000"
-        Height="820"
-        MinWidth="860"
-        MinHeight="640"
+        Title="{loc:Localize Key=DopplerInsights.Header}"
+        Width="1160" Height="760"
+        MinWidth="880" MinHeight="580"
         WindowStartupLocation="CenterOwner">
-  <Grid RowDefinitions="Auto,Auto,*,Auto"
-        RowSpacing="10"
-        Margin="14">
-    <StackPanel Grid.Row="0" Spacing="4">
-      <TextBlock Text="{loc:Localize Key=DopplerInsights.Header}"
-                 FontSize="20"
-                 FontWeight="SemiBold" />
-      <TextBlock Text="{loc:Localize Key=DopplerInsights.Subtitle}"
-                 TextWrapping="Wrap"
-                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-    </StackPanel>
+  <Window.Styles>
+    <Style Selector="Border.di-card">
+      <Setter Property="Background" Value="{DynamicResource SettingsCardBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="Border.di-subcard">
+      <Setter Property="Background" Value="{DynamicResource SidebarSubCardBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SidebarSubCardBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="TextBlock.di-section">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+    </Style>
+    <Style Selector="Button.di-nav-btn">
+      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.di-nav-btn.active">
+      <Setter Property="Background" Value="{DynamicResource SettingsNavSelectedBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsNavSelectedBorderBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource SidebarAccentBrush}" />
+    </Style>
+    <Style Selector="Button.di-nav-btn.active /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SettingsNavSelectedBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsNavSelectedBorderBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource SidebarAccentBrush}" />
+    </Style>
+    <Style Selector="Button.di-chip">
+      <Setter Property="Padding" Value="10,4" />
+      <Setter Property="MinHeight" Value="24" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="CornerRadius" Value="99" />
+      <Setter Property="Background" Value="{DynamicResource SidebarSubCardBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource ThemeSecondaryForegroundBrush}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.di-chip.active">
+      <Setter Property="Background" Value="{DynamicResource SettingsNavSelectedBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsNavSelectedBorderBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource SidebarAccentBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.di-chip.active /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SettingsNavSelectedBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsNavSelectedBorderBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource SidebarAccentBrush}" />
+    </Style>
+    <Style Selector="Button.di-log-item">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="10,8" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="Background" Value="{DynamicResource SettingsCardBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.di-log-item.selected">
+      <Setter Property="Background" Value="{DynamicResource SettingsNavSelectedBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsNavSelectedBorderBrush}" />
+    </Style>
+    <Style Selector="Button.di-log-item.selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SettingsNavSelectedBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsNavSelectedBorderBrush}" />
+    </Style>
+    <!-- Verdict Banner & Badge Severity Classes -->
+    <Style Selector="Border.di-verdict">
+      <Setter Property="Background" Value="{DynamicResource SettingsCardBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="Border.di-verdict.good">
+      <Setter Property="Background" Value="{DynamicResource LiveModeBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource LiveModeBorderBrush}" />
+    </Style>
+    <Style Selector="Border.di-verdict.caution">
+      <Setter Property="Background" Value="{DynamicResource StandbyBannerBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StandbyBannerBorderBrush}" />
+    </Style>
+    <Style Selector="Border.di-verdict.warning">
+      <Setter Property="Background" Value="{DynamicResource RotatorStopBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource RotatorStopBorderBrush}" />
+    </Style>
+    <Style Selector="TextBlock.di-verdict-title">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="TextBlock.di-verdict-title.good">
+      <Setter Property="Foreground" Value="{DynamicResource LiveModeForegroundBrush}" />
+    </Style>
+    <Style Selector="TextBlock.di-verdict-title.caution">
+      <Setter Property="Foreground" Value="{DynamicResource StandbyBannerForegroundBrush}" />
+    </Style>
+    <Style Selector="TextBlock.di-verdict-title.warning">
+      <Setter Property="Foreground" Value="{DynamicResource RotatorStopForegroundBrush}" />
+    </Style>
+    <!-- KPI P95 Value Severity -->
+    <Style Selector="TextBlock.di-kpi-p95">
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontFamily" Value="Consolas,Courier New,monospace" />
+    </Style>
+    <Style Selector="TextBlock.di-kpi-p95.good">
+      <Setter Property="Foreground" Value="{DynamicResource LiveModeForegroundBrush}" />
+    </Style>
+    <Style Selector="TextBlock.di-kpi-p95.warn">
+      <Setter Property="Foreground" Value="{DynamicResource StandbyBannerForegroundBrush}" />
+    </Style>
+    <Style Selector="TextBlock.di-kpi-p95.bad">
+      <Setter Property="Foreground" Value="{DynamicResource RotatorStopForegroundBrush}" />
+    </Style>
+    <!-- Phase Bar Severity -->
+    <Style Selector="ProgressBar.di-phase-bar">
+      <Setter Property="Height" Value="8" />
+      <Setter Property="Minimum" Value="0" />
+      <Setter Property="Maximum" Value="100" />
+      <Setter Property="Background" Value="{DynamicResource PassProgressTrackBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource SidebarAccentBrush}" />
+    </Style>
+    <Style Selector="ProgressBar.di-phase-bar.good">
+      <Setter Property="Foreground" Value="{DynamicResource LiveModeForegroundBrush}" />
+    </Style>
+    <Style Selector="ProgressBar.di-phase-bar.warn">
+      <Setter Property="Foreground" Value="{DynamicResource StandbyBannerForegroundBrush}" />
+    </Style>
+    <Style Selector="ProgressBar.di-phase-bar.bad">
+      <Setter Property="Foreground" Value="{DynamicResource RotatorStopForegroundBrush}" />
+    </Style>
+  </Window.Styles>
 
-    <StackPanel Grid.Row="1"
-                Orientation="Horizontal"
-                Spacing="8">
-      <Button Content="{loc:Localize Key=DopplerInsights.OpenCsv}"
-              Click="OnOpenCsvClick"
-              MinWidth="130" />
-      <Button Content="{loc:Localize Key=DopplerInsights.LoadLatest}"
-              Command="{Binding LoadLatestCommand}"
-              MinWidth="130" />
-      <TextBlock Text="{Binding StatusText}"
-                 VerticalAlignment="Center"
-                 TextWrapping="Wrap"
-                 Margin="8,0,0,0" />
-    </StackPanel>
+  <DockPanel>
+    <!-- Top Compact Header Bar -->
+    <Border DockPanel.Dock="Top"
+            Background="{DynamicResource SettingsRailBackgroundBrush}"
+            BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="16,10">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <TextBlock Text="{loc:Localize Key=DopplerInsights.Header}"
+                     FontSize="15"
+                     FontWeight="SemiBold"
+                     VerticalAlignment="Center" />
+          <Border Background="{DynamicResource SettingsCardBackgroundBrush}"
+                  BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="99"
+                  Padding="9,2"
+                  VerticalAlignment="Center">
+            <TextBlock Text="{Binding StatusText}"
+                       FontSize="11"
+                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                       TextTrimming="CharacterEllipsis"
+                       MaxWidth="420" />
+          </Border>
+        </StackPanel>
 
-    <TabControl Grid.Row="2">
-      <TabControl.Styles>
-        <Style Selector="TabItem">
-          <Setter Property="FontSize" Value="13" />
-          <Setter Property="Padding" Value="12,6" />
-        </Style>
-      </TabControl.Styles>
-
-      <!-- Tuning guide (default) -->
-      <TabItem Header="{loc:Localize Key=DopplerInsights.Tab.Tuning}">
-        <ScrollViewer Margin="8" VerticalScrollBarVisibility="Auto">
-          <StackPanel Spacing="12">
-            <TextBlock Text="{Binding PassHeadlineText}"
-                       FontSize="14"
-                       FontWeight="SemiBold"
-                       TextWrapping="Wrap" />
-
-            <Border BorderThickness="1"
-                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                    CornerRadius="8"
-                    Padding="14,12">
-              <StackPanel Spacing="6">
-                <TextBlock Text="{Binding TuningVerdictTitle}"
-                           FontSize="16"
-                           FontWeight="SemiBold"
-                           TextWrapping="Wrap" />
-                <TextBlock Text="{Binding TuningVerdictSummary}"
-                           TextWrapping="Wrap"
-                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+        <!-- Flat 5-View Segmented Navigation -->
+        <Border Grid.Column="1"
+                Background="{DynamicResource SettingsCardBackgroundBrush}"
+                BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="3">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button Classes="di-nav-btn"
+                    Classes.active="{Binding IsTuningView}"
+                    Content="{loc:Localize Key=DopplerInsights.Tab.Tuning}"
+                    Command="{Binding SelectViewCommand}"
+                    CommandParameter="0" />
+            <Button Classes="di-nav-btn"
+                    Classes.active="{Binding IsChartView}"
+                    Content="{loc:Localize Key=DopplerInsights.Tab.Chart}"
+                    Command="{Binding SelectViewCommand}"
+                    CommandParameter="1" />
+            <Button Classes="di-nav-btn"
+                    Classes.active="{Binding IsActivityView}"
+                    Content="Activity &amp; Metrics"
+                    Command="{Binding SelectViewCommand}"
+                    CommandParameter="2" />
+            <Button Classes="di-nav-btn"
+                    Classes.active="{Binding IsEventsView}"
+                    Command="{Binding SelectViewCommand}"
+                    CommandParameter="3">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="Event Log" VerticalAlignment="Center" />
+                <Border Background="{DynamicResource SidebarSubCardBackgroundBrush}"
+                        BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="99"
+                        Padding="6,0"
+                        VerticalAlignment="Center">
+                  <TextBlock Text="{Binding EventCountBadgeText}"
+                             FontSize="10"
+                             FontFamily="Consolas,Courier New,monospace" />
+                </Border>
               </StackPanel>
-            </Border>
+            </Button>
+            <Button Classes="di-nav-btn"
+                    Classes.active="{Binding IsCompareView}"
+                    Content="{loc:Localize Key=DopplerInsights.Tab.Comparison}"
+                    Command="{Binding SelectViewCommand}"
+                    CommandParameter="4" />
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Border>
 
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-              <Border Grid.Column="0"
-                      BorderThickness="1"
-                      BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                      CornerRadius="8"
-                      Padding="12,10">
-                <StackPanel Spacing="6">
-                  <TextBlock Text="{loc:Localize Key=DopplerInsights.Section.Adaptive}"
-                             FontWeight="SemiBold"
-                             FontSize="13" />
-                  <TextBlock Text="{Binding AdaptiveTitle}"
-                             FontWeight="SemiBold"
-                             TextWrapping="Wrap" />
-                  <TextBlock Text="{Binding AdaptiveDetail}"
-                             TextWrapping="Wrap"
+    <!-- Bottom Footer Bar -->
+    <Border DockPanel.Dock="Bottom"
+            Background="{DynamicResource SettingsRailBackgroundBrush}"
+            BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+            BorderThickness="0,1,0,0"
+            Padding="16,9">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <TextBlock Grid.Column="0"
+                   Text="{loc:Localize Key=DopplerInsights.Tuning.CompareHint}"
+                   FontSize="11"
+                   Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                   VerticalAlignment="Center"
+                   TextWrapping="Wrap" />
+        <Button Grid.Column="1"
+                Content="{loc:Localize Key=Common.Close}"
+                Click="OnCloseClick"
+                MinWidth="88" />
+      </Grid>
+    </Border>
+
+    <!-- 2-Pane Main Body -->
+    <Grid ColumnDefinitions="290,*">
+
+      <!-- LEFT RAIL: Pass Log Actions, Recent Logs, A/B Compare, Recorded Settings, Copy Report -->
+      <Border Grid.Column="0"
+              Background="{DynamicResource SettingsRailBackgroundBrush}"
+              BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+              BorderThickness="0,0,1,0">
+        <DockPanel Margin="12">
+          <!-- Bottom Pinned Copy Diagnostic Report Button -->
+          <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,10,0,0">
+            <Button Content="Copy diagnostic report"
+                    Click="OnCopyDiagnosticReportClick"
+                    IsEnabled="{Binding HasData}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    Classes="accent" />
+            <TextBlock Text="Copies verdict, settings, phase metrics &amp; warnings as Markdown."
+                       FontSize="11"
+                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="12">
+
+              <!-- Primary CSV Actions -->
+              <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Grid.Column="0" Text="PASS LOG" Classes="di-section" VerticalAlignment="Center" />
+                  <Button Grid.Column="1"
+                          Content="{loc:Localize Key=DopplerInsights.OpenFolder}"
+                          Command="{Binding OpenLogFolderCommand}"
+                          Padding="6,2"
+                          MinHeight="22"
+                          FontSize="11" />
+                </Grid>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                  <Button Grid.Column="0"
+                          Content="{loc:Localize Key=DopplerInsights.OpenCsv}"
+                          Click="OnOpenCsvClick"
+                          HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Center" />
+                  <Button Grid.Column="1"
+                          Content="{loc:Localize Key=DopplerInsights.LoadLatest}"
+                          Command="{Binding LoadLatestCommand}"
+                          HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Center" />
+                </Grid>
+              </StackPanel>
+
+              <!-- Recent Pass Logs Picker -->
+              <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Grid.Column="0" Text="RECENT PASS LOGS" Classes="di-section" />
+                  <TextBlock Grid.Column="1"
+                             Text="{Binding RecentLogsCountText}"
+                             FontSize="11"
                              Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-                  <TextBlock Text="{Binding AdaptiveAction}"
-                             TextWrapping="Wrap"
-                             FontStyle="Italic" />
+                </Grid>
+                <Border Classes="di-subcard" Padding="6" MaxHeight="200">
+                  <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding RecentLogs}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DopplerRecentLogItem">
+                          <Button Classes="di-log-item"
+                                  Classes.selected="{Binding IsSelected}"
+                                  Margin="0,0,0,5"
+                                  Command="{Binding $parent[Window].((vm:DopplerPassInsightsViewModel)DataContext).SelectRecentLogCommand}"
+                                  CommandParameter="{Binding}">
+                            <StackPanel Spacing="2">
+                              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                <TextBlock Grid.Column="0"
+                                           Text="{Binding SatelliteName}"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding SizeLabel}"
+                                           FontSize="10"
+                                           FontFamily="Consolas,Courier New,monospace"
+                                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                              </Grid>
+                              <TextBlock Text="{Binding TimeLabel}"
+                                         FontSize="11"
+                                         FontFamily="Consolas,Courier New,monospace"
+                                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                            </StackPanel>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </Border>
+              </StackPanel>
+
+              <!-- A/B Comparison Slot -->
+              <Border Classes="di-card" Padding="10">
+                <StackPanel Spacing="8">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="A/B COMPARISON" Classes="di-section" VerticalAlignment="Center" />
+                    <Border IsVisible="{Binding HasComparison}"
+                            Background="{DynamicResource LiveModeBackgroundBrush}"
+                            BorderBrush="{DynamicResource LiveModeBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="99"
+                            Padding="7,1">
+                      <TextBlock Text="Active"
+                                 FontSize="10"
+                                 FontWeight="SemiBold"
+                                 Foreground="{DynamicResource LiveModeForegroundBrush}" />
+                    </Border>
+                  </Grid>
+
+                  <TextBlock Text="Load a second pass CSV to compare error &amp; CAT writes side-by-side."
+                             IsVisible="{Binding !HasComparison}"
+                             FontSize="11"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                             TextWrapping="Wrap" />
+
+                  <Border Classes="di-subcard" Padding="8,5" IsVisible="{Binding HasComparison}">
+                    <TextBlock Text="{Binding ComparisonFileName}"
+                               FontFamily="Consolas,Courier New,monospace"
+                               FontSize="11"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding ComparisonFilePath}" />
+                  </Border>
+
+                  <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                    <Button Grid.Column="0"
+                            Content="{loc:Localize Key=DopplerInsights.OpenCompareCsv}"
+                            Click="OnOpenCompareCsvClick"
+                            FontSize="11"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" />
+                    <Button Grid.Column="1"
+                            Content="{loc:Localize Key=DopplerInsights.ClearCompare}"
+                            Command="{Binding ClearComparisonCommand}"
+                            IsEnabled="{Binding HasComparison}"
+                            FontSize="11"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" />
+                  </Grid>
                 </StackPanel>
               </Border>
 
-              <Border Grid.Column="1"
-                      BorderThickness="1"
-                      BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                      CornerRadius="8"
-                      Padding="12,10">
+              <!-- Recorded Pass Settings Chips -->
+              <Border Classes="di-card" Padding="10">
                 <StackPanel Spacing="6">
-                  <TextBlock Text="{loc:Localize Key=DopplerInsights.Section.Lead}"
-                             FontWeight="SemiBold"
-                             FontSize="13" />
-                  <TextBlock Text="{Binding LeadTitle}"
-                             FontWeight="SemiBold"
+                  <TextBlock Text="RECORDED PASS SETTINGS" Classes="di-section" />
+                  <ItemsControl ItemsSource="{Binding SettingsChips}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <Border Classes="di-subcard" Padding="7,3" Margin="0,0,5,5">
+                          <TextBlock Text="{Binding}"
+                                     FontSize="11"
+                                     FontFamily="Consolas,Courier New,monospace"
+                                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Text="{Binding SettingsUsedText}"
+                             IsVisible="{Binding !HasData}"
+                             FontSize="11"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
                              TextWrapping="Wrap" />
-                  <TextBlock Text="{Binding LeadDetail}"
-                             TextWrapping="Wrap"
+                </StackPanel>
+              </Border>
+
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+
+      <!-- RIGHT MAIN PANE -->
+      <Grid Grid.Column="1" RowDefinitions="Auto,*" Margin="16,14,16,12" RowSpacing="12">
+
+        <!-- Pass Identity Sub-Header -->
+        <StackPanel Grid.Row="0" Spacing="3">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="{Binding SatelliteTitle}"
+                       FontSize="18"
+                       FontWeight="Bold"
+                       VerticalAlignment="Center" />
+            <Border Classes="di-verdict"
+                    Classes.good="{Binding IsVerdictGood}"
+                    Classes.caution="{Binding IsVerdictCaution}"
+                    Classes.warning="{Binding IsVerdictWarning}"
+                    CornerRadius="99"
+                    Padding="10,2"
+                    VerticalAlignment="Center">
+              <TextBlock Text="{Binding VerdictBadgeText}"
+                         FontSize="11"
+                         FontWeight="SemiBold"
+                         Classes.good="{Binding IsVerdictGood}"
+                         Classes.caution="{Binding IsVerdictCaution}"
+                         Classes.warning="{Binding IsVerdictWarning}" />
+            </Border>
+            <TextBlock Text="{Binding PassMetaText}"
+                       FontSize="12"
+                       FontFamily="Consolas,Courier New,monospace"
+                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                       VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Text="{Binding SelectedFilePath}"
+                     IsVisible="{Binding HasData}"
+                     FontSize="11"
+                     FontFamily="Consolas,Courier New,monospace"
+                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                     TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+
+        <!-- VIEW 0: TUNING GUIDE -->
+        <ScrollViewer Grid.Row="1" IsVisible="{Binding IsTuningView}" VerticalScrollBarVisibility="Auto">
+          <StackPanel Spacing="12" Margin="0,0,4,0">
+
+            <!-- Colour-Coded Verdict Banner -->
+            <Border Classes="di-verdict"
+                    Classes.good="{Binding IsVerdictGood}"
+                    Classes.caution="{Binding IsVerdictCaution}"
+                    Classes.warning="{Binding IsVerdictWarning}"
+                    Padding="14,12">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Grid.Column="0" Spacing="4">
+                  <TextBlock Text="{Binding TuningVerdictTitle}"
+                             Classes="di-verdict-title"
+                             Classes.good="{Binding IsVerdictGood}"
+                             Classes.caution="{Binding IsVerdictCaution}"
+                             Classes.warning="{Binding IsVerdictWarning}"
+                             TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding TuningVerdictSummary}"
+                             FontSize="12"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+                <Button Grid.Column="1"
+                        Content="Inspect events →"
+                        Command="{Binding SelectViewCommand}"
+                        CommandParameter="3"
+                        VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <!-- 4 KPI Tiles -->
+            <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="10">
+              <Border Grid.Column="0" Classes="di-card" Padding="12,10">
+                <StackPanel Spacing="3">
+                  <TextBlock Text="Downlink Error (p95)" Classes="di-section" />
+                  <TextBlock Text="{Binding DownlinkErrorP95Text}"
+                             Classes="di-kpi-p95"
+                             Classes.good="{Binding IsP95Good}"
+                             Classes.warn="{Binding IsP95Warn}"
+                             Classes.bad="{Binding IsP95Bad}" />
+                  <TextBlock Text="Target ≤ 35 Hz (SSB/CW)"
+                             FontSize="11"
                              Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-                  <TextBlock Text="{Binding LeadAction}"
-                             TextWrapping="Wrap"
-                             FontStyle="Italic" />
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="1" Classes="di-card" Padding="12,10">
+                <StackPanel Spacing="3">
+                  <TextBlock Text="CAT Write Rate" Classes="di-section" />
+                  <TextBlock Text="{Binding CatWriteRateText}"
+                             FontSize="20"
+                             FontWeight="Bold"
+                             FontFamily="Consolas,Courier New,monospace" />
+                  <TextBlock Text="{Binding CatWriteBreakdownText}"
+                             FontSize="11"
+                             FontFamily="Consolas,Courier New,monospace"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="2" Classes="di-card" Padding="12,10">
+                <StackPanel Spacing="3">
+                  <TextBlock Text="Peak Doppler Slew" Classes="di-section" />
+                  <TextBlock Text="{Binding PeakSlewText}"
+                             FontSize="20"
+                             FontWeight="Bold"
+                             FontFamily="Consolas,Courier New,monospace"
+                             Foreground="{DynamicResource SidebarAccentBrush}" />
+                  <TextBlock Text="Maximum rate near TCA"
+                             FontSize="11"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="3" Classes="di-card" Padding="12,10">
+                <StackPanel Spacing="3">
+                  <TextBlock Text="Max Elevation" Classes="di-section" />
+                  <TextBlock Text="{Binding MaxElevationText}"
+                             FontSize="20"
+                             FontWeight="Bold"
+                             FontFamily="Consolas,Courier New,monospace" />
+                  <TextBlock Text="{Binding WarningsCountText}"
+                             FontSize="11"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
                 </StackPanel>
               </Border>
             </Grid>
 
-            <Border BorderThickness="1"
-                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                    CornerRadius="8"
-                    Padding="12,10">
+            <!-- Recommendations / Alerts -->
+            <Border Classes="di-card" Padding="14,12">
               <StackPanel Spacing="8">
-                <TextBlock Text="{loc:Localize Key=DopplerInsights.Section.SettingsUsed}"
-                           FontWeight="SemiBold" />
-                <TextBlock Text="{Binding SettingsUsedText}"
-                           TextWrapping="Wrap"
-                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-              </StackPanel>
-            </Border>
-
-            <Border BorderThickness="1"
-                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                    CornerRadius="8"
-                    Padding="12,10">
-              <StackPanel Spacing="8">
-                <TextBlock Text="{loc:Localize Key=DopplerInsights.Section.Recommendations}"
-                           FontWeight="SemiBold" />
+                <TextBlock Text="{loc:Localize Key=DopplerInsights.Section.Recommendations}" Classes="di-section" />
                 <ItemsControl ItemsSource="{Binding Recommendations}">
                   <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
-                        <TextBlock Text="•" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding}" TextWrapping="Wrap" />
-                      </StackPanel>
+                    <DataTemplate x:DataType="x:String">
+                      <Border Classes="di-subcard" Padding="10,7" Margin="0,0,0,6">
+                        <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap" />
+                      </Border>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
               </StackPanel>
             </Border>
 
-            <Border BorderThickness="1"
-                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                    CornerRadius="8"
-                    Padding="12,10">
+            <!-- Adaptive Threshold & Lead Doppler Side-by-Side -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+              <Border Grid.Column="0" Classes="di-card" Padding="14,12">
+                <StackPanel Spacing="6">
+                  <TextBlock Text="{loc:Localize Key=DopplerInsights.Section.Adaptive}" Classes="di-section" />
+                  <TextBlock Text="{Binding AdaptiveTitle}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding AdaptiveDetail}"
+                             FontSize="12"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                             TextWrapping="Wrap" />
+                  <Border Classes="di-subcard" Padding="10,7" IsVisible="{Binding AdaptiveAction, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Text="{Binding AdaptiveAction}" FontSize="12" FontStyle="Italic" TextWrapping="Wrap" />
+                  </Border>
+                </StackPanel>
+              </Border>
+
+              <Border Grid.Column="1" Classes="di-card" Padding="14,12">
+                <StackPanel Spacing="6">
+                  <TextBlock Text="{loc:Localize Key=DopplerInsights.Section.Lead}" Classes="di-section" />
+                  <TextBlock Text="{Binding LeadTitle}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding LeadDetail}"
+                             FontSize="12"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                             TextWrapping="Wrap" />
+                  <Border Classes="di-subcard" Padding="10,7" IsVisible="{Binding LeadAction, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Text="{Binding LeadAction}" FontSize="12" FontStyle="Italic" TextWrapping="Wrap" />
+                  </Border>
+                </StackPanel>
+              </Border>
+            </Grid>
+
+            <!-- Visual Pass Phase Breakdown -->
+            <Border Classes="di-card" Padding="14,12">
               <StackPanel Spacing="8">
-                <TextBlock Text="{loc:Localize Key=DopplerInsights.Section.PassPhases}"
-                           FontWeight="SemiBold" />
-                <TextBlock Text="{loc:Localize Key=DopplerInsights.PassPhases.Intro}"
-                           TextWrapping="Wrap"
-                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
-                           FontSize="12" />
-                <ItemsControl ItemsSource="{Binding PassPhases}">
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{loc:Localize Key=DopplerInsights.Section.PassPhases}" Classes="di-section" />
+                  <TextBlock Text="{loc:Localize Key=DopplerInsights.PassPhases.Intro}"
+                             FontSize="11"
+                             Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+
+                <ItemsControl ItemsSource="{Binding PhaseCards}">
                   <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="vm:DopplerPassPhaseSummary">
-                      <Border BorderThickness="0,0,0,1"
-                              BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                              Padding="0,8">
-                        <StackPanel Spacing="2">
-                          <TextBlock Text="{Binding Label}"
-                                     FontWeight="SemiBold" />
-                          <TextBlock Text="{Binding Summary}"
-                                     TextWrapping="Wrap"
-                                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
-                                     FontSize="12" />
+                    <DataTemplate x:DataType="vm:DopplerPassPhaseViewItem">
+                      <Border Classes="di-subcard" Padding="12,9" Margin="0,0,0,6">
+                        <StackPanel Spacing="5">
+                          <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12" FontWeight="SemiBold" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding P95Label}"
+                                       FontSize="12"
+                                       FontWeight="Bold"
+                                       FontFamily="Consolas,Courier New,monospace" />
+                          </Grid>
+                          <ProgressBar Classes="di-phase-bar"
+                                       Classes.good="{Binding IsGood}"
+                                       Classes.warn="{Binding IsWarn}"
+                                       Classes.bad="{Binding IsBad}"
+                                       Value="{Binding BarPercent}" />
+                          <TextBlock Text="{Binding MetricsLabel}"
+                                     FontSize="11"
+                                     FontFamily="Consolas,Courier New,monospace"
+                                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
                         </StackPanel>
                       </Border>
                     </DataTemplate>
@@ -179,204 +644,279 @@
               </StackPanel>
             </Border>
 
-            <TextBlock Text="{loc:Localize Key=DopplerInsights.Tuning.CompareHint}"
-                       TextWrapping="Wrap"
-                       FontSize="12"
-                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
           </StackPanel>
         </ScrollViewer>
-      </TabItem>
 
-      <!-- Chart Tab -->
-      <TabItem Header="{loc:Localize Key=DopplerInsights.Tab.Chart}">
-        <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8" Margin="8">
-          <TextBlock Grid.Row="0"
-                     Text="{loc:Localize Key=DopplerInsights.Chart.Explain}"
-                     TextWrapping="Wrap"
-                     FontSize="12"
-                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-          <StackPanel Grid.Row="1"
-                      Orientation="Horizontal"
-                      Spacing="8"
-                      VerticalAlignment="Center">
-            <Button Content="+" Click="OnZoomInClick" MinWidth="32" MinHeight="28" Padding="0" />
-            <Button Content="−" Click="OnZoomOutClick" MinWidth="32" MinHeight="28" Padding="0" />
-            <Button Content="Reset" Click="OnZoomResetClick" MinWidth="50" MinHeight="28" Padding="4,0" />
-            <TextBlock Text="{loc:Localize Key=DopplerInsights.Chart.Hint}"
-                       FontSize="10"
-                       Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
-                       Margin="8,0,0,0" />
-          </StackPanel>
-          <TextBlock Grid.Row="2"
-                     Text="{loc:Localize Key=DopplerInsights.Chart.Legend}"
-                     FontSize="11"
-                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-          <ScrollViewer Grid.Row="3"
-                        HorizontalScrollBarVisibility="Auto"
-                        VerticalScrollBarVisibility="Disabled">
-            <ctrl:DopplerTimeSeriesChartControl Name="ChartControl"
-                                                MinWidth="1000"
-                                                MinHeight="300"
-                                                HorizontalAlignment="Stretch"
-                                                VerticalAlignment="Stretch"
-                                                Loaded="OnChartControlLoaded"
-                                                PrimarySamples="{Binding PrimaryChartSamples}"
-                                                ComparisonSamples="{Binding ComparisonChartSamples}" />
-          </ScrollViewer>
+        <!-- VIEW 1: TIME-SERIES CHART -->
+        <Grid Grid.Row="1" IsVisible="{Binding IsChartView}" RowDefinitions="Auto,*,Auto" RowSpacing="10">
+          <Border Grid.Row="0" Classes="di-card" Padding="10,8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+              <TextBlock Grid.Column="0"
+                         Text="Hold Ctrl + Mouse Wheel over the chart to zoom, or use the controls on the right."
+                         FontSize="11"
+                         Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                         VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                <Button Content="+"
+                        Click="OnZoomInClick"
+                        MinWidth="34" />
+                <Button Content="−"
+                        Click="OnZoomOutClick"
+                        MinWidth="34" />
+                <Button Content="Reset"
+                        Click="OnZoomResetClick"
+                        MinWidth="68" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border Grid.Row="1" Classes="di-card" Padding="8">
+            <controls:DopplerTimeSeriesChartControl x:Name="ChartControl"
+                                                    Loaded="OnChartControlLoaded"
+                                                    PrimarySamples="{Binding PrimaryChartSamples}"
+                                                    ComparisonSamples="{Binding ComparisonChartSamples}" />
+          </Border>
+
+          <Grid Grid.Row="2" ColumnDefinitions="*,*,*" ColumnSpacing="10">
+            <Border Grid.Column="0" Classes="di-card" Padding="12,8">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="Peak RX Delta:" FontSize="12" Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                <TextBlock Text="{Binding PeakRxDeltaText}" FontSize="12" FontWeight="Bold" FontFamily="Consolas,Courier New,monospace" Foreground="{DynamicResource SidebarRxLabelBrush}" />
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Classes="di-card" Padding="12,8">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="Peak TX Delta:" FontSize="12" Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                <TextBlock Text="{Binding PeakTxDeltaText}" FontSize="12" FontWeight="Bold" FontFamily="Consolas,Courier New,monospace" Foreground="{DynamicResource SidebarTxLabelBrush}" />
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Classes="di-card" Padding="12,8">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="Peak Slew Rate:" FontSize="12" Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                <TextBlock Text="{Binding PeakSlewText}" FontSize="12" FontWeight="Bold" FontFamily="Consolas,Courier New,monospace" Foreground="{DynamicResource SidebarAccentBrush}" />
+              </StackPanel>
+            </Border>
+          </Grid>
         </Grid>
-      </TabItem>
 
-      <!-- Analysis Tab -->
-      <TabItem Header="{loc:Localize Key=DopplerInsights.Tab.Analysis}">
-        <TabControl Margin="0,4,0,0">
-          <TabControl.Styles>
-            <Style Selector="TabItem">
-              <Setter Property="FontSize" Value="12" />
-              <Setter Property="Padding" Value="10,4" />
-            </Style>
-          </TabControl.Styles>
+        <!-- VIEW 2: ACTIVITY & METRICS (Flattened from old Analysis sub-tabs) -->
+        <ScrollViewer Grid.Row="1" IsVisible="{Binding IsActivityView}" VerticalScrollBarVisibility="Auto">
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+            <!-- Left Column: Activity Progress Bars -->
+            <Border Grid.Column="0" Classes="di-card" Padding="14,12" VerticalAlignment="Top">
+              <StackPanel Spacing="12">
+                <TextBlock Text="CAT &amp; TRACKING ACTIVITY BREAKDOWN" Classes="di-section" />
 
-          <TabItem Header="{loc:Localize Key=DopplerInsights.Tab.Overview}">
-            <ScrollViewer Margin="8"
-                          VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled">
-              <StackPanel Spacing="8">
-                <TextBlock Text="{loc:Localize Key=DopplerInsights.Section.Summary}" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding PassSummaryText}" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding ThresholdSummaryText}" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding DynamicsSummaryText}" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding ActivitySummaryText}" TextWrapping="Wrap" />
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{loc:Localize Key=DopplerInsights.Bar.RxWrites}" FontSize="12" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="1" Text="{Binding RxWritePercent, StringFormat={}{0:0.0}%}" FontSize="12" FontWeight="Bold" FontFamily="Consolas,Courier New,monospace" Foreground="{DynamicResource SidebarRxLabelBrush}" />
+                  </Grid>
+                  <ProgressBar Minimum="0" Maximum="100" Value="{Binding RxWritePercent}" Height="10" Foreground="{DynamicResource SidebarRxLabelBrush}" Background="{DynamicResource PassProgressTrackBrush}" />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{loc:Localize Key=DopplerInsights.Bar.TxWrites}" FontSize="12" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="1" Text="{Binding TxWritePercent, StringFormat={}{0:0.0}%}" FontSize="12" FontWeight="Bold" FontFamily="Consolas,Courier New,monospace" Foreground="{DynamicResource SidebarTxLabelBrush}" />
+                  </Grid>
+                  <ProgressBar Minimum="0" Maximum="100" Value="{Binding TxWritePercent}" Height="10" Foreground="{DynamicResource SidebarTxLabelBrush}" Background="{DynamicResource PassProgressTrackBrush}" />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{loc:Localize Key=DopplerInsights.Bar.BelowThreshold}" FontSize="12" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="1" Text="{Binding BelowThresholdPercent, StringFormat={}{0:0.0}%}" FontSize="12" FontWeight="Bold" FontFamily="Consolas,Courier New,monospace" Foreground="{DynamicResource LiveModeForegroundBrush}" />
+                  </Grid>
+                  <ProgressBar Minimum="0" Maximum="100" Value="{Binding BelowThresholdPercent}" Height="10" Foreground="{DynamicResource LiveModeForegroundBrush}" Background="{DynamicResource PassProgressTrackBrush}" />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{loc:Localize Key=DopplerInsights.Bar.Interactive}" FontSize="12" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="1" Text="{Binding InteractivePercent, StringFormat={}{0:0.0}%}" FontSize="12" FontWeight="Bold" FontFamily="Consolas,Courier New,monospace" Foreground="{DynamicResource SidebarAccentBrush}" />
+                  </Grid>
+                  <ProgressBar Minimum="0" Maximum="100" Value="{Binding InteractivePercent}" Height="10" Foreground="{DynamicResource SidebarAccentBrush}" Background="{DynamicResource PassProgressTrackBrush}" />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="CAT Paused (writes suppressed)" FontSize="12" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="1" Text="{Binding CatPausedPercent, StringFormat={}{0:0.0}%}" FontSize="12" FontWeight="Bold" FontFamily="Consolas,Courier New,monospace" Foreground="{DynamicResource RotatorStopForegroundBrush}" />
+                  </Grid>
+                  <ProgressBar Minimum="0" Maximum="100" Value="{Binding CatPausedPercent}" Height="10" Foreground="{DynamicResource RotatorStopForegroundBrush}" Background="{DynamicResource PassProgressTrackBrush}" />
+                </StackPanel>
               </StackPanel>
-            </ScrollViewer>
-          </TabItem>
+            </Border>
 
-          <TabItem Header="{loc:Localize Key=DopplerInsights.Tab.Activity}">
-            <ScrollViewer Margin="8"
-                          VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled">
-              <StackPanel Spacing="6">
-                <TextBlock Text="{loc:Localize Key=DopplerInsights.Bar.RxWrites}" FontSize="12" />
-                <ProgressBar Minimum="0" Maximum="100" Value="{Binding RxWritePercent}" Height="10" />
-                <TextBlock Text="{loc:Localize Key=DopplerInsights.Bar.TxWrites}" FontSize="12" />
-                <ProgressBar Minimum="0" Maximum="100" Value="{Binding TxWritePercent}" Height="10" />
-                <TextBlock Text="{loc:Localize Key=DopplerInsights.Bar.BelowThreshold}" FontSize="12" />
-                <ProgressBar Minimum="0" Maximum="100" Value="{Binding BelowThresholdPercent}" Height="10" />
-                <TextBlock Text="{loc:Localize Key=DopplerInsights.Bar.Interactive}" FontSize="12" />
-                <ProgressBar Minimum="0" Maximum="100" Value="{Binding InteractivePercent}" Height="10" />
+            <!-- Right Column: Structured Summary Cards -->
+            <StackPanel Grid.Column="1" Spacing="10">
+              <Border Classes="di-card" Padding="14,12">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="{loc:Localize Key=DopplerInsights.Section.Summary}" Classes="di-section" />
+                  <TextBlock Text="{Binding PassSummaryText}" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+              <Border Classes="di-card" Padding="14,12">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="THRESHOLD BEHAVIOUR" Classes="di-section" />
+                  <TextBlock Text="{Binding ThresholdSummaryText}" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+              <Border Classes="di-card" Padding="14,12">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="PASS DYNAMICS" Classes="di-section" />
+                  <TextBlock Text="{Binding DynamicsSummaryText}" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+              <Border Classes="di-card" Padding="14,12">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="{loc:Localize Key=DopplerInsights.Tab.Activity}" Classes="di-section" />
+                  <TextBlock Text="{Binding ActivitySummaryText}" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </Grid>
+        </ScrollViewer>
+
+        <!-- VIEW 3: FILTERABLE EVENT LOG -->
+        <Border Grid.Row="1" IsVisible="{Binding IsEventsView}" Classes="di-card" Padding="12">
+          <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
+            <!-- Filter Chips + Search -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+              <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Button Classes="di-chip" Classes.active="{Binding IsFilterAll}" Content="All Events" Command="{Binding SetEventFilterCommand}" CommandParameter="all" />
+                <Button Classes="di-chip" Classes.active="{Binding IsFilterWrites}" Content="CAT Writes" Command="{Binding SetEventFilterCommand}" CommandParameter="writes" />
+                <Button Classes="di-chip" Classes.active="{Binding IsFilterManual}" Content="Manual Tune" Command="{Binding SetEventFilterCommand}" CommandParameter="manual" />
+                <Button Classes="di-chip" Classes.active="{Binding IsFilterPaused}" Content="CAT Paused" Command="{Binding SetEventFilterCommand}" CommandParameter="paused" />
+                <TextBlock Text="{Binding FilteredEventCountText}"
+                           FontSize="11"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                           VerticalAlignment="Center"
+                           Margin="6,0,0,0" />
               </StackPanel>
-            </ScrollViewer>
-          </TabItem>
+              <TextBox Grid.Column="1"
+                       Text="{Binding EventSearchText, Mode=TwoWay}"
+                       Watermark="Filter by UTC, event, delta, or note…"
+                       Width="250" />
+            </Grid>
 
-          <TabItem Header="{loc:Localize Key=DopplerInsights.Tab.Events}">
-            <ListBox Margin="8"
-                     ItemsSource="{Binding EventRows}">
+            <!-- Table Header -->
+            <Border Grid.Row="1" Classes="di-subcard" Padding="10,6">
+              <Grid ColumnDefinitions="78,108,88,88,185,*" ColumnSpacing="8">
+                <TextBlock Grid.Column="0" Text="UTC" Classes="di-section" />
+                <TextBlock Grid.Column="1" Text="Event" Classes="di-section" />
+                <TextBlock Grid.Column="2" Text="RX Delta" Classes="di-section" />
+                <TextBlock Grid.Column="3" Text="TX Delta" Classes="di-section" />
+                <TextBlock Grid.Column="4" Text="Flags" Classes="di-section" />
+                <TextBlock Grid.Column="5" Text="Notes" Classes="di-section" />
+              </Grid>
+            </Border>
+
+            <!-- Filtered Rows -->
+            <ListBox Grid.Row="2"
+                     ItemsSource="{Binding FilteredEventRows}"
+                     Background="Transparent"
+                     BorderThickness="0">
               <ListBox.ItemTemplate>
-                <DataTemplate DataType="vm:DopplerInsightEventRow">
-                  <TextBlock TextWrapping="Wrap"
-                             FontFamily="Consolas,Courier New,monospace"
-                             FontSize="11">
-                    <Run Text="{Binding Utc}" />
-                    <Run Text="  " />
-                    <Run Text="{Binding Event}" />
-                    <Run Text="  RX:" />
-                    <Run Text="{Binding RxDeltaHz}" />
-                    <Run Text="  TX:" />
-                    <Run Text="{Binding TxDeltaHz}" />
-                    <Run Text="  WR:" />
-                    <Run Text="{Binding WroteRx}" />
-                    <Run Text=" / " />
-                    <Run Text="{Binding WroteTx}" />
-                    <Run Text="  TH:" />
-                    <Run Text="{Binding BelowThreshold}" />
-                    <Run Text="  " />
-                    <Run Text="{Binding Notes}" />
-                  </TextBlock>
+                <DataTemplate x:DataType="vm:DopplerInsightEventRow">
+                  <Grid ColumnDefinitions="78,108,88,88,185,*" ColumnSpacing="8" Margin="0,2">
+                    <TextBlock Grid.Column="0" Text="{Binding Utc}" FontFamily="Consolas,Courier New,monospace" FontSize="12" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Event}" FontFamily="Consolas,Courier New,monospace" FontSize="12" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding RxDeltaLabel}" FontFamily="Consolas,Courier New,monospace" FontSize="12" Foreground="{DynamicResource SidebarRxLabelBrush}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Text="{Binding TxDeltaLabel}" FontFamily="Consolas,Courier New,monospace" FontSize="12" Foreground="{DynamicResource SidebarTxLabelBrush}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                      <Border IsVisible="{Binding WroteRx}" Background="{DynamicResource SettingsNavSelectedBackgroundBrush}" CornerRadius="4" Padding="5,1">
+                        <TextBlock Text="W-RX" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource SidebarRxLabelBrush}" />
+                      </Border>
+                      <Border IsVisible="{Binding WroteTx}" Background="{DynamicResource StandbyBannerBackgroundBrush}" CornerRadius="4" Padding="5,1">
+                        <TextBlock Text="W-TX" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource SidebarTxLabelBrush}" />
+                      </Border>
+                      <Border IsVisible="{Binding CatPaused}" Background="{DynamicResource RotatorStopBackgroundBrush}" CornerRadius="4" Padding="5,1">
+                        <TextBlock Text="PAUSED" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource RotatorStopForegroundBrush}" />
+                      </Border>
+                      <Border IsVisible="{Binding Interactive}" Background="{DynamicResource SettingsNavSelectedBackgroundBrush}" CornerRadius="4" Padding="5,1">
+                        <TextBlock Text="MANUAL" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource SidebarAccentBrush}" />
+                      </Border>
+                      <Border IsVisible="{Binding BelowThreshold}" Background="{DynamicResource LiveModeBackgroundBrush}" CornerRadius="4" Padding="5,1">
+                        <TextBlock Text="QUIET" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource LiveModeForegroundBrush}" />
+                      </Border>
+                    </StackPanel>
+                    <TextBlock Grid.Column="5" Text="{Binding Notes}" FontSize="12" Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                  </Grid>
                 </DataTemplate>
               </ListBox.ItemTemplate>
             </ListBox>
-          </TabItem>
-        </TabControl>
-      </TabItem>
+          </Grid>
+        </Border>
 
-      <!-- Comparison Tab -->
-      <TabItem Header="{loc:Localize Key=DopplerInsights.Tab.Comparison}" IsVisible="{Binding HasComparison}">
-        <ScrollViewer Margin="8" VerticalScrollBarVisibility="Auto">
-          <StackPanel Spacing="8">
-            <TextBlock Text="{Binding ComparisonSummaryText}"
-                       TextWrapping="Wrap" />
-            <Border BorderThickness="0,1,0,0"
-                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                    Padding="0,8,0,0">
-              <StackPanel Spacing="4">
-                <TextBlock Text="{Binding ComparisonInterpretationTitle}"
-                           FontWeight="SemiBold"
-                           FontSize="14" />
-                <TextBlock Text="{Binding ComparisonInterpretationText}"
-                           TextWrapping="Wrap" />
-              </StackPanel>
-            </Border>
-          </StackPanel>
-        </ScrollViewer>
-      </TabItem>
-
-      <!-- Files Tab -->
-      <TabItem Header="{loc:Localize Key=DopplerInsights.Tab.Files}">
-        <ScrollViewer Margin="8" VerticalScrollBarVisibility="Auto">
+        <!-- VIEW 4: A/B COMPARISON -->
+        <ScrollViewer Grid.Row="1" IsVisible="{Binding IsCompareView}" VerticalScrollBarVisibility="Auto">
           <StackPanel Spacing="12">
-            <Border BorderThickness="1"
-                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                    CornerRadius="6"
-                    Padding="10,8">
-              <StackPanel Spacing="6">
-                <TextBlock Text="{loc:Localize Key=DopplerInsights.Files.Primary}" FontWeight="SemiBold" FontSize="12" />
-                <TextBlock Text="{Binding SelectedFilePath}"
-                           FontFamily="Consolas,Courier New,monospace"
-                           FontSize="11"
+            <!-- Empty state when no comparison CSV is loaded -->
+            <Border Classes="di-card" Padding="24" IsVisible="{Binding !HasComparison}">
+              <StackPanel Spacing="10" HorizontalAlignment="Center" MaxWidth="460">
+                <TextBlock Text="{Binding ComparisonInterpretationTitle}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                <TextBlock Text="{Binding ComparisonInterpretationText}"
+                           FontSize="12"
+                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
                            TextWrapping="Wrap"
-                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+                           TextAlignment="Center" />
+                <Button Content="{loc:Localize Key=DopplerInsights.OpenCompareCsv}"
+                        Click="OnOpenCompareCsvClick"
+                        HorizontalAlignment="Center"
+                        Classes="accent" />
               </StackPanel>
             </Border>
 
-            <Border BorderThickness="1"
-                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                    CornerRadius="6"
-                    Padding="10,8">
-              <StackPanel Spacing="6">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                  <TextBlock Text="{loc:Localize Key=DopplerInsights.Files.Comparison}" FontWeight="SemiBold" FontSize="12" />
-                  <Button Content="{loc:Localize Key=DopplerInsights.OpenFolder}"
-                          Command="{Binding OpenLogFolderCommand}"
-                          MinWidth="100"
-                          MinHeight="24"
-                          Padding="6,2" />
+            <!-- Active Comparison View -->
+            <StackPanel Spacing="12" IsVisible="{Binding HasComparison}">
+              <Border Classes="di-card" Padding="14,12">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="{Binding ComparisonInterpretationTitle}" FontSize="14" FontWeight="Bold" />
+                  <TextBlock Text="{Binding ComparisonInterpretationText}" FontSize="12" TextWrapping="Wrap" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                  <Button Content="{loc:Localize Key=DopplerInsights.OpenCompareCsv}"
-                          Click="OnOpenCompareCsvClick"
-                          MinWidth="130" />
-                  <Button Content="{loc:Localize Key=DopplerInsights.ClearCompare}"
-                          Command="{Binding ClearComparisonCommand}"
-                          MinWidth="130"
-                          IsEnabled="{Binding HasComparison}" />
+              </Border>
+
+              <!-- Structured Delta Table -->
+              <Border Classes="di-card" Padding="12">
+                <StackPanel Spacing="8">
+                  <Border Classes="di-subcard" Padding="10,6">
+                    <Grid ColumnDefinitions="*,130,130,130" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Text="Metric" Classes="di-section" />
+                      <TextBlock Grid.Column="1" Text="Primary" Classes="di-section" />
+                      <TextBlock Grid.Column="2" Text="Comparison" Classes="di-section" />
+                      <TextBlock Grid.Column="3" Text="Delta" Classes="di-section" />
+                    </Grid>
+                  </Border>
+                  <ItemsControl ItemsSource="{Binding ComparisonRows}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:DopplerComparisonMetricRow">
+                        <Border BorderBrush="{DynamicResource SidebarSubCardBorderBrush}" BorderThickness="0,0,0,1" Padding="10,8">
+                          <Grid ColumnDefinitions="*,130,130,130" ColumnSpacing="8">
+                            <TextBlock Grid.Column="0" Text="{Binding Metric}" FontSize="12" FontWeight="SemiBold" />
+                            <TextBlock Grid.Column="1" Text="{Binding PrimaryValue}" FontFamily="Consolas,Courier New,monospace" FontSize="12" />
+                            <TextBlock Grid.Column="2" Text="{Binding ComparisonValue}" FontFamily="Consolas,Courier New,monospace" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SidebarAccentBrush}" />
+                            <TextBlock Grid.Column="3" Text="{Binding DeltaText}" FontFamily="Consolas,Courier New,monospace" FontSize="12" FontWeight="SemiBold" />
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
                 </StackPanel>
-                <TextBlock Text="{Binding ComparisonFilePath}"
-                           FontFamily="Consolas,Courier New,monospace"
-                           FontSize="11"
-                           TextWrapping="Wrap"
-                           Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-              </StackPanel>
-            </Border>
+              </Border>
+
+              <Border Classes="di-card" Padding="14,12">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="DETAILED SUMMARY" Classes="di-section" />
+                  <TextBlock Text="{Binding ComparisonSummaryText}" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
           </StackPanel>
         </ScrollViewer>
-      </TabItem>
-    </TabControl>
 
-    <StackPanel Grid.Row="3"
-                Orientation="Horizontal"
-                HorizontalAlignment="Right">
-      <Button Content="{loc:Localize Key=Common.Close}"
-              Click="OnCloseClick"
-              MinWidth="90" />
-    </StackPanel>
-  </Grid>
+      </Grid>
+    </Grid>
+  </DockPanel>
 </Window>

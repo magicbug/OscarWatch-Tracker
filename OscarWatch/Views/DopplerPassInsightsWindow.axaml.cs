@@ -84,6 +84,20 @@ public partial class DopplerPassInsightsWindow : Window
             _chartControl.ZoomLevel *= factor;
     }
 
+    private async void OnCopyDiagnosticReportClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not DopplerPassInsightsViewModel vm)
+            return;
+
+        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        if (clipboard is null)
+            return;
+
+        var report = vm.BuildDiagnosticReportMarkdown();
+        await clipboard.SetTextAsync(report).ConfigureAwait(true);
+        vm.StatusText = "Copied Markdown diagnostic report to clipboard.";
+    }
+
     private void OnChartControlLoaded(object? sender, RoutedEventArgs e)
     {
         if (sender is DopplerTimeSeriesChartControl chart)

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OscarWatch.Core.Display;
@@ -12,6 +13,7 @@ public partial class DopplerPassInsightsViewModel : ViewModelBase
     private readonly ILocalizationService _l;
     private List<DopplerInsightCsvRow> _primaryRows = [];
     private List<DopplerInsightCsvRow> _comparisonRows = [];
+    private List<DopplerInsightEventRow> _allEventRows = [];
 
     public DopplerPassInsightsViewModel(ILocalizationService localization)
     {
@@ -32,6 +34,7 @@ public partial class DopplerPassInsightsViewModel : ViewModelBase
         LeadDetail = _l.Get("DopplerInsights.Lead.EmptyDetail");
         SettingsUsedText = _l.Get("DopplerInsights.Settings.Empty");
         PassHeadlineText = _l.Get("DopplerInsights.PassSummary.Empty");
+        RefreshRecentLogs();
     }
 
     [ObservableProperty]
@@ -122,6 +125,223 @@ public partial class DopplerPassInsightsViewModel : ViewModelBase
     [ObservableProperty]
     private double _interactivePercent;
 
+    [ObservableProperty]
+    private double _catPausedPercent;
+
+    [ObservableProperty]
+    private bool _hasData;
+
+    [ObservableProperty]
+    private string _satelliteTitle = "No pass loaded";
+
+    [ObservableProperty]
+    private string _passMetaText = "Open a Doppler CSV log or load the latest pass to begin.";
+
+    [ObservableProperty]
+    private string _comparisonFileName = "";
+
+    [ObservableProperty]
+    private string _verdictBadgeText = "Ready";
+
+    [ObservableProperty]
+    private bool _isVerdictGood;
+
+    [ObservableProperty]
+    private bool _isVerdictCaution;
+
+    [ObservableProperty]
+    private bool _isVerdictWarning;
+
+    [ObservableProperty]
+    private string _downlinkErrorP95Text = "—";
+
+    [ObservableProperty]
+    private bool _isP95Good;
+
+    [ObservableProperty]
+    private bool _isP95Warn;
+
+    [ObservableProperty]
+    private bool _isP95Bad;
+
+    [ObservableProperty]
+    private string _catWriteRateText = "—";
+
+    [ObservableProperty]
+    private string _catWriteBreakdownText = "RX — · TX —";
+
+    [ObservableProperty]
+    private string _peakSlewText = "—";
+
+    [ObservableProperty]
+    private string _maxElevationText = "—";
+
+    [ObservableProperty]
+    private string _warningsCountText = "0 warnings";
+
+    [ObservableProperty]
+    private string _peakRxDeltaText = "—";
+
+    [ObservableProperty]
+    private string _peakTxDeltaText = "—";
+
+    [ObservableProperty]
+    private string _recentLogsCountText = "0 found";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTuningView))]
+    [NotifyPropertyChangedFor(nameof(IsChartView))]
+    [NotifyPropertyChangedFor(nameof(IsActivityView))]
+    [NotifyPropertyChangedFor(nameof(IsEventsView))]
+    [NotifyPropertyChangedFor(nameof(IsCompareView))]
+    private int _selectedViewIndex;
+
+    public bool IsTuningView => SelectedViewIndex == 0;
+    public bool IsChartView => SelectedViewIndex == 1;
+    public bool IsActivityView => SelectedViewIndex == 2;
+    public bool IsEventsView => SelectedViewIndex == 3;
+    public bool IsCompareView => SelectedViewIndex == 4;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFilterAll))]
+    [NotifyPropertyChangedFor(nameof(IsFilterWrites))]
+    [NotifyPropertyChangedFor(nameof(IsFilterManual))]
+    [NotifyPropertyChangedFor(nameof(IsFilterPaused))]
+    private string _eventFilterMode = "all";
+
+    public bool IsFilterAll => string.Equals(EventFilterMode, "all", StringComparison.OrdinalIgnoreCase);
+    public bool IsFilterWrites => string.Equals(EventFilterMode, "writes", StringComparison.OrdinalIgnoreCase);
+    public bool IsFilterManual => string.Equals(EventFilterMode, "manual", StringComparison.OrdinalIgnoreCase);
+    public bool IsFilterPaused => string.Equals(EventFilterMode, "paused", StringComparison.OrdinalIgnoreCase);
+
+    [ObservableProperty]
+    private string _eventSearchText = "";
+
+    [ObservableProperty]
+    private string _eventCountBadgeText = "0";
+
+    [ObservableProperty]
+    private string _filteredEventCountText = "0 events";
+
+    public ObservableCollection<DopplerRecentLogItem> RecentLogs { get; } = [];
+    public ObservableCollection<string> SettingsChips { get; } = [];
+    public ObservableCollection<DopplerPassPhaseViewItem> PhaseCards { get; } = [];
+    public ObservableCollection<DopplerInsightEventRow> FilteredEventRows { get; } = [];
+    public ObservableCollection<DopplerComparisonMetricRow> ComparisonRows { get; } = [];
+
+    partial void OnEventSearchTextChanged(string value) => RebuildFilteredEvents();
+
+    [RelayCommand]
+    private void SelectView(string? viewIndexText)
+    {
+        if (int.TryParse(viewIndexText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var idx))
+            SelectedViewIndex = Math.Clamp(idx, 0, 4);
+    }
+
+    [RelayCommand]
+    private void SetEventFilter(string? mode)
+    {
+        EventFilterMode = string.IsNullOrWhiteSpace(mode) ? "all" : mode;
+        RebuildFilteredEvents();
+    }
+
+    [RelayCommand]
+    private async Task SelectRecentLogAsync(DopplerRecentLogItem? item)
+    {
+        if (item is null || string.IsNullOrWhiteSpace(item.FilePath))
+            return;
+
+        await LoadFromFileAsync(item.FilePath).ConfigureAwait(true);
+    }
+
+    public void RefreshRecentLogs()
+    {
+        RecentLogs.Clear();
+        try
+        {
+            var directory = DopplerPassLogFileNameFormat.GetDefaultLogDirectory();
+            if (!Directory.Exists(directory))
+            {
+                RecentLogsCountText = "0 found";
+                return;
+            }
+
+            var files = Directory.GetFiles(directory, "*.csv", SearchOption.TopDirectoryOnly)
+                .Select(path => new FileInfo(path))
+                .OrderByDescending(fi => fi.LastWriteTimeUtc)
+                .Take(12)
+                .ToList();
+
+            foreach (var fi in files)
+            {
+                var satLabel = ExtractSatelliteLabel(fi.Name);
+                var timeLabel = fi.LastWriteTimeUtc.ToString("dd MMM HH:mm 'UTC'", CultureInfo.InvariantCulture);
+                var sizeKb = Math.Max(1, (int)Math.Round(fi.Length / 1024.0));
+                var isSelected = string.Equals(fi.FullName, SelectedFilePath, StringComparison.OrdinalIgnoreCase);
+                RecentLogs.Add(new DopplerRecentLogItem(
+                    fi.FullName,
+                    fi.Name,
+                    satLabel,
+                    timeLabel,
+                    $"{sizeKb} KB",
+                    isSelected));
+            }
+
+            RecentLogsCountText = $"{RecentLogs.Count} found";
+        }
+        catch
+        {
+            RecentLogsCountText = "0 found";
+        }
+    }
+
+    public string BuildDiagnosticReportMarkdown()
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine($"# OscarWatch Doppler Pass Insights — {SatelliteTitle}");
+        sb.AppendLine();
+        sb.AppendLine($"- **File:** `{Path.GetFileName(SelectedFilePath)}`");
+        sb.AppendLine($"- **Pass:** {PassMetaText}");
+        sb.AppendLine($"- **Verdict:** {VerdictBadgeText} — {TuningVerdictTitle}");
+        sb.AppendLine($"- **Summary:** {TuningVerdictSummary}");
+        sb.AppendLine();
+        sb.AppendLine("## Key Metrics");
+        sb.AppendLine($"- Downlink Error (p95): **{DownlinkErrorP95Text}**");
+        sb.AppendLine($"- CAT Write Rate: **{CatWriteRateText}** ({CatWriteBreakdownText})");
+        sb.AppendLine($"- Peak Slew: **{PeakSlewText}**");
+        sb.AppendLine($"- Max Elevation: **{MaxElevationText}**");
+        sb.AppendLine($"- Below Threshold: **{BelowThresholdPercent:0.1}%** · Interactive/Manual: **{InteractivePercent:0.1}%** · CAT Paused: **{CatPausedPercent:0.1}%**");
+        sb.AppendLine();
+        sb.AppendLine("## Recorded Settings");
+        sb.AppendLine(SettingsUsedText);
+        if (Recommendations.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine("## Recommendations");
+            foreach (var rec in Recommendations)
+                sb.AppendLine($"- {rec}");
+        }
+        if (PassPhases.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine("## Pass Phase Breakdown");
+            sb.AppendLine("| Phase | RX p95 (Hz) | CAT Writes (%) | Peak Slew (Hz/s) | Max El (°) |");
+            sb.AppendLine("|---|---:|---:|---:|---:|");
+            foreach (var ph in PassPhases)
+                sb.AppendLine($"| {ph.Label} | {ph.RxP95Hz:0} | {ph.WriteRatePct:0}% | {ph.PeakSlewHzPerSec:0} | {ph.MaxElevationDeg:0.0}° |");
+        }
+        return sb.ToString();
+    }
+
+    private static string ExtractSatelliteLabel(string fileName)
+    {
+        var stem = Path.GetFileNameWithoutExtension(fileName);
+        if (stem.StartsWith("doppler_", StringComparison.OrdinalIgnoreCase))
+            stem = stem["doppler_".Length..];
+        var parts = stem.Split('_', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length > 0 ? parts[0] : stem;
+    }
+
     [RelayCommand]
     private async Task LoadLatestAsync()
     {
@@ -174,7 +394,9 @@ public partial class DopplerPassInsightsViewModel : ViewModelBase
     {
         _comparisonRows = [];
         ComparisonChartSamples.Clear();
+        ComparisonRows.Clear();
         ComparisonFilePath = "";
+        ComparisonFileName = "";
         HasComparison = false;
         ComparisonSummaryText = _l.Get("DopplerInsights.Compare.Empty");
         ComparisonInterpretationTitle = _l.Get("DopplerInsights.Compare.Interpretation.EmptyTitle");
@@ -199,6 +421,7 @@ public partial class DopplerPassInsightsViewModel : ViewModelBase
             ApplyPrimaryMetrics(_primaryRows);
             RebuildChartSamples();
             UpdateComparisonSummary();
+            RefreshRecentLogs();
             StatusText = _l.Get("DopplerInsights.Status.Loaded", _primaryRows.Count);
         }
         catch (Exception ex)
@@ -216,6 +439,7 @@ public partial class DopplerPassInsightsViewModel : ViewModelBase
         }
 
         ComparisonFilePath = path;
+        ComparisonFileName = Path.GetFileName(path);
         StatusText = _l.Get("DopplerInsights.Status.LoadingCompare");
 
         try
@@ -239,10 +463,35 @@ public partial class DopplerPassInsightsViewModel : ViewModelBase
     {
         Recommendations.Clear();
         EventRows.Clear();
+        FilteredEventRows.Clear();
+        _allEventRows.Clear();
         PassPhases.Clear();
+        PhaseCards.Clear();
+        SettingsChips.Clear();
 
         if (rows.Count == 0)
         {
+            HasData = false;
+            SatelliteTitle = "No pass loaded";
+            PassMetaText = "Open a Doppler CSV log or load the latest pass to begin.";
+            VerdictBadgeText = "Ready";
+            IsVerdictGood = false;
+            IsVerdictCaution = false;
+            IsVerdictWarning = false;
+            DownlinkErrorP95Text = "—";
+            IsP95Good = false;
+            IsP95Warn = false;
+            IsP95Bad = false;
+            CatWriteRateText = "—";
+            CatWriteBreakdownText = "RX — · TX —";
+            PeakSlewText = "—";
+            MaxElevationText = "—";
+            WarningsCountText = "0 warnings";
+            PeakRxDeltaText = "—";
+            PeakTxDeltaText = "—";
+            CatPausedPercent = 0;
+            EventCountBadgeText = "0";
+            FilteredEventCountText = "0 events";
             PassSummaryText = _l.Get("DopplerInsights.PassSummary.Empty");
             ThresholdSummaryText = _l.Get("DopplerInsights.Threshold.Empty");
             ActivitySummaryText = _l.Get("DopplerInsights.Activity.Empty");
@@ -266,6 +515,7 @@ public partial class DopplerPassInsightsViewModel : ViewModelBase
             return;
         }
 
+        HasData = true;
         var snapshots = rows.Where(r => string.Equals(r.Event, "snapshot", StringComparison.OrdinalIgnoreCase)).ToList();
         var writeRows = rows.Where(r => string.Equals(r.Event, "cat_write", StringComparison.OrdinalIgnoreCase)).ToList();
         var offsetRows = rows.Where(r => string.Equals(r.Event, "offset_change", StringComparison.OrdinalIgnoreCase)).ToList();
@@ -285,6 +535,9 @@ public partial class DopplerPassInsightsViewModel : ViewModelBase
 
         var rxAbs = rows.Select(r => Math.Abs((double)r.RxDeltaHz)).ToList();
         var txAbs = rows.Select(r => Math.Abs((double)r.TxDeltaHz)).ToList();
+        var rxP95 = P95(rxAbs);
+        var maxRxDelta = rxAbs.DefaultIfEmpty(0).Max();
+        var maxTxDelta = txAbs.DefaultIfEmpty(0).Max();
         var maxSlew = rows.Select(r => Math.Abs(r.SlewHzPerSec)).DefaultIfEmpty(0).Max();
         var leadEnabledPct = Percent(rows.Count(r => r.LeadEnabled), total);
 
@@ -292,10 +545,53 @@ public partial class DopplerPassInsightsViewModel : ViewModelBase
         TxWritePercent = Percent(txWrites, total);
         BelowThresholdPercent = Percent(belowThresholdCount, total);
         InteractivePercent = Percent(interactiveCount, total);
+        CatPausedPercent = Percent(catPausedCount, total);
 
         var start = rows.Min(r => r.Utc);
         var end = rows.Max(r => r.Utc);
+        var durationMin = Math.Max(0, (end - start).TotalMinutes);
         var sat = rows.FirstOrDefault(r => !string.IsNullOrWhiteSpace(r.SatelliteName))?.SatelliteName ?? "-";
+        SatelliteTitle = sat;
+        PassMetaText = $"{start.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} – {end.ToString("HH:mm", CultureInfo.InvariantCulture)} UTC · {durationMin.ToString("0.0", CultureInfo.InvariantCulture)} min · {total} rows";
+
+        DownlinkErrorP95Text = $"{rxP95:N0} Hz";
+        IsP95Good = rxP95 <= 35;
+        IsP95Warn = rxP95 > 35 && rxP95 <= 120;
+        IsP95Bad = rxP95 > 120;
+
+        CatWriteRateText = $"{RxWritePercent.ToString("0.0", CultureInfo.InvariantCulture)}%";
+        CatWriteBreakdownText = $"RX {RxWritePercent.ToString("0.0", CultureInfo.InvariantCulture)}% · TX {TxWritePercent.ToString("0.0", CultureInfo.InvariantCulture)}%";
+        PeakSlewText = $"{maxSlew.ToString("0", CultureInfo.InvariantCulture)} Hz/s";
+        PeakRxDeltaText = $"{maxRxDelta:N0} Hz";
+        PeakTxDeltaText = $"{maxTxDelta:N0} Hz";
+
+        var warningFlags = 0;
+        if (catPausedCount > 0) warningFlags++;
+        if (interactiveCount > 0) warningFlags++;
+        if (rxP95 > 120) warningFlags++;
+        WarningsCountText = warningFlags == 0 ? "0 warnings" : $"{warningFlags} warning(s) flagged";
+
+        if (catPausedCount > 0 || rxP95 > 120 || (RxWritePercent < 0.5 && rxP95 > 60))
+        {
+            VerdictBadgeText = "Attention needed";
+            IsVerdictWarning = true;
+            IsVerdictCaution = false;
+            IsVerdictGood = false;
+        }
+        else if (rxP95 > 35 || interactiveCount > 0)
+        {
+            VerdictBadgeText = "Review tuning";
+            IsVerdictWarning = false;
+            IsVerdictCaution = true;
+            IsVerdictGood = false;
+        }
+        else
+        {
+            VerdictBadgeText = "Good tracking";
+            IsVerdictWarning = false;
+            IsVerdictCaution = false;
+            IsVerdictGood = true;
+        }
         PassSummaryText = _l.Get(
             "DopplerInsights.PassSummary.Value",
             sat,
@@ -331,6 +627,7 @@ public partial class DopplerPassInsightsViewModel : ViewModelBase
             maxSlew.ToString("0", CultureInfo.InvariantCulture));
 
         MaxElevationDeg = rows.Max(r => r.ElevationDeg);
+        MaxElevationText = $"{MaxElevationDeg.ToString("0.0", CultureInfo.InvariantCulture)}°";
         PassHeadlineText = _l.Get(
             "DopplerInsights.PassHeadline.Value",
             sat,
@@ -347,16 +644,35 @@ public partial class DopplerPassInsightsViewModel : ViewModelBase
         LeadDetail = assessment.LeadDetail;
         LeadAction = assessment.LeadAction;
         SettingsUsedText = assessment.SettingsUsedText;
+        foreach (var chip in assessment.SettingsUsedText.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            SettingsChips.Add(chip.TrimEnd('.'));
+
         Recommendations.Clear();
         foreach (var recommendation in assessment.Recommendations)
             Recommendations.Add(recommendation);
 
-        foreach (var phase in DopplerPassInsightsAnalyzer.BuildPassPhases(_l, rows))
-            PassPhases.Add(phase);
+        var builtPhases = DopplerPassInsightsAnalyzer.BuildPassPhases(_l, rows);
+        var maxPhaseP95 = builtPhases.Select(p => p.RxP95Hz).DefaultIfEmpty(50).Max();
+        if (maxPhaseP95 < 50)
+            maxPhaseP95 = 50;
 
-        foreach (var row in rows.OrderByDescending(r => r.Utc).Take(160))
+        foreach (var phase in builtPhases)
         {
-            EventRows.Add(new DopplerInsightEventRow(
+            PassPhases.Add(phase);
+            var pct = Math.Clamp(phase.RxP95Hz / maxPhaseP95 * 100.0, 4.0, 100.0);
+            PhaseCards.Add(new DopplerPassPhaseViewItem(
+                phase.Label,
+                $"p95 {phase.RxP95Hz:N0} Hz",
+                $"CAT writes {phase.WriteRatePct:0}% · Slew {phase.PeakSlewHzPerSec:0} Hz/s · Max El {phase.MaxElevationDeg:0.0}°",
+                pct,
+                phase.RxP95Hz <= 35,
+                phase.RxP95Hz > 35 && phase.RxP95Hz <= 120,
+                phase.RxP95Hz > 120));
+        }
+
+        foreach (var row in rows.OrderByDescending(r => r.Utc).Take(400))
+        {
+            var eventRow = new DopplerInsightEventRow(
                 row.Utc.ToString("HH:mm:ss", CultureInfo.InvariantCulture),
                 row.Event,
                 row.RxDeltaHz,
@@ -364,8 +680,47 @@ public partial class DopplerPassInsightsViewModel : ViewModelBase
                 row.WroteRx,
                 row.WroteTx,
                 row.BelowThreshold,
-                row.Notes ?? ""));
+                row.Notes ?? "",
+                row.CatPaused,
+                row.Interactive);
+            _allEventRows.Add(eventRow);
+            if (EventRows.Count < 160)
+                EventRows.Add(eventRow);
         }
+
+        EventCountBadgeText = _allEventRows.Count.ToString(CultureInfo.InvariantCulture);
+        RebuildFilteredEvents();
+    }
+
+    private void RebuildFilteredEvents()
+    {
+        FilteredEventRows.Clear();
+        var query = EventSearchText?.Trim() ?? "";
+
+        foreach (var ev in _allEventRows)
+        {
+            if (IsFilterWrites && !(ev.WroteRx || ev.WroteTx))
+                continue;
+            if (IsFilterManual && !ev.Interactive && !string.Equals(ev.Event, "offset_change", StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (IsFilterPaused && !ev.CatPaused)
+                continue;
+
+            if (!string.IsNullOrEmpty(query))
+            {
+                var matches = ev.Utc.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || ev.Event.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || ev.Notes.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || ev.RxDeltaHz.ToString(CultureInfo.InvariantCulture).Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || ev.TxDeltaHz.ToString(CultureInfo.InvariantCulture).Contains(query, StringComparison.OrdinalIgnoreCase);
+                if (!matches)
+                    continue;
+            }
+
+            FilteredEventRows.Add(ev);
+        }
+
+        FilteredEventCountText = $"{FilteredEventRows.Count} of {_allEventRows.Count} events";
     }
 
     private void RebuildChartSamples()
@@ -381,6 +736,7 @@ public partial class DopplerPassInsightsViewModel : ViewModelBase
 
     private void UpdateComparisonSummary()
     {
+        ComparisonRows.Clear();
         if (_primaryRows.Count == 0 || _comparisonRows.Count == 0)
         {
             ComparisonSummaryText = _l.Get("DopplerInsights.Compare.Empty");
@@ -409,6 +765,35 @@ public partial class DopplerPassInsightsViewModel : ViewModelBase
         var txWriteDelta = compare.TxWritePct - primary.TxWritePct;
         var rxP95Delta = compare.RxP95 - primary.RxP95;
         var txP95Delta = compare.TxP95 - primary.TxP95;
+
+        ComparisonRows.Add(new DopplerComparisonMetricRow(
+            "Downlink Error (p95)",
+            $"{primary.RxP95:N0} Hz",
+            $"{compare.RxP95:N0} Hz",
+            $"{Signed(rxP95Delta)} Hz",
+            rxP95Delta < -5,
+            rxP95Delta > 5));
+        ComparisonRows.Add(new DopplerComparisonMetricRow(
+            "Uplink Error (p95)",
+            $"{primary.TxP95:N0} Hz",
+            $"{compare.TxP95:N0} Hz",
+            $"{Signed(txP95Delta)} Hz",
+            txP95Delta < -5,
+            txP95Delta > 5));
+        ComparisonRows.Add(new DopplerComparisonMetricRow(
+            "RX CAT Write Rate",
+            $"{primary.RxWritePct:0.0}%",
+            $"{compare.RxWritePct:0.0}%",
+            $"{Signed(rxWriteDelta)}%",
+            false,
+            false));
+        ComparisonRows.Add(new DopplerComparisonMetricRow(
+            "TX CAT Write Rate",
+            $"{primary.TxWritePct:0.0}%",
+            $"{compare.TxWritePct:0.0}%",
+            $"{Signed(txWriteDelta)}%",
+            false,
+            false));
 
         var score = 0;
         if (rxP95Delta < -8)
@@ -674,7 +1059,38 @@ public sealed record DopplerInsightEventRow(
     bool WroteRx,
     bool WroteTx,
     bool BelowThreshold,
-    string Notes);
+    string Notes,
+    bool CatPaused = false,
+    bool Interactive = false)
+{
+    public string RxDeltaLabel => RxDeltaHz >= 0 ? $"+{RxDeltaHz:N0} Hz" : $"{RxDeltaHz:N0} Hz";
+    public string TxDeltaLabel => TxDeltaHz >= 0 ? $"+{TxDeltaHz:N0} Hz" : $"{TxDeltaHz:N0} Hz";
+}
+
+public sealed record DopplerRecentLogItem(
+    string FilePath,
+    string FileName,
+    string SatelliteName,
+    string TimeLabel,
+    string SizeLabel,
+    bool IsSelected);
+
+public sealed record DopplerPassPhaseViewItem(
+    string Label,
+    string P95Label,
+    string MetricsLabel,
+    double BarPercent,
+    bool IsGood,
+    bool IsWarn,
+    bool IsBad);
+
+public sealed record DopplerComparisonMetricRow(
+    string Metric,
+    string PrimaryValue,
+    string ComparisonValue,
+    string DeltaText,
+    bool IsImproved,
+    bool IsDegraded);
 
 public sealed record DopplerInsightChartSample(
     double SecondsFromStart,
