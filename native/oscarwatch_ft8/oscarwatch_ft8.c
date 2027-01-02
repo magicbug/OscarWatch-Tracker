@@ -158,9 +158,20 @@ static bool hashtable_lookup(ftx_callsign_hash_type_t hash_type, uint32_t hash, 
     return false;
 }
 
+static void hashtable_noop_save(const char* callsign, uint32_t hash)
+{
+    (void)callsign;
+    (void)hash;
+}
+
 static ftx_callsign_hash_interface_t hash_if = {
     .lookup_hash = hashtable_lookup,
     .save_hash = hashtable_add
+};
+
+static ftx_callsign_hash_interface_t hash_if_ro = {
+    .lookup_hash = hashtable_lookup,
+    .save_hash = hashtable_noop_save
 };
 
 static int hashtable_ready;
@@ -1215,6 +1226,18 @@ static int decode_slot(
         if (!ftx_decode_candidate_llr_ex(&mon->wf, cand_llr[idx], ldpc_iterations, osd_depth, &message, &status))
             continue;
 
+        char text[FTX_MAX_MESSAGE_LENGTH];
+        ftx_message_offsets_t offsets;
+        ftx_message_rc_t unpack_status;
+        if (status.osd_used)
+        {
+            /* Validate OSD unpack with a read-only hash interface before marking the
+               candidate decoded, reserving a hashtable slot, or caching any callsign. */
+            unpack_status = ftx_message_decode(&message, &hash_if_ro, text, &offsets);
+            if (unpack_status != FTX_MESSAGE_RC_OK)
+                continue;
+        }
+
         candidate_decoded[idx] = 1;
 
         int idx_hash = message.hash % OW_FT8_MAX_DECODES;
@@ -1237,15 +1260,9 @@ static int decode_slot(
         memcpy(&decoded[idx_hash], &message, sizeof(message));
         decoded_hashtable[idx_hash] = &decoded[idx_hash];
 
-        char text[FTX_MAX_MESSAGE_LENGTH];
-        ftx_message_offsets_t offsets;
-        ftx_message_rc_t unpack_status = ftx_message_decode(&message, &hash_if, text, &offsets);
+        unpack_status = ftx_message_decode(&message, &hash_if, text, &offsets);
         if (unpack_status != FTX_MESSAGE_RC_OK)
-        {
-            if (status.osd_used)
-                continue;
             snprintf(text, sizeof(text), "ERR%d", (int)unpack_status);
-        }
 
         uint8_t tones[FT4_NN];
         int nsym;

@@ -502,6 +502,12 @@ static void bench_noise(int slots, int deep)
         rng_seed((uint64_t)(90000 + s));
         add_noise(buf, SLOT_SAMPLES, 1.0f);
         int n = run_decode(buf, SLOT_SAMPLES, deep, NULL, 0.f, out, &ms);
+        if (n < 0)
+        {
+            fprintf(stderr, "ERROR: decoder failed on noise slot %d (rc=%d)\n", s, n);
+            free(buf);
+            exit(1);
+        }
         for (int i = 0; i < n; ++i)
         {
             ++falses;

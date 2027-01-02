@@ -61,6 +61,34 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
+      - name: Build oscarwatch_ft8 (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          build_dir="native/oscarwatch_ft8/build-linux-x64"
+          out_dir="OscarWatch/runtimes/linux-x64/native"
+          mkdir -p "$out_dir"
+          cmake -S native/oscarwatch_ft8 -B "$build_dir"
+          cmake --build "$build_dir" --config Release
+          so="$(find "$build_dir" -name 'oscarwatch_ft8.so' | head -n 1)"
+          test -n "$so"
+          cp "$so" "$out_dir/oscarwatch_ft8.so"
+
+      - name: Build oscarwatch_ft8 (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          build_dir="native/oscarwatch_ft8/build-win-x64"
+          out_dir="OscarWatch/runtimes/win-x64/native"
+          mkdir -p "$out_dir"
+          cmake -S native/oscarwatch_ft8 -B "$build_dir" -A x64
+          cmake --build "$build_dir" --config Release
+          dll="$(find "$build_dir" -name 'oscarwatch_ft8.dll' | head -n 1)"
+          test -n "$dll"
+          cp "$dll" "$out_dir/oscarwatch_ft8.dll"
+
       - run: dotnet build OscarWatch.slnx -c Release
 
       - run: dotnet test OscarWatch.slnx -c Release --no-build --filter "FullyQualifiedName!~OscarWatch.Tests.Sstv"
