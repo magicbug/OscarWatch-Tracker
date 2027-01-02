@@ -6,76 +6,158 @@
         x:Class="OscarWatch.Views.PassVisualizerWindow"
         x:DataType="vm:PassVisualizerViewModel"
         Title="{loc:Localize Key=Window.PassVisualizer.Title}"
-        Width="480"
-        Height="500"
-        MinWidth="400"
-        MinHeight="400"
+        Width="540"
+        Height="580"
+        MinWidth="440"
+        MinHeight="460"
         WindowStartupLocation="CenterOwner">
-  <Grid Margin="14"
-        RowDefinitions="Auto,*,Auto"
-        RowSpacing="12"
-        x:Name="ScreenshotRoot">
-    <StackPanel Grid.Row="0" Spacing="8">
-      <TextBlock Text="{Binding HeadingText}"
-                 FontSize="18"
-                 FontWeight="SemiBold"
-                 TextWrapping="Wrap" />
-      <TextBlock Text="{Binding SubtitleText}"
-                 FontSize="12"
-                 TextWrapping="Wrap"
-                 Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
-    </StackPanel>
+  <DockPanel Margin="0" x:Name="ScreenshotRoot">
+    <!-- Top Themed Header -->
+    <Border DockPanel.Dock="Top"
+            Background="{DynamicResource SettingsRailBackgroundBrush}"
+            BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="16,12">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <StackPanel Grid.Column="0" Spacing="3">
+          <TextBlock Text="{Binding HeadingText}"
+                     FontSize="16"
+                     FontWeight="Bold"
+                     TextWrapping="Wrap" />
+          <TextBlock Text="{Binding SubtitleText}"
+                     FontSize="12"
+                     TextWrapping="Wrap"
+                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+        </StackPanel>
+        <Border Grid.Column="1"
+                Background="{DynamicResource SettingsNavSelectedBackgroundBrush}"
+                BorderBrush="{DynamicResource SettingsNavSelectedBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="99"
+                Padding="10,3"
+                VerticalAlignment="Center">
+          <TextBlock Text="{Binding MaxElevationBadgeText}"
+                     FontSize="12"
+                     FontWeight="SemiBold"
+                     FontFamily="Consolas,Courier New,monospace"
+                     Foreground="{DynamicResource SidebarAccentBrush}" />
+        </Border>
+      </Grid>
+    </Border>
 
-    <Grid Grid.Row="1"
-          RowDefinitions="Auto,*"
-          RowSpacing="6"
-          MinHeight="220">
-      <TextBlock Grid.Row="0"
-                 Text="{Binding PlotHeader}"
-                 FontWeight="SemiBold"
-                 FontSize="12"
-                 TextWrapping="Wrap" />
-      <ctrl:PassPolarPlotControl Grid.Row="1"
-                                 PlotData="{Binding PlotData}"
-                                 MinimumElevationDeg="{Binding MinimumElevationDeg}"
-                                 HorizonMask="{Binding HorizonMask}"
-                                 UseUtcTime="{Binding UseUtcTime}"
-                                 Use24HourClock="{Binding Use24HourClock}"
-                                 HorizontalAlignment="Stretch"
-                                 VerticalAlignment="Stretch" />
-    </Grid>
-
-    <Border Grid.Row="2"
-            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+    <!-- Sticky Bottom Legend & Actions -->
+    <Border DockPanel.Dock="Bottom"
+            Background="{DynamicResource SettingsRailBackgroundBrush}"
+            BorderBrush="{DynamicResource SettingsCardBorderBrush}"
             BorderThickness="0,1,0,0"
-            Padding="0,12,0,0">
+            Padding="16,10">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
         <StackPanel Grid.Column="0"
                     Orientation="Horizontal"
                     Spacing="16"
                     VerticalAlignment="Center">
           <StackPanel Orientation="Horizontal" Spacing="6">
-            <Border Width="22" Height="3" Background="#D4A017" VerticalAlignment="Center" />
+            <Border Width="20" Height="3" CornerRadius="2" Background="#D4A017" VerticalAlignment="Center" />
             <TextBlock Text="{loc:Localize Key=Mutual.Visualizer.Legend.Sunlit}"
-                       FontSize="11"
+                       FontSize="12"
                        VerticalAlignment="Center" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="6">
-            <Border Width="22" Height="3" Background="#E05252" VerticalAlignment="Center" />
+            <Border Width="20" Height="3" CornerRadius="2" Background="#E05252" VerticalAlignment="Center" />
             <TextBlock Text="{loc:Localize Key=Mutual.Visualizer.Legend.Eclipse}"
-                       FontSize="11"
+                       FontSize="12"
                        VerticalAlignment="Center" />
           </StackPanel>
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
           <Button Content="{loc:Localize Key=Mutual.Visualizer.Screenshot}"
+                  Classes="dialog-footer"
                   Click="OnScreenshotClick"
                   MinWidth="100" />
           <Button Content="{loc:Localize Key=Common.Close}"
+                  Classes="dialog-footer accent"
                   Click="OnCloseClick"
-                  MinWidth="80" />
+                  IsCancel="True" />
         </StackPanel>
       </Grid>
     </Border>
-  </Grid>
+
+    <!-- Main Content: 4-Cell Telemetry Strip + Polar Plot Card -->
+    <Grid Margin="16" RowDefinitions="Auto,*" RowSpacing="12">
+      <Grid Grid.Row="0" ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
+        <Border Grid.Column="0"
+                Background="{DynamicResource SidebarSubCardBackgroundBrush}"
+                BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="10,7">
+          <StackPanel Spacing="2">
+            <TextBlock Text="AOS" FontSize="11" Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+            <TextBlock Text="{Binding AosSummaryText}" FontSize="12" FontWeight="SemiBold"
+                       FontFamily="Consolas,Courier New,monospace" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="1"
+                Background="{DynamicResource SidebarSubCardBackgroundBrush}"
+                BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="10,7">
+          <StackPanel Spacing="2">
+            <TextBlock Text="TCA" FontSize="11" Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+            <TextBlock Text="{Binding TcaSummaryText}" FontSize="12" FontWeight="SemiBold"
+                       FontFamily="Consolas,Courier New,monospace" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2"
+                Background="{DynamicResource SidebarSubCardBackgroundBrush}"
+                BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="10,7">
+          <StackPanel Spacing="2">
+            <TextBlock Text="LOS" FontSize="11" Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+            <TextBlock Text="{Binding LosSummaryText}" FontSize="12" FontWeight="SemiBold"
+                       FontFamily="Consolas,Courier New,monospace" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="3"
+                Background="{DynamicResource SidebarSubCardBackgroundBrush}"
+                BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="10,7">
+          <StackPanel Spacing="2">
+            <TextBlock Text="Duration" FontSize="11" Foreground="{DynamicResource ThemeSecondaryForegroundBrush}" />
+            <TextBlock Text="{Binding DurationSummaryText}" FontSize="12" FontWeight="SemiBold"
+                       FontFamily="Consolas,Courier New,monospace" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <Border Grid.Row="1"
+              Background="{DynamicResource SettingsCardBackgroundBrush}"
+              BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="8"
+              Padding="12">
+        <Grid RowDefinitions="Auto,*" RowSpacing="6" MinHeight="220">
+          <TextBlock Grid.Row="0"
+                     Text="{Binding PlotHeader}"
+                     FontWeight="SemiBold"
+                     FontSize="12"
+                     Foreground="{DynamicResource ThemeSecondaryForegroundBrush}"
+                     TextWrapping="Wrap" />
+          <ctrl:PassPolarPlotControl Grid.Row="1"
+                                     PlotData="{Binding PlotData}"
+                                     MinimumElevationDeg="{Binding MinimumElevationDeg}"
+                                     HorizonMask="{Binding HorizonMask}"
+                                     UseUtcTime="{Binding UseUtcTime}"
+                                     Use24HourClock="{Binding Use24HourClock}"
+                                     HorizontalAlignment="Stretch"
+                                     VerticalAlignment="Stretch" />
+        </Grid>
+      </Border>
+    </Grid>
+  </DockPanel>
 </Window>

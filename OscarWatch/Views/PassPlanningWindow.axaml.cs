@@ -114,6 +114,15 @@ public partial class PassPlanningWindow : Window
         vm.TogglePassScheduledCommand.Execute(row);
     }
 
+    private void OnOpenPassPlotClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: PassPlanningPassRow row }
+            || DataContext is not PassPlanningViewModel vm)
+            return;
+
+        vm.OpenPassVisualizerCommand.Execute(row);
+    }
+
     private async void OnOpenPassRadarGalleryClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not PassPlanningViewModel vm)

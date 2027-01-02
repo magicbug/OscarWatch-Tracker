@@ -42,6 +42,21 @@ public partial class PassVisualizerViewModel : ViewModelBase
     private string _plotHeader = "";
 
     [ObservableProperty]
+    private string _aosSummaryText = "—";
+
+    [ObservableProperty]
+    private string _tcaSummaryText = "—";
+
+    [ObservableProperty]
+    private string _losSummaryText = "—";
+
+    [ObservableProperty]
+    private string _durationSummaryText = "—";
+
+    [ObservableProperty]
+    private string _maxElevationBadgeText = "";
+
+    [ObservableProperty]
     private PassPolarPlotData? _plotData;
 
     [ObservableProperty]
@@ -120,6 +135,22 @@ public partial class PassVisualizerViewModel : ViewModelBase
             PlotData.AosAzimuthDeg,
             PlotData.MaxElevationDeg,
             PlotData.LosAzimuthDeg);
+
+        var (aosTime, losTime) = PassDisplayFormat.FormatLocalTimes(
+            _pass.AosUtc,
+            _pass.LosUtc,
+            useUtc: UseUtcTime,
+            clockFormat: clockFormat);
+        var tcaTime = PassDisplayFormat.FormatPlannerTca(
+            _pass.MaxElevationUtc,
+            _pass.AosUtc,
+            useUtc: UseUtcTime,
+            clockFormat: clockFormat);
+        AosSummaryText = $"{aosTime} · {plotData.AosAzimuthDeg:F0}°";
+        TcaSummaryText = $"{tcaTime} · {plotData.MaxElevationDeg:F0}°";
+        LosSummaryText = $"{losTime} · {plotData.LosAzimuthDeg:F0}°";
+        DurationSummaryText = PassDisplayFormat.FormatDurationLong(_pass.Duration);
+        MaxElevationBadgeText = $"Max {plotData.MaxElevationDeg:F0}°";
     }
 
     private void ApplySmart450Preview(PassPolarPlotData plotData)

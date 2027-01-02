@@ -65,7 +65,30 @@ public partial class PassPlanningViewModel : ViewModelBase
     private int _filterMinDurationMinutes = 2;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsWindow12h))]
+    [NotifyPropertyChangedFor(nameof(IsWindow24h))]
+    [NotifyPropertyChangedFor(nameof(IsWindow48h))]
+    [NotifyPropertyChangedFor(nameof(IsWindow168h))]
     private int _filterPredictionHours = 48;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsQuickFilterAll))]
+    [NotifyPropertyChangedFor(nameof(IsQuickFilterHighEl))]
+    [NotifyPropertyChangedFor(nameof(IsQuickFilterScheduled))]
+    private string _quickFilterMode = "all";
+
+    public bool IsWindow12h => FilterPredictionHours == 12;
+    public bool IsWindow24h => FilterPredictionHours == 24;
+    public bool IsWindow48h => FilterPredictionHours == 48;
+    public bool IsWindow168h => FilterPredictionHours == 168;
+
+    public bool IsQuickFilterAll => QuickFilterMode == "all";
+    public bool IsQuickFilterHighEl => QuickFilterMode == "high";
+    public bool IsQuickFilterScheduled => QuickFilterMode == "scheduled";
+
+    public string DisplayedPassCountText => $"{DisplayedPasses.Count} passes";
+    public string HighElevationCountText => $"{DisplayedPasses.Count(p => p.Source.MaxElevationDeg >= 40.0)}";
+    public string ScheduledCountText => $"{Passes.Count(p => p.IsScheduled)}";
 
     [ObservableProperty]
     private string _statusText = "";
@@ -416,6 +439,23 @@ public partial class PassPlanningViewModel : ViewModelBase
               ?? SatelliteFilters.FirstOrDefault();
     }
 
+    [RelayCommand]
+    private void SetQuickFilter(string? mode)
+    {
+        QuickFilterMode = mode is "high" or "scheduled" ? mode : "all";
+        RebuildDisplayedPasses();
+    }
+
+    [RelayCommand]
+    private async Task SetPredictionHoursAsync(string? hoursText)
+    {
+        if (int.TryParse(hoursText, out var hours) && hours is >= 6 and <= 168)
+        {
+            FilterPredictionHours = hours;
+            await RefreshPassesAsync();
+        }
+    }
+
     private void RebuildDisplayedPasses()
     {
         DisplayedPasses.Clear();
@@ -424,11 +464,18 @@ public partial class PassPlanningViewModel : ViewModelBase
         {
             if (noradId is not null && row.Source.NoradId != noradId)
                 continue;
+            if (QuickFilterMode == "high" && row.Source.MaxElevationDeg < 30.0)
+                continue;
+            if (QuickFilterMode == "scheduled" && !row.IsScheduled)
+                continue;
 
             DisplayedPasses.Add(row);
         }
 
         OnPropertyChanged(nameof(CanOpenPassRadarGallery));
+        OnPropertyChanged(nameof(DisplayedPassCountText));
+        OnPropertyChanged(nameof(HighElevationCountText));
+        OnPropertyChanged(nameof(ScheduledCountText));
     }
 
     public bool CanOpenPassRadarGallery =>
@@ -795,6 +842,11 @@ public partial class PassPlanningViewModel : ViewModelBase
             row.IsScheduled = ScheduledPassReminder.IsScheduled(scheduled, row.Source.NoradId, row.Source.AosUtc);
         foreach (var row in DisplayedPasses)
             row.IsScheduled = ScheduledPassReminder.IsScheduled(scheduled, row.Source.NoradId, row.Source.AosUtc);
+
+        if (QuickFilterMode == "scheduled")
+            RebuildDisplayedPasses();
+        else
+            OnPropertyChanged(nameof(ScheduledCountText));
     }
 
     private void RematchScheduledPasses(IReadOnlyList<PassInfo> upcoming, DateTime coveredUntilUtc)
@@ -832,6 +884,8 @@ public partial class PassPlanningPassRow : ObservableObject
     public string TcaLocal { get; init; } = "";
     public string MaxEl { get; init; } = "";
     public string Duration { get; init; } = "";
+    public bool IsHighElevation => Source is { MaxElevationDeg: >= 40.0 };
+    public bool IsMediumElevation => Source is { MaxElevationDeg: >= 20.0 and < 40.0 };
     public string AzimuthSummary { get; init; } = "";
     public string AosLosLine { get; init; } = "";
 
