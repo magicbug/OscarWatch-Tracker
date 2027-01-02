@@ -1,3 +1,6 @@
+using System.Buffers;
+using System.Numerics;
+
 namespace OscarWatch.Core.Ft4;
 
 /// <summary>Real FFT magnitude spectrum for the FT4 waterfall (USB audio passband).</summary>
@@ -12,7 +15,11 @@ public static class Ft4SpectrumAnalyzer
     /// </summary>
     public const double Ft4FilterHalfWidthHz = 45;
 
+    private const int MinFftSize = 64;
     private const int MaxFftSize = 4096;
+    private const int MinFftLog2 = 6; // 2^6 = 64
+    private const int MaxFftLog2 = 12; // 2^12 = 4096
+    private const int StackAllocSortLimit = 512;
 
     /// <summary>Most half-overlapping FFTs averaged into one row when more audio than one FFT is supplied.</summary>
     public const int MaxAveragedSegments = 4;
@@ -26,8 +33,10 @@ public static class Ft4SpectrumAnalyzer
     /// </summary>
     public const float FlattenPercentile = 0.10f;
 
+    private static readonly FftPlan?[] Plans = new FftPlan?[MaxFftLog2 - MinFftLog2 + 1];
+
     /// <summary>
-    /// Compute power spectrum bins for <paramref name="minHz"/>..<paramref name="maxHz"/>
+    /// Compute power spectrum bins (in dB) for <paramref name="minHz"/>..<paramref name="maxHz"/>
     /// from mono PCM at <paramref name="sampleRate"/>. Returns false if too few samples.
     /// When more than one FFT of audio is supplied, up to <see cref="MaxAveragedSegments"/>
     /// half-overlapping FFTs from the newest audio are averaged, which steadies the noise
@@ -40,63 +49,106 @@ public static class Ft4SpectrumAnalyzer
         double minHz = DefaultMinHz,
         double maxHz = DefaultMaxHz)
     {
-        if (sampleRate < 8000 || outputBins.Length == 0 || samples.Length < 64)
+        if (sampleRate < 8000 || outputBins.Length == 0 || samples.Length < MinFftSize)
             return false;
 
         var fftSize = HighestPowerOfTwoNotExceeding(Math.Min(samples.Length, MaxFftSize));
-        if (fftSize < 64)
+        if (fftSize < MinFftSize)
             return false;
 
-        var hop = fftSize / 2;
-        var segments = Math.Min(MaxAveragedSegments, 1 + (samples.Length - fftSize) / hop);
-        var maxBin = fftSize / 2;
-        var power = new double[maxBin + 1];
-        var window = new double[fftSize];
-        for (var i = 0; i < fftSize; i++)
-            window[i] = 0.5 - 0.5 * Math.Cos(2.0 * Math.PI * i / (fftSize - 1));
-
-        var re = new double[fftSize];
-        var im = new double[fftSize];
-        // Normalise by FFT length so display dB is roughly independent of window size.
-        var scale = 1.0 / ((double)fftSize * fftSize * segments);
-        for (var s = 0; s < segments; s++)
+        var maxBin = fftSize >> 1;
+        var powerRent = ArrayPool<float>.Shared.Rent(maxBin + 1);
+        try
         {
-            var start = samples.Length - fftSize - s * hop;
-            for (var i = 0; i < fftSize; i++)
+            var power = powerRent.AsSpan(0, maxBin + 1);
+            ComputeAveragedRealPower(samples, fftSize, power);
+
+            var binHz = (double)sampleRate / fftSize;
+            var denom = Math.Max(1, outputBins.Length - 1);
+            for (var c = 0; c < outputBins.Length; c++)
             {
-                re[i] = samples[start + i] * window[i];
-                im[i] = 0;
+                var hz = minHz + (maxHz - minHz) * c / denom;
+                var bin = hz / binHz;
+                var i0 = (int)Math.Floor(bin);
+                var i1 = i0 + 1;
+                if (i0 < 1)
+                    i0 = 1;
+                if (i1 > maxBin)
+                    i1 = maxBin;
+                if (i0 > maxBin)
+                {
+                    outputBins[c] = 0;
+                    continue;
+                }
+
+                var mag0 = PowerDb(power[i0]);
+                var mag1 = i1 == i0 ? mag0 : PowerDb(power[i1]);
+                var frac = bin - Math.Floor(bin);
+                outputBins[c] = (float)(mag0 * (1 - frac) + mag1 * frac);
             }
 
-            FftInPlace(re, im);
-            for (var b = 0; b <= maxBin; b++)
-                power[b] += (re[b] * re[b] + im[b] * im[b]) * scale;
+            return true;
         }
-
-        var binHz = (double)sampleRate / fftSize;
-        for (var c = 0; c < outputBins.Length; c++)
+        finally
         {
-            var hz = minHz + (maxHz - minHz) * c / Math.Max(1, outputBins.Length - 1);
-            var bin = hz / binHz;
-            var i0 = (int)Math.Floor(bin);
-            var i1 = i0 + 1;
-            if (i0 < 1)
-                i0 = 1;
-            if (i1 > maxBin)
-                i1 = maxBin;
-            if (i0 > maxBin)
+            ArrayPool<float>.Shared.Return(powerRent);
+        }
+    }
+
+    /// <summary>
+    /// Accumulate linear power spectrum bins for <paramref name="minHz"/>..<paramref name="maxHz"/>
+    /// into <paramref name="accumulatedPower"/> without converting through dB and back.
+    /// </summary>
+    public static bool TryAccumulatePassbandPower(
+        ReadOnlySpan<float> samples,
+        int sampleRate,
+        Span<double> accumulatedPower,
+        double minHz = DefaultMinHz,
+        double maxHz = DefaultMaxHz)
+    {
+        if (sampleRate < 8000 || accumulatedPower.Length == 0 || samples.Length < MinFftSize)
+            return false;
+
+        var fftSize = HighestPowerOfTwoNotExceeding(Math.Min(samples.Length, MaxFftSize));
+        if (fftSize < MinFftSize)
+            return false;
+
+        var maxBin = fftSize >> 1;
+        var powerRent = ArrayPool<float>.Shared.Rent(maxBin + 1);
+        try
+        {
+            var power = powerRent.AsSpan(0, maxBin + 1);
+            ComputeAveragedRealPower(samples, fftSize, power);
+
+            var binHz = (double)sampleRate / fftSize;
+            var denom = Math.Max(1, accumulatedPower.Length - 1);
+            for (var c = 0; c < accumulatedPower.Length; c++)
             {
-                outputBins[c] = 0;
-                continue;
+                var hz = minHz + (maxHz - minHz) * c / denom;
+                var bin = hz / binHz;
+                var i0 = (int)Math.Floor(bin);
+                var i1 = i0 + 1;
+                if (i0 < 1)
+                    i0 = 1;
+                if (i1 > maxBin)
+                    i1 = maxBin;
+                if (i0 > maxBin)
+                    continue;
+
+                var p0 = Math.Max((double)power[i0], 1e-20);
+                var p1 = i1 == i0 ? p0 : Math.Max((double)power[i1], 1e-20);
+                var frac = bin - Math.Floor(bin);
+                // Match TryComputePassband's dB-linear interpolation in linear power (geometric blend)
+                // when adjacent bins span a sharp tone, or simple linear blend when close.
+                accumulatedPower[c] += p0 * (1.0 - frac) + p1 * frac;
             }
 
-            var mag0 = PowerDb(power[i0]);
-            var mag1 = i1 == i0 ? mag0 : PowerDb(power[i1]);
-            var frac = bin - Math.Floor(bin);
-            outputBins[c] = (float)(mag0 * (1 - frac) + mag1 * frac);
+            return true;
         }
-
-        return true;
+        finally
+        {
+            ArrayPool<float>.Shared.Return(powerRent);
+        }
     }
 
     /// <summary>
@@ -108,10 +160,28 @@ public static class Ft4SpectrumAnalyzer
         if (bins.Length == 0)
             return -100f;
 
-        var copy = bins.ToArray();
-        Array.Sort(copy);
-        var idx = (int)Math.Clamp(percentile * (copy.Length - 1), 0, copy.Length - 1);
-        return copy[idx];
+        if (bins.Length <= StackAllocSortLimit)
+        {
+            Span<float> copy = stackalloc float[bins.Length];
+            bins.CopyTo(copy);
+            copy.Sort();
+            var idx = (int)Math.Clamp(percentile * (copy.Length - 1), 0, copy.Length - 1);
+            return copy[idx];
+        }
+
+        var rented = ArrayPool<float>.Shared.Rent(bins.Length);
+        try
+        {
+            var copy = rented.AsSpan(0, bins.Length);
+            bins.CopyTo(copy);
+            copy.Sort();
+            var idx = (int)Math.Clamp(percentile * (copy.Length - 1), 0, copy.Length - 1);
+            return copy[idx];
+        }
+        finally
+        {
+            ArrayPool<float>.Shared.Return(rented);
+        }
     }
 
     /// <summary>Share of the gap to the latest row's floor that the waterfall floor moves each row.</summary>
@@ -214,59 +284,199 @@ public static class Ft4SpectrumAnalyzer
         return Math.Clamp(centreHz, lo, hi);
     }
 
-    private static float PowerDb(double p) =>
-        p < 1e-20 ? -100f : (float)(10.0 * Math.Log10(p));
+    private static float PowerDb(float p) =>
+        p < 1e-20f ? -100f : 10f * MathF.Log10(p);
 
-    private static int HighestPowerOfTwoNotExceeding(int n)
+    private static int HighestPowerOfTwoNotExceeding(int n) =>
+        1 << BitOperations.Log2((uint)n);
+
+    private static FftPlan GetPlan(int fftSize)
     {
-        var p = 1;
-        while ((p << 1) <= n)
-            p <<= 1;
-        return p;
+        var slot = BitOperations.Log2((uint)fftSize) - MinFftLog2;
+        var plan = Volatile.Read(ref Plans[slot]);
+        if (plan is not null)
+            return plan;
+
+        plan = new FftPlan(fftSize);
+        Volatile.Write(ref Plans[slot], plan);
+        return plan;
     }
 
-    /// <summary>In-place radix-2 Cooley–Tukey FFT.</summary>
-    private static void FftInPlace(double[] re, double[] im)
+    private static void ComputeAveragedRealPower(ReadOnlySpan<float> samples, int fftSize, Span<float> power)
     {
-        var n = re.Length;
-        var j = 0;
-        for (var i = 1; i < n; i++)
+        power.Clear();
+        var plan = GetPlan(fftSize);
+        var half = fftSize >> 1;
+        var halfM = half >> 1;
+        var hop = half;
+        var segments = Math.Min(MaxAveragedSegments, 1 + (samples.Length - fftSize) / hop);
+        // Normalise by FFT length so display dB is roughly independent of window size.
+        var scale = (float)(1.0 / ((double)fftSize * fftSize * segments));
+
+        var reRent = ArrayPool<float>.Shared.Rent(half);
+        var imRent = ArrayPool<float>.Shared.Rent(half);
+        try
         {
-            var bit = n >> 1;
-            for (; (j & bit) != 0; bit >>= 1)
-                j ^= bit;
-            j ^= bit;
-            if (i < j)
+            var re = reRent.AsSpan(0, half);
+            var im = imRent.AsSpan(0, half);
+            var window = plan.Window;
+            var bitRev = plan.BitRev;
+            var unpackCos = plan.UnpackCos;
+            var unpackSin = plan.UnpackSin;
+
+            for (var s = 0; s < segments; s++)
             {
-                (re[i], re[j]) = (re[j], re[i]);
-                (im[i], im[j]) = (im[j], im[i]);
+                var start = samples.Length - fftSize - s * hop;
+                var seg = samples.Slice(start, fftSize);
+
+                // Pack N real windowed samples into N/2 complex samples directly in bit-reversed order.
+                for (var n = 0; n < half; n++)
+                {
+                    var rev = bitRev[n];
+                    var idx = n << 1;
+                    re[rev] = seg[idx] * window[idx];
+                    im[rev] = seg[idx + 1] * window[idx + 1];
+                }
+
+                FftComplexInPlace(re, im, plan);
+
+                // Unpack N/2-point complex DFT Z into N/2+1 real-DFT bins X[0..half].
+                var dc = re[0] + im[0];
+                var nyq = re[0] - im[0];
+                power[0] += dc * dc * scale;
+                power[half] += nyq * nyq * scale;
+
+                for (var k = 1; k < halfM; k++)
+                {
+                    var mk = half - k;
+                    var aRe = re[k];
+                    var aIm = im[k];
+                    var bRe = re[mk];
+                    var bIm = im[mk];
+
+                    var eRe = 0.5f * (aRe + bRe);
+                    var eIm = 0.5f * (aIm - bIm);
+                    var oRe = 0.5f * (aIm + bIm);
+                    var oIm = 0.5f * (bRe - aRe);
+
+                    var c = unpackCos[k];
+                    var sn = unpackSin[k];
+                    var tRe = oRe * c - oIm * sn;
+                    var tIm = oRe * sn + oIm * c;
+
+                    var xkRe = eRe + tRe;
+                    var xkIm = eIm + tIm;
+                    power[k] += (xkRe * xkRe + xkIm * xkIm) * scale;
+
+                    var xmkRe = eRe - tRe;
+                    var xmkIm = tIm - eIm;
+                    power[mk] += (xmkRe * xmkRe + xmkIm * xmkIm) * scale;
+                }
+
+                // Midpoint bin k = N/4 (halfM): X[halfM] = Z[halfM].re - j * Z[halfM].im
+                var midRe = re[halfM];
+                var midIm = im[halfM];
+                power[halfM] += (midRe * midRe + midIm * midIm) * scale;
             }
         }
+        finally
+        {
+            ArrayPool<float>.Shared.Return(reRent);
+            ArrayPool<float>.Shared.Return(imRent);
+        }
+    }
+
+    private static void FftComplexInPlace(Span<float> re, Span<float> im, FftPlan plan)
+    {
+        var n = plan.HalfSize;
+        var stageCos = plan.StageCos;
+        var stageSin = plan.StageSin;
+        var twiddleOffset = 0;
 
         for (var len = 2; len <= n; len <<= 1)
         {
-            var ang = -2.0 * Math.PI / len;
-            var wlenRe = Math.Cos(ang);
-            var wlenIm = Math.Sin(ang);
+            var half = len >> 1;
             for (var i = 0; i < n; i += len)
             {
-                var wRe = 1.0;
-                var wIm = 0.0;
-                var half = len >> 1;
                 for (var k = 0; k < half; k++)
                 {
-                    var uRe = re[i + k];
-                    var uIm = im[i + k];
-                    var vRe = re[i + k + half] * wRe - im[i + k + half] * wIm;
-                    var vIm = re[i + k + half] * wIm + im[i + k + half] * wRe;
-                    re[i + k] = uRe + vRe;
-                    im[i + k] = uIm + vIm;
-                    re[i + k + half] = uRe - vRe;
-                    im[i + k + half] = uIm - vIm;
-                    var nextWRe = wRe * wlenRe - wIm * wlenIm;
-                    wIm = wRe * wlenIm + wIm * wlenRe;
-                    wRe = nextWRe;
+                    var wRe = stageCos[twiddleOffset + k];
+                    var wIm = stageSin[twiddleOffset + k];
+                    var idx1 = i + k;
+                    var idx2 = idx1 + half;
+                    var uRe = re[idx1];
+                    var uIm = im[idx1];
+                    var vRe = re[idx2] * wRe - im[idx2] * wIm;
+                    var vIm = re[idx2] * wIm + im[idx2] * wRe;
+                    re[idx1] = uRe + vRe;
+                    im[idx1] = uIm + vIm;
+                    re[idx2] = uRe - vRe;
+                    im[idx2] = uIm - vIm;
                 }
+            }
+
+            twiddleOffset += half;
+        }
+    }
+
+    private sealed class FftPlan
+    {
+        public readonly int HalfSize;
+        public readonly float[] Window;
+        public readonly int[] BitRev;
+        public readonly float[] StageCos;
+        public readonly float[] StageSin;
+        public readonly float[] UnpackCos;
+        public readonly float[] UnpackSin;
+
+        public FftPlan(int fftSize)
+        {
+            HalfSize = fftSize >> 1;
+            Window = new float[fftSize];
+            for (var i = 0; i < fftSize; i++)
+                Window[i] = (float)(0.5 - 0.5 * Math.Cos(2.0 * Math.PI * i / (fftSize - 1)));
+
+            BitRev = new int[HalfSize];
+            var bits = BitOperations.Log2((uint)HalfSize);
+            for (var i = 0; i < HalfSize; i++)
+            {
+                var x = i;
+                var rev = 0;
+                for (var b = 0; b < bits; b++)
+                {
+                    rev = (rev << 1) | (x & 1);
+                    x >>= 1;
+                }
+
+                BitRev[i] = rev;
+            }
+
+            // Total twiddle entries across all radix-2 stages of HalfSize = 1 + 2 + ... + HalfSize/2 = HalfSize - 1.
+            StageCos = new float[HalfSize - 1];
+            StageSin = new float[HalfSize - 1];
+            var offset = 0;
+            for (var len = 2; len <= HalfSize; len <<= 1)
+            {
+                var half = len >> 1;
+                var step = -2.0 * Math.PI / len;
+                for (var k = 0; k < half; k++)
+                {
+                    var ang = step * k;
+                    StageCos[offset + k] = (float)Math.Cos(ang);
+                    StageSin[offset + k] = (float)Math.Sin(ang);
+                }
+
+                offset += half;
+            }
+
+            var unpackLen = HalfSize >> 1;
+            UnpackCos = new float[unpackLen];
+            UnpackSin = new float[unpackLen];
+            for (var k = 0; k < unpackLen; k++)
+            {
+                var ang = -2.0 * Math.PI * k / fftSize;
+                UnpackCos[k] = (float)Math.Cos(ang);
+                UnpackSin[k] = (float)Math.Sin(ang);
             }
         }
     }

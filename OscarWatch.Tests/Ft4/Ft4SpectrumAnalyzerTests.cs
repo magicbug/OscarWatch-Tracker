@@ -126,4 +126,64 @@ public sealed class Ft4SpectrumAnalyzerTests
         var peak = bins.Max();
         Assert.True(peak > floor + 6);
     }
+
+    [Theory]
+    [InlineData(512, 12000, 900)]
+    [InlineData(2048, 48000, 1500)]
+    [InlineData(4096, 48000, 2400)]
+    public void TryAccumulatePassbandPower_matches_TryComputePassband_peak_and_level(
+        int sampleCount,
+        int sampleRate,
+        double toneHz)
+    {
+        var samples = new float[sampleCount];
+        for (var i = 0; i < samples.Length; i++)
+            samples[i] = 0.5f * (float)Math.Sin(2 * Math.PI * toneHz * i / sampleRate);
+
+        var dbBins = new float[400];
+        var powerBins = new double[400];
+        Assert.True(Ft4SpectrumAnalyzer.TryComputePassband(samples, sampleRate, dbBins));
+        Assert.True(Ft4SpectrumAnalyzer.TryAccumulatePassbandPower(samples, sampleRate, powerBins));
+
+        var peakDbIdx = 0;
+        var peakPowIdx = 0;
+        for (var i = 1; i < 400; i++)
+        {
+            if (dbBins[i] > dbBins[peakDbIdx])
+                peakDbIdx = i;
+            if (powerBins[i] > powerBins[peakPowIdx])
+                peakPowIdx = i;
+        }
+
+        Assert.InRange(Math.Abs(peakDbIdx - peakPowIdx), 0, 1);
+        var peakFromPowerDb = 10.0 * Math.Log10(Math.Max(powerBins[peakPowIdx], 1e-20));
+        Assert.InRange(peakFromPowerDb, dbBins[peakDbIdx] - 0.5, dbBins[peakDbIdx] + 0.5);
+    }
+
+    [Fact]
+    public void Steady_state_spectrum_and_floor_calculations_allocate_zero_bytes()
+    {
+        var samples = new float[8192];
+        for (var i = 0; i < samples.Length; i++)
+            samples[i] = 0.25f * (float)Math.Sin(2 * Math.PI * 1500 * i / 48000.0);
+
+        var bins = new float[400];
+        var power = new double[400];
+        var segFloors = new double[Ft4SpectrumAnalyzer.FlattenSegments];
+
+        // Warm up static plans, ArrayPool buckets, and JIT.
+        Assert.True(Ft4SpectrumAnalyzer.TryComputePassband(samples, 48000, bins));
+        Assert.True(Ft4SpectrumAnalyzer.TryAccumulatePassbandPower(samples, 48000, power));
+        _ = Ft4SpectrumAnalyzer.EstimateNoiseFloorDb(bins);
+        Ft4SpectrumAnalyzer.MeasureSegmentFloorsDb(bins, segFloors);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        Assert.True(Ft4SpectrumAnalyzer.TryComputePassband(samples, 48000, bins));
+        Assert.True(Ft4SpectrumAnalyzer.TryAccumulatePassbandPower(samples, 48000, power));
+        _ = Ft4SpectrumAnalyzer.EstimateNoiseFloorDb(bins);
+        Ft4SpectrumAnalyzer.MeasureSegmentFloorsDb(bins, segFloors);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.Equal(0, allocated);
+    }
 }

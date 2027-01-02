@@ -2456,23 +2456,39 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
         StartSession();
     }
 
+    private readonly float[] _spectrumBufA = new float[Ft4WaterfallControl.SpectrumColumns];
+    private readonly float[] _spectrumBufB = new float[Ft4WaterfallControl.SpectrumColumns];
+    private bool _useSpectrumBufA;
+    private string? _lastTxMessageWatermark;
+    private bool? _lastHasDoppler;
+    private int _slowUiTickCounter;
+    private const int SlowUiTickModulo = 10; // 100 ms * 10 = ~1 Hz for slow-changing status checks
+
     private void RefreshUiTick()
     {
         if (_windowOpen)
             TryStartWhenStationReady();
 
-        SyncOscarWatchSpotAvailability();
+        var runSlowChecks = _slowUiTickCounter == 0;
+        _slowUiTickCounter = (_slowUiTickCounter + 1) % SlowUiTickModulo;
+
+        if (runSlowChecks)
+            SyncOscarWatchSpotAvailability();
+
         var utc = Ft4Clock.UtcNow;
         var slotSeconds = _modem.Profile.SlotSeconds;
         var slotStart = Ft4SlotClock.SlotStartUtc(utc, slotSeconds);
         var into = Ft4SlotClock.SecondsIntoSlot(utc, slotSeconds);
         var even = Ft4SlotClock.IsEvenSlot(slotStart, slotSeconds);
         SlotClockText = $"{slotStart:HH:mm:ss.f} UTC  +{into:0.0}s  {(even ? "even" : "odd")}";
-        ClockSourceText = Ft4Clock.MeasuredOffset is not { } measured
-            ? _l.Get("Ft4.ClockSource.Pc")
-            : Ft4Clock.UsingGps
-                ? _l.Get("Ft4.ClockSource.Gps", -measured.TotalSeconds)
-                : _l.Get("Ft4.ClockSource.PcGpsAgrees");
+        if (runSlowChecks)
+        {
+            ClockSourceText = Ft4Clock.MeasuredOffset is not { } measured
+                ? _l.Get("Ft4.ClockSource.Pc")
+                : Ft4Clock.UsingGps
+                    ? _l.Get("Ft4.ClockSource.Gps", -measured.TotalSeconds)
+                    : _l.Get("Ft4.ClockSource.PcGpsAgrees");
+        }
 
         var progress = Math.Clamp(100.0 * into / slotSeconds, 0, 100);
         SlotProgressPercent = progress;
@@ -2480,7 +2496,12 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
         IsTxSlot = _modem.IsLiveTransmitSlot(utc);
         SlotPeriodLabel = IsTxSlot ? _l.Get("Ft4.Slot.Tx") : _l.Get("Ft4.Slot.Rx");
 
-        OnPropertyChanged(nameof(TxMessageWatermark));
+        var watermark = TxMessageWatermark;
+        if (!string.Equals(watermark, _lastTxMessageWatermark, StringComparison.Ordinal))
+        {
+            _lastTxMessageWatermark = watermark;
+            OnPropertyChanged(nameof(TxMessageWatermark));
+        }
 
         DopplerUplinkText = string.IsNullOrWhiteSpace(_frequencyOverlay.RadioTransmitText)
             ? "-"
@@ -2488,19 +2509,32 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
         DopplerDownlinkText = string.IsNullOrWhiteSpace(_frequencyOverlay.RadioReceiveText)
             ? "-"
             : _frequencyOverlay.RadioReceiveText;
-        OnPropertyChanged(nameof(HasDoppler));
-        RefreshEchoTrimReadout();
-        RefreshWorkedSetsIfScopeChanged();
+
+        var hasDoppler = HasDoppler;
+        if (_lastHasDoppler != hasDoppler)
+        {
+            _lastHasDoppler = hasDoppler;
+            OnPropertyChanged(nameof(HasDoppler));
+        }
+
+        if (runSlowChecks)
+        {
+            RefreshEchoTrimReadout();
+            RefreshWorkedSetsIfScopeChanged();
+        }
 
         if (_modem.IsRunning)
         {
-            _modem.RefreshSatelliteEligibility();
+            if (runSlowChecks)
+            {
+                _modem.RefreshSatelliteEligibility();
 
-            var snap = _tracker.GetCurrent();
-            var sat = string.IsNullOrWhiteSpace(snap.SatelliteName) ? null : snap.SatelliteName;
-            WaterfallStatusText = sat is null
-                ? _l.Get("Ft4.Waterfall.Listening")
-                : _l.Get("Ft4.Waterfall.ListeningSat", sat);
+                var snap = _tracker.GetCurrent();
+                var sat = string.IsNullOrWhiteSpace(snap.SatelliteName) ? null : snap.SatelliteName;
+                WaterfallStatusText = sat is null
+                    ? _l.Get("Ft4.Waterfall.Listening")
+                    : _l.Get("Ft4.Waterfall.ListeningSat", sat);
+            }
 
             var speed = Ft4Settings.ClampWaterfallSpeed(
                 SelectedWaterfallSpeed?.Value ?? Ft4Settings.DefaultWaterfallSpeed);
@@ -2508,9 +2542,12 @@ public partial class Ft4ViewModel : ViewModelBase, IDisposable
             if (_waterfallTicksSinceRow >= Ft4Settings.WaterfallTicksPerRow(speed))
             {
                 _waterfallTicksSinceRow = 0;
-                var bins = new float[Ft4WaterfallControl.SpectrumColumns];
+                var bins = _useSpectrumBufA ? _spectrumBufA : _spectrumBufB;
                 if (_modem.TryBuildSpectrum(bins))
+                {
+                    _useSpectrumBufA = !_useSpectrumBufA;
                     SpectrumBins = bins;
+                }
             }
         }
 
